@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId } from 'react';
 import { AlertCircle, ArrowLeft, Inbox, Loader2, RefreshCw, X } from 'lucide-react';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -65,7 +65,8 @@ export function Input({
   error?: string;
   hint?: string;
 }) {
-  const inputId = id || props.name;
+  const autoId = useId();
+  const inputId = id || props.name || autoId;
   return (
     <div className="space-y-1.5">
       {label && (
@@ -100,7 +101,8 @@ export function Textarea({
   label?: string;
   error?: string;
 }) {
-  const inputId = id || props.name;
+  const autoId = useId();
+  const inputId = id || props.name || autoId;
   return (
     <div className="space-y-1.5">
       {label && (
@@ -137,15 +139,17 @@ export function Select({
   disabled?: boolean;
   className?: string;
 }) {
+  const autoId = useId();
+  const selectId = id || autoId;
   return (
     <div className="space-y-1.5">
       {label && (
-        <label htmlFor={id} className="block text-sm font-semibold text-[#102A26]">
+        <label htmlFor={selectId} className="block text-sm font-semibold text-[#102A26]">
           {label}
         </label>
       )}
       <select
-        id={id}
+        id={selectId}
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}

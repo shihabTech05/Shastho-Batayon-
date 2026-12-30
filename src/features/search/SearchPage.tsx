@@ -50,10 +50,12 @@ export function SearchPage() {
   const selectedDiv = BANGLADESH_DIVISIONS.find((d) => d.id === location.divisionId);
   const selectedDist = selectedDiv?.districts.find((d) => d.id === location.districtId);
 
+  const hasExplicitOrigin =
+    locationOriginMode === 'demo_origin' ||
+    (locationOriginMode === 'manual' && Boolean(location.divisionId));
+
   const anchorCoords = useMemo(() => {
-    const hasExplicitOrigin =
-      locationOriginMode === 'demo_origin' ||
-      (locationOriginMode === 'manual' && Boolean(location.divisionId));
+    if (!hasExplicitOrigin) return null;
     if (searchState.sortNearest || searchState.category === 'pharmacy' || hasExplicitOrigin) {
       return findLocationCoords(
         location.divisionId || 'dhaka',
@@ -62,7 +64,7 @@ export function SearchPage() {
       );
     }
     return null;
-  }, [location, locationOriginMode, searchState.category, searchState.sortNearest]);
+  }, [hasExplicitOrigin, location, searchState.category, searchState.sortNearest]);
 
   const originLabel =
     locationOriginMode === 'demo_origin'
@@ -71,9 +73,7 @@ export function SearchPage() {
         : 'Demo origin: Savar'
       : location.divisionId
       ? getLocationLabel(language, location.divisionId, location.districtId, location.upazilaId)
-      : language === 'bn'
-      ? 'নমুনা কেন্দ্র: সাভার'
-      : 'Sample anchor: Savar';
+      : '';
 
   const results = useMemo(() => {
     return filterDirectoryItems(DIRECTORY_ITEMS, {
@@ -281,9 +281,25 @@ export function SearchPage() {
             {formatDigits(results.length, language)}{' '}
             {language === 'bn' ? 'টি ফলাফল পাওয়া গেছে' : 'result(s)'}
           </div>
-          <div className="text-xs text-[#4A635E]">
-            {getLocationLabel(language, location.divisionId, location.districtId, location.upazilaId)}
-            {anchorCoords ? ` · ${t('nearestFirst', language)} (${originLabel})` : ''}
+          <div className="text-xs text-[#4A635E] flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>
+              {getLocationLabel(language, location.divisionId, location.districtId, location.upazilaId)}
+              {anchorCoords ? ` · ${t('nearestFirst', language)} (${originLabel})` : ''}
+            </span>
+            {!anchorCoords && (searchState.category === 'pharmacy' || searchState.sortNearest) && (
+              <button
+                type="button"
+                onClick={handleUseLocation}
+                className="inline-flex items-center gap-1 font-semibold text-[#075C4A] underline underline-offset-2 cursor-pointer"
+              >
+                <LocateFixed className="h-3.5 w-3.5" />
+                <span>
+                  {language === 'bn'
+                    ? 'নিকটতম দেখতে নমুনা অবস্থান (সাভার) দিন'
+                    : 'Set demo origin (Savar) for nearest sorting'}
+                </span>
+              </button>
+            )}
           </div>
         </div>
 

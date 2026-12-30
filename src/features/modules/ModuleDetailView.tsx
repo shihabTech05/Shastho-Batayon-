@@ -60,6 +60,10 @@ export function ModuleDetailView() {
   const [measureWeight, setMeasureWeight] = useState('');
   const [measureHeight, setMeasureHeight] = useState('');
   const [measureError, setMeasureError] = useState('');
+  const [deliveryDateInput, setDeliveryDateInput] = useState(
+    () => moduleState.delivery.deliveredDate || localTodayIso()
+  );
+  const [deliveryDateError, setDeliveryDateError] = useState('');
 
   const markQueue = (labelBn: string, labelEn: string) => {
     if (isOffline) {
@@ -780,16 +784,36 @@ export function ModuleDetailView() {
                   ? 'নিশ্চিত করলে গর্ভাবস্থা ও ডেলিভারির রিমাইন্ডার বন্ধ করা হবে। শিশু স্বাস্থ্য মডিউল স্বয়ংক্রিয়ভাবে চালু হয় না — চাইলে নিচ থেকে চালু করতে পারবেন।'
                   : 'Confirming stops pregnancy/delivery reminders. Child Health Tracker is never enabled automatically without your explicit confirmation.'}
               </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
+                <Input
+                  label={language === 'bn' ? 'জন্মের তারিখ নির্বাচন করুন' : 'Select delivery date'}
+                  type="date"
+                  max={localTodayIso()}
+                  value={deliveryDateInput}
+                  error={deliveryDateError}
+                  onChange={(e) => {
+                    setDeliveryDateInput(e.target.value);
+                    setDeliveryDateError('');
+                  }}
+                />
                 <Button
                   variant="secondary"
                   size="sm"
                   onClick={() => {
-                    const today = localTodayIso();
+                    const selected = deliveryDateInput.trim() || localTodayIso();
+                    if (!isValidRealDateIso(selected) || selected > localTodayIso()) {
+                      setDeliveryDateError(
+                        language === 'bn'
+                          ? 'ভবিষ্যতের তারিখ বা অবৈধ তারিখ দেওয়া যাবে না।'
+                          : 'Please select a valid date that is not in the future.'
+                      );
+                      return;
+                    }
+                    setDeliveryDateError('');
                     setModuleState((prev) => ({
                       ...prev,
                       setupDone: { ...prev.setupDone, 'MOD-05': true },
-                      delivery: { ...prev.delivery, deliveredDate: today },
+                      delivery: { ...prev.delivery, deliveredDate: selected },
                       reminders: {
                         ...prev.reminders,
                         'MOD-04': { ...prev.reminders['MOD-04'], enabled: false },
@@ -799,15 +823,17 @@ export function ModuleDetailView() {
                     markQueue('ডেলিভারি সম্পন্ন ও রিমাইন্ডার বন্ধ', 'Delivery recorded & reminders paused');
                     showToast(
                       language === 'bn'
-                        ? 'জন্মের তারিখ সংরক্ষিত হয়েছে এবং গর্ভাবস্থা/ডেলিভারির রিমাইন্ডার বন্ধ করা হয়েছে।'
-                        : 'Delivery recorded and pregnancy/delivery reminders stopped.',
+                        ? `জন্মের তারিখ (${formatDate(selected, 'bn')}) সংরক্ষিত হয়েছে এবং গর্ভাবস্থা/ডেলিভারির রিমাইন্ডার বন্ধ করা হয়েছে।`
+                        : `Delivery date (${formatDate(selected, 'en')}) recorded and pregnancy/delivery reminders stopped.`,
                       'success'
                     );
                   }}
                 >
                   <CheckCircle2 className="h-4 w-4 text-[#087F65]" />
-                  <span>{language === 'bn' ? 'আজকের তারিখ সংরক্ষণ করুন' : 'Confirm delivery today'}</span>
+                  <span>{language === 'bn' ? 'জন্ম তারিখ নিশ্চিত করুন' : 'Confirm delivery date'}</span>
                 </Button>
+              </div>
+              <div className="flex flex-wrap gap-2">
                 {moduleState.delivery.deliveredDate && !moduleState.enabledModules.includes('MOD-06') && (
                   <Button
                     size="sm"

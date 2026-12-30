@@ -252,7 +252,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {toasts.length > 0 && (
         <div
           aria-live="polite"
-          className="fixed bottom-[76px] left-3 z-40 flex w-[calc(100%-130px)] max-w-sm flex-col gap-2 md:bottom-6 md:left-6 md:w-auto"
+          className="fixed bottom-[136px] left-3 right-3 z-40 flex max-w-sm flex-col gap-2 md:bottom-6 md:left-6 md:right-auto md:w-auto"
         >
           {toasts.map((toast) => {
             const style = {
