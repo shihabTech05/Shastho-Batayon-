@@ -1,0 +1,882 @@
+import { useState } from 'react';
+import {
+  AlertTriangle,
+  Bell,
+  Calendar,
+  Check,
+  CheckCircle2,
+  Plus,
+  Search,
+} from 'lucide-react';
+import { ModuleIcon } from '../../components/ui/Icons';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  PageHeader,
+  Select,
+  ToggleSwitch,
+} from '../../components/ui/Primitives';
+import { useApp } from '../../context/AppContext';
+import { DAILY_HEALTH_TIPS, MODULE_META } from '../../data/fixtures';
+import { computePregnancyProgress, estimateNextPeriodDate } from '../../lib/domainLogic';
+import { formatDate, formatDigits, pickText, t } from '../../lib/i18n';
+import type { ModuleId, ReminderSetting } from '../../types';
+
+export function ModuleDetailView() {
+  const {
+    language,
+    activeModuleId,
+    goBack,
+    moduleState,
+    setModuleState,
+    openSearchWith,
+    isOffline,
+    queueSyncChange,
+    showToast,
+    user,
+  } = useApp();
+
+  const moduleId: ModuleId = activeModuleId || 'MOD-01';
+  const meta = MODULE_META[moduleId];
+  const reminder = moduleState.reminders[moduleId];
+
+  const [newVacName, setNewVacName] = useState('');
+  const [newVacDate, setNewVacDate] = useState('');
+  const [periodNote, setPeriodNote] = useState('');
+  const [newPeriodStart, setNewPeriodStart] = useState(moduleState.period.lastPeriodStart);
+  const [pregApptTitle, setPregApptTitle] = useState('');
+  const [pregApptDate, setPregApptDate] = useState('');
+  const [childForm, setChildForm] = useState({ name: '', dob: '', sex: 'female' as 'female' | 'male' });
+  const [measureWeight, setMeasureWeight] = useState('');
+  const [measureHeight, setMeasureHeight] = useState('');
+
+  const markQueue = (labelBn: string, labelEn: string) => {
+    if (isOffline) {
+      queueSyncChange({
+        entityType: 'module',
+        entityId: moduleId,
+        summary: { bn: labelBn, en: labelEn },
+      });
+    }
+  };
+
+  const updateReminder = (patch: Partial<ReminderSetting>) => {
+    setModuleState((prev) => ({
+      ...prev,
+      reminders: {
+        ...prev.reminders,
+        [moduleId]: { ...prev.reminders[moduleId], ...patch },
+      },
+    }));
+    markQueue('রিমাইন্ডার পছন্দ পরিবর্তন', 'Reminder settings updated');
+  };
+
+  // Block male personal access to MOD-02 even via deep state (DASH-04)
+  if (moduleId === 'MOD-02' && user?.sex === 'male') {
+    return (
+      <div className="space-y-4">
+        <PageHeader title={pickText(meta.title, language)} onBack={goBack} />
+        <EmptyState
+          title={
+            language === 'bn'
+              ? 'এই মডিউলটি আপনার ব্যক্তিগত ড্যাশবোর্ডের জন্য প্রযোজ্য নয়'
+              : 'This module is not applicable to your personal dashboard'
+          }
+          description={
+            language === 'bn'
+              ? 'প্রোফাইলের তথ্য অনুযায়ী ব্যক্তিগত পিরিয়ড ট্র্যাকার দেখানো হয় না।'
+              : 'Personal Period Tracker is hidden for male profiles.'
+          }
+          action={<Button onClick={goBack}>{t('back', language)}</Button>}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title={pickText(meta.title, language)}
+        subtitle={pickText(meta.desc, language)}
+        onBack={goBack}
+        action={<ModuleIcon moduleId={moduleId} size="md" />}
+      />
+
+      {/* MOD-01: Vaccination Alerts */}
+      {moduleId === 'MOD-01' && (
+        <div className="space-y-4">
+          <Card className="p-4 sm:p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-[#102A26]">
+                {language === 'bn' ? 'টিকার সময়সূচি ও অবস্থা' : 'Vaccination Schedule'}
+              </h2>
+              <span className="text-xs text-[#4A635E]">
+                {language === 'bn' ? 'হালনাগাদ:' : 'Updated:'} {formatDate(moduleState.vaccination.lastUpdated, language)}
+              </span>
+            </div>
+
+            {moduleState.vaccination.entries.length === 0 ? (
+              <p className="text-sm text-[#4A635E]">
+                {language === 'bn' ? 'এখনও কোনো টিকা যোগ করা হয়নি।' : 'No vaccinations logged yet.'}
+              </p>
+            ) : (
+              <div className="divide-y divide-[#EDF2F0]">
+                {moduleState.vaccination.entries.map((entry) => (
+                  <div key={entry.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-[#102A26]">
+                        {pickText(entry.vaccineName, language)}
+                      </div>
+                      <div className="text-xs text-[#4A635E]">
+                        {formatDate(entry.dueDate, language)} · {pickText(entry.source, language)}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`text-xs font-bold ${
+                          entry.status === 'completed'
+                            ? 'text-[#075C4A]'
+                            : entry.status === 'missed'
+                            ? 'text-red-700'
+                            : 'text-blue-700'
+                        }`}
+                      >
+                        {entry.status === 'completed'
+                          ? language === 'bn' ? 'সম্পন্ন' : 'Done'
+                          : entry.status === 'missed'
+                          ? language === 'bn' ? 'মিসড' : 'Missed'
+                          : language === 'bn' ? 'আসন্ন' : 'Upcoming'}
+                      </span>
+                      <Button
+                        variant={entry.status === 'completed' ? 'secondary' : 'soft'}
+                        size="sm"
+                        onClick={() => {
+                          setModuleState((prev) => ({
+                            ...prev,
+                            vaccination: {
+                              ...prev.vaccination,
+                              lastUpdated: new Date().toISOString().slice(0, 10),
+                              entries: prev.vaccination.entries.map((e) =>
+                                e.id === entry.id
+                                  ? {
+                                      ...e,
+                                      status: e.status === 'completed' ? 'upcoming' : 'completed',
+                                      completedDate:
+                                        e.status === 'completed'
+                                          ? undefined
+                                          : new Date().toISOString().slice(0, 10),
+                                    }
+                                  : e
+                              ),
+                            },
+                          }));
+                          markQueue('টিকা রেকর্ড হালনাগাদ', 'Vaccination record updated');
+                        }}
+                      >
+                        <Check className="h-4 w-4" />
+                        <span>
+                          {entry.status === 'completed'
+                            ? language === 'bn' ? 'পূর্বাবস্থা' : 'Undo'
+                            : language === 'bn' ? 'সম্পন্ন করুন' : 'Mark done'}
+                        </span>
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <Button
+              variant="secondary"
+              fullWidth
+              onClick={() => openSearchWith('hospital', 'টিকা')}
+            >
+              <Search className="h-4 w-4" />
+              <span>{language === 'bn' ? 'সরকারি টিকাদান কেন্দ্র খুঁজুন' : 'Find government vaccination centres'}</span>
+            </Button>
+          </Card>
+
+          <Card className="p-4 sm:p-5 space-y-3">
+            <h3 className="text-sm font-bold text-[#102A26]">
+              {language === 'bn' ? 'পূর্ববর্তী বা আসন্ন টিকা যোগ করুন' : 'Add vaccination entry'}
+            </h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input
+                label={language === 'bn' ? 'টিকার নাম' : 'Vaccine name'}
+                value={newVacName}
+                onChange={(e) => setNewVacName(e.target.value)}
+                placeholder={language === 'bn' ? 'যেমন: টিটি-৩' : 'e.g. TT Dose 3'}
+              />
+              <Input
+                label={language === 'bn' ? 'তারিখ' : 'Date'}
+                type="date"
+                value={newVacDate}
+                onChange={(e) => setNewVacDate(e.target.value)}
+              />
+            </div>
+            <Button
+              size="sm"
+              onClick={() => {
+                if (!newVacName.trim() || !newVacDate) return;
+                setModuleState((prev) => ({
+                  ...prev,
+                  setupDone: { ...prev.setupDone, 'MOD-01': true },
+                  vaccination: {
+                    ...prev.vaccination,
+                    entries: [
+                      ...prev.vaccination.entries,
+                      {
+                        id: `vac-${Date.now()}`,
+                        personId: 'self',
+                        vaccineName: { bn: newVacName.trim(), en: newVacName.trim() },
+                        dueDate: newVacDate,
+                        status: 'upcoming',
+                        source: { bn: 'ব্যবহারকারী সংযোজিত', en: 'User logged' },
+                      },
+                    ],
+                  },
+                }));
+                setNewVacName('');
+                setNewVacDate('');
+                markQueue('নতুন টিকা সংযুক্ত', 'Added vaccination entry');
+                showToast(language === 'bn' ? 'টিকার তথ্য যোগ হয়েছে' : 'Vaccine entry added', 'success');
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              <span>{language === 'bn' ? 'যোগ করুন' : 'Add entry'}</span>
+            </Button>
+          </Card>
+        </div>
+      )}
+
+      {/* MOD-02: Period Tracker */}
+      {moduleId === 'MOD-02' && (
+        <div className="space-y-4">
+          <Card className="border-pink-200 bg-pink-50/50 p-4 sm:p-5 space-y-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-pink-900">
+              <Calendar className="h-4.5 w-4.5" />
+              <span>
+                {language === 'bn' ? 'সম্ভাব্য পরবর্তী চক্র (আনুমানিক)' : 'Estimated Next Cycle'}
+              </span>
+            </div>
+            <p className="text-xl font-bold text-pink-950 tabular-nums">
+              {formatDate(
+                estimateNextPeriodDate(moduleState.period.lastPeriodStart, moduleState.period.cycleLength) || '',
+                language
+              )}
+            </p>
+            <p className="text-xs text-pink-900/90">
+              {language === 'bn'
+                ? 'এটি কেবল একটি আনুমানিক হিসাব — রোগ নির্ণয়, গর্ভনিরোধ বা চিকিৎসकीय নিশ্চয়তা নয়। সংবেদনশীল বিজ্ঞপ্তি ডিফল্টভাবে গোপন থাকে।'
+                : 'Predictions are estimates only — not diagnosis, contraception, or guarantees. Discreet reminders are enabled by default.'}
+            </p>
+          </Card>
+
+          <Card className="p-4 sm:p-5 space-y-3">
+            <h2 className="text-base font-bold text-[#102A26]">
+              {language === 'bn' ? 'নতুন চক্রের তারিখ লগ করুন' : 'Log Period Start'}
+            </h2>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Input
+                label={language === 'bn' ? 'শুরুর তারিখ' : 'Start date'}
+                type="date"
+                value={newPeriodStart}
+                onChange={(e) => setNewPeriodStart(e.target.value)}
+              />
+              <Input
+                label={language === 'bn' ? 'চক্রের গড় দিন' : 'Cycle length (days)'}
+                type="number"
+                value={String(moduleState.period.cycleLength)}
+                onChange={(e) =>
+                  setModuleState((p) => ({
+                    ...p,
+                    period: { ...p.period, cycleLength: Number(e.target.value) || 28 },
+                  }))
+                }
+              />
+              <Input
+                label={language === 'bn' ? 'লক্ষণ নোট (ঐচ্ছিক)' : 'Symptom note (optional)'}
+                value={periodNote}
+                onChange={(e) => setPeriodNote(e.target.value)}
+              />
+            </div>
+            <Button
+              size="sm"
+              onClick={() => {
+                if (!newPeriodStart) return;
+                setModuleState((prev) => ({
+                  ...prev,
+                  setupDone: { ...prev.setupDone, 'MOD-02': true },
+                  period: {
+                    ...prev.period,
+                    lastPeriodStart: newPeriodStart,
+                    logs: [
+                      { id: `pl-${Date.now()}`, startDate: newPeriodStart, notes: periodNote.trim() || undefined },
+                      ...prev.period.logs,
+                    ],
+                  },
+                }));
+                setPeriodNote('');
+                markQueue('পিরিয়ড লগ সংরক্ষিত', 'Period log saved');
+                showToast(language === 'bn' ? 'লগ সংরক্ষিত হয়েছে' : 'Cycle log saved', 'success');
+              }}
+            >
+              {t('save', language)}
+            </Button>
+          </Card>
+
+          <Card className="p-4 sm:p-5">
+            <h3 className="text-sm font-bold text-[#102A26] mb-2">
+              {language === 'bn' ? 'পূর্ববর্তী চক্রের ইতিহাস' : 'Previous Cycle History'}
+            </h3>
+            <div className="divide-y divide-[#EDF2F0]">
+              {moduleState.period.logs.map((log) => (
+                <div key={log.id} className="flex items-center justify-between py-2.5 text-sm">
+                  <span className="font-semibold tabular-nums">{formatDate(log.startDate, language)}</span>
+                  <span className="text-xs text-[#4A635E]">{log.notes || '—'}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* MOD-03: Daily Health Tips */}
+      {moduleId === 'MOD-03' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {['hygiene', 'seasonal', 'nutrition', 'mental'].map((topic) => {
+              const active = moduleState.tips.interests.includes(topic);
+              return (
+                <button
+                  key={topic}
+                  type="button"
+                  onClick={() =>
+                    setModuleState((prev) => ({
+                      ...prev,
+                      tips: {
+                        ...prev.tips,
+                        interests: active
+                          ? prev.tips.interests.filter((x) => x !== topic)
+                          : [...prev.tips.interests, topic],
+                      },
+                    }))
+                  }
+                  className={`min-h-[40px] rounded-xl border px-3.5 text-sm font-semibold cursor-pointer ${
+                    active
+                      ? 'border-[#087F65] bg-[#087F65] text-white'
+                      : 'border-[#DCE6E3] bg-white text-[#4A635E]'
+                  }`}
+                >
+                  {topic === 'hygiene'
+                    ? language === 'bn' ? 'পরিচ্ছন্নতা' : 'Hygiene'
+                    : topic === 'seasonal'
+                    ? language === 'bn' ? 'মৌসুমি সতর্কতা' : 'Seasonal'
+                    : topic === 'nutrition'
+                    ? language === 'bn' ? 'পুষ্টি' : 'Nutrition'
+                    : language === 'bn' ? 'সুস্থ জীবন' : 'Wellness'}
+                </button>
+              );
+            })}
+          </div>
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+            {DAILY_HEALTH_TIPS.filter(
+              (tip) =>
+                moduleState.tips.interests.length === 0 ||
+                moduleState.tips.interests.includes(tip.category)
+            ).map((tip) => (
+              <Card key={tip.id} className="p-4 sm:p-5 space-y-2">
+                <div className="text-xs font-semibold text-[#075C4A]">
+                  {pickText(tip.source, language)}
+                </div>
+                <h3 className="text-base font-bold text-[#102A26]">
+                  {pickText(tip.title, language)}
+                </h3>
+                <p className="text-sm text-[#4A635E] leading-relaxed">
+                  {pickText(tip.body, language)}
+                </p>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* MOD-04: Pregnancy Tracker */}
+      {moduleId === 'MOD-04' && (() => {
+        const prog = computePregnancyProgress(moduleState.pregnancy.edd);
+        return (
+          <div className="space-y-4">
+            <Card className="border-rose-200 bg-rose-50/50 p-4 sm:p-5 space-y-3">
+              {prog && (
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-bold text-rose-800">
+                      {moduleState.pregnancy.isClinicianConfirmed
+                        ? language === 'bn' ? 'চিকিৎসক নিশ্চিতকৃত তারিখ' : 'Clinician-confirmed date'
+                        : language === 'bn' ? 'আনুমানিক তারিখ (নিজে দেওয়া)' : 'Estimated date (user-entered)'}
+                    </div>
+                    <div className="text-2xl font-bold text-rose-950 tabular-nums">
+                      {language === 'bn'
+                        ? `সপ্তাহ ${formatDigits(prog.weeks, language)} · ট্রাইমেস্টার ${formatDigits(prog.trimester, language)}`
+                        : `Week ${prog.weeks} · Trimester ${prog.trimester}`}
+                    </div>
+                  </div>
+                  <div className="text-sm font-semibold text-rose-900 tabular-nums">
+                    {language === 'bn'
+                      ? `${formatDigits(prog.daysRemaining, language)} দিন বাকি`
+                      : `${prog.daysRemaining} days left`}
+                  </div>
+                </div>
+              )}
+              <div className="flex items-start gap-2 rounded-xl bg-white/80 p-3 text-xs text-rose-950">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" />
+                <span>
+                  {language === 'bn'
+                    ? 'তীব্র পেটব্যথা, রক্তপাত, জ্বর বা মাথা ঘোরার মতো লক্ষণে দ্রুত চিকিৎসকের কাছে যান বা ১৬২৬৩ কল করুন।'
+                    : 'Seek prompt antenatal/emergency care for severe abdominal pain, bleeding, fever, or dizziness.'}
+                </span>
+              </div>
+            </Card>
+
+            <Card className="p-4 sm:p-5 space-y-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Input
+                  label={language === 'bn' ? 'সম্ভাব্য প্রসবের তারিখ (EDD)' : 'Expected Delivery Date'}
+                  type="date"
+                  value={moduleState.pregnancy.edd}
+                  onChange={(e) => {
+                    setModuleState((prev) => ({
+                      ...prev,
+                      setupDone: { ...prev.setupDone, 'MOD-04': true },
+                      pregnancy: { ...prev.pregnancy, edd: e.target.value },
+                    }));
+                    markQueue('গর্ভাবস্থার তারিখ পরিবর্তন', 'Pregnancy EDD updated');
+                  }}
+                />
+                <div className="flex items-end">
+                  <ToggleSwitch
+                    checked={moduleState.pregnancy.isClinicianConfirmed}
+                    onChange={(v) =>
+                      setModuleState((prev) => ({
+                        ...prev,
+                        pregnancy: { ...prev.pregnancy, isClinicianConfirmed: v },
+                      }))
+                    }
+                    label={language === 'bn' ? 'চিকিৎসক নিশ্চিত করেছেন?' : 'Clinician-confirmed?'}
+                  />
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-4 sm:p-5 space-y-3">
+              <h3 className="text-sm font-bold text-[#102A26]">
+                {language === 'bn' ? 'নির্ধারিত চেকআপ তালিকা' : 'Planned Appointments'}
+              </h3>
+              <div className="divide-y divide-[#EDF2F0]">
+                {moduleState.pregnancy.appointments.map((ap) => (
+                  <div key={ap.id} className="flex items-center justify-between gap-2 py-2.5 text-sm">
+                    <div>
+                      <div className={`font-semibold ${ap.done ? 'line-through text-[#6B827D]' : 'text-[#102A26]'}`}>
+                        {ap.title}
+                      </div>
+                      <div className="text-xs text-[#4A635E]">
+                        {formatDate(ap.date, language)} · {ap.facility}
+                      </div>
+                    </div>
+                    <Button
+                      variant={ap.done ? 'secondary' : 'soft'}
+                      size="sm"
+                      onClick={() =>
+                        setModuleState((prev) => ({
+                          ...prev,
+                          pregnancy: {
+                            ...prev.pregnancy,
+                            appointments: prev.pregnancy.appointments.map((x) =>
+                              x.id === ap.id ? { ...x, done: !x.done } : x
+                            ),
+                          },
+                        }))
+                      }
+                    >
+                      <Check className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 pt-2">
+                <Input
+                  placeholder={language === 'bn' ? 'চেকআপের নাম' : 'Appointment title'}
+                  value={pregApptTitle}
+                  onChange={(e) => setPregApptTitle(e.target.value)}
+                />
+                <Input
+                  type="date"
+                  value={pregApptDate}
+                  onChange={(e) => setPregApptDate(e.target.value)}
+                />
+                <Button
+                  size="md"
+                  onClick={() => {
+                    if (!pregApptTitle.trim() || !pregApptDate) return;
+                    setModuleState((prev) => ({
+                      ...prev,
+                      pregnancy: {
+                        ...prev.pregnancy,
+                        appointments: [
+                          ...prev.pregnancy.appointments,
+                          {
+                            id: `ap-${Date.now()}`,
+                            title: pregApptTitle.trim(),
+                            date: pregApptDate,
+                            facility: moduleState.delivery.preferredFacility,
+                            done: false,
+                          },
+                        ],
+                      },
+                    }));
+                    setPregApptTitle('');
+                    setPregApptDate('');
+                  }}
+                >
+                  {language === 'bn' ? 'চেকআপ যোগ' : 'Add'}
+                </Button>
+              </div>
+            </Card>
+          </div>
+        );
+      })()}
+
+      {/* MOD-05: Baby Delivery Alerts */}
+      {moduleId === 'MOD-05' && (() => {
+        const prog = computePregnancyProgress(moduleState.delivery.edd);
+        return (
+          <div className="space-y-4">
+            <Card className="border-amber-200 bg-amber-50/70 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-bold text-amber-900">
+                  {moduleState.delivery.deliveredDate
+                    ? language === 'bn' ? 'জন্ম তারিখ সংরক্ষিত হয়েছে' : 'Delivery recorded'
+                    : language === 'bn' ? 'সম্ভাব্য ডেলিভারি কাউন্টডাউন' : 'Estimated Countdown'}
+                </div>
+                <div className="text-2xl font-bold text-amber-950 tabular-nums">
+                  {moduleState.delivery.deliveredDate
+                    ? formatDate(moduleState.delivery.deliveredDate, language)
+                    : prog
+                    ? language === 'bn'
+                      ? `${formatDigits(prog.daysRemaining, language)} দিন বাকি`
+                      : `${prog.daysRemaining} days remaining`
+                    : '—'}
+                </div>
+              </div>
+              <Button variant="secondary" size="sm" onClick={() => openSearchWith('ambulance')}>
+                <Search className="h-4 w-4" />
+                <span>{t('cardAmbulance', language)}</span>
+              </Button>
+            </Card>
+
+            <Card className="p-4 sm:p-5 space-y-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Input
+                  label={language === 'bn' ? 'সম্ভাব্য তারিখ' : 'Expected date'}
+                  type="date"
+                  value={moduleState.delivery.edd}
+                  onChange={(e) =>
+                    setModuleState((prev) => ({
+                      ...prev,
+                      delivery: { ...prev.delivery, edd: e.target.value },
+                    }))
+                  }
+                />
+                <Input
+                  label={language === 'bn' ? 'পছন্দের হাসপাতাল' : 'Preferred facility'}
+                  value={moduleState.delivery.preferredFacility}
+                  onChange={(e) =>
+                    setModuleState((prev) => ({
+                      ...prev,
+                      delivery: { ...prev.delivery, preferredFacility: e.target.value },
+                    }))
+                  }
+                />
+              </div>
+              <Button
+                variant="soft"
+                size="sm"
+                onClick={() => {
+                  setModuleState((prev) => ({
+                    ...prev,
+                    delivery: {
+                      ...prev.delivery,
+                      edd: prev.pregnancy.edd,
+                      reusedFromPregnancy: true,
+                    },
+                  }));
+                  showToast(
+                    language === 'bn'
+                      ? 'গর্ভাবস্থা ট্র্যাকারের তারিখ গ্রহণ করা হয়েছে'
+                      : 'Reused EDD from Pregnancy Tracker',
+                    'success'
+                  );
+                }}
+              >
+                {language === 'bn'
+                  ? 'সম্মতিসহ গর্ভাবস্থা ট্র্যাকারের তারিখ ব্যবহার করুন'
+                  : 'Reuse EDD from Pregnancy Tracker'}
+              </Button>
+            </Card>
+
+            <Card className="p-4 sm:p-5 space-y-2.5">
+              <h3 className="text-sm font-bold text-[#102A26]">
+                {language === 'bn' ? 'প্রস্তুতি চেকলিস্ট' : 'Preparation Checklist'}
+              </h3>
+              {moduleState.delivery.checklist.map((item) => (
+                <label
+                  key={item.id}
+                  className="flex min-h-[44px] items-center gap-3 rounded-xl border border-[#DCE6E3] px-3.5 py-2 cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    checked={item.done}
+                    onChange={() =>
+                      setModuleState((prev) => ({
+                        ...prev,
+                        delivery: {
+                          ...prev.delivery,
+                          checklist: prev.delivery.checklist.map((c) =>
+                            c.id === item.id ? { ...c, done: !c.done } : c
+                          ),
+                        },
+                      }))
+                    }
+                    className="h-4.5 w-4.5 accent-[#087F65]"
+                  />
+                  <span className={`text-sm ${item.done ? 'line-through text-[#6B827D]' : 'text-[#102A26] font-medium'}`}>
+                    {pickText(item.label, language)}
+                  </span>
+                </label>
+              ))}
+            </Card>
+
+            <Card className="p-4 sm:p-5 space-y-3">
+              <h3 className="text-sm font-bold text-[#102A26]">
+                {language === 'bn' ? 'জন্ম সম্পন্ন হয়েছে কি?' : 'Record Delivery Completion'}
+              </h3>
+              <p className="text-xs text-[#4A635E]">
+                {language === 'bn'
+                  ? 'আপনি নিশ্চিত করলে তবেই রিমাইন্ডার বন্ধ করে শিশু স্বাস্থ্য মডিউল চালু করার প্রস্তাব দেওয়া হবে।'
+                  : 'No automatic transition happens without your confirmation.'}
+              </p>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  const today = new Date().toISOString().slice(0, 10);
+                  setModuleState((prev) => ({
+                    ...prev,
+                    delivery: { ...prev.delivery, deliveredDate: today },
+                    enabledModules: prev.enabledModules.includes('MOD-06')
+                      ? prev.enabledModules
+                      : [...prev.enabledModules, 'MOD-06'],
+                  }));
+                  showToast(
+                    language === 'bn'
+                      ? 'অভিনন্দন! শিশু স্বাস্থ্য মডিউল ড্যাশবোর্ডে যোগ হয়েছে'
+                      : 'Recorded! Child Health Tracker added to Dashboard',
+                    'success'
+                  );
+                }}
+              >
+                <CheckCircle2 className="h-4 w-4 text-[#087F65]" />
+                <span>{language === 'bn' ? 'আজকের তারিখ সংরক্ষণ করুন' : 'Confirm delivery today'}</span>
+              </Button>
+            </Card>
+          </div>
+        );
+      })()}
+
+      {/* MOD-06: Child Health Tracker & Guide */}
+      {moduleId === 'MOD-06' && (() => {
+        const selectedChild =
+          moduleState.child.profiles.find((c) => c.id === moduleState.child.selectedChildId) ||
+          moduleState.child.profiles[0] ||
+          null;
+        return (
+          <div className="space-y-4">
+            {selectedChild ? (
+              <>
+                <Card className="p-4 sm:p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-lg font-bold text-[#102A26]">{selectedChild.name}</h2>
+                      <p className="text-xs text-[#4A635E]">
+                        {selectedChild.relationship} · {language === 'bn' ? 'জন্ম:' : 'DOB:'}{' '}
+                        {formatDate(selectedChild.dob, language)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="divide-y divide-[#EDF2F0]">
+                    {selectedChild.measurements.map((m) => (
+                      <div key={m.id} className="flex items-center justify-between py-2.5 text-sm">
+                        <span className="tabular-nums text-[#4A635E]">{formatDate(m.date, language)}</span>
+                        <span className="font-bold tabular-nums text-[#102A26]">
+                          {m.weightKg ? `${formatDigits(m.weightKg, language)} kg` : '—'} ·{' '}
+                          {m.heightCm ? `${formatDigits(m.heightCm, language)} cm` : '—'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 pt-2">
+                    <Input
+                      placeholder={language === 'bn' ? 'ওজন (কেজি)' : 'Weight (kg)'}
+                      type="number"
+                      step="0.1"
+                      value={measureWeight}
+                      onChange={(e) => setMeasureWeight(e.target.value)}
+                    />
+                    <Input
+                      placeholder={language === 'bn' ? 'উচ্চতা (সেমি)' : 'Height (cm)'}
+                      type="number"
+                      step="0.5"
+                      value={measureHeight}
+                      onChange={(e) => setMeasureHeight(e.target.value)}
+                    />
+                    <Button
+                      onClick={() => {
+                        if (!measureWeight && !measureHeight) return;
+                        setModuleState((prev) => ({
+                          ...prev,
+                          child: {
+                            ...prev.child,
+                            profiles: prev.child.profiles.map((p) =>
+                              p.id === selectedChild.id
+                                ? {
+                                    ...p,
+                                    measurements: [
+                                      ...p.measurements,
+                                      {
+                                        id: `m-${Date.now()}`,
+                                        date: new Date().toISOString().slice(0, 10),
+                                        weightKg: measureWeight ? Number(measureWeight) : undefined,
+                                        heightCm: measureHeight ? Number(measureHeight) : undefined,
+                                        source: 'manual',
+                                      },
+                                    ],
+                                  }
+                                : p
+                            ),
+                          },
+                        }));
+                        setMeasureWeight('');
+                        setMeasureHeight('');
+                        markQueue('শিশুর ওজন/উচ্চতা যোগ', 'Child measurement logged');
+                        showToast(language === 'bn' ? 'তথ্য সংরক্ষিত হয়েছে' : 'Measurement added', 'success');
+                      }}
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span>{t('save', language)}</span>
+                    </Button>
+                  </div>
+                  <p className="text-[11px] text-[#4A635E]">
+                    {language === 'bn'
+                      ? 'কোনো স্বয়ংক্রিয় রোগ নির্ণয় বা বিকাশগত সিদ্ধান্ত দেখানো হয় না।'
+                      : 'No automatic diagnosis or developmental conclusions are generated.'}
+                  </p>
+                </Card>
+              </>
+            ) : null}
+
+            <Card className="p-4 sm:p-5 space-y-3">
+              <h3 className="text-sm font-bold text-[#102A26]">
+                {language === 'bn' ? 'নতুন শিশুর প্রোফাইল যোগ করুন' : 'Add Child Profile'}
+              </h3>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <Input
+                  label={language === 'bn' ? 'শিশুর নাম' : 'Child name'}
+                  value={childForm.name}
+                  onChange={(e) => setChildForm((f) => ({ ...f, name: e.target.value }))}
+                />
+                <Input
+                  label={language === 'bn' ? 'জন্মতারিখ' : 'Date of birth'}
+                  type="date"
+                  value={childForm.dob}
+                  onChange={(e) => setChildForm((f) => ({ ...f, dob: e.target.value }))}
+                />
+                <Select
+                  label={language === 'bn' ? 'লিঙ্গ' : 'Sex'}
+                  value={childForm.sex}
+                  onChange={(v) => setChildForm((f) => ({ ...f, sex: v as 'female' | 'male' }))}
+                  options={[
+                    { value: 'female', label: language === 'bn' ? 'মেয়ে' : 'Female' },
+                    { value: 'male', label: language === 'bn' ? 'ছেলে' : 'Male' },
+                  ]}
+                />
+              </div>
+              <Button
+                size="sm"
+                onClick={() => {
+                  if (!childForm.name.trim() || !childForm.dob) return;
+                  const id = `child-${Date.now()}`;
+                  setModuleState((prev) => ({
+                    ...prev,
+                    setupDone: { ...prev.setupDone, 'MOD-06': true },
+                    child: {
+                      selectedChildId: id,
+                      profiles: [
+                        ...prev.child.profiles,
+                        {
+                          id,
+                          name: childForm.name.trim(),
+                          dob: childForm.dob,
+                          sex: childForm.sex,
+                          relationship: language === 'bn' ? 'সন্তান' : 'Child',
+                          authorized: true,
+                          measurements: [],
+                          appointments: [],
+                        },
+                      ],
+                    },
+                  }));
+                  setChildForm({ name: '', dob: '', sex: 'female' });
+                  showToast(language === 'bn' ? 'শিশুর প্রোফাইল তৈরি হয়েছে' : 'Child profile created', 'success');
+                }}
+              >
+                <Plus className="h-4 w-4" />
+                <span>{language === 'bn' ? 'প্রোফাইল যোগ করুন' : 'Create child profile'}</span>
+              </Button>
+            </Card>
+          </div>
+        );
+      })()}
+
+      {/* Shared Reminder Controls inside every module (NOT-02, without inbox NOT-01) */}
+      <Card className="p-4 sm:p-5 space-y-3">
+        <div className="flex items-center gap-2 text-sm font-bold text-[#102A26]">
+          <Bell className="h-4 w-4 text-[#087F65]" />
+          <span>{language === 'bn' ? 'রিমাইন্ডার নিয়ন্ত্রণ' : 'Reminder Controls'}</span>
+        </div>
+        <ToggleSwitch
+          checked={reminder.enabled}
+          onChange={(enabled) => updateReminder({ enabled })}
+          label={language === 'bn' ? 'এই মডিউলের রিমাইন্ডার চালু রাখুন' : 'Enable reminders for this module'}
+        />
+        <ToggleSwitch
+          checked={reminder.discreet}
+          onChange={(discreet) => updateReminder({ discreet })}
+          label={language === 'bn' ? 'গোপনীয় প্রিভিউ (লক স্ক্রিনে সংবেদনশীল তথ্য লুকান)' : 'Discreet notification preview'}
+        />
+        <Select
+          id="rem-freq"
+          label={language === 'bn' ? 'কত ঘন ঘন' : 'Frequency'}
+          value={reminder.frequency}
+          onChange={(v) => updateReminder({ frequency: v as ReminderSetting['frequency'] })}
+          options={[
+            { value: 'event', label: language === 'bn' ? 'নির্ধারিত তারিখের আগে' : 'Before scheduled events' },
+            { value: 'daily', label: language === 'bn' ? 'দৈনিক' : 'Daily' },
+            { value: 'weekly', label: language === 'bn' ? 'সাপ্তাহিক' : 'Weekly' },
+          ]}
+        />
+      </Card>
+    </div>
+  );
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Shastho Batayon (স্বাস্থ্য বাতায়ন)",
+  "description": "Accessible, bilingual, offline-capable citizen healthcare gateway prototype for Bangladesh with Health Feed, Directory Search & Map, Jiggasha AI/Human chat, modular health tracking, family care, medical reports, QR doctor sharing, and 16263 call access.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

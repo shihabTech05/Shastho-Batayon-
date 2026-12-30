@@ -1,0 +1,967 @@
+import type {
+  ChatConversation,
+  DirectoryItem,
+  FamilyDependent,
+  FamilyInvitation,
+  FeedItem,
+  LocalizedText,
+  MedicalReport,
+  ModuleId,
+  ModuleState,
+  UserProfile,
+} from '../types';
+
+export const DEMO_OTP = '123456';
+
+export interface IvrMenuItem {
+  key: string;
+  service: LocalizedText;
+  unassigned?: boolean;
+}
+
+// CALL-02: Exact supplied IVR key-to-service mapping (no invented services for 8, 9, *)
+export const IVR_MENU_ITEMS: IvrMenuItem[] = [
+  { key: '1', service: { bn: 'করোনা / ডেঙ্গু সংক্রান্ত স্বাস্থ্যসেবা', en: 'Corona / Dengue-related health services' } },
+  { key: '2', service: { bn: 'অ্যাম্বুলেন্স তথ্য', en: 'Ambulance information' } },
+  { key: '3', service: { bn: 'অভিযোগ জানান', en: 'Lodge complaints' } },
+  { key: '4', service: { bn: 'দুর্ঘটনা সংক্রান্ত তথ্য', en: 'Accident information' } },
+  { key: '5', service: { bn: '১৬২৬৩ সম্পর্কে জানুন', en: 'Know about 16263' } },
+  { key: '6', service: { bn: 'হাসপাতাল / ডাক্তার / স্বাস্থ্য তথ্য', en: 'Hospital / Doctors / Health information' } },
+  { key: '7', service: { bn: 'হাম (Measles)', en: 'Measles' } },
+  { key: '0', service: { bn: 'ডাক্তারের সাথে কথা বলুন', en: 'Talk to a doctor' } },
+  { key: '#', service: { bn: 'মেনু আবার শুনুন', en: 'Repeat the IVR menu' } },
+  {
+    key: '8, 9, *',
+    service: { bn: 'কোনো সেবা নির্ধারিত নেই', en: 'No service assignment shown' },
+    unassigned: true,
+  },
+];
+
+export const MODULE_META: Record<
+  ModuleId,
+  {
+    title: LocalizedText;
+    desc: LocalizedText;
+    color: 'blue' | 'pink' | 'teal' | 'rose' | 'amber' | 'purple' | 'indigo';
+    femaleOnly?: boolean;
+  }
+> = {
+  'MOD-01': {
+    title: { bn: 'টিকাদানের স্মরণিকা', en: 'Vaccination Alerts' },
+    desc: { bn: 'নির্ধারিত ও সম্পন্ন টিকার তালিকা ও রিমাইন্ডার', en: 'Upcoming, missed, and completed vaccines' },
+    color: 'blue',
+  },
+  'MOD-02': {
+    title: { bn: 'পিরিয়ড ট্র্যাকার', en: 'Period Tracker' },
+    desc: { bn: 'গোপনীয় মাসিক চক্র লগ ও সম্ভাব্য তারিখ', en: 'Private cycle log and estimated dates' },
+    color: 'pink',
+    femaleOnly: true,
+  },
+  'MOD-03': {
+    title: { bn: 'দৈনিক স্বাস্থ্য টিপস', en: 'Daily Health Tips' },
+    desc: { bn: 'মৌসুমি সতর্কতা, পরিচ্ছন্নতা ও সহজ পরামর্শ', en: 'Preventive care, hygiene & seasonal tips' },
+    color: 'teal',
+  },
+  'MOD-04': {
+    title: { bn: 'গর্ভাবস্থা ট্র্যাকার', en: 'Pregnancy Tracker' },
+    desc: { bn: 'সপ্তাহ/ট্রাইমেস্টার, চেকআপ ও জরুরি নির্দেশনা', en: 'Weeks, checkups & maternal guidance' },
+    color: 'rose',
+  },
+  'MOD-05': {
+    title: { bn: 'শিশু জন্মের প্রস্তুতি', en: 'Baby Delivery Alerts' },
+    desc: { bn: 'কাউন্টডাউন, প্রস্তুতি তালিকা ও হাসপাতাল তথ্য', en: 'EDD countdown, checklist & facility plan' },
+    color: 'amber',
+  },
+  'MOD-06': {
+    title: { bn: 'শিশুর স্বাস্থ্য ও নির্দেশিকা', en: 'Child Health Tracker' },
+    desc: { bn: 'ওজন, উচ্চতা, টিকা ও বয়সভিত্তিক যত্ন', en: 'Growth logs, vaccines & care guide' },
+    color: 'purple',
+  },
+  'MOD-07': {
+    title: { bn: 'পরিবারের স্বাস্থ্য', en: 'Family Health Tracking' },
+    desc: { bn: 'সন্তান, মা-বাবা বা আত্মীয়ের আলাদা রেকর্ড', en: 'Managed dependents & invited members' },
+    color: 'indigo',
+  },
+};
+
+export const INITIAL_FEED_ITEMS: FeedItem[] = [
+  {
+    id: 'feed-1',
+    category: 'notice',
+    urgent: true,
+    title: {
+      bn: 'ডেঙ্গু সতর্কতা: জ্বর হলেই নিকটস্থ সরকারি হাসপাতালে পরীক্ষা করান',
+      en: 'Dengue Alert: Get tested early at your nearest government hospital',
+    },
+    summary: {
+      bn: 'বর্ষা ও বর্ষা-পরবর্তী সময়ে টানা জ্বর হলে অবহেলা না করে বিনামূল্যে বা সরকারি নির্ধারিত ফি-তে পরীক্ষা করুন।',
+      en: 'During seasonal outbreaks, persistent fever should be checked early at authorized public facilities.',
+    },
+    body: {
+      bn: 'বাড়ির আশেপাশে, ফুলের টব বা ছাদে জমে থাকা পানি প্রতি তিন দিনে পরিষ্কার করুন। টানা দুই দিনের বেশি জ্বর, তীব্র মাথাব্যথা বা চোখের পেছনে ব্যথা হলে চিকিৎসকের পরামর্শ নিন। মশারি ব্যবহার করুন। এই বার্তাটি প্রোটোটাইপের নমুনা স্বাস্থ্য তথ্য।',
+      en: 'Clear standing water around homes, rooftops, and flower pots every three days. Seek prompt medical evaluation for fever lasting over two days, severe headache, or body pain. Use mosquito nets day and night. (Sample prototype content.)',
+    },
+    source: { bn: 'স্বাস্থ্য অধিদপ্তর (নমুনা)', en: 'DGHS Notice (Sample)' },
+    date: '2026-12-28',
+    relatedSearchCategory: 'hospital',
+    relatedQuery: 'জ্বর',
+  },
+  {
+    id: 'feed-2',
+    category: 'vaccination',
+    title: {
+      bn: 'শিশুদের নিয়মিত ইপিআই টিকাদান ক্যাম্পেইন — সারা দেশে',
+      en: 'Routine EPI Child Vaccination Campaign — Nationwide',
+    },
+    summary: {
+      bn: '০ থেকে ১৫ মাস বয়সী শিশুদের নির্ধারিত টিকা নিশ্চিত করতে নিকটস্থ ইপিআই কেন্দ্রে যোগাযোগ করুন।',
+      en: 'Visit your local EPI centre to check and complete scheduled immunizations for children aged 0–15 months.',
+    },
+    body: {
+      bn: 'প্রতিটি উপজেলা স্বাস্থ্য কমপ্লেক্স, কমিউনিটি ক্লিনিক ও সিটি কর্পোরেশন টিকা কেন্দ্রে নির্ধারিত দিনে টিকা দেওয়া হয়। আসার সময় শিশুর টিকা কার্ড সঙ্গে আনুন। (যোগ্যতা বা মজুদ নিশ্চিত করতে স্থানীয় কেন্দ্রে যোগাযোগ করুন।)',
+      en: 'Scheduled sessions are held across upazila health complexes, community clinics, and city immunization points. Bring your child’s immunization card. Confirm availability and eligibility with your local centre.',
+    },
+    source: { bn: 'ইপিআই কর্মসূচি (নমুনা)', en: 'EPI Programme (Sample)' },
+    date: '2026-12-26',
+    vaccinationMeta: {
+      applicableGroup: { bn: 'শিশু (০–১৫ মাস) ও গর্ভবতী নারী', en: 'Children (0–15 months) & expectant mothers' },
+      scheduleWindow: { bn: 'সপ্তাহে শনি–বুধ, সকাল ৯:০০ – দুপুর ২:০০', en: 'Sat–Wed, 9:00 AM – 2:00 PM (sample)' },
+      venue: { bn: 'নিকটস্থ কমিউনিটি ক্লিনিক / উপজেলা স্বাস্থ্য কমপ্লেক্স', en: 'Nearest Community Clinic / Upazila Complex' },
+      contact: '16263',
+    },
+    relatedSearchCategory: 'hospital',
+  },
+  {
+    id: 'feed-3',
+    category: 'vaccination',
+    divisionId: 'dhaka',
+    districtId: 'dhaka_d',
+    upazilaId: 'savar',
+    title: {
+      bn: 'সাভার উপজেলায় হাম-রুবেলা টিকাদান তথ্য ও কেন্দ্র তালিকা',
+      en: 'Savar Upazila Measles-Rubella Vaccination Notice',
+    },
+    summary: {
+      bn: 'সাভার ও আশপাশের ইউনিয়নের সরকারি কেন্দ্রগুলোতে বিশেষ টিকাদান সহায়তা বুথ চালু থাকবে।',
+      en: 'Local support booths are scheduled at public clinics across Savar upazila.',
+    },
+    body: {
+      bn: 'সাভার উপজেলা স্বাস্থ্য কমপ্লেক্সের তত্ত্বাবধানে প্রতিটি ওয়ার্ডের নির্ধারিত বিদ্যালয় ও ক্লিনিকে তথ্য পাওয়া যাবে। সময়সূচি জানতে সরাসরি ১৬২৬৩ নম্বরে যোগাযোগ করুন।',
+      en: 'Information desks are available at designated ward clinics coordinated by Savar Upazila Health Complex. Confirm your date via 16263.',
+    },
+    source: { bn: 'সাভার উপজেলা স্বাস্থ্য অফিস (নমুনা)', en: 'Savar Health Office (Sample)' },
+    date: '2026-12-25',
+    vaccinationMeta: {
+      applicableGroup: { bn: 'স্থানীয় নির্দেশিকা অনুযায়ী শিশু', en: 'Eligible children per local notice' },
+      scheduleWindow: { bn: '২৯ ডিসে – ১০ জানু', en: '29 Dec – 10 Jan (sample)' },
+      venue: { bn: 'সাভার উপজেলা স্বাস্থ্য কমপ্লেক্স', en: 'Savar Upazila Health Complex' },
+      contact: '01700-001626',
+    },
+    relatedSearchCategory: 'hospital',
+    relatedQuery: 'সাভার',
+  },
+  {
+    id: 'feed-4',
+    category: 'guideline',
+    title: {
+      bn: 'নিরাপদ খাবার পানি ও ডায়রিয়া প্রতিরোধে সহজ নিয়ম',
+      en: 'Safe Drinking Water & Diarrhoea Prevention Guide',
+    },
+    summary: {
+      bn: 'পানি ফুটিয়ে পান করুন এবং খাবার খাওয়ার আগে সাবান দিয়ে ২০ সেকেন্ড হাত ধুয়ে নিন।',
+      en: 'Boil or safely treat drinking water and wash hands with soap for 20 seconds before meals.',
+    },
+    body: {
+      bn: 'ডায়রিয়া হলে বারবার খাবার স্যালাইন (ওআরএস) পান করান। শিশুদের বুকের দুধ খাওয়ানো বন্ধ করবেন না। পাতলা পায়খানার সঙ্গে তীব্র দুর্বলতা, জ্বর বা পানিশূন্যতার লক্ষণ দেখা দিলে দ্রুত হাসপাতালে নিন।',
+      en: 'Give oral rehydration solution (ORS) frequently during diarrhoea and continue breastfeeding infants. Visit a hospital promptly if signs of severe dehydration or high fever appear.',
+    },
+    source: { bn: 'স্বাস্থ্য শিক্ষা ব্যুরো (নমুনা)', en: 'Health Education Bureau (Sample)' },
+    date: '2026-12-22',
+    relatedSearchCategory: 'pharmacy',
+  },
+  {
+    id: 'feed-5',
+    category: 'campaign',
+    divisionId: 'chattogram',
+    districtId: 'chattogram_d',
+    title: {
+      bn: 'চট্টগ্রাম জেলায় বিনামূল্যে রক্তচাপ ও ডায়াবেটিস স্ক্রিনিং',
+      en: 'Free Blood Pressure & Diabetes Screening in Chattogram',
+    },
+    summary: {
+      bn: 'চট্টগ্রাম সদর ও সীতাকুণ্ড সরকারি কমিউনিটি ক্লিনিকগুলোতে প্রাথমিক পরীক্ষা ও পরামর্শ দেওয়া হচ্ছে।',
+      en: 'Basic screening and preventive guidance at selected public clinics in Chattogram.',
+    },
+    body: {
+      bn: '৪০ বছরের বেশি বয়সী নাগরিকদের নিয়মিত রক্তচাপ ও রক্তের শর্করা পরীক্ষা করার পরামর্শ দেওয়া হয়। এই ক্যাম্পেইনে বিনামূল্যে প্রাথমিক স্ক্রিনিং ও জীবনযাপন পরামর্শ পাবেন।',
+      en: 'Adults over 40 are encouraged to check blood pressure and blood glucose regularly. Screening and lifestyle counseling are provided at participating public clinics.',
+    },
+    source: { bn: 'সিভিল সার্জন কার্যালয়, চট্টগ্রাম (নমুনা)', en: 'Civil Surgeon Office, Chattogram (Sample)' },
+    date: '2026-12-20',
+    relatedSearchCategory: 'pharmacy',
+  },
+  {
+    id: 'feed-6',
+    category: 'news',
+    title: {
+      bn: 'শীতকালীন শ্বাসকষ্ট ও শিশুদের নিউমোনিয়া থেকে সুরক্ষা',
+      en: 'Protecting Children from Winter Respiratory Illness & Pneumonia',
+    },
+    summary: {
+      bn: 'শীতের সকালে শিশু ও বয়স্কদের উষ্ণ রাখুন; দ্রুত শ্বাস নেওয়া বা বুকের পাঁজর দেবে গেলে হাসপাতালে নিন।',
+      en: 'Keep children and elders warm; seek immediate care for fast breathing or chest indrawing.',
+    },
+    body: {
+      bn: 'ধোঁয়া ও ধুলাবালি এড়িয়ে চলুন। শিশুদের কাশি ও জ্বর থাকলে ঘন ঘন তরল খাবার দিন। বিপজ্জনক লক্ষণ যেমন শ্বাসকষ্ট, নীলচে ঠোঁট বা খিঁচুনি হলে অপেক্ষা না করে দ্রুত জরুরি বিভাগে নিন।',
+      en: 'Avoid smoke and dust indoors. Offer frequent fluids for mild coughs. If danger signs such as breathing difficulty, bluish lips, or convulsions appear, go to emergency care immediately.',
+    },
+    source: { bn: 'স্বাস্থ্য বাতায়ন বার্তা (নমুনা)', en: 'Shastho Batayon Desk (Sample)' },
+    date: '2026-12-18',
+    translationPending: true,
+    relatedSearchCategory: 'doctor',
+    relatedQuery: 'কাশি',
+  },
+  {
+    id: 'feed-7',
+    category: 'notice',
+    title: {
+      bn: 'পূর্বাঞ্চলীয় বিশেষ টিকাদান ক্যাম্প (মেয়াদোত্তীর্ণ নোটিশ)',
+      en: 'Eastern Zone Special Vaccination Camp (Expired Notice)',
+    },
+    summary: {
+      bn: 'এই ক্যাম্পের সময়সীমা শেষ হয়েছে। পরবর্তী তারিখের জন্য স্থানীয় স্বাস্থ্য অফিসে যোগাযোগ করুন।',
+      en: 'This campaign period has ended. Check with your local health office for upcoming dates.',
+    },
+    body: {
+      bn: 'গত মাসের বিশেষ টিকাদান কর্মসূচি সফলভাবে সম্পন্ন হয়েছে। নিয়মিত টিকাদান আগের সময়সূচি অনুযায়ী চলবে।',
+      en: 'Last month’s special camp has concluded. Routine immunization continues per regular local schedule.',
+    },
+    source: { bn: 'জনস্বাস্থ্য দপ্তর (নমুনা)', en: 'Public Health Office (Sample)' },
+    date: '2026-11-10',
+    expiresAt: '2026-11-30',
+  },
+];
+
+export const DIRECTORY_ITEMS: DirectoryItem[] = [
+  // Hospitals
+  {
+    id: 'hosp-1',
+    category: 'hospital',
+    name: { bn: 'ঢাকা মেডিকেল কলেজ হাসপাতাল (নমুনা)', en: 'Dhaka Medical College Hospital (Sample)' },
+    facilityType: { bn: 'সরকারি মেডিকেল কলেজ হাসপাতাল', en: 'Government Medical College Hospital' },
+    divisionId: 'dhaka',
+    districtId: 'dhaka_d',
+    upazilaId: 'dhanmondi',
+    address: { bn: 'সচিবালয় রোড, ঢাকা-১০০০ (নমুনা)', en: 'Secretariat Road, Dhaka (Sample)' },
+    contact: '02-55165088',
+    hours: { bn: '২৪ ঘণ্টা জরুরি বিভাগ খোলা', en: '24/7 Emergency' },
+    updatedAt: '2026-12-27',
+    mapX: 492,
+    mapY: 530,
+    services: [
+      { bn: 'জরুরি বিভাগ', en: 'Emergency' },
+      { bn: 'শিশু বিভাগ', en: 'Pediatrics' },
+      { bn: 'প্রসূতি ও স্ত্রীরোগ', en: 'Maternity & OB-GYN' },
+      { bn: 'মেডিসিন', en: 'Medicine' },
+    ],
+    diseaseKeywords: ['জ্বর', 'ডেঙ্গু', 'দুর্ঘটনা', 'প্রসব', 'শিশু', 'fever', 'dengue', 'maternity', 'emergency'],
+  },
+  {
+    id: 'hosp-2',
+    category: 'hospital',
+    name: { bn: 'সাভার উপজেলা স্বাস্থ্য কমপ্লেক্স (নমুনা)', en: 'Savar Upazila Health Complex (Sample)' },
+    facilityType: { bn: 'উপজেলা স্বাস্থ্য কমপ্লেক্স', en: 'Upazila Health Complex' },
+    divisionId: 'dhaka',
+    districtId: 'dhaka_d',
+    upazilaId: 'savar',
+    address: { bn: 'থানা স্ট্যান্ড, সাভার, ঢাকা (নমুনা)', en: 'Thana Stand, Savar, Dhaka (Sample)' },
+    contact: '01730-324410',
+    hours: { bn: 'বহির্বিভাগ সকাল ৮টা–দুপুর ২টা; জরুরি ২৪ ঘণ্টা', en: 'OPD 8am–2pm; Emergency 24/7' },
+    updatedAt: '2026-12-24',
+    mapX: 452,
+    mapY: 492,
+    services: [
+      { bn: 'বহির্বিভাগ', en: 'OPD' },
+      { bn: 'টিকাদান (ইপিআই)', en: 'EPI Vaccination' },
+      { bn: 'নরমাল ডেলিভারি', en: 'Normal Delivery' },
+    ],
+    diseaseKeywords: ['টিকা', 'প্রসব', 'জ্বর', 'সর্দি', 'vaccine', 'delivery', 'fever'],
+  },
+  {
+    id: 'hosp-3',
+    category: 'hospital',
+    name: { bn: 'চট্টগ্রাম মেডিকেল কলেজ হাসপাতাল (নমুনা)', en: 'Chattogram Medical College Hospital (Sample)' },
+    facilityType: { bn: 'সরকারি মেডিকেল কলেজ হাসপাতাল', en: 'Government Medical College Hospital' },
+    divisionId: 'chattogram',
+    districtId: 'chattogram_d',
+    upazilaId: 'kotwali_ctg',
+    address: { bn: 'পাঁচলাইশ, চট্টগ্রাম (নমুনা)', en: 'Panchlaish, Chattogram (Sample)' },
+    contact: '031-630335',
+    hours: { bn: '২৪ ঘণ্টা জরুরি সেবা', en: '24/7 Emergency' },
+    updatedAt: '2026-12-20',
+    mapX: 738,
+    mapY: 718,
+    services: [
+      { bn: 'হৃদরোগ বিভাগ', en: 'Cardiology' },
+      { bn: 'জরুরি ও ট্রমা', en: 'Emergency & Trauma' },
+      { bn: 'শিশু ও মাতৃসেবা', en: 'Mother & Child' },
+    ],
+    diseaseKeywords: ['বুক ব্যথা', 'হার্ট', 'দুর্ঘটনা', 'শিশু', 'chest pain', 'heart', 'trauma'],
+  },
+  {
+    id: 'hosp-4',
+    category: 'hospital',
+    name: { bn: 'রাজশাহী মেডিকেল কলেজ হাসপাতাল (নমুনা)', en: 'Rajshahi Medical College Hospital (Sample)' },
+    facilityType: { bn: 'সরকারি মেডিকেল কলেজ হাসপাতাল', en: 'Government Medical College Hospital' },
+    divisionId: 'rajshahi',
+    districtId: 'rajshahi_d',
+    upazilaId: 'boalia',
+    address: { bn: 'লক্ষ্মীপুর, রাজশাহী (নমুনা)', en: 'Laxmipur, Rajshahi (Sample)' },
+    contact: '0721-772150',
+    hours: { bn: '২৪ ঘণ্টা জরুরি সেবা', en: '24/7 Emergency' },
+    updatedAt: '2026-12-18',
+    mapX: 245,
+    mapY: 410,
+    services: [
+      { bn: 'মেডিসিন', en: 'Medicine' },
+      { bn: 'সার্জারি', en: 'Surgery' },
+      { bn: 'চক্ষু বিভাগ', en: 'Ophthalmology' },
+    ],
+    diseaseKeywords: ['চোখ', 'জ্বর', 'পেট ব্যথা', 'eye', 'surgery', 'fever'],
+  },
+  {
+    id: 'hosp-5',
+    category: 'hospital',
+    name: { bn: 'সিলেট ওসমানী মেডিকেল কলেজ হাসপাতাল (নমুনা)', en: 'Sylhet Osmani Medical College Hospital (Sample)' },
+    facilityType: { bn: 'সরকারি মেডিকেল কলেজ হাসপাতাল', en: 'Government Medical College Hospital' },
+    divisionId: 'sylhet',
+    districtId: 'sylhet_d',
+    upazilaId: 'sylhet_sadar',
+    address: { bn: 'মেডিকেল রোড, সিলেট (নমুনা)', en: 'Medical Road, Sylhet (Sample)' },
+    contact: '0821-713667',
+    hours: { bn: '২৪ ঘণ্টা জরুরি সেবা', en: '24/7 Emergency' },
+    updatedAt: '2026-11-12',
+    stale: true,
+    mapX: 724,
+    mapY: 325,
+    services: [
+      { bn: 'জরুরি বিভাগ', en: 'Emergency' },
+      { bn: 'প্রসূতি সেবা', en: 'Maternity' },
+    ],
+    diseaseKeywords: ['প্রসব', 'জ্বর', 'মাতৃসেবা', 'maternity', 'emergency'],
+  },
+  // Doctors (Disease-to-specialty discovery — no diagnosis)
+  {
+    id: 'doc-1',
+    category: 'doctor',
+    name: { bn: 'ডা. ফারজানা রহমান (নমুনা)', en: 'Dr. Farzana Rahman (Sample)' },
+    facilityType: { bn: 'মেডিসিন বিশেষজ্ঞ', en: 'Medicine Specialist' },
+    specialty: { bn: 'মেডিসিন ও জ্বর-সংক্রমণ', en: 'Internal Medicine & Fever' },
+    hospitalName: { bn: 'ঢাকা মেডিকেল কলেজ হাসপাতাল (নমুনা)', en: 'DMCH (Sample)' },
+    divisionId: 'dhaka',
+    districtId: 'dhaka_d',
+    upazilaId: 'dhanmondi',
+    address: { bn: 'বহির্বিভাগ কক্ষ ১০৮, ঢাকা (নমুনা)', en: 'OPD Room 108, Dhaka (Sample)' },
+    contact: '01700-112201',
+    hours: { bn: 'রবি–বৃহঃ, সকাল ৯টা–দুপুর ১টা', en: 'Sun–Thu, 9am–1pm' },
+    updatedAt: '2026-12-26',
+    mapX: 500,
+    mapY: 518,
+    diseaseKeywords: ['জ্বর', 'ডেঙ্গু', 'মাথাব্যথা', 'দুর্বলতা', 'ডায়াবেটিস', 'উচ্চ রক্তচাপ', 'fever', 'dengue', 'headache', 'diabetes', 'bp', 'blood pressure'],
+  },
+  {
+    id: 'doc-2',
+    category: 'doctor',
+    name: { bn: 'ডা. তানভীর আহমেদ (নমুনা)', en: 'Dr. Tanvir Ahmed (Sample)' },
+    facilityType: { bn: 'শিশু রোগ বিশেষজ্ঞ', en: 'Pediatrician' },
+    specialty: { bn: 'শিশু স্বাস্থ্য ও নবজাতক', en: 'Pediatrics & Child Care' },
+    hospitalName: { bn: 'সাভার উপজেলা স্বাস্থ্য কমপ্লেক্স (নমুনা)', en: 'Savar UHC (Sample)' },
+    divisionId: 'dhaka',
+    districtId: 'dhaka_d',
+    upazilaId: 'savar',
+    address: { bn: 'শিশু বহির্বিভাগ, সাভার (নমুনা)', en: 'Pediatric OPD, Savar (Sample)' },
+    contact: '01700-112202',
+    hours: { bn: 'শনি–বুধ, সকাল ৯টা–দুপুর ২টা', en: 'Sat–Wed, 9am–2pm' },
+    updatedAt: '2026-12-25',
+    mapX: 462,
+    mapY: 500,
+    diseaseKeywords: ['শিশু', 'বাচ্চা', 'কাশি', 'নিউমোনিয়া', 'টিকা', 'ডায়রিয়া', 'child', 'baby', 'cough', 'pneumonia', 'diarrhoea', 'vaccine'],
+  },
+  {
+    id: 'doc-3',
+    category: 'doctor',
+    name: { bn: 'ডা. নুসরাত জাহান (নমুনা)', en: 'Dr. Nusrat Jahan (Sample)' },
+    facilityType: { bn: 'স্ত্রী ও প্রসূতি বিশেষজ্ঞ', en: 'OB-GYN Specialist' },
+    specialty: { bn: 'গর্ভকালীন ও প্রসূতি সেবা', en: 'Pregnancy & Maternal Health' },
+    hospitalName: { bn: 'চট্টগ্রাম মেডিকেল কলেজ হাসপাতাল (নমুনা)', en: 'CMCH (Sample)' },
+    divisionId: 'chattogram',
+    districtId: 'chattogram_d',
+    upazilaId: 'kotwali_ctg',
+    address: { bn: 'মাতৃসেবা ইউনিট, চট্টগ্রাম (নমুনা)', en: 'Maternal Unit, Chattogram (Sample)' },
+    contact: '01700-112203',
+    hours: { bn: 'রবি–বৃহঃ, সকাল ১০টা–দুপুর ২টা', en: 'Sun–Thu, 10am–2pm' },
+    updatedAt: '2026-12-23',
+    mapX: 748,
+    mapY: 730,
+    diseaseKeywords: ['গর্ভাবস্থা', 'প্রসব', 'পিরিয়ড', 'মাসিক', 'মাতৃসেবা', 'pregnancy', 'delivery', 'period', 'maternal', 'gynecology'],
+  },
+  {
+    id: 'doc-4',
+    category: 'doctor',
+    name: { bn: 'ডা. রফিকুল ইসলাম (নমুনা)', en: 'Dr. Rafiqul Islam (Sample)' },
+    facilityType: { bn: 'হৃদরোগ বিশেষজ্ঞ', en: 'Cardiologist' },
+    specialty: { bn: 'হৃদরোগ ও বুক ব্যথা', en: 'Cardiology & Heart Care' },
+    hospitalName: { bn: 'রাজশাহী মেডিকেল কলেজ হাসপাতাল (নমুনা)', en: 'RMCH (Sample)' },
+    divisionId: 'rajshahi',
+    districtId: 'rajshahi_d',
+    upazilaId: 'boalia',
+    address: { bn: 'কার্ডিওলজি ইউনিট, রাজশাহী (নমুনা)', en: 'Cardiology Unit, Rajshahi (Sample)' },
+    contact: '01700-112204',
+    hours: { bn: 'শনি–বৃহঃ, সকাল ৯টা–দুপুর ১টা', en: 'Sat–Thu, 9am–1pm' },
+    updatedAt: '2026-12-21',
+    mapX: 256,
+    mapY: 420,
+    diseaseKeywords: ['বুক ব্যথা', 'হার্ট', 'শ্বাসকষ্ট', 'উচ্চ রক্তচাপ', 'chest pain', 'heart', 'blood pressure', 'breathing'],
+  },
+  // Government-sanctioned FREE medicine centres (NO retail pharmacies!)
+  {
+    id: 'pharm-1',
+    category: 'pharmacy',
+    name: { bn: 'ধানমন্ডি কমিউনিটি ফ্রি ওষুধ কেন্দ্র (নমুনা)', en: 'Dhanmondi Govt Free Medicine Centre (Sample)' },
+    facilityType: { bn: 'সরকারি বিনামূল্যের ওষুধ কেন্দ্র', en: 'Govt-sanctioned Free Medicine Centre' },
+    divisionId: 'dhaka',
+    districtId: 'dhaka_d',
+    upazilaId: 'dhanmondi',
+    address: { bn: 'সড়ক ৭, ধানমন্ডি, ঢাকা (নমুনা)', en: 'Road 7, Dhanmondi, Dhaka (Sample)' },
+    contact: '01700-223301',
+    hours: { bn: 'শনি–বৃহঃ, সকাল ৯টা–বিকাল ৩টা', en: 'Sat–Thu, 9am–3pm' },
+    updatedAt: '2026-12-28',
+    mapX: 484,
+    mapY: 526,
+    freeMedicineNote: {
+      bn: 'সরকারি তালিকাভুক্ত প্রাথমিক ওষুধ, ওআরএস ও আয়রন ট্যাবলেট বিনামূল্যে (মজুদ সাপেক্ষে)।',
+      en: 'Essential listed medicines, ORS, and iron tablets provided free of charge (subject to stock).',
+    },
+    diseaseKeywords: ['ওষুধ', 'বিনামূল্যে', 'ওআরএস', 'স্যালাইন', 'free medicine', 'ors', 'pharmacy'],
+  },
+  {
+    id: 'pharm-2',
+    category: 'pharmacy',
+    name: { bn: 'সাভার সরকারি ওষুধ বিতরণ কেন্দ্র (নমুনা)', en: 'Savar Govt Medicine Distribution Centre (Sample)' },
+    facilityType: { bn: 'সরকারি বিনামূল্যের ওষুধ কেন্দ্র', en: 'Govt-sanctioned Free Medicine Centre' },
+    divisionId: 'dhaka',
+    districtId: 'dhaka_d',
+    upazilaId: 'savar',
+    address: { bn: 'উপজেলা কমপ্লেক্স প্রাঙ্গণ, সাভার (নমুনা)', en: 'UHC Campus, Savar (Sample)' },
+    contact: '01700-223302',
+    hours: { bn: 'শনি–বুধ, সকাল ৯টা–দুপুর ২:৩০', en: 'Sat–Wed, 9am–2:30pm' },
+    updatedAt: '2026-12-27',
+    mapX: 458,
+    mapY: 488,
+    freeMedicineNote: {
+      bn: 'চিকিৎসকের ব্যবস্থাপত্র অনুযায়ী সরকারি ওষুধ বিনামূল্যে সরবরাহ করা হয়।',
+      en: 'Publicly supplied medicines available free with valid prescription.',
+    },
+    diseaseKeywords: ['ওষুধ', 'বিনামূল্যে', 'প্যারাসিটামল', 'free medicine', 'pharmacy'],
+  },
+  {
+    id: 'pharm-3',
+    category: 'pharmacy',
+    name: { bn: 'কুমিল্লা সদর কমিউনিটি ক্লিনিক ওষুধ বুথ (নমুনা)', en: 'Cumilla Sadar Free Medicine Booth (Sample)' },
+    facilityType: { bn: 'সরকারি বিনামূল্যের ওষুধ কেন্দ্র', en: 'Govt-sanctioned Free Medicine Centre' },
+    divisionId: 'chattogram',
+    districtId: 'cumilla',
+    upazilaId: 'cumilla_sadar',
+    address: { bn: 'কান্দিরপাড়, কুমিল্লা (নমুনা)', en: 'Kandirpar, Cumilla (Sample)' },
+    contact: '01700-223303',
+    hours: { bn: 'রবি–বৃহঃ, সকাল ৯টা–দুপুর ২টা', en: 'Sun–Thu, 9am–2pm' },
+    updatedAt: '2026-12-22',
+    mapX: 636,
+    mapY: 590,
+    freeMedicineNote: {
+      bn: 'মা ও শিশুর প্রয়োজনীয় সরকারি ওষুধ ও ভিটামিন বিনামূল্যে।',
+      en: 'Essential maternal & child medicines and vitamins free of cost.',
+    },
+    diseaseKeywords: ['ওষুধ', 'বিনামূল্যে', 'ভিটামিন', 'free medicine', 'pharmacy'],
+  },
+  {
+    id: 'pharm-4',
+    category: 'pharmacy',
+    name: { bn: 'খুলনা সদর সরকারি ওষুধ কেন্দ্র (নমুনা)', en: 'Khulna Sadar Govt Medicine Centre (Sample)' },
+    facilityType: { bn: 'সরকারি বিনামূল্যের ওষুধ কেন্দ্র', en: 'Govt-sanctioned Free Medicine Centre' },
+    divisionId: 'khulna',
+    districtId: 'khulna_d',
+    upazilaId: 'khulna_sadar',
+    address: { bn: 'শিববাড়ি মোড়, খুলনা (নমুনা)', en: 'Shibbari More, Khulna (Sample)' },
+    contact: '01700-223304',
+    hours: { bn: 'শনি–বৃহঃ, সকাল ৯টা–বিকাল ৩টা', en: 'Sat–Thu, 9am–3pm' },
+    updatedAt: '2026-12-19',
+    mapX: 342,
+    mapY: 722,
+    freeMedicineNote: {
+      bn: 'সরকারি তালিকাভুক্ত প্রাথমিক ও জরুরি ওষুধ বিনামূল্যে।',
+      en: 'Essential government-listed medicines provided free.',
+    },
+    diseaseKeywords: ['ওষুধ', 'বিনামূল্যে', 'free medicine', 'pharmacy'],
+  },
+  // Ambulance Services
+  {
+    id: 'amb-1',
+    category: 'ambulance',
+    name: { bn: 'ঢাকা সরকারি হাসপাতাল অ্যাম্বুলেন্স সার্ভিস (নমুনা)', en: 'Dhaka Govt Hospital Ambulance (Sample)' },
+    facilityType: { bn: 'সরকারি অ্যাম্বুলেন্স', en: 'Government Ambulance' },
+    divisionId: 'dhaka',
+    districtId: 'dhaka_d',
+    upazilaId: 'dhanmondi',
+    address: { bn: 'ঢাকা মহানগরী সেবা এলাকা (নমুনা)', en: 'Dhaka Metro Service Area (Sample)' },
+    contact: '01700-334401',
+    hours: { bn: '২৪ ঘণ্টা (প্রাপ্যতা সাপেক্ষে)', en: '24/7 (subject to availability)' },
+    updatedAt: '2026-12-28',
+    mapX: 508,
+    mapY: 534,
+    serviceArea: { bn: 'ঢাকা মহানগরী ও সাভার সংলগ্ন', en: 'Dhaka Metro & adjacent Savar' },
+    availabilityNote: {
+      bn: 'প্রকৃত অবস্থান বা প্রাপ্যতা জানতে সরাসরি কল করুন অথবা ১৬২৬৩ নম্বরে ২ চাপুন।',
+      en: 'Confirm live availability directly by phone or call 16263 (press 2).',
+    },
+    diseaseKeywords: ['অ্যাম্বুলেন্স', 'জরুরি', 'দুর্ঘটনা', 'রোগী পরিবহন', 'ambulance', 'emergency', 'accident'],
+  },
+  {
+    id: 'amb-2',
+    category: 'ambulance',
+    name: { bn: 'সাভার উপজেলা জরুরি অ্যাম্বুলেন্স (নমুনা)', en: 'Savar Upazila Ambulance Service (Sample)' },
+    facilityType: { bn: 'উপজেলা অ্যাম্বুলেন্স', en: 'Upazila Ambulance' },
+    divisionId: 'dhaka',
+    districtId: 'dhaka_d',
+    upazilaId: 'savar',
+    address: { bn: 'সাভার ও ধামরাই এলাকা (নমুনা)', en: 'Savar & Dhamrai Area (Sample)' },
+    contact: '01700-334402',
+    hours: { bn: '২৪ ঘণ্টা', en: '24/7' },
+    updatedAt: '2026-12-26',
+    mapX: 444,
+    mapY: 505,
+    serviceArea: { bn: 'সাভার উপজেলা ও আশেপাশের হাইওয়ে', en: 'Savar upazila & nearby highway' },
+    availabilityNote: {
+      bn: 'সম্ভাব্য অপেক্ষার সময় এই প্রোটোটাইপে দেখানো হয় না।',
+      en: 'Response times are not guaranteed in this prototype.',
+    },
+    diseaseKeywords: ['অ্যাম্বুলেন্স', 'সাভার', 'ambulance', 'savar'],
+  },
+  {
+    id: 'amb-3',
+    category: 'ambulance',
+    name: { bn: 'চট্টগ্রাম মেডিকেল অ্যাম্বুলেন্স ডেস্ক (নমুনা)', en: 'Chattogram Medical Ambulance Desk (Sample)' },
+    facilityType: { bn: 'সরকারি অ্যাম্বুলেন্স', en: 'Government Ambulance' },
+    divisionId: 'chattogram',
+    districtId: 'chattogram_d',
+    upazilaId: 'kotwali_ctg',
+    address: { bn: 'চট্টগ্রাম জেলা এলাকা (নমুনা)', en: 'Chattogram District Area (Sample)' },
+    contact: '01700-334403',
+    hours: { bn: '২৪ ঘণ্টা', en: '24/7' },
+    updatedAt: '2026-11-05',
+    stale: true,
+    mapX: 722,
+    mapY: 710,
+    serviceArea: { bn: 'চট্টগ্রাম শহর ও সীতাকুণ্ড', en: 'Chattogram city & Sitakunda' },
+    availabilityNote: {
+      bn: 'তথ্যটি পুরোনো — সরাসরি যোগাযোগ করে নিশ্চিত হন।',
+      en: 'Data may be outdated — confirm directly by calling.',
+    },
+    diseaseKeywords: ['অ্যাম্বুলেন্স', 'চট্টগ্রাম', 'ambulance', 'chattogram'],
+  },
+];
+
+// Deterministic Prior Caller fixtures (AUTH-03)
+export const PRIOR_CALLER_FIXTURES: Record<
+  string,
+  | { status: 'matched'; profile: Partial<UserProfile> }
+  | { status: 'ambiguous' }
+  | { status: 'no_match' }
+> = {
+  '01700000001': {
+    status: 'matched',
+    profile: {
+      name: 'রহিমা খাতুন',
+      dob: '1994-06-15',
+      sex: 'female',
+      divisionId: 'dhaka',
+      districtId: 'dhaka_d',
+      upazilaId: 'savar',
+      address: 'ব্যাংক টাউন, সাভার (নমুনা)',
+      bloodGroup: 'O+',
+      isPriorCallerMatched: true,
+    },
+  },
+  '01700000004': {
+    status: 'matched',
+    profile: {
+      name: 'করিম উদ্দিন',
+      dob: '1988-03-10',
+      sex: 'male',
+      divisionId: 'rajshahi',
+      districtId: 'rajshahi_d',
+      upazilaId: 'boalia',
+      address: 'সাহেব বাজার, রাজশাহী (নমুনা)',
+      bloodGroup: 'B+',
+      isPriorCallerMatched: true,
+    },
+  },
+  '01700000002': { status: 'ambiguous' },
+  '01700000003': { status: 'no_match' },
+};
+
+export const DEMO_REGISTERED_ACCOUNTS: Record<string, UserProfile> = {
+  '01700000001': {
+    id: 'user-rahima',
+    mobile: '01700000001',
+    name: 'রহিমা খাতুন',
+    dob: '1994-06-15',
+    sex: 'female',
+    divisionId: 'dhaka',
+    districtId: 'dhaka_d',
+    upazilaId: 'savar',
+    address: 'ব্যাংক টাউন, সাভার (নমুনা)',
+    bloodGroup: 'O+',
+    consentTerms: true,
+    consentRecords: true,
+    consentTips: true,
+    isPriorCallerMatched: true,
+    createdAt: '2026-10-01',
+  },
+  '01700000004': {
+    id: 'user-karim',
+    mobile: '01700000004',
+    name: 'করিম উদ্দিন',
+    dob: '1988-03-10',
+    sex: 'male',
+    divisionId: 'rajshahi',
+    districtId: 'rajshahi_d',
+    upazilaId: 'boalia',
+    address: 'সাহেব বাজার, রাজশাহী (নমুনা)',
+    bloodGroup: 'B+',
+    consentTerms: true,
+    consentRecords: true,
+    consentTips: true,
+    isPriorCallerMatched: true,
+    createdAt: '2026-10-12',
+  },
+};
+
+export function createInitialModuleState(sex: UserProfile['sex']): ModuleState {
+  const defaultEnabled: ModuleId[] =
+    sex === 'male'
+      ? ['MOD-01', 'MOD-03', 'MOD-06', 'MOD-07']
+      : ['MOD-01', 'MOD-02', 'MOD-03', 'MOD-04', 'MOD-07'];
+
+  const allOrder: ModuleId[] =
+    sex === 'male'
+      ? ['MOD-01', 'MOD-03', 'MOD-04', 'MOD-05', 'MOD-06', 'MOD-07']
+      : ['MOD-01', 'MOD-02', 'MOD-03', 'MOD-04', 'MOD-05', 'MOD-06', 'MOD-07'];
+
+  const makeReminder = (enabled = true, discreet = false) => ({
+    enabled,
+    frequency: 'event' as const,
+    discreet,
+    language: 'bn' as const,
+    dismissedIds: [] as string[],
+  });
+
+  return {
+    enabledModules: defaultEnabled,
+    moduleOrder: allOrder,
+    setupDone: {
+      'MOD-01': true,
+      'MOD-02': sex !== 'male',
+      'MOD-03': true,
+      'MOD-04': sex !== 'male',
+      'MOD-06': sex === 'male',
+      'MOD-07': true,
+    },
+    reminders: {
+      'MOD-01': makeReminder(true, false),
+      'MOD-02': makeReminder(true, true),
+      'MOD-03': makeReminder(true, false),
+      'MOD-04': makeReminder(true, true),
+      'MOD-05': makeReminder(true, true),
+      'MOD-06': makeReminder(true, false),
+      'MOD-07': makeReminder(true, false),
+    },
+    vaccination: {
+      targetPersonId: 'self',
+      dob: sex === 'male' ? '1988-03-10' : '1994-06-15',
+      lastUpdated: '2026-12-20',
+      entries: [
+        {
+          id: 'vac-1',
+          personId: 'self',
+          vaccineName: { bn: 'টিটি-১ (নমুনা তালিকা)', en: 'TT Dose 1 (Sample schedule)' },
+          dueDate: '2026-11-10',
+          completedDate: '2026-11-12',
+          status: 'completed',
+          source: { bn: 'ইপিআই নমুনা নির্দেশিকা', en: 'EPI Sample Reference' },
+        },
+        {
+          id: 'vac-2',
+          personId: 'self',
+          vaccineName: { bn: 'টিটি-২ (নমুনা তালিকা)', en: 'TT Dose 2 (Sample schedule)' },
+          dueDate: '2027-01-12',
+          status: 'upcoming',
+          source: { bn: 'ইপিআই নমুনা নির্দেশিকা', en: 'EPI Sample Reference' },
+        },
+        {
+          id: 'vac-3',
+          personId: 'self',
+          vaccineName: { bn: 'মৌসুমি ফ্লু পরামর্শ (নমুনা)', en: 'Seasonal Flu Check (Sample)' },
+          dueDate: '2026-12-15',
+          status: 'missed',
+          source: { bn: 'ব্যক্তিগত লগ', en: 'Personal Log' },
+        },
+      ],
+    },
+    period: {
+      lastPeriodStart: '2026-12-08',
+      cycleLength: 28,
+      periodLength: 5,
+      logs: [
+        { id: 'pl-1', startDate: '2026-11-10', endDate: '2026-11-14', notes: 'স্বাভাবিক' },
+        { id: 'pl-2', startDate: '2026-12-08', endDate: '2026-12-12', notes: 'হালকা ব্যথা' },
+      ],
+    },
+    tips: {
+      interests: ['hygiene', 'seasonal', 'nutrition'],
+      ageGroup: 'adult',
+      paused: false,
+    },
+    pregnancy: {
+      edd: '2027-06-20',
+      isClinicianConfirmed: false,
+      notes: 'প্রাথমিক চেকআপের পরিকল্পনা',
+      appointments: [
+        {
+          id: 'ap-1',
+          date: '2027-01-10',
+          title: 'নিয়মিত এএনসি চেকআপ',
+          facility: 'সাভার উপজেলা স্বাস্থ্য কমপ্লেক্স (নমুনা)',
+          done: false,
+        },
+      ],
+    },
+    delivery: {
+      edd: '2027-06-20',
+      preferredFacility: 'সাভার উপজেলা স্বাস্থ্য কমপ্লেক্স (নমুনা)',
+      emergencyContact: '01700-998877',
+      reusedFromPregnancy: true,
+      checklist: [
+        { id: 'chk-1', label: { bn: 'টিকা ও চেকআপ কার্ড সাথে রাখা', en: 'Pack vaccine & checkup cards' }, done: true },
+        { id: 'chk-2', label: { bn: 'নিকটস্থ হাসপাতালের নম্বর ও অ্যাম্বুলেন্স তথ্য', en: 'Save hospital & ambulance numbers' }, done: false },
+        { id: 'chk-3', label: { bn: 'পরিষ্কার কাপড় ও শিশুর পোশাক', en: 'Clean cloths & baby garments' }, done: false },
+        { id: 'chk-4', label: { bn: 'রক্তের গ্রুপ ও সহকারীর নাম নিশ্চিত করা', en: 'Confirm blood group & birth companion' }, done: false },
+      ],
+    },
+    child: {
+      selectedChildId: 'child-1',
+      profiles: [
+        {
+          id: 'child-1',
+          name: 'আয়শা (নমুনা)',
+          dob: '2024-08-14',
+          sex: 'female',
+          relationship: 'মেয়ে / Daughter',
+          authorized: true,
+          measurements: [
+            { id: 'm-1', date: '2026-06-15', heightCm: 82, weightKg: 10.6, source: 'manual' },
+            { id: 'm-2', date: '2026-09-15', heightCm: 84.5, weightKg: 11.2, source: 'manual' },
+            { id: 'm-3', date: '2026-12-15', heightCm: 87, weightKg: 11.9, source: 'report' },
+          ],
+          appointments: [
+            { id: 'cap-1', date: '2027-01-18', title: 'রুটিন বৃদ্ধি পরীক্ষা', done: false },
+          ],
+        },
+      ],
+    },
+  };
+}
+
+export const INITIAL_FAMILY_DEPENDENTS: FamilyDependent[] = [
+  {
+    id: 'dep-child-1',
+    kind: 'dependent',
+    name: 'আয়শা (নমুনা)',
+    relationship: 'সন্তান',
+    dob: '2024-08-14',
+    sex: 'female',
+    authorizedNote: 'অভিভাবক হিসেবে পরিচালিত প্রোফাইল (নমুনা)',
+    enabledModules: ['MOD-01', 'MOD-06'],
+    notes: 'নিয়মিত টিকা ও ওজন পর্যবেক্ষণ চলছে।',
+    vaccineCount: 2,
+    reportCount: 1,
+  },
+];
+
+export const INITIAL_FAMILY_INVITATIONS: FamilyInvitation[] = [
+  {
+    id: 'inv-1',
+    kind: 'member',
+    mobile: '01800000055',
+    name: 'নাসরিন বেগম (নমুনা)',
+    relationship: 'মা',
+    status: 'accepted',
+    direction: 'outgoing',
+    scopes: ['view_basic', 'view_reminders'],
+    sentAt: '2026-12-10',
+    updatedAt: '2026-12-11',
+    sharedSummary: {
+      vaccineUpcoming: 'টিটি / ফ্লু চেক (নমুনা)',
+      latestReportTitle: 'রক্তের শর্করা প্রতিবেদন (নমুনা)',
+      remindersActive: 2,
+    },
+  },
+  {
+    id: 'inv-2',
+    kind: 'member',
+    mobile: '01900000077',
+    name: 'সালাম মিয়া (নমুনা)',
+    relationship: 'স্বামী / ভাই',
+    status: 'pending',
+    direction: 'outgoing',
+    scopes: ['view_basic'],
+    sentAt: '2026-12-27',
+    updatedAt: '2026-12-27',
+  },
+];
+
+export const INITIAL_REPORTS: MedicalReport[] = [
+  {
+    id: 'rep-1',
+    personId: 'user-rahima',
+    personName: 'রহিমা খাতুন',
+    fileName: 'CBC_Sample_Report_Dec2026.pdf',
+    mimeType: 'application/pdf',
+    fileSize: 245120,
+    hasOriginalBlob: false,
+    sampleFixtureKey: 'cbc',
+    uploadedAt: '2026-12-12T10:20:00Z',
+    reportDate: '2026-12-10',
+    documentType: 'CBC Blood Report',
+    provider: 'সরকারি ল্যাবরেটরি (নমুনা)',
+    status: 'confirmed',
+    extractionSource: 'ai_sample_fixture',
+    extractedFields: [
+      { id: 'f-1', testName: 'Hemoglobin (Hb)', value: '11.4', unit: 'g/dL', referenceRange: '12.0–15.5', comparableKey: 'hemoglobin', numericValue: 11.4 },
+      { id: 'f-2', testName: 'WBC Count', value: '7,400', unit: '/cmm', referenceRange: '4,000–11,000', comparableKey: 'wbc', numericValue: 7400 },
+      { id: 'f-3', testName: 'Platelets', value: '245,000', unit: '/cmm', referenceRange: '150,000–450,000', comparableKey: 'platelets', numericValue: 245000 },
+    ],
+  },
+  {
+    id: 'rep-2',
+    personId: 'user-rahima',
+    personName: 'রহিমা খাতুন',
+    fileName: 'CBC_Sample_Report_Sep2026.pdf',
+    mimeType: 'application/pdf',
+    fileSize: 210400,
+    hasOriginalBlob: false,
+    sampleFixtureKey: 'cbc',
+    uploadedAt: '2026-09-18T09:15:00Z',
+    reportDate: '2026-09-15',
+    documentType: 'CBC Blood Report',
+    provider: 'সাভার স্বাস্থ্য কমপ্লেক্স ল্যাব (নমুনা)',
+    status: 'confirmed',
+    extractionSource: 'ai_sample_fixture',
+    extractedFields: [
+      { id: 'f-4', testName: 'Hemoglobin (Hb)', value: '10.8', unit: 'g/dL', referenceRange: '12.0–15.5', comparableKey: 'hemoglobin', numericValue: 10.8 },
+      { id: 'f-5', testName: 'WBC Count', value: '8,100', unit: '/cmm', referenceRange: '4,000–11,000', comparableKey: 'wbc', numericValue: 8100 },
+    ],
+  },
+  {
+    id: 'rep-3',
+    personId: 'dep-child-1',
+    personName: 'আয়শা (নমুনা)',
+    fileName: 'Child_Checkup_Note_Dec2026.png',
+    mimeType: 'image/png',
+    fileSize: 158300,
+    hasOriginalBlob: false,
+    sampleFixtureKey: 'prescription',
+    uploadedAt: '2026-12-15T14:00:00Z',
+    reportDate: '2026-12-15',
+    documentType: 'Pediatric Checkup Note',
+    provider: 'শিশু বহির্বিভাগ (নমুনা)',
+    status: 'confirmed',
+    extractionSource: 'ai_sample_fixture',
+    extractedFields: [
+      { id: 'f-6', testName: 'Recorded Weight', value: '11.9', unit: 'kg', referenceRange: 'N/A', comparableKey: 'weight_kg', numericValue: 11.9 },
+      { id: 'f-7', testName: 'Recorded Height', value: '87', unit: 'cm', referenceRange: 'N/A', comparableKey: 'height_cm', numericValue: 87 },
+    ],
+  },
+];
+
+export const DAILY_HEALTH_TIPS = [
+  {
+    id: 'tip-1',
+    category: 'hygiene',
+    title: { bn: 'খাওয়ার আগে সাবান দিয়ে হাত ধোয়া', en: 'Handwashing with soap before meals' },
+    body: {
+      bn: 'খাবার প্রস্তুত করার আগে, খাওয়ার আগে এবং টয়লেট ব্যবহারের পর অন্তত ২০ সেকেন্ড সাবান ও পরিষ্কার পানি দিয়ে হাত ধুয়ে নিন।',
+      en: 'Wash hands with soap and clean water for at least 20 seconds before preparing food, eating, and after using the toilet.',
+    },
+    source: { bn: 'জনস্বাস্থ্য নির্দেশিকা (নমুনা)', en: 'Public Health Tip (Sample)' },
+  },
+  {
+    id: 'tip-2',
+    category: 'seasonal',
+    title: { bn: 'জমে থাকা পানি পরিষ্কার রাখুন', en: 'Keep surroundings free of standing water' },
+    body: {
+      bn: 'ফুলের টব, ডাবের খোসা, ছাদ বা এসি ট্রেতে পানি জমতে দেবেন না। সপ্তাহে অন্তত দুই দিন পরিষ্কার করলে মশার বিস্তার কমে।',
+      en: 'Empty water from flower pots, buckets, and roof corners every 3 days to reduce mosquito breeding.',
+    },
+    source: { bn: 'ডেঙ্গু প্রতিরোধ বার্তা (নমুনা)', en: 'Vector Control Tip (Sample)' },
+  },
+  {
+    id: 'tip-3',
+    category: 'nutrition',
+    title: { bn: 'প্রতিদিন পর্যাপ্ত পানি ও মৌসুমি ফল খান', en: 'Stay hydrated with safe water & local fruit' },
+    body: {
+      bn: 'শরীর সুস্থ রাখতে প্রতিদিন পরিষ্কার নিরাপদ পানি পান করুন এবং খাবারের তালিকায় শাকসবজি ও মৌসুমি ফল রাখুন।',
+      en: 'Drink safe water throughout the day and include affordable seasonal vegetables and fruits in daily meals.',
+    },
+    source: { bn: 'পুষ্টি পরামর্শ (নমুনা)', en: 'Nutrition Guide (Sample)' },
+  },
+  {
+    id: 'tip-4',
+    category: 'mental',
+    title: { bn: 'পর্যাপ্ত ঘুম ও হালকা হাঁটাচলা', en: 'Adequate rest and gentle daily walking' },
+    body: {
+      bn: 'প্রতিদিন অন্তত ৭–৮ ঘণ্টা ঘুমানোর চেষ্টা করুন এবং সকাল বা বিকেলে ২০–৩০ মিনিট হাঁটুন।',
+      en: 'Aim for 7–8 hours of sleep each night and take a gentle 20–30 minute walk daily when able.',
+    },
+    source: { bn: 'প্রতিরোধমূলক যত্ন (নমুনা)', en: 'Preventive Care (Sample)' },
+  },
+];
+
+export const INITIAL_CHAT_HISTORY: ChatConversation[] = [
+  {
+    id: 'chat-demo-1',
+    title: 'ডেঙ্গু প্রতিরোধ ও পরীক্ষা',
+    lifecycle: 'response_received',
+    createdAt: '2026-12-26T08:15:00Z',
+    updatedAt: '2026-12-26T08:18:00Z',
+    consentToShareContext: false,
+    isGuest: false,
+    messages: [
+      {
+        id: 'm1',
+        sender: 'user',
+        text: 'জ্বর হলে কখন সরকারি হাসপাতালে যাব?',
+        timestamp: '2026-12-26T08:15:00Z',
+      },
+      {
+        id: 'm2',
+        sender: 'ai',
+        text: 'টানা দুই দিনের বেশি জ্বর, তীব্র মাথাব্যথা, শরীর ব্যথা বা দুর্বলতা থাকলে নিকটস্থ সরকারি হাসপাতালে চিকিৎসকের পরামর্শ নেওয়া ভালো। আমি রোগ নির্ণয় করতে পারি না, তবে কাছাকাছি হাসপাতাল খুঁজে দিতে পারি। (নমুনা তথ্য)',
+        timestamp: '2026-12-26T08:16:00Z',
+        sourceLabel: { bn: 'অনুমোদিত স্বাস্থ্য নির্দেশিকা (নমুনা)', en: 'Approved Health Guide (Sample)' },
+        sourceLink: { label: { bn: 'সরকারি হাসপাতাল খুঁজুন', en: 'Find govt hospitals' }, route: 'search', searchCategory: 'hospital' },
+        canEscalate: true,
+      },
+    ],
+  },
+];

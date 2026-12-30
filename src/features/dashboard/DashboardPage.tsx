@@ -1,0 +1,446 @@
+import { useMemo, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  CheckCircle2,
+  Settings2,
+  Trash2,
+} from 'lucide-react';
+import { ModuleIcon } from '../../components/ui/Icons';
+import {
+  BottomSheet,
+  Button,
+  Card,
+  EmptyState,
+  PageHeader,
+  ToggleSwitch,
+} from '../../components/ui/Primitives';
+import { useApp } from '../../context/AppContext';
+import { MODULE_META } from '../../data/fixtures';
+import {
+  computePregnancyProgress,
+  estimateNextPeriodDate,
+  getApplicableModuleIds,
+} from '../../lib/domainLogic';
+import { formatDate, formatDigits, pickText, t } from '../../lib/i18n';
+import type { ModuleId } from '../../types';
+
+export function DashboardPage() {
+  const {
+    language,
+    user,
+    moduleState,
+    setModuleState,
+    openModule,
+    dependents,
+    invitations,
+    needsModuleOnboarding,
+    setNeedsModuleOnboarding,
+    isOffline,
+    queueSyncChange,
+    showToast,
+  } = useApp();
+
+  const [manageOpen, setManageOpen] = useState(needsModuleOnboarding);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<ModuleId | null>(null);
+
+  const applicableIds = useMemo(
+    () => getApplicableModuleIds(user?.sex || 'female'),
+    [user?.sex]
+  );
+
+  // Ordered applicable modules
+  const orderedIds = useMemo(() => {
+    const base = moduleState.moduleOrder.filter((id) => applicableIds.includes(id));
+    const missing = applicableIds.filter((id) => !base.includes(id));
+    return [...base, ...missing];
+  }, [applicableIds, moduleState.moduleOrder]);
+
+  const visibleEnabled = orderedIds.filter((id) => moduleState.enabledModules.includes(id));
+
+  const toggleModule = (id: ModuleId, enabled: boolean) => {
+    setModuleState((prev) => {
+      const exists = prev.enabledModules.includes(id);
+      const nextEnabled = enabled
+        ? exists
+          ? prev.enabledModules
+          : [...prev.enabledModules, id]
+        : prev.enabledModules.filter((m) => m !== id);
+      return {
+        ...prev,
+        enabledModules: nextEnabled,
+      };
+    });
+    if (isOffline) {
+      queueSyncChange({
+        entityType: 'module',
+        entityId: id,
+        summary: {
+          bn: `${MODULE_META[id].title.bn} পছন্দ পরিবর্তন`,
+          en: `${MODULE_META[id].title.en} preference updated`,
+        },
+      });
+    }
+    showToast(
+      enabled
+        ? language === 'bn'
+          ? `${pickText(MODULE_META[id].title, language)} চালু হয়েছে`
+          : `${pickText(MODULE_META[id].title, language)} enabled`
+        : language === 'bn'
+        ? `${pickText(MODULE_META[id].title, language)} লুকানো হয়েছে (ইতিহাস সংরক্ষিত)`
+        : `${pickText(MODULE_META[id].title, language)} hidden (history preserved)`,
+      'info'
+    );
+  };
+
+  const moveModule = (id: ModuleId, direction: -1 | 1) => {
+    const list = [...orderedIds];
+    const idx = list.indexOf(id);
+    const target = idx + direction;
+    if (idx < 0 || target < 0 || target >= list.length) return;
+    [list[idx], list[target]] = [list[target], list[idx]];
+    setModuleState((prev) => ({ ...prev, moduleOrder: list }));
+  };
+
+  const handleDeleteModuleHistory = (id: ModuleId) => {
+    setModuleState((prev) => {
+      const next = { ...prev, setupDone: { ...prev.setupDone, [id]: false } };
+      if (id === 'MOD-01') next.vaccination = { ...prev.vaccination, entries: [] };
+      if (id === 'MOD-02') next.period = { ...prev.period, logs: [] };
+      if (id === 'MOD-04') next.pregnancy = { ...prev.pregnancy, appointments: [], notes: '' };
+      if (id === 'MOD-05') next.delivery = { ...prev.delivery, deliveredDate: undefined, checklist: prev.delivery.checklist.map((c) => ({ ...c, done: false })) };
+      if (id === 'MOD-06') next.child = { selectedChildId: null, profiles: [] };
+      return next;
+    });
+    setConfirmDeleteId(null);
+    showToast(
+      language === 'bn' ? 'নির্বাচিত মডিউলের ইতিহাস মুছে ফেলা হয়েছে' : 'Module history deleted',
+      'success'
+    );
+  };
+
+  const getModuleSummary = (id: ModuleId): { status: string; nextAction: string } => {
+    const isSetup = Boolean(moduleState.setupDone[id]);
+    switch (id) {
+      case 'MOD-01': {
+        const upcoming = moduleState.vaccination.entries.filter((e) => e.status === 'upcoming').length;
+        const missed = moduleState.vaccination.entries.filter((e) => e.status === 'missed').length;
+        if (moduleState.vaccination.entries.length === 0) {
+          return {
+            status: language === 'bn' ? 'কোনো টিকা রেকর্ড নেই' : 'No vaccine records yet',
+            nextAction: language === 'bn' ? 'সেটআপ করুন' : 'Set up schedule',
+          };
+        }
+        return {
+          status:
+            language === 'bn'
+              ? `${formatDigits(upcoming, language)}টি আসন্ন · ${formatDigits(missed, language)}টি মিসড`
+              : `${upcoming} upcoming · ${missed} missed`,
+          nextAction: language === 'bn' ? 'টিকার তালিকা দেখুন' : 'View vaccines',
+        };
+      }
+      case 'MOD-02': {
+        const est = estimateNextPeriodDate(
+          moduleState.period.lastPeriodStart,
+          moduleState.period.cycleLength
+        );
+        return {
+          status: est
+            ? language === 'bn'
+              ? `সম্ভাব্য পরবর্তী: ${formatDate(est, language)}`
+              : `Est. next: ${formatDate(est, language)}`
+            : language === 'bn'
+            ? 'তথ্য যোগ করুন'
+            : 'Add cycle start date',
+          nextAction: language === 'bn' ? 'ক্যালেন্ডার ও লগ' : 'Open cycle log',
+        };
+      }
+      case 'MOD-03':
+        return {
+          status: moduleState.tips.paused
+            ? language === 'bn'
+              ? 'টিপস রিমাইন্ডার বিরতিতে'
+              : 'Reminders paused'
+            : language === 'bn'
+            ? `${formatDigits(moduleState.tips.interests.length, language)}টি বিষয়ে টিপস চালু`
+            : `${moduleState.tips.interests.length} topic(s) active`,
+          nextAction: language === 'bn' ? 'আজকের টিপস পড়ুন' : 'Read daily tips',
+        };
+      case 'MOD-04': {
+        const prog = computePregnancyProgress(moduleState.pregnancy.edd);
+        return {
+          status:
+            isSetup && prog
+              ? language === 'bn'
+                ? `সপ্তাহ ${formatDigits(prog.weeks, language)} · ট্রাইমেস্টার ${formatDigits(prog.trimester, language)}`
+                : `Week ${prog.weeks} · Trimester ${prog.trimester}`
+              : language === 'bn'
+              ? 'সম্ভাব্য তারিখ দিন'
+              : 'Setup needed',
+          nextAction: language === 'bn' ? 'চেকআপ ও তথ্য' : 'View milestones',
+        };
+      }
+      case 'MOD-05': {
+        const prog = computePregnancyProgress(moduleState.delivery.edd);
+        const done = moduleState.delivery.checklist.filter((c) => c.done).length;
+        return {
+          status: moduleState.delivery.deliveredDate
+            ? language === 'bn'
+              ? 'সন্তান জন্মের তারিখ সংরক্ষিত'
+              : 'Delivery recorded'
+            : prog
+            ? language === 'bn'
+              ? `আনুমানিক ${formatDigits(prog.daysRemaining, language)} দিন বাকি · ${formatDigits(done, language)}/${formatDigits(moduleState.delivery.checklist.length, language)} প্রস্তুত`
+              : `~${prog.daysRemaining} days left · ${done}/${moduleState.delivery.checklist.length} ready`
+            : language === 'bn'
+            ? 'প্রস্তুতি তালিকা সেটআপ করুন'
+            : 'Setup checklist',
+          nextAction: language === 'bn' ? 'প্রস্তুতি দেখুন' : 'Open checklist',
+        };
+      }
+      case 'MOD-06': {
+        const count = moduleState.child.profiles.length;
+        return {
+          status:
+            count > 0
+              ? language === 'bn'
+                ? `${formatDigits(count, language)}টি শিশুর প্রোফাইল`
+                : `${count} child profile(s)`
+              : language === 'bn'
+              ? 'শিশুর প্রোফাইল যোগ করুন'
+              : 'Add child profile',
+          nextAction: language === 'bn' ? 'বৃদ্ধি ও যত্ন' : 'Open tracker',
+        };
+      }
+      case 'MOD-07': {
+        return {
+          status:
+            language === 'bn'
+              ? `${formatDigits(dependents.length, language)}জন নির্ভরশীল · ${formatDigits(invitations.length, language)}টি আমন্ত্রণ`
+              : `${dependents.length} dependent(s) · ${invitations.length} invite(s)`,
+          nextAction: language === 'bn' ? 'সদস্যদের দেখুন' : 'Manage family',
+        };
+      }
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title={`${language === 'bn' ? 'স্বাগতম,' : 'Welcome,'} ${user?.name || ''}`}
+        subtitle={t('dashboardTitle', language)}
+        action={
+          <Button variant="secondary" size="sm" onClick={() => setManageOpen(true)}>
+            <Settings2 className="h-4 w-4" />
+            <span>{t('manageModules', language)}</span>
+          </Button>
+        }
+      />
+
+      {/* First-time registration module picker banner (DASH-01) */}
+      {needsModuleOnboarding && (
+        <Card className="border-[#087F65]/40 bg-[#E6F4F0]/60 p-4 sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-base font-bold text-[#075C4A]">
+                {t('noModulesTitle', language)}
+              </h2>
+              <p className="mt-0.5 text-sm text-[#102A26]">
+                {t('noModulesDesc', language)}
+              </p>
+            </div>
+            <div className="flex gap-2 shrink-0">
+              <Button size="sm" onClick={() => setManageOpen(true)}>
+                {t('manageModules', language)}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setNeedsModuleOnboarding(false)}
+              >
+                {language === 'bn' ? 'পরে করব' : 'Skip'}
+              </Button>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {/* Enabled Modules Grid */}
+      {visibleEnabled.length === 0 ? (
+        <EmptyState
+          title={t('noModulesTitle', language)}
+          description={t('noModulesDesc', language)}
+          action={
+            <Button onClick={() => setManageOpen(true)}>
+              <Settings2 className="h-4.5 w-4.5" />
+              <span>{t('manageModules', language)}</span>
+            </Button>
+          }
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {visibleEnabled.map((id) => {
+            const meta = MODULE_META[id];
+            const summary = getModuleSummary(id);
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => openModule(id)}
+                className="flex h-full flex-col justify-between rounded-2xl border border-[#DCE6E3] bg-white p-5 text-left transition-all hover:border-[#087F65]/60 hover:bg-[#FAFDFC] cursor-pointer"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <ModuleIcon moduleId={id} size="md" />
+                    <span className="text-xs font-semibold text-[#4A635E]">
+                      {moduleState.reminders[id]?.enabled
+                        ? language === 'bn'
+                          ? 'রিমাইন্ডার চালু'
+                          : 'Reminders on'
+                        : language === 'bn'
+                        ? 'বন্ধ'
+                        : 'Paused'}
+                    </span>
+                  </div>
+                  <h2 className="mt-3.5 text-lg font-bold text-[#102A26] leading-snug">
+                    {pickText(meta.title, language)}
+                  </h2>
+                  <p className="mt-1 text-sm font-medium text-[#075C4A]">
+                    {summary.status}
+                  </p>
+                  <p className="mt-1 text-xs text-[#4A635E]">
+                    {pickText(meta.desc, language)}
+                  </p>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-[#EDF2F0] pt-3 text-sm font-semibold text-[#075C4A]">
+                  <span>{summary.nextAction}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Personalization Sheet: Enable / Disable / Reorder / Delete History (DASH-02, DASH-05) */}
+      <BottomSheet
+        open={manageOpen}
+        onClose={() => {
+          setManageOpen(false);
+          setNeedsModuleOnboarding(false);
+        }}
+        title={t('manageModules', language)}
+      >
+        <div className="space-y-3">
+          <p className="text-xs text-[#4A635E]">
+            {language === 'bn'
+              ? 'মডিউল বন্ধ করলে এটি কেবল ড্যাশবোর্ড থেকে লুকানো থাকে — সংরক্ষিত তথ্য মুছে যায় না।'
+              : 'Disabling a module hides it from Dashboard without deleting your saved history.'}
+          </p>
+
+          {user?.sex === 'male' && (
+            <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
+              {language === 'bn'
+                ? 'প্রোফাইল তথ্য অনুযায়ী ব্যক্তিগত পিরিয়ড ট্র্যাকার প্রদর্শন করা হয়নি।'
+                : 'Based on profile applicability, personal Period Tracker is not shown.'}
+            </div>
+          )}
+
+          <div className="divide-y divide-[#E8EFECEB] rounded-2xl border border-[#DCE6E3]">
+            {orderedIds.map((id, idx) => {
+              const meta = MODULE_META[id];
+              const enabled = moduleState.enabledModules.includes(id);
+              return (
+                <div key={id} className="p-3.5 space-y-2">
+                  <div className="flex items-start gap-3">
+                    <ModuleIcon moduleId={id} size="sm" />
+                    <div className="flex-1 min-w-0">
+                      <ToggleSwitch
+                        checked={enabled}
+                        onChange={(v) => toggleModule(id, v)}
+                        label={pickText(meta.title, language)}
+                        description={pickText(meta.desc, language)}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between pl-12 text-xs">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => moveModule(id, -1)}
+                        aria-label={`Move ${meta.title.en} up`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#DCE6E3] bg-white disabled:opacity-40 cursor-pointer"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === orderedIds.length - 1}
+                        onClick={() => moveModule(id, 1)}
+                        aria-label={`Move ${meta.title.en} down`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#DCE6E3] bg-white disabled:opacity-40 cursor-pointer"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(id)}
+                      className="inline-flex items-center gap-1 font-semibold text-red-700 hover:underline cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>{language === 'bn' ? 'ইতিহাস মুছুন' : 'Delete history'}</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <Button
+            fullWidth
+            onClick={() => {
+              setManageOpen(false);
+              setNeedsModuleOnboarding(false);
+            }}
+          >
+            <CheckCircle2 className="h-4.5 w-4.5" />
+            <span>{t('confirm', language)}</span>
+          </Button>
+        </div>
+      </BottomSheet>
+
+      {/* Separate Confirmed Record Deletion Dialog (DASH-05) */}
+      <BottomSheet
+        open={Boolean(confirmDeleteId)}
+        onClose={() => setConfirmDeleteId(null)}
+        title={language === 'bn' ? 'ইতিহাস মুছে ফেলার নিশ্চিতকরণ' : 'Confirm history deletion'}
+      >
+        {confirmDeleteId && (
+          <div className="space-y-4">
+            <p className="text-sm text-[#102A26]">
+              {language === 'bn'
+                ? `আপনি কি নিশ্চিতভাবে "${pickText(MODULE_META[confirmDeleteId].title, language)}" মডিউলের সব সংরক্ষিত তথ্য মুছে ফেলতে চান?`
+                : `Are you sure you want to permanently delete all saved records inside "${pickText(MODULE_META[confirmDeleteId].title, language)}"?`}
+            </p>
+            <div className="flex gap-2">
+              <Button variant="secondary" fullWidth onClick={() => setConfirmDeleteId(null)}>
+                {t('cancel', language)}
+              </Button>
+              <Button
+                variant="danger"
+                fullWidth
+                onClick={() => handleDeleteModuleHistory(confirmDeleteId)}
+              >
+                {t('delete', language)}
+              </Button>
+            </div>
+          </div>
+        )}
+      </BottomSheet>
+    </div>
+  );
+}

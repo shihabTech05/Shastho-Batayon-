@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #087F65;
+  --color-brand-dark: #075C4A;
+  --color-brand-soft: #E6F4F0;
+  --color-surface: #FFFFFF;
+  --color-canvas: #F6F8F7;
+  --color-ink: #102A26;
+  --color-ink-muted: #4A635E;
+  --color-line: #DCE6E3;
+  --color-accent-blue: #2563EB;
+  --color-accent-amber: #F59E0B;
+  --color-accent-pink: #DB2777;
+  --color-accent-red: #DC2626;
+  --color-accent-purple: #7C3AED;
+  --font-bn: "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
+  --font-en: "Poppins", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-bn);
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  html[lang="en"] {
+    font-family: var(--font-en);
+  }
+
+  html[data-text-scale="large"] {
+    font-size: 112.5%;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    line-height: 1.65;
+    overflow-x: clip;
+  }
+
+  html[lang="en"] body {
+    line-height: 1.5;
+  }
+
+  /* Accessible focus ring for keyboard & screen-reader users */
+  :focus-visible {
+    outline: 2.5px solid #087F65;
+    outline-offset: 2px;
+  }
+
+  /* Tabular numerals for clinical values, dates, countdowns, and metrics */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Safe area helpers for mobile Android/iOS shells */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0px, env(safe-area-inset-top));
+}
+
+/* Smooth reduced-motion compliant transitions */
+@keyframes sheet-up {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-sheet-up {
+  animation: sheet-up 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-fade-in {
+  animation: fade-in 0.16s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet-up,
+  .animate-fade-in {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
