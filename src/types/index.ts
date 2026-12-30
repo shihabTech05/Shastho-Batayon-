@@ -169,6 +169,7 @@ export interface DeliveryData {
 
 export interface ChildProfile {
   id: string;
+  linkedDependentId?: string;
   name: string;
   dob: string;
   sex: 'female' | 'male' | 'other';
@@ -235,6 +236,7 @@ export interface FamilyInvitation {
   scopes: FamilyPermissionScope[];
   sentAt: string;
   updatedAt: string;
+  respondedByFixture?: string;
   sharedSummary?: {
     vaccineUpcoming: string;
     latestReportTitle: string;
@@ -262,6 +264,7 @@ export type ReportStatus =
 
 export interface MedicalReport {
   id: string;
+  ownerId?: string;
   personId: string; // user.id or dependent.id
   personName: string;
   fileName: string;
@@ -278,25 +281,27 @@ export interface MedicalReport {
   extractedFields: ExtractedField[];
   uncertaintyNote?: LocalizedText;
   offlinePending?: boolean;
+  storageError?: boolean;
 }
 
 export interface ShareAuditEvent {
   id: string;
   sessionId: string;
   timestamp: string;
-  action: 'created' | 'viewed' | 'failed_code' | 'revoked' | 'expired';
+  action: 'created' | 'viewed' | 'failed_code' | 'locked' | 'revoked' | 'expired';
   detail: LocalizedText;
 }
 
 export interface ShareSession {
   id: string; // opaque ref inside QR
+  ownerId?: string;
   code: string; // separate 6-digit citizen-held code
   personId: string;
   personName: string;
   scope: 'full_history'; // Default full history per spec
   createdAt: string;
   expiresAt: string;
-  status: 'active' | 'expired' | 'revoked';
+  status: 'active' | 'expired' | 'revoked' | 'locked';
   failedAttempts: number;
   reportIds: string[];
   audit: ShareAuditEvent[];
@@ -337,8 +342,12 @@ export interface ChatConversation {
 
 export interface SyncQueueItem {
   id: string;
+  ownerId?: string;
+  personId?: string;
   entityType: 'profile' | 'module' | 'report' | 'family';
   entityId: string;
+  revision?: number;
+  fieldKey?: 'address' | 'name' | 'other';
   summary: LocalizedText;
   createdAt: string;
   status: 'pending' | 'syncing' | 'failed' | 'conflict' | 'synced';

@@ -4,9 +4,10 @@ import { Button, Input, Modal, Select } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
 import { DEMO_OTP } from '../../data/fixtures';
 import { BANGLADESH_DIVISIONS } from '../../data/locations';
-import { pickText, t } from '../../lib/i18n';
-import { authAdapter } from '../../lib/mockServices';
-import { isValidDateIso, normalizeBdMobile, normalizeOtp } from '../../lib/validation';
+import { localTodayIso } from '../../lib/dates';
+import { formatDigits, pickText, t } from '../../lib/i18n';
+import { authAdapter, type OtpChallenge } from '../../lib/mockServices';
+import { isValidDobIso, normalizeBdMobile, normalizeOtp } from '../../lib/validation';
 import type { UserProfile } from '../../types';
 
 type Step =
@@ -16,6 +17,20 @@ type Step =
   | 'match_notice'
   | 'details'
   | 'review';
+
+const BLANK_FORM = {
+  name: '',
+  dob: '',
+  sex: '' as '' | UserProfile['sex'],
+  divisionId: '',
+  districtId: '',
+  upazilaId: '',
+  address: '',
+  bloodGroup: '',
+  consentTerms: false,
+  consentRecords: false,
+  consentTips: false,
+};
 
 export function AuthModal() {
   const {
@@ -35,21 +50,10 @@ export function AuthModal() {
   const [otp, setOtp] = useState('');
   const [error, setError] = useState('');
   const [resendTimer, setResendTimer] = useState(0);
+  const [activeChallenge, setActiveChallenge] = useState<OtpChallenge | null>(null);
+  const [expirySeconds, setExpirySeconds] = useState(0);
   const [matchStatus, setMatchStatus] = useState<'matched' | 'ambiguous' | 'no_match' | null>(null);
-
-  const [form, setForm] = useState({
-    name: '',
-    dob: '',
-    sex: 'female' as UserProfile['sex'],
-    divisionId: 'dhaka',
-    districtId: 'dhaka_d',
-    upazilaId: 'savar',
-    address: '',
-    bloodGroup: '',
-    consentTerms: true,
-    consentRecords: true,
-    consentTips: false,
-  });
+  const [form, setForm] = useState(BLANK_FORM);
 
   useEffect(() => {
     if (authModalOpen) {
@@ -57,6 +61,8 @@ export function AuthModal() {
       setStep('mobile');
       setError('');
       setOtp('');
+      setActiveChallenge(null);
+      setExpirySeconds(0);
       setMatchStatus(null);
       setResendTimer(0);
     }
@@ -68,8 +74,47 @@ export function AuthModal() {
     return () => window.clearTimeout(id);
   }, [resendTimer]);
 
+  useEffect(() => {
+    if (step !== 'otp' || !activeChallenge) return;
+    const updateRemaining = () => {
+      const rem = Math.max(0, Math.ceil((activeChallenge.expiresAt - Date.now()) / 1000));
+      setExpirySeconds(rem);
+    };
+    updateRemaining();
+    const id = window.setInterval(updateRemaining, 1000);
+    return () => window.clearInterval(id);
+  }, [activeChallenge, step]);
+
   const selectedDiv = BANGLADESH_DIVISIONS.find((d) => d.id === form.divisionId);
   const selectedDist = selectedDiv?.districts.find((d) => d.id === form.districtId);
+
+  const issueChallenge = (rawMobile: string, isResend = false) => {
+    const res = authAdapter.createOtpChallenge(rawMobile);
+    if (!res.ok) {
+      setError(
+        language === 'bn'
+          ? 'সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর লিখুন (যেমন 01700000001)।'
+          : 'Enter a valid 11-digit Bangladesh mobile number (e.g. 01700000001).'
+      );
+      return;
+    }
+    setMobile(res.challenge.mobile);
+    setActiveChallenge(res.challenge);
+    setOtp('');
+    setResendTimer(30);
+    setExpirySeconds(Math.ceil((res.challenge.expiresAt - Date.now()) / 1000));
+    setStep('otp');
+    showToast(
+      language === 'bn'
+        ? isResend
+          ? `নতুন ডেমো ওটিপি: ${DEMO_OTP} (পূর্বেরটি বাতিল)`
+          : `ডেমো ওটিপি: ${DEMO_OTP}`
+        : isResend
+        ? `Resent demo OTP: ${DEMO_OTP} (previous invalidated)`
+        : `Demo OTP: ${DEMO_OTP}`,
+      'info'
+    );
+  };
 
   const handleRequestOtp = (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,23 +127,7 @@ export function AuthModal() {
       );
       return;
     }
-    const res = authAdapter.requestOtp(mobile);
-    if (!res.ok) {
-      setError(
-        language === 'bn'
-          ? 'সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর লিখুন (যেমন 01700000001)।'
-          : 'Enter a valid 11-digit Bangladesh mobile number (e.g. 01700000001).'
-      );
-      return;
-    }
-    setMobile(res.mobile);
-    setOtp('');
-    setResendTimer(30);
-    setStep('otp');
-    showToast(
-      language === 'bn' ? `ডেমো ওটিপি: ${DEMO_OTP}` : `Demo OTP: ${DEMO_OTP}`,
-      'info'
-    );
+    issueChallenge(mobile, false);
   };
 
   const handleVerifyOtp = (e: React.FormEvent) => {
@@ -112,91 +141,84 @@ export function AuthModal() {
       );
       return;
     }
-    const res = authAdapter.verifyOtp(otp);
+
+    const res = authAdapter.verifyOtpChallenge(activeChallenge, activeChallenge?.id || null, otp);
     if (!res.ok) {
-      setError(
-        language === 'bn'
-          ? `ওটিপি মিলেনি। ডেমো কোড ${DEMO_OTP} ব্যবহার করুন।`
-          : `Incorrect OTP. Use demo code ${DEMO_OTP}.`
-      );
+      if (res.error === 'expired') {
+        setError(
+          language === 'bn'
+            ? 'ওটিপি-র মেয়াদ শেষ হয়ে গেছে। নতুন ওটিপি পাঠান।'
+            : 'OTP has expired. Please request a new code.'
+        );
+      } else {
+        setError(
+          language === 'bn'
+            ? `ওটিপি মিলেনি। ডেমো কোড ${DEMO_OTP} ব্যবহার করুন।`
+            : `Incorrect OTP. Use demo code ${DEMO_OTP}.`
+        );
+      }
+      return;
+    }
+
+    const existing = authAdapter.findRegisteredAccount(mobile, localUsers);
+    if (existing) {
+      // Both login & duplicate registration route directly to existing account (AUTH-01/02)
+      if (mode === 'register') {
+        showToast(
+          language === 'bn'
+            ? 'এই নম্বরটি আগে থেকেই নিবন্ধিত — আপনার অ্যাকাউন্টে প্রবেশ করানো হলো।'
+            : 'This number is already registered — signed into your existing account.',
+          'info'
+        );
+      }
+      loginUser(existing, false);
       return;
     }
 
     if (mode === 'login') {
-      const existing = authAdapter.findRegisteredAccount(mobile, localUsers);
-      if (existing) {
-        loginUser(existing, false);
-      } else {
-        // AUTH-01: unregistered number offers account creation smoothly
-        setMode('register');
-        setStep('prior_caller');
-        showToast(
-          language === 'bn'
-            ? 'নম্বরটি নিবন্ধিত নয় — নতুন অ্যাকাউন্ট শুরু করা হলো'
-            : 'Number not registered — continuing to account creation',
-          'info'
-        );
-      }
-    } else {
-      setStep('prior_caller');
+      setMode('register');
+      showToast(
+        language === 'bn'
+          ? 'নম্বরটি নিবন্ধিত নয় — নতুন অ্যাকাউন্ট শুরু করা হলো'
+          : 'Number not registered — continuing to account creation',
+        'info'
+      );
     }
+    setStep('prior_caller');
   };
 
   const handlePriorCallerChoice = (calledBefore: boolean) => {
     setError('');
     if (!calledBefore) {
-      // AUTH-04: Branch No => blank personal fields!
+      // AUTH-04: Branch No => genuinely blank fields and unchecked consents
       setMatchStatus(null);
-      setForm({
-        name: '',
-        dob: '',
-        sex: 'female',
-        divisionId: 'dhaka',
-        districtId: 'dhaka_d',
-        upazilaId: 'dhanmondi',
-        address: '',
-        bloodGroup: '',
-        consentTerms: false,
-        consentRecords: false,
-        consentTips: false,
-      });
+      setForm({ ...BLANK_FORM });
       setStep('details');
       return;
     }
 
-    // AUTH-03: Branch Yes => deterministic fixture lookup
+    // AUTH-03: Branch Yes => deterministic fixture lookup; consents remain unchecked!
     const lookup = authAdapter.lookupPriorCaller(mobile);
     setMatchStatus(lookup.status);
     if (lookup.status === 'matched') {
       setForm({
         name: lookup.profile.name || '',
         dob: lookup.profile.dob || '',
-        sex: lookup.profile.sex || 'female',
-        divisionId: lookup.profile.divisionId || 'dhaka',
-        districtId: lookup.profile.districtId || 'dhaka_d',
-        upazilaId: lookup.profile.upazilaId || 'savar',
+        sex: lookup.profile.sex || '',
+        divisionId: lookup.profile.divisionId || '',
+        districtId: lookup.profile.districtId || '',
+        upazilaId: lookup.profile.upazilaId || '',
         address: lookup.profile.address || '',
         bloodGroup: lookup.profile.bloodGroup || '',
-        consentTerms: true,
-        consentRecords: true,
-        consentTips: false,
-      });
-      setStep('details');
-    } else {
-      // Ambiguous or no match => safe manual entry fallback without exposing records!
-      setForm({
-        name: '',
-        dob: '',
-        sex: 'female',
-        divisionId: 'dhaka',
-        districtId: 'dhaka_d',
-        upazilaId: 'savar',
-        address: '',
-        bloodGroup: '',
+        // Always require explicit user consent even when matched
         consentTerms: false,
         consentRecords: false,
         consentTips: false,
       });
+      setStep('details');
+    } else {
+      // Ambiguous or no match => genuinely blank manual form
+      setForm({ ...BLANK_FORM });
       setStep('match_notice');
     }
   };
@@ -208,8 +230,28 @@ export function AuthModal() {
       setError(language === 'bn' ? 'পূর্ণ নাম লিখুন।' : 'Please enter full name.');
       return;
     }
-    if (!isValidDateIso(form.dob)) {
-      setError(language === 'bn' ? 'সঠিক জন্মতারিখ দিন।' : 'Please select a valid date of birth.');
+    if (!isValidDobIso(form.dob)) {
+      setError(
+        language === 'bn'
+          ? 'সঠিক জন্মতারিখ দিন (ভবিষ্যতের তারিখ গ্রহণযোগ্য নয়)।'
+          : 'Enter a valid date of birth (future dates are not allowed).'
+      );
+      return;
+    }
+    if (!form.sex) {
+      setError(
+        language === 'bn'
+          ? 'মডিউল প্রযোজ্যতার জন্য লিঙ্গ নির্বাচন করুন।'
+          : 'Please select sex for module applicability.'
+      );
+      return;
+    }
+    if (!form.divisionId || !form.districtId || !form.upazilaId) {
+      setError(
+        language === 'bn'
+          ? 'বিভাগ, জেলা ও উপজেলা নির্বাচন করুন।'
+          : 'Please select division, district, and upazila.'
+      );
       return;
     }
     if (!form.consentTerms || !form.consentRecords) {
@@ -224,9 +266,16 @@ export function AuthModal() {
   };
 
   const handleCreateAccount = () => {
+    if (!form.sex) return;
+    const normalized = normalizeBdMobile(mobile);
+    const existing = authAdapter.findRegisteredAccount(normalized, localUsers);
+    if (existing) {
+      loginUser(existing, false);
+      return;
+    }
     const profile: UserProfile = {
-      id: `user-${Date.now()}`,
-      mobile: normalizeBdMobile(mobile),
+      id: `user-${normalized}-${Date.now().toString(36)}`,
+      mobile: normalized,
       name: form.name.trim(),
       dob: form.dob,
       sex: form.sex,
@@ -239,18 +288,31 @@ export function AuthModal() {
       consentRecords: form.consentRecords,
       consentTips: form.consentTips,
       isPriorCallerMatched: matchStatus === 'matched',
-      createdAt: new Date().toISOString().slice(0, 10),
+      createdAt: localTodayIso(),
     };
     loginUser(profile, true);
   };
+
+  const formatCountdown = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${formatDigits(m, language)}:${formatDigits(String(s).padStart(2, '0'), language)}`;
+  };
+
+  const sexLabel = (s: UserProfile['sex'] | '') =>
+    s === 'female'
+      ? language === 'bn' ? 'নারী' : 'Female'
+      : s === 'male'
+      ? language === 'bn' ? 'পুরুষ' : 'Male'
+      : s === 'other'
+      ? language === 'bn' ? 'অন্যান্য' : 'Other'
+      : '—';
 
   return (
     <Modal
       open={authModalOpen}
       onClose={closeAuthModal}
-      title={
-        mode === 'login' ? t('loginTitle', language) : t('registerTitle', language)
-      }
+      title={mode === 'login' ? t('loginTitle', language) : t('registerTitle', language)}
       maxWidth="max-w-lg"
     >
       <div className="space-y-4">
@@ -265,7 +327,6 @@ export function AuthModal() {
           </div>
         )}
 
-        {/* Quick Mode Switch on first step */}
         {step === 'mobile' && (
           <div className="flex gap-2 rounded-xl bg-[#EEF4F2] p-1">
             <button
@@ -274,7 +335,7 @@ export function AuthModal() {
                 setMode('login');
                 setError('');
               }}
-              className={`min-h-[40px] flex-1 rounded-lg text-sm font-semibold cursor-pointer ${
+              className={`min-h-[42px] flex-1 rounded-lg text-sm font-semibold cursor-pointer ${
                 mode === 'login' ? 'bg-white text-[#075C4A] shadow-sm' : 'text-[#4A635E]'
               }`}
             >
@@ -286,7 +347,7 @@ export function AuthModal() {
                 setMode('register');
                 setError('');
               }}
-              className={`min-h-[40px] flex-1 rounded-lg text-sm font-semibold cursor-pointer ${
+              className={`min-h-[42px] flex-1 rounded-lg text-sm font-semibold cursor-pointer ${
                 mode === 'register' ? 'bg-white text-[#075C4A] shadow-sm' : 'text-[#4A635E]'
               }`}
             >
@@ -295,7 +356,6 @@ export function AuthModal() {
           </div>
         )}
 
-        {/* Step 1: Mobile */}
         {step === 'mobile' && (
           <form onSubmit={handleRequestOtp} className="space-y-4">
             <Input
@@ -311,13 +371,14 @@ export function AuthModal() {
 
             <div className="rounded-xl border border-[#DCE6E3] bg-[#F8FBFA] p-3 text-xs text-[#4A635E] space-y-1.5">
               <div className="font-bold text-[#102A26]">
-                {language === 'bn' ? 'দ্রুত ডেমো নম্বর (ক্লিক করুন):' : 'Quick demo fixtures (tap to fill):'}
+                {language === 'bn' ? 'দ্রুত ডেমো নম্বর (ট্যাপ করুন):' : 'Quick demo fixtures (tap to fill):'}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {[
-                  { num: '01700000001', label: language === 'bn' ? 'রহিমা (মিলবে)' : 'Matched (Female)' },
-                  { num: '01700000004', label: language === 'bn' ? 'করিম (পুরুষ)' : 'Matched (Male)' },
-                  { num: '01700000002', label: language === 'bn' ? 'দ্বিধাগ্রস্ত' : 'Ambiguous' },
+                  { num: '01700000001', label: language === 'bn' ? 'নিবন্ধিত (রহিমা)' : 'Registered (F)' },
+                  { num: '01700000004', label: language === 'bn' ? 'নিবন্ধিত (করিম)' : 'Registered (M)' },
+                  { num: '01700000005', label: language === 'bn' ? 'পূর্বের কলার (মিল)' : 'Prior caller (Match)' },
+                  { num: '01700000002', label: language === 'bn' ? 'একাধিক মিল' : 'Ambiguous' },
                   { num: '01700000003', label: language === 'bn' ? 'মিল নেই' : 'No match' },
                 ].map((fx) => (
                   <button
@@ -339,13 +400,19 @@ export function AuthModal() {
           </form>
         )}
 
-        {/* Step 2: OTP Verification */}
         {step === 'otp' && (
           <form onSubmit={handleVerifyOtp} className="space-y-4">
-            <div className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-xs text-[#075C4A]">
+            <div className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-xs text-[#075C4A] space-y-1">
               <p className="font-bold">{t('demoOtpNote', language)}</p>
-              <p className="mt-0.5 tabular-nums">
-                {language === 'bn' ? 'নম্বর:' : 'Mobile:'} {mobile}
+              <p className="tabular-nums">
+                {language === 'bn' ? 'নম্বর:' : 'Mobile:'} {mobile} ·{' '}
+                {expirySeconds > 0
+                  ? language === 'bn'
+                    ? `মেয়াদ: ${formatCountdown(expirySeconds)}`
+                    : `Expires in ${formatCountdown(expirySeconds)}`
+                  : language === 'bn'
+                  ? 'মেয়াদ শেষ'
+                  : 'Expired'}
               </p>
             </div>
             <Input
@@ -362,32 +429,31 @@ export function AuthModal() {
             <div className="flex items-center justify-between text-xs">
               <button
                 type="button"
-                onClick={() => setStep('mobile')}
+                onClick={() => {
+                  setError('');
+                  setStep('mobile');
+                }}
                 className="font-semibold text-[#4A635E] hover:text-[#102A26] cursor-pointer"
               >
                 {t('back', language)}
               </button>
               <button
                 type="button"
-                disabled={resendTimer > 0}
-                onClick={() => {
-                  setResendTimer(30);
-                  showToast(language === 'bn' ? `আবার পাঠানো হয়েছে: ${DEMO_OTP}` : `Resent demo OTP: ${DEMO_OTP}`, 'info');
-                }}
+                disabled={resendTimer > 0 || isOffline}
+                onClick={() => issueChallenge(mobile, true)}
                 className="font-semibold text-[#075C4A] disabled:text-[#7E9690] cursor-pointer"
               >
                 {resendTimer > 0
-                  ? `${t('resendOtp', language)} (${resendTimer}s)`
+                  ? `${t('resendOtp', language)} (${formatDigits(resendTimer, language)}s)`
                   : t('resendOtp', language)}
               </button>
             </div>
-            <Button type="submit" fullWidth disabled={isOffline}>
+            <Button type="submit" fullWidth disabled={isOffline || expirySeconds <= 0}>
               {t('verifyOtp', language)}
             </Button>
           </form>
         )}
 
-        {/* Step 3: Prior Caller Question (AUTH-02) */}
         {step === 'prior_caller' && (
           <div className="space-y-4">
             <div className="flex items-start gap-3">
@@ -400,8 +466,8 @@ export function AuthModal() {
                 </h3>
                 <p className="mt-1 text-sm text-[#4A635E]">
                   {language === 'bn'
-                    ? 'হ্যাঁ হলে ডেমো রেকর্ড থেকে আপনার তথ্য যাচাইয়ের জন্য বসানো হবে; না হলে ফাঁকা ফর্ম পূরণ করবেন।'
-                    : 'Choosing Yes checks our sample prior-caller fixture to pre-fill fields. Choosing No starts a blank form.'}
+                    ? 'হ্যাঁ হলে ডেমো রেকর্ড থেকে আপনার তথ্য যাচাইয়ের জন্য বসানো হবে; না হলে সম্পূর্ণ ফাঁকা ফর্ম পাবেন।'
+                    : 'Choosing Yes checks our sample prior-caller fixture to pre-fill fields. Choosing No starts a completely blank form.'}
                 </p>
               </div>
             </div>
@@ -417,7 +483,6 @@ export function AuthModal() {
           </div>
         )}
 
-        {/* Step 4a: Ambiguous / No-Match Safe Notice (AUTH-03) */}
         {step === 'match_notice' && (
           <div className="space-y-4">
             <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
@@ -434,18 +499,22 @@ export function AuthModal() {
                 </div>
                 <p className="mt-1 text-xs">
                   {language === 'bn'
-                    ? 'নিরাপত্তার স্বার্থে অন্য কারও তথ্য দেখানো হয়নি। অনুগ্রহ করে নিজে তথ্য পূরণ করে অ্যাকাউন্ট তৈরি করুন।'
+                    ? 'নিরাপত্তার স্বার্থে অন্য কারও তথ্য দেখানো হয়নি। অনুগ্রহ করে নিজে তথ্য পূরণ করুন।'
                     : 'To protect privacy, no unverified record is displayed. Please continue safely with manual entry.'}
                 </p>
               </div>
             </div>
-            <Button fullWidth onClick={() => setStep('details')}>
-              {language === 'bn' ? 'নিজে তথ্য পূরণ করুন' : 'Continue to manual entry'}
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="secondary" onClick={() => setStep('prior_caller')}>
+                {t('back', language)}
+              </Button>
+              <Button fullWidth onClick={() => setStep('details')}>
+                {language === 'bn' ? 'নিজে তথ্য পূরণ করুন' : 'Continue to manual entry'}
+              </Button>
+            </div>
           </div>
         )}
 
-        {/* Step 4b: Personal Details Form (prefilled on match, blank on No/fallback) */}
         {step === 'details' && (
           <form onSubmit={handleDetailsNext} className="space-y-3.5">
             {matchStatus === 'matched' && (
@@ -453,8 +522,8 @@ export function AuthModal() {
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-[#087F65]" />
                 <span>
                   {language === 'bn'
-                    ? 'নমুনা পূর্ববর্তী কলারের তথ্য বসানো হয়েছে — যাচাই বা সংশোধন করুন।'
-                    : 'Sample prior-caller details pre-filled — please review or correct.'}
+                    ? 'নমুনা পূর্ববর্তী কলারের তথ্য বসানো হয়েছে — যাচাই করে নিচে সম্মতি দিন।'
+                    : 'Sample prior-caller details pre-filled — please review and explicitly check consents below.'}
                 </span>
               </div>
             )}
@@ -477,6 +546,7 @@ export function AuthModal() {
                 id="reg-dob"
                 label={language === 'bn' ? 'জন্মতারিখ *' : 'Date of birth *'}
                 type="date"
+                max={localTodayIso()}
                 value={form.dob}
                 onChange={(e) => setForm((f) => ({ ...f, dob: e.target.value }))}
               />
@@ -484,8 +554,9 @@ export function AuthModal() {
                 id="reg-sex"
                 label={language === 'bn' ? 'লিঙ্গ (মডিউল প্রযোজ্যতা) *' : 'Sex (module relevance) *'}
                 value={form.sex}
-                onChange={(v) => setForm((f) => ({ ...f, sex: v as UserProfile['sex'] }))}
+                onChange={(v) => setForm((f) => ({ ...f, sex: v as '' | UserProfile['sex'] }))}
                 options={[
+                  { value: '', label: language === 'bn' ? 'নির্বাচন করুন...' : 'Select sex...' },
                   { value: 'female', label: language === 'bn' ? 'নারী' : 'Female' },
                   { value: 'male', label: language === 'bn' ? 'পুরুষ' : 'Male' },
                   { value: 'other', label: language === 'bn' ? 'অন্যান্য' : 'Other' },
@@ -496,42 +567,50 @@ export function AuthModal() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Select
                 id="reg-div"
-                label={language === 'bn' ? 'বিভাগ' : 'Division'}
+                label={language === 'bn' ? 'বিভাগ *' : 'Division *'}
                 value={form.divisionId}
                 onChange={(divisionId) => {
-                  const div = BANGLADESH_DIVISIONS.find((d) => d.id === divisionId);
-                  const dist = div?.districts[0];
                   setForm((f) => ({
                     ...f,
                     divisionId,
-                    districtId: dist?.id || '',
-                    upazilaId: dist?.upazilas[0]?.id || '',
+                    districtId: '',
+                    upazilaId: '',
                   }));
                 }}
-                options={BANGLADESH_DIVISIONS.map((d) => ({ value: d.id, label: pickText(d.name, language) }))}
+                options={[
+                  { value: '', label: language === 'bn' ? 'নির্বাচন...' : 'Select...' },
+                  ...BANGLADESH_DIVISIONS.map((d) => ({ value: d.id, label: pickText(d.name, language) })),
+                ]}
               />
               <Select
                 id="reg-dist"
-                label={language === 'bn' ? 'জেলা' : 'District'}
+                label={language === 'bn' ? 'জেলা *' : 'District *'}
                 value={form.districtId}
+                disabled={!form.divisionId}
                 onChange={(districtId) => {
-                  const dist = selectedDiv?.districts.find((d) => d.id === districtId);
-                  setForm((f) => ({ ...f, districtId, upazilaId: dist?.upazilas[0]?.id || '' }));
+                  setForm((f) => ({ ...f, districtId, upazilaId: '' }));
                 }}
-                options={(selectedDiv?.districts || []).map((d) => ({
-                  value: d.id,
-                  label: pickText(d.name, language),
-                }))}
+                options={[
+                  { value: '', label: language === 'bn' ? 'নির্বাচন...' : 'Select...' },
+                  ...(selectedDiv?.districts || []).map((d) => ({
+                    value: d.id,
+                    label: pickText(d.name, language),
+                  })),
+                ]}
               />
               <Select
                 id="reg-upz"
-                label={language === 'bn' ? 'উপজেলা' : 'Upazila'}
+                label={language === 'bn' ? 'উপজেলা *' : 'Upazila *'}
                 value={form.upazilaId}
+                disabled={!form.districtId}
                 onChange={(upazilaId) => setForm((f) => ({ ...f, upazilaId }))}
-                options={(selectedDist?.upazilas || []).map((u) => ({
-                  value: u.id,
-                  label: pickText(u.name, language),
-                }))}
+                options={[
+                  { value: '', label: language === 'bn' ? 'নির্বাচন...' : 'Select...' },
+                  ...(selectedDist?.upazilas || []).map((u) => ({
+                    value: u.id,
+                    label: pickText(u.name, language),
+                  })),
+                ]}
               />
             </div>
 
@@ -616,7 +695,6 @@ export function AuthModal() {
           </form>
         )}
 
-        {/* Step 5: Review & Confirm */}
         {step === 'review' && (
           <div className="space-y-4">
             <div className="flex items-center gap-2 text-sm font-bold text-[#075C4A]">
@@ -642,7 +720,7 @@ export function AuthModal() {
               </div>
               <div>
                 <dt className="text-xs text-[#4A635E]">{language === 'bn' ? 'লিঙ্গ' : 'Sex'}</dt>
-                <dd className="font-semibold capitalize">{form.sex}</dd>
+                <dd className="font-semibold">{sexLabel(form.sex)}</dd>
               </div>
             </dl>
             <div className="flex gap-2">

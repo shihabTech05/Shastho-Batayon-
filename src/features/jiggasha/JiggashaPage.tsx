@@ -12,6 +12,8 @@ import {
   RefreshCw,
   Send,
   ShieldCheck,
+  Square,
+  Trash2,
   UserCheck,
   WifiOff,
 } from 'lucide-react';
@@ -23,7 +25,12 @@ import {
 } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
 import { formatTime, pickText, t } from '../../lib/i18n';
-import { jiggashaAdapter } from '../../lib/mockServices';
+import {
+  geminiJiggashaClient,
+  getJiggashaErrorMessage,
+  type JiggashaClientErrorCode,
+} from '../../lib/jiggashaClient';
+import { jiggashaSimulationAdapter } from '../../lib/mockServices';
 import type { ChatConversation, ChatLifecycleState, ChatMessage } from '../../types';
 
 export function JiggashaPage() {
@@ -37,15 +44,22 @@ export function JiggashaPage() {
     setActiveConversationId,
     openSearchWith,
     navigateTab,
-    openCallModal,
     showToast,
   } = useApp();
 
   const [input, setInput] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
+  const [aiConsentGiven, setAiConsentGiven] = useState(false);
   const [simulateFailure, setSimulateFailure] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [lastError, setLastError] = useState<{ code: JiggashaClientErrorCode; draft: string } | null>(null);
+
   const endRef = useRef<HTMLDivElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const timerRefs = useRef<number[]>([]);
+  const sessionEpochRef = useRef(0);
+  const prevOwnerRef = useRef<string | null>(user?.id || null);
 
   const activeConv = useMemo<ChatConversation | null>(() => {
     if (!activeConversationId) return null;
@@ -54,15 +68,44 @@ export function JiggashaPage() {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [activeConv?.messages.length]);
+  }, [activeConv?.messages.length, isSending]);
+
+  const cancelPendingAsync = () => {
+    sessionEpochRef.current += 1;
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+    }
+    timerRefs.current.forEach((id) => window.clearTimeout(id));
+    timerRefs.current = [];
+    setIsSending(false);
+  };
+
+  // Abort pending requests/timers on unmount
+  useEffect(() => {
+    return () => {
+      cancelPendingAsync();
+    };
+  }, []);
+
+  // Abort pending async work if signed-in account changes or signs out
+  useEffect(() => {
+    const curr = user?.id || null;
+    if (prevOwnerRef.current !== curr) {
+      cancelPendingAsync();
+      setLastError(null);
+      setInput('');
+      prevOwnerRef.current = curr;
+    }
+  }, [user?.id]);
 
   const lifecycleLabel = (state: ChatLifecycleState): string => {
     const map: Record<ChatLifecycleState, { bn: string; en: string }> = {
       new: { bn: 'নতুন আলোচনা', en: 'New conversation' },
-      ai_responding: { bn: 'এআই উত্তর প্রস্তুত করছে...', en: 'AI responding...' },
-      human_requested: { bn: 'প্রতিনিধির সহায়তা চাওয়া হয়েছে', en: 'Human help requested' },
-      queued: { bn: 'প্রতিনিধির অপেক্ষায় (সারিবদ্ধ)', en: 'Queued for representative' },
-      assigned: { bn: 'প্রতিনিধি যুক্ত হয়েছেন', en: 'Representative assigned' },
+      ai_responding: { bn: 'Gemini উত্তর প্রস্তুত করছে...', en: 'Gemini responding...' },
+      human_requested: { bn: 'প্রতিনিধির সহায়তা চাওয়া হয়েছে (সিমুলেটেড)', en: 'Human help requested (simulated)' },
+      queued: { bn: 'প্রতিনিধির অপেক্ষায় (সিমুলেটেড কিউ)', en: 'Queued for representative (simulated)' },
+      assigned: { bn: 'প্রতিনিধি যুক্ত হয়েছেন (সিমুলেটেড)', en: 'Representative assigned (simulated)' },
       response_received: { bn: 'উত্তর পাওয়া গেছে', en: 'Response received' },
       failed_transfer: { bn: 'স্থানান্তর ব্যর্থ — আবার চেষ্টা করুন', en: 'Transfer failed — retry available' },
       closed: { bn: 'আলোচনা সমাপ্ত', en: 'Closed' },
@@ -77,14 +120,12 @@ export function JiggashaPage() {
           'শিশুর টিকা কোথায় পাওয়া যায়?',
           'বিনামূল্যে ওষুধ কোথায় পাওয়া যায়?',
           'বুক ব্যথা ও শ্বাসকষ্ট হচ্ছে',
-          'আমার রিপোর্টের জটিল প্রশ্ন আছে',
         ]
       : [
           'When should I go to hospital for fever?',
           'Where can children get routine vaccines?',
           'Where are free government medicines?',
           'I have chest pain and breathing trouble',
-          'I need help with a specific policy question',
         ];
 
   const ensureConversation = (firstQuestion: string): ChatConversation => {
@@ -92,7 +133,7 @@ export function JiggashaPage() {
     const now = new Date().toISOString();
     const conv: ChatConversation = {
       id: `chat-${Date.now()}`,
-      title: firstQuestion.slice(0, 38),
+      title: firstQuestion.slice(0, 40),
       lifecycle: 'new',
       messages: [],
       createdAt: now,
@@ -106,19 +147,27 @@ export function JiggashaPage() {
     return conv;
   };
 
-  const sendMessage = (rawText?: string) => {
+  const sendMessage = async (rawText?: string) => {
     const text = (rawText ?? input).trim();
-    if (!text) return;
-    if (isOffline) {
+    if (!text || isSending) return;
+
+    if (!aiConsentGiven) {
+      setLastError(null);
       showToast(
         language === 'bn'
-          ? 'অফলাইনে নতুন বার্তা পাঠানো যাবে না — পুরোনো আলোচনা দেখা যাবে'
-          : 'Cannot send new messages while offline — saved history stays readable',
+          ? 'পাঠানোর আগে AI সেবায় প্রশ্ন পাঠানোর সম্মতি টিক দিন।'
+          : 'Please tick the consent box before sending your question to Gemini.',
         'warning'
       );
       return;
     }
 
+    if (isOffline) {
+      setLastError({ code: 'OFFLINE', draft: text });
+      return;
+    }
+
+    setLastError(null);
     const conv = ensureConversation(text);
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
@@ -127,7 +176,17 @@ export function JiggashaPage() {
       timestamp: new Date().toISOString(),
     };
 
+    const existingTurns = conv.messages
+      .filter((m) => m.sender === 'user' || m.sender === 'ai')
+      .slice(-9)
+      .map((m) => ({
+        role: m.sender === 'user' ? ('user' as const) : ('assistant' as const),
+        text: m.text.slice(0, 800),
+      }));
+    const turns = [...existingTurns, { role: 'user' as const, text: text.slice(0, 800) }];
+
     setInput('');
+    setIsSending(true);
     setConversations((prev) =>
       prev.map((c) =>
         c.id === conv.id
@@ -142,21 +201,56 @@ export function JiggashaPage() {
       )
     );
 
-    window.setTimeout(() => {
-      const reply = jiggashaAdapter.generateReply(text, language);
+    const epoch = ++sessionEpochRef.current;
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    const result = await geminiJiggashaClient.send(turns, language, {
+      consent: true,
+      signal: controller.signal,
+    });
+
+    if (epoch !== sessionEpochRef.current) return; // stale response discarded
+    abortRef.current = null;
+    setIsSending(false);
+
+    if (!result.ok) {
+      // Restore draft so user never loses their typed question; never invent fake AI output!
+      setInput(text);
+      setLastError({ code: result.code, draft: text });
       setConversations((prev) =>
         prev.map((c) =>
           c.id === conv.id
             ? {
                 ...c,
-                lifecycle: 'response_received',
-                updatedAt: reply.message.timestamp,
-                messages: [...c.messages, reply.message],
+                lifecycle: 'new',
+                messages: c.messages.filter((m) => m.id !== userMsg.id),
               }
             : c
         )
       );
-    }, 450);
+      return;
+    }
+
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === conv.id
+          ? {
+              ...c,
+              lifecycle: 'response_received',
+              updatedAt: result.message.timestamp,
+              messages: [...c.messages, result.message],
+            }
+          : c
+      )
+    );
+  };
+
+  const handleStopSending = () => {
+    const draftRestore = lastError?.draft || activeConv?.lastQuestion || '';
+    cancelPendingAsync();
+    if (draftRestore && !input) setInput(draftRestore);
+    setLastError({ code: 'ABORTED', draft: draftRestore });
   };
 
   const startEscalation = (forceFail = false) => {
@@ -168,19 +262,22 @@ export function JiggashaPage() {
       return;
     }
     const conv = ensureConversation(
-      language === 'bn' ? 'প্রতিনিধির সহায়তা প্রয়োজন' : 'Request human support'
+      activeConv?.lastQuestion ||
+        (language === 'bn' ? 'প্রতিনিধির সহায়তা প্রয়োজন' : 'Request human support')
     );
     setConsentOpen(false);
+    setLastError(null);
     const sysReq: ChatMessage = {
       id: `sys-${Date.now()}`,
       sender: 'system',
       text:
         language === 'bn'
-          ? 'আপনার অনুমতিসহ পূর্ববর্তী প্রশ্নটি একজন প্রতিনিধির কাছে পাঠানো হচ্ছে (নমুনা হ্যান্ডঅফ)...'
-          : 'Transferring conversation context with your consent (simulated handoff)...',
+          ? 'আপনার অনুমতিসহ পূর্ববর্তী প্রশ্নটি একজন নমুনা প্রতিনিধির কাছে পাঠানো হচ্ছে (সিমুলেটেড হ্যান্ডঅফ — আসল কল সেন্টার সংযোগ নয়)।'
+          : 'Transferring context with your consent (simulated demonstration handoff — not a live call-centre operator).',
       timestamp: new Date().toISOString(),
     };
 
+    const epoch = sessionEpochRef.current;
     setConversations((prev) =>
       prev.map((c) =>
         c.id === conv.id
@@ -194,7 +291,8 @@ export function JiggashaPage() {
       )
     );
 
-    window.setTimeout(() => {
+    const t1 = window.setTimeout(() => {
+      if (epoch !== sessionEpochRef.current) return;
       if (forceFail || simulateFailure) {
         setSimulateFailure(false);
         setConversations((prev) =>
@@ -210,8 +308,8 @@ export function JiggashaPage() {
                       sender: 'system',
                       text:
                         language === 'bn'
-                          ? 'প্রতিনিধির কাছে স্থানান্তর সম্পন্ন হয়নি। অনুগ্রহ করে আবার চেষ্টা করুন অথবা সরাসরি ১৬২৬৩ নম্বরে কল করুন।'
-                          : 'Transfer could not be completed. Please retry or call 16263 directly.',
+                          ? 'প্রতিনিধির কাছে স্থানান্তর সম্পন্ন হয়নি (সিমুলেটেড)। আবার চেষ্টা করুন অথবা সরাসরি ১৬২৬৩ নম্বরে কল করুন।'
+                          : 'Transfer could not be completed (simulated). Please retry or call 16263 directly.',
                       timestamp: new Date().toISOString(),
                     },
                   ],
@@ -223,14 +321,13 @@ export function JiggashaPage() {
       }
 
       setConversations((prev) =>
-        prev.map((c) =>
-          c.id === conv.id ? { ...c, lifecycle: 'assigned' } : c
-        )
+        prev.map((c) => (c.id === conv.id ? { ...c, lifecycle: 'assigned' } : c))
       );
 
-      window.setTimeout(() => {
+      const t2 = window.setTimeout(() => {
+        if (epoch !== sessionEpochRef.current) return;
         const question = conv.lastQuestion || conv.title;
-        const humanMsg = jiggashaAdapter.generateSimulatedHumanReply(question, language);
+        const humanMsg = jiggashaSimulationAdapter.generateSimulatedHumanReply(question, language);
         setConversations((prev) =>
           prev.map((c) =>
             c.id === conv.id
@@ -244,11 +341,14 @@ export function JiggashaPage() {
           )
         );
       }, 650);
+      timerRefs.current.push(t2);
     }, 650);
+    timerRefs.current.push(t1);
   };
 
   const handleCloseConversation = () => {
     if (!activeConv) return;
+    cancelPendingAsync();
     setConversations((prev) =>
       prev.map((c) => (c.id === activeConv.id ? { ...c, lifecycle: 'closed' } : c))
     );
@@ -258,9 +358,22 @@ export function JiggashaPage() {
     );
   };
 
+  const handleDeleteConversation = (id: string) => {
+    setConversations((prev) => prev.filter((c) => c.id !== id));
+    if (activeConversationId === id) {
+      setActiveConversationId(null);
+    }
+    showToast(
+      language === 'bn' ? 'আলোচনাটি মুছে ফেলা হয়েছে' : 'Conversation deleted',
+      'info'
+    );
+  };
+
   const handleNewChat = () => {
+    cancelPendingAsync();
     setActiveConversationId(null);
     setInput('');
+    setLastError(null);
   };
 
   return (
@@ -284,12 +397,12 @@ export function JiggashaPage() {
         }
       />
 
-      {/* Active Lifecycle Strip (quiet status line — CHAT-03) */}
+      {/* Active Lifecycle Strip (CHAT-03) */}
       {activeConv && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCE6E3] bg-white px-3.5 py-2 text-xs">
           <span className="inline-flex items-center gap-1.5 font-semibold text-[#075C4A]">
             {activeConv.lifecycle === 'queued' || activeConv.lifecycle === 'ai_responding' ? (
-              <Clock className="h-3.5 w-3.5" />
+              <Clock className="h-3.5 w-3.5 animate-pulse" />
             ) : activeConv.lifecycle === 'failed_transfer' ? (
               <AlertTriangle className="h-3.5 w-3.5 text-red-600" />
             ) : activeConv.lifecycle === 'assigned' ? (
@@ -334,13 +447,13 @@ export function JiggashaPage() {
               <div>
                 <h2 className="text-base font-bold text-[#102A26]">
                   {language === 'bn'
-                    ? 'স্বাস্থ্যসেবা ও তথ্য জানতে প্রশ্ন করুন'
-                    : 'Ask about health services and guidance'}
+                    ? 'স্বাস্থ্যসেবা ও সাধারণ তথ্য জানতে প্রশ্ন করুন'
+                    : 'Ask about health services and general guidance'}
                 </h2>
                 <p className="mt-0.5 text-sm text-[#4A635E]">
                   {language === 'bn'
-                    ? 'উত্তর নিশ্চিত না হলে আপনার অনুমতিসহ প্রতিনিধির কাছে পাঠানো হবে। এটি রোগ নির্ণয় বা চিকিৎসার বিকল্প নয়।'
-                    : 'If AI cannot answer reliably, we can escalate to a representative with your consent. Not a substitute for clinical diagnosis.'}
+                    ? 'এটি Gemini AI দ্বারা চালিত সাধারণ তথ্য সহায়তা। রোগ নির্ণয়, ওষুধের মাত্রা বা রিপোর্ট বিশ্লেষণ এখানে করা হয় না।'
+                    : 'Powered by Gemini for general health guidance and service navigation. Not for diagnosis, dosage, or lab interpretation.'}
                 </p>
               </div>
             </div>
@@ -354,8 +467,20 @@ export function JiggashaPage() {
                   <button
                     key={prompt}
                     type="button"
-                    disabled={isOffline}
-                    onClick={() => sendMessage(prompt)}
+                    disabled={isOffline || isSending}
+                    onClick={() => {
+                      if (!aiConsentGiven) {
+                        setInput(prompt);
+                        showToast(
+                          language === 'bn'
+                            ? 'প্রশ্নটি বক্সে রাখা হয়েছে — পাঠাতে সম্মতি টিক দিন'
+                            : 'Question added — tick consent to send to Gemini',
+                          'info'
+                        );
+                        return;
+                      }
+                      void sendMessage(prompt);
+                    }}
                     className="min-h-[42px] rounded-xl border border-[#DCE6E3] bg-[#F6F8F7] px-3.5 py-2 text-left text-sm font-medium text-[#102A26] hover:border-[#087F65]/60 hover:bg-[#E6F4F0] disabled:opacity-50 cursor-pointer"
                   >
                     {prompt}
@@ -370,8 +495,8 @@ export function JiggashaPage() {
                   <Headphones className="h-4 w-4 text-[#087F65]" />
                   <span>
                     {language === 'bn'
-                      ? 'সরাসরি প্রতিনিধির সহায়তা চান?'
-                      : 'Prefer a representative directly?'}
+                      ? 'প্রতিনিধি সহায়তা (সিমুলেটেড) চান?'
+                      : 'Want representative help (simulated)?'}
                   </span>
                 </span>
                 <Button variant="soft" size="sm" onClick={() => setConsentOpen(true)}>
@@ -425,22 +550,25 @@ export function JiggashaPage() {
                             ? pickText(msg.sourceLabel, language)
                             : msg.sender === 'human'
                             ? language === 'bn'
-                              ? 'প্রতিনিধি'
-                              : 'Representative'
-                            : 'Jiggasha AI'}
+                              ? 'প্রতিনিধি (সিমুলেটেড)'
+                              : 'Representative (Simulated)'
+                            : 'Gemini Jiggasha'}
                         </span>
                         <span aria-hidden="true">·</span>
                         <span className="font-normal">{formatTime(msg.timestamp, language)}</span>
                       </div>
                     )}
-                    <p>{msg.text}</p>
+                    <p className="whitespace-pre-wrap break-words">{msg.text}</p>
 
                     {msg.isEmergency && (
                       <div className="mt-3">
-                        <Button variant="danger" size="sm" onClick={openCallModal}>
+                        <a
+                          href="tel:16263"
+                          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#DC2626] px-4 text-sm font-bold text-white hover:bg-[#B91C1C]"
+                        >
                           <Phone className="h-4 w-4" />
                           <span>{t('call16263', language)}</span>
-                        </Button>
+                        </a>
                       </div>
                     )}
 
@@ -477,57 +605,133 @@ export function JiggashaPage() {
                 </div>
               );
             })}
+            {isSending && (
+              <div className="flex items-center gap-2 text-xs font-medium text-[#4A635E]">
+                <Clock className="h-4 w-4 animate-spin text-[#087F65]" />
+                <span>
+                  {language === 'bn'
+                    ? 'Gemini থেকে উত্তর আনা হচ্ছে...'
+                    : 'Waiting for Gemini response...'}
+                </span>
+              </div>
+            )}
             <div ref={endRef} />
           </div>
         )}
       </div>
 
-      {/* Composer — always visible above bottom nav on mobile */}
+      {/* Honest sanitized Gemini error box — never fakes AI output */}
+      {lastError && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-sm text-amber-950 space-y-2.5"
+        >
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-4.5 w-4.5 shrink-0 text-amber-700" />
+            <p>{getJiggashaErrorMessage(lastError.code, language)}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {lastError.draft && !isOffline && (
+              <Button size="sm" variant="secondary" onClick={() => void sendMessage(lastError.draft)}>
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>{t('retry', language)}</span>
+              </Button>
+            )}
+            {!isOffline && (
+              <Button size="sm" variant="soft" onClick={() => setConsentOpen(true)}>
+                <Headphones className="h-3.5 w-3.5" />
+                <span>{t('talkToHuman', language)}</span>
+              </Button>
+            )}
+            <a
+              href="tel:16263"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#DC2626] px-3 text-xs font-bold text-white"
+            >
+              <Phone className="h-3.5 w-3.5" />
+              <span>{t('call16263', language)}</span>
+            </a>
+          </div>
+        </div>
+      )}
+
+      {/* Composer + Consent Notice */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          sendMessage();
+          void sendMessage();
         }}
-        className="sticky bottom-[66px] z-20 rounded-2xl border border-[#DCE6E3] bg-white p-2.5 shadow-sm md:static"
+        className="sticky bottom-[66px] z-20 rounded-2xl border border-[#DCE6E3] bg-white p-3 shadow-sm md:static space-y-2.5"
       >
         {isOffline ? (
-          <div className="flex items-center justify-between gap-2 px-2 py-1.5 text-xs text-amber-950">
+          <div className="flex items-center justify-between gap-2 px-1 py-1 text-xs text-amber-950">
             <span className="inline-flex items-center gap-1.5">
-              <WifiOff className="h-4 w-4 text-amber-700" />
+              <WifiOff className="h-4 w-4 shrink-0 text-amber-700" />
               {language === 'bn'
                 ? 'অফলাইনে নতুন প্রশ্ন পাঠানো যায় না — জরুরি প্রয়োজনে ১৬২৬৩ কল করুন।'
                 : 'Offline — new chat requires internet. Call 16263 for urgent help.'}
             </span>
           </div>
         ) : (
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={t('jiggashaPlaceholder', language)}
-              aria-label={t('jiggashaPlaceholder', language)}
-              className="min-h-[48px] flex-1 rounded-xl border border-[#CBD9D5] bg-[#F6F8F7] px-3.5 text-[15px] text-[#102A26] placeholder:text-[#6B827D] focus:border-[#087F65] focus:bg-white"
-            />
-            <Button type="submit" disabled={!input.trim()} aria-label={t('send', language)}>
-              <Send className="h-4.5 w-4.5" />
-              <span className="hidden sm:inline">{t('send', language)}</span>
-            </Button>
-          </div>
+          <>
+            <label className="flex items-start gap-2 text-xs text-[#4A635E] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={aiConsentGiven}
+                onChange={(e) => setAiConsentGiven(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[#087F65]"
+              />
+              <span>
+                {language === 'bn'
+                  ? 'আমার লেখা প্রশ্নটি Gemini AI সেবায় পাঠাতে সম্মতি দিচ্ছি। ব্যক্তিগত নাম, ফোন, NID বা রিপোর্ট লিখবেন না।'
+                  : 'I consent to sending my question to the Gemini AI service. Do not enter name, phone, NID, or private reports.'}
+              </span>
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={input}
+                maxLength={800}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder={t('jiggashaPlaceholder', language)}
+                aria-label={t('jiggashaPlaceholder', language)}
+                className="min-h-[48px] flex-1 rounded-xl border border-[#CBD9D5] bg-[#F6F8F7] px-3.5 text-[15px] text-[#102A26] placeholder:text-[#6B827D] focus:border-[#087F65] focus:bg-white"
+              />
+              {isSending ? (
+                <Button
+                  type="button"
+                  variant="danger"
+                  onClick={handleStopSending}
+                  aria-label={t('cancel', language)}
+                >
+                  <Square className="h-4 w-4" />
+                  <span className="hidden sm:inline">{t('cancel', language)}</span>
+                </Button>
+              ) : (
+                <Button
+                  type="submit"
+                  disabled={!input.trim()}
+                  aria-label={t('send', language)}
+                >
+                  <Send className="h-4.5 w-4.5" />
+                  <span className="hidden sm:inline">{t('send', language)}</span>
+                </Button>
+              )}
+            </div>
+          </>
         )}
       </form>
 
       <p className="text-xs text-[#4A635E]">
         {user
           ? language === 'bn'
-            ? 'নিবন্ধিত ব্যবহারকারী হিসেবে আপনার আলোচনা এই ব্রাউজারে সংরক্ষিত থাকে (নমুনা)।'
-            : 'Saved locally in your account conversation history (simulated).'
+            ? 'নিবন্ধিত অ্যাকাউন্টের আলোচনা এই ব্রাউজারে কেবল আপনার অ্যাকাউন্টের অধীনে সংরক্ষিত থাকে। প্রতিনিধি হ্যান্ডঅফ অংশটি সিমুলেটেড।'
+            : 'Saved locally under your account only. Human operator handoff is simulated for demonstration.'
           : language === 'bn'
-          ? 'অতিথি আলোচনা কেবল এই সেশনে থাকবে।'
-          : 'Guest chats remain available during the active session.'}
+          ? 'অতিথি আলোচনা কেবল এই সেশনে থাকবে এবং লগআউট/রিফ্রেশে সংরক্ষিত হয় না।'
+          : 'Guest chats remain in active session memory only.'}
       </p>
 
-      {/* Consent Handoff Modal (CHAT-02) */}
+      {/* Consent Handoff Sheet (CHAT-02) */}
       <BottomSheet
         open={consentOpen}
         onClose={() => setConsentOpen(false)}
@@ -538,8 +742,8 @@ export function JiggashaPage() {
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#087F65]" />
             <p className="text-[#102A26]">
               {language === 'bn'
-                ? 'আপনার অনুমতিতে এই আলোচনার সাম্প্রতিক প্রশ্নটি একজন প্রতিনিধির কাছে পাঠানো হবে — আপনাকে আবার টাইপ করতে হবে না।'
-                : 'With your consent, your recent question context will be shared with a representative so you do not need to retype it.'}
+                ? 'আপনার অনুমতিতে সাম্প্রতিক প্রশ্নটি একজন প্রতিনিধির কাছে পাঠানোর ডেমো দেখানো হবে (আসল কল সেন্টার সংযোগ নয়)।'
+                : 'With your consent, your recent question context is passed to a simulated demonstration representative (not a live operator).'}
             </p>
           </div>
 
@@ -552,7 +756,7 @@ export function JiggashaPage() {
             />
             <span>
               {language === 'bn'
-                ? 'ডেমো: স্থানান্তর ব্যর্থতা ও পুনরায় চেষ্টা অবস্থা পরীক্ষা করুন'
+                ? 'ডেমো: স্থানান্তর ব্যর্থতা ও পুনরায় চেষ্টা পরীক্ষা করুন'
                 : 'Demo: simulate transfer failure & retry state'}
             </span>
           </label>
@@ -586,27 +790,40 @@ export function JiggashaPage() {
         ) : (
           <div className="space-y-2">
             {conversations.map((conv) => (
-              <button
+              <div
                 key={conv.id}
-                type="button"
-                onClick={() => {
-                  setActiveConversationId(conv.id);
-                  setHistoryOpen(false);
-                }}
-                className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3.5 text-left cursor-pointer ${
+                className={`flex items-center gap-2 rounded-xl border p-3 ${
                   conv.id === activeConversationId
                     ? 'border-[#087F65] bg-[#E6F4F0]/60'
-                    : 'border-[#DCE6E3] bg-white hover:bg-[#F6F8F7]'
+                    : 'border-[#DCE6E3] bg-white'
                 }`}
               >
-                <div className="min-w-0">
-                  <div className="font-bold text-sm text-[#102A26] truncate">{conv.title}</div>
-                  <div className="text-xs text-[#4A635E]">
-                    {lifecycleLabel(conv.lifecycle)}
+                <button
+                  type="button"
+                  onClick={() => {
+                    cancelPendingAsync();
+                    setActiveConversationId(conv.id);
+                    setHistoryOpen(false);
+                  }}
+                  className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <div className="font-bold text-sm text-[#102A26] truncate">{conv.title}</div>
+                    <div className="text-xs text-[#4A635E]">
+                      {lifecycleLabel(conv.lifecycle)}
+                    </div>
                   </div>
-                </div>
-                <ArrowRight className="h-4 w-4 shrink-0 text-[#087F65]" />
-              </button>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[#087F65]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteConversation(conv.id)}
+                  aria-label={t('delete', language)}
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-red-700 hover:bg-red-50 cursor-pointer"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
             ))}
           </div>
         )}

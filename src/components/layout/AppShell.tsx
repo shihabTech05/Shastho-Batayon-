@@ -3,6 +3,7 @@ import {
   Check,
   Copy,
   Globe,
+  Info,
   LayoutDashboard,
   LogIn,
   MessageCircleHeart,
@@ -32,6 +33,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     openAuthModal,
     openCallModal,
     isOffline,
+    storageWarning,
     toasts,
     dismissToast,
   } = useApp();
@@ -73,7 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Zone 2: Desktop mirrored navigation (same exact tab destinations) */}
           <nav
-            aria-label="Primary navigation"
+            aria-label={language === 'bn' ? 'প্রধান নেভিগেশন' : 'Primary navigation'}
             className="hidden md:flex items-center gap-1"
           >
             {tabs.map((tab) => {
@@ -154,6 +156,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
+      {/* Storage Write Warning Banner (OFF-04) */}
+      {storageWarning && (
+        <div
+          role="alert"
+          className="border-b border-red-200 bg-red-50 px-3 py-2 text-red-950"
+        >
+          <div className="mx-auto flex max-w-6xl items-center gap-2 text-xs sm:text-sm">
+            <Info className="h-4 w-4 shrink-0 text-red-700" />
+            <p className="min-w-0 leading-snug">
+              {language === 'bn'
+                ? 'ব্রাউজারের স্থানীয় স্টোরেজ পূর্ণ বা সীমাবদ্ধ — নতুন পরিবর্তন সংরক্ষণ নাও হতে পারে। প্রোফাইল থেকে অফলাইন ক্যাশ খালি করুন।'
+                : 'Browser local storage is full or restricted — new changes may not persist. Free space in Profile → Sync.'}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Main Content Canvas */}
       <main
         className={`mx-auto w-full max-w-6xl flex-1 px-3 sm:px-6 pt-4 ${
@@ -163,24 +182,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      {/* CALL-01: Global Floating 16263 Call Button — positioned cleanly above bottom tabs & never obscuring chat input */}
-      <button
-        type="button"
-        onClick={openCallModal}
-        aria-label={t('call16263Aria', language)}
-        className={`fixed right-3 sm:right-6 z-30 inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#DC2626] px-4 text-white shadow-[0_6px_18px_rgba(220,38,38,0.32)] hover:bg-[#B91C1C] active:scale-[0.97] transition-transform cursor-pointer ${
+      {/* CALL-01: Global Floating one-tap tel:16263 handoff + separate compact IVR/copy trigger */}
+      <div
+        className={`fixed right-3 sm:right-6 z-30 flex items-center gap-1.5 ${
           isChatRoute ? 'bottom-[152px] md:bottom-6' : 'bottom-[74px] md:bottom-6'
         }`}
       >
-        <Phone className="h-4.5 w-4.5 shrink-0" strokeWidth={2.4} />
-        <span className="text-sm font-bold tabular-nums whitespace-nowrap">
-          {t('call16263', language)}
-        </span>
-      </button>
+        <button
+          type="button"
+          onClick={openCallModal}
+          aria-label={
+            language === 'bn'
+              ? '১৬২৬৩ আইভিআর নির্দেশিকা ও নম্বর কপি'
+              : '16263 IVR guide and copy number'
+          }
+          title={language === 'bn' ? 'আইভিআর মেনু ও নম্বর কপি' : 'IVR guide & copy'}
+          className="inline-flex h-[48px] w-[48px] items-center justify-center rounded-full border border-[#CBD9D5] bg-white text-[#075C4A] shadow-[0_6px_16px_rgba(16,42,38,0.14)] hover:bg-[#E6F4F0] active:scale-[0.97] transition-transform cursor-pointer"
+        >
+          <Info className="h-5 w-5" strokeWidth={2.2} />
+        </button>
+        <a
+          href="tel:16263"
+          aria-label={t('call16263Aria', language)}
+          className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#DC2626] px-4 text-white shadow-[0_6px_18px_rgba(220,38,38,0.32)] hover:bg-[#B91C1C] active:scale-[0.97] transition-transform cursor-pointer"
+        >
+          <Phone className="h-4.5 w-4.5 shrink-0" strokeWidth={2.4} />
+          <span className="text-sm font-bold tabular-nums whitespace-nowrap">
+            {t('call16263', language)}
+          </span>
+        </a>
+      </div>
 
       {/* Fixed Mobile Bottom Tab Bar (exact spec: 3 guest tabs, 4 registered tabs) */}
       <nav
-        aria-label="Mobile bottom navigation"
+        aria-label={language === 'bn' ? 'মোবাইল নিচের নেভিগেশন' : 'Mobile bottom navigation'}
         className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#DCE6E3] bg-white/95 backdrop-blur-md pb-safe md:hidden"
       >
         <div className={`grid h-15 items-center ${tabs.length === 4 ? 'grid-cols-4' : 'grid-cols-3'}`}>
@@ -235,7 +270,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => dismissToast(toast.id)}
-                  aria-label="Dismiss message"
+                  aria-label={language === 'bn' ? 'বার্তা বন্ধ করুন' : 'Dismiss message'}
                   className="shrink-0 opacity-80 hover:opacity-100 cursor-pointer"
                 >
                   <X className="h-4 w-4" />
@@ -255,21 +290,41 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 function CallCenterModal() {
   const { callModalOpen, closeCallModal, language, showToast, isOffline } = useApp();
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
 
   const handleCopy = async () => {
+    setCopyFailed(false);
     try {
-      await navigator.clipboard.writeText('16263');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText('16263');
+      } else {
+        throw new Error('clipboard_unavailable');
+      }
+      setCopied(true);
+      showToast(t('copiedNumber', language), 'success');
+      window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      const ta = document.createElement('textarea');
-      ta.value = '16263';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = '16263';
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+          setCopied(true);
+          showToast(t('copiedNumber', language), 'success');
+          window.setTimeout(() => setCopied(false), 2000);
+        } else {
+          setCopyFailed(true);
+        }
+      } catch {
+        setCopyFailed(true);
+      }
     }
-    setCopied(true);
-    showToast(t('copiedNumber', language), 'success');
-    window.setTimeout(() => setCopied(false), 2000);
   };
 
   return (
@@ -295,6 +350,23 @@ function CallCenterModal() {
     >
       <div className="space-y-4">
         <p className="text-sm text-[#4A635E]">{t('callModalDesc', language)}</p>
+        {copyFailed && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+            <p className="font-semibold">
+              {language === 'bn'
+                ? 'স্বয়ংক্রিয় কপি হয়নি। নিচের নম্বরটি নির্বাচন করে কপি করুন:'
+                : 'Auto-copy unavailable. Select and copy the number below:'}
+            </p>
+            <input
+              type="text"
+              readOnly
+              value="16263"
+              aria-label="16263"
+              onFocus={(e) => e.currentTarget.select()}
+              className="mt-1.5 w-32 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-sm font-bold tabular-nums text-[#102A26]"
+            />
+          </div>
+        )}
         {isOffline && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
             {language === 'bn'

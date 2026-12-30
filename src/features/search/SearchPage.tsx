@@ -24,9 +24,9 @@ import {
 import { useApp } from '../../context/AppContext';
 import { DIRECTORY_ITEMS } from '../../data/fixtures';
 import { BANGLADESH_DIVISIONS, findLocationCoords, getLocationLabel } from '../../data/locations';
-import { filterDirectoryItems } from '../../lib/domainLogic';
+import { filterDirectoryItems, searchFeedItems } from '../../lib/domainLogic';
 import { formatDate, formatDigits, pickText, t } from '../../lib/i18n';
-import type { DirectoryItem, SearchCategory } from '../../types';
+import type { DirectoryItem, FeedItem, SearchCategory } from '../../types';
 import { InteractiveMap } from './InteractiveMap';
 
 export function SearchPage() {
@@ -34,8 +34,9 @@ export function SearchPage() {
     language,
     location,
     setLocation,
-    usingCurrentLocation,
-    setUsingCurrentLocation,
+    locationOriginMode,
+    setLocationOriginMode,
+    feedItems,
     searchState,
     setSearchState,
     addRecentSearch,
@@ -44,12 +45,16 @@ export function SearchPage() {
 
   const [filterOpen, setFilterOpen] = useState(false);
   const [directionsPreview, setDirectionsPreview] = useState<DirectoryItem | null>(null);
+  const [selectedFeedResult, setSelectedFeedResult] = useState<FeedItem | null>(null);
 
   const selectedDiv = BANGLADESH_DIVISIONS.find((d) => d.id === location.divisionId);
   const selectedDist = selectedDiv?.districts.find((d) => d.id === location.districtId);
 
   const anchorCoords = useMemo(() => {
-    if (searchState.sortNearest || searchState.category === 'pharmacy' || usingCurrentLocation) {
+    const hasExplicitOrigin =
+      locationOriginMode === 'demo_origin' ||
+      (locationOriginMode === 'manual' && Boolean(location.divisionId));
+    if (searchState.sortNearest || searchState.category === 'pharmacy' || hasExplicitOrigin) {
       return findLocationCoords(
         location.divisionId || 'dhaka',
         location.districtId || 'dhaka_d',
@@ -57,7 +62,18 @@ export function SearchPage() {
       );
     }
     return null;
-  }, [location, searchState.category, searchState.sortNearest, usingCurrentLocation]);
+  }, [location, locationOriginMode, searchState.category, searchState.sortNearest]);
+
+  const originLabel =
+    locationOriginMode === 'demo_origin'
+      ? language === 'bn'
+        ? 'নমুনা অবস্থান: সাভার'
+        : 'Demo origin: Savar'
+      : location.divisionId
+      ? getLocationLabel(language, location.divisionId, location.districtId, location.upazilaId)
+      : language === 'bn'
+      ? 'নমুনা কেন্দ্র: সাভার'
+      : 'Sample anchor: Savar';
 
   const results = useMemo(() => {
     return filterDirectoryItems(DIRECTORY_ITEMS, {
@@ -67,6 +83,23 @@ export function SearchPage() {
       sortNearestFrom: anchorCoords,
     });
   }, [anchorCoords, location, searchState.category, searchState.query]);
+
+  const matchedFeedItems = useMemo(() => {
+    return searchFeedItems(feedItems, {
+      query: searchState.query,
+      location,
+      category: searchState.category,
+    });
+  }, [feedItems, location, searchState.category, searchState.query]);
+
+  const unfilteredQueryMatches = useMemo(() => {
+    if (!searchState.query.trim()) return 0;
+    return filterDirectoryItems(DIRECTORY_ITEMS, {
+      category: 'all',
+      query: searchState.query,
+      location: { divisionId: '', districtId: '', upazilaId: '' },
+    }).length;
+  }, [searchState.query]);
 
   const selectedItem = useMemo(
     () => results.find((r) => r.id === searchState.selectedId) || null,
@@ -126,12 +159,12 @@ export function SearchPage() {
 
   const handleUseLocation = () => {
     setLocation({ divisionId: 'dhaka', districtId: 'dhaka_d', upazilaId: 'savar' });
-    setUsingCurrentLocation(true);
+    setLocationOriginMode('demo_origin');
     setSearchState((prev) => ({ ...prev, sortNearest: true }));
     showToast(
       language === 'bn'
-        ? 'নমুনা অবস্থান: সাভার (নিকটতম আগে সাজানো)'
-        : 'Demo location set: Savar (sorted nearest first)',
+        ? 'নমুনা অবস্থান: সাভার (নিকটতম আগে সাজানো; প্রকৃত জিপিএস নয়)'
+        : 'Demo origin set: Savar (sorted nearest first; not real GPS)',
       'info'
     );
   };
@@ -156,7 +189,10 @@ export function SearchPage() {
       />
 
       {/* SRCH-01: 2x2 Vibrant Quick-Search Cards */}
-      <section aria-label="Quick search categories" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <section
+        aria-label={language === 'bn' ? 'দ্রুত অনুসন্ধান বিভাগ' : 'Quick search categories'}
+        className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+      >
         {quickCards.map((card) => {
           const active = searchState.category === card.id;
           return (
@@ -203,7 +239,7 @@ export function SearchPage() {
             <button
               type="button"
               onClick={() => setSearchState((prev) => ({ ...prev, query: '' }))}
-              aria-label="Clear search"
+              aria-label={language === 'bn' ? 'অনুসন্ধান মুছুন' : 'Clear search'}
               className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#4A635E] hover:bg-[#EEF4F2] cursor-pointer"
             >
               <X className="h-4 w-4" />
@@ -247,12 +283,12 @@ export function SearchPage() {
           </div>
           <div className="text-xs text-[#4A635E]">
             {getLocationLabel(language, location.divisionId, location.districtId, location.upazilaId)}
-            {anchorCoords ? ` · ${t('nearestFirst', language)}` : ''}
+            {anchorCoords ? ` · ${t('nearestFirst', language)} (${originLabel})` : ''}
           </div>
         </div>
 
         <SegmentedControl
-          ariaLabel="Result view mode"
+          ariaLabel={language === 'bn' ? 'ফলাফল দেখার ধরন' : 'Result view mode'}
           value={searchState.viewMode}
           onChange={(mode) => setSearchState((prev) => ({ ...prev, viewMode: mode }))}
           options={[
@@ -267,7 +303,11 @@ export function SearchPage() {
         <EmptyState
           title={t('noSearchResults', language)}
           description={
-            language === 'bn'
+            unfilteredQueryMatches > 0
+              ? language === 'bn'
+                ? `আপনার বর্তমান এলাকা বা বিভাগ ফিল্টারের কারণে ফলাফল মেলেনি, তবে সব এলাকা ও বিভাগে "${searchState.query}" এর জন্য ${formatDigits(unfilteredQueryMatches, language)}টি ফলাফল আছে।`
+                : `Active filters hid results — ${unfilteredQueryMatches} match(es) exist for "${searchState.query}" across all areas and categories.`
+              : language === 'bn'
               ? 'বানান যাচাই করুন অথবা এলাকা/বিভাগের ফিল্টার সরিয়ে আবার খুঁজুন।'
               : 'Check spelling or clear location and category filters to see all sample services.'
           }
@@ -276,11 +316,21 @@ export function SearchPage() {
               variant="secondary"
               size="sm"
               onClick={() => {
-                setSearchState((prev) => ({ ...prev, category: 'all', query: '', selectedId: null }));
+                setSearchState((prev) => ({
+                  ...prev,
+                  category: 'all',
+                  query: unfilteredQueryMatches > 0 ? prev.query : '',
+                  selectedId: null,
+                }));
                 setLocation({ divisionId: '', districtId: '', upazilaId: '' });
+                setLocationOriginMode('none');
               }}
             >
-              {t('clearFilters', language)}
+              {unfilteredQueryMatches > 0
+                ? language === 'bn'
+                  ? 'ফিল্টার সরিয়ে ফলাফল দেখুন'
+                  : 'Clear filters to view matches'
+                : t('clearFilters', language)}
             </Button>
           }
         />
@@ -379,6 +429,37 @@ export function SearchPage() {
         </div>
       )}
 
+      {/* SRCH-02: Unified Public Health Feed Matches */}
+      {matchedFeedItems.length > 0 && (
+        <section className="space-y-3 border-t border-[#DCE6E3] pt-4">
+          <h2 className="text-base font-bold text-[#102A26]">
+            {language === 'bn'
+              ? `সম্পর্কিত স্বাস্থ্য বার্তা ও নির্দেশিকা (${formatDigits(matchedFeedItems.length, language)})`
+              : `Related Health Notices & Guides (${matchedFeedItems.length})`}
+          </h2>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {matchedFeedItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSelectedFeedResult(item)}
+                className="flex flex-col gap-1 rounded-2xl border border-[#DCE6E3] bg-white p-4 text-left hover:border-[#087F65]/60 cursor-pointer"
+              >
+                <span className="text-xs font-semibold text-[#075C4A]">
+                  {pickText(item.source, language)} · {formatDate(item.date, language)}
+                </span>
+                <span className="text-[15px] font-bold text-[#102A26] leading-snug">
+                  {pickText(item.title, language)}
+                </span>
+                <span className="text-xs text-[#4A635E] line-clamp-2">
+                  {pickText(item.summary, language)}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Filter Sheet */}
       <BottomSheet
         open={filterOpen}
@@ -388,13 +469,20 @@ export function SearchPage() {
         <div className="space-y-4">
           <Button variant="soft" fullWidth onClick={handleUseLocation}>
             <LocateFixed className="h-4.5 w-4.5" />
-            <span>{t('useCurrentLocation', language)}</span>
+            <span>
+              {language === 'bn'
+                ? 'নমুনা অবস্থান ব্যবহার করুন (সাভার)'
+                : 'Use demo origin (Savar)'}
+            </span>
           </Button>
           <Select
             id="srch-div"
             label={language === 'bn' ? 'বিভাগ' : 'Division'}
             value={location.divisionId}
-            onChange={(divisionId) => setLocation({ divisionId, districtId: '', upazilaId: '' })}
+            onChange={(divisionId) => {
+              setLocation({ divisionId, districtId: '', upazilaId: '' });
+              setLocationOriginMode(divisionId ? 'manual' : 'none');
+            }}
             options={[
               { value: '', label: t('allBangladesh', language) },
               ...BANGLADESH_DIVISIONS.map((d) => ({ value: d.id, label: pickText(d.name, language) })),
@@ -405,9 +493,10 @@ export function SearchPage() {
             label={language === 'bn' ? 'জেলা' : 'District'}
             value={location.districtId}
             disabled={!selectedDiv}
-            onChange={(districtId) =>
-              setLocation({ divisionId: location.divisionId, districtId, upazilaId: '' })
-            }
+            onChange={(districtId) => {
+              setLocation({ divisionId: location.divisionId, districtId, upazilaId: '' });
+              setLocationOriginMode('manual');
+            }}
             options={[
               { value: '', label: language === 'bn' ? 'সব জেলা' : 'All districts' },
               ...(selectedDiv?.districts.map((d) => ({ value: d.id, label: pickText(d.name, language) })) || []),
@@ -418,7 +507,10 @@ export function SearchPage() {
             label={language === 'bn' ? 'উপজেলা' : 'Upazila'}
             value={location.upazilaId}
             disabled={!selectedDist}
-            onChange={(upazilaId) => setLocation({ ...location, upazilaId })}
+            onChange={(upazilaId) => {
+              setLocation({ ...location, upazilaId });
+              setLocationOriginMode('manual');
+            }}
             options={[
               { value: '', label: language === 'bn' ? 'সব উপজেলা' : 'All upazilas' },
               ...(selectedDist?.upazilas.map((u) => ({ value: u.id, label: pickText(u.name, language) })) || []),
@@ -430,6 +522,7 @@ export function SearchPage() {
               fullWidth
               onClick={() => {
                 setLocation({ divisionId: '', districtId: '', upazilaId: '' });
+                setLocationOriginMode('none');
                 setSearchState((prev) => ({ ...prev, category: 'all', sortNearest: false }));
                 setFilterOpen(false);
               }}
@@ -553,6 +646,27 @@ export function SearchPage() {
                 : 'This prototype uses synthetic coordinates only. Real turn-by-turn navigation is intentionally disabled until an authorized directory is connected.'}
             </div>
             <Button variant="secondary" fullWidth onClick={() => setDirectionsPreview(null)}>
+              {t('close', language)}
+            </Button>
+          </div>
+        )}
+      </BottomSheet>
+      {/* Matched Public Health Feed Item Sheet */}
+      <BottomSheet
+        open={Boolean(selectedFeedResult)}
+        onClose={() => setSelectedFeedResult(null)}
+        title={selectedFeedResult ? pickText(selectedFeedResult.source, language) : ''}
+      >
+        {selectedFeedResult && (
+          <div className="space-y-3 text-sm">
+            <div className="text-xs text-[#4A635E]">{formatDate(selectedFeedResult.date, language)}</div>
+            <h3 className="text-base font-bold text-[#102A26] leading-snug">
+              {pickText(selectedFeedResult.title, language)}
+            </h3>
+            <p className="leading-relaxed text-[#102A26]">
+              {pickText(selectedFeedResult.body, language)}
+            </p>
+            <Button variant="secondary" fullWidth onClick={() => setSelectedFeedResult(null)}>
               {t('close', language)}
             </Button>
           </div>

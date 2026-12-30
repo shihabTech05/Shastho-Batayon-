@@ -15,12 +15,24 @@ import {
   Card,
   EmptyState,
   Input,
+  Modal,
   Select,
 } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
+import { localTodayIso } from '../../lib/dates';
 import { extractReportFixture } from '../../lib/domainLogic';
-import { formatDate, formatDigits, formatFileSize, pickText, t } from '../../lib/i18n';
-import { deleteOriginalBlob, getOriginalBlob, saveOriginalBlob } from '../../lib/storage';
+import { formatDate, formatDigits, formatFileSize, formatRelationship, pickText, t } from '../../lib/i18n';
+import {
+  createSampleReportFile,
+  detectVerifiedSampleKeyFromBlob,
+  type VerifiedSampleFixtureKey,
+} from '../../lib/sampleFiles';
+import {
+  buildBlobKey,
+  deleteOriginalBlob,
+  getOriginalBlob,
+  saveOriginalBlob,
+} from '../../lib/storage';
 import { MAX_REPORT_SIZE_BYTES, SUPPORTED_REPORT_TYPES } from '../../lib/validation';
 import type { ExtractedField, MedicalReport } from '../../types';
 
@@ -31,11 +43,13 @@ export function ReportsSection() {
     dependents,
     reports,
     setReports,
+    setShareSessions,
     isOffline,
     queueSyncChange,
     showToast,
   } = useApp();
 
+  const ownerId = user?.id || 'guest';
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [targetPersonId, setTargetPersonId] = useState(user?.id || 'self');
   const [searchQuery, setSearchQuery] = useState('');
@@ -45,11 +59,19 @@ export function ReportsSection() {
   const [editMode, setEditMode] = useState(false);
   const [editFields, setEditFields] = useState<ExtractedField[]>([]);
   const [editDocType, setEditDocType] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setTargetPersonId(user?.id || 'self');
+  }, [user?.id]);
 
   const personOptions = useMemo(
     () => [
       { value: user?.id || 'self', label: `${user?.name || 'Self'} (${language === 'bn' ? 'নিজের' : 'Self'})` },
-      ...dependents.map((d) => ({ value: d.id, label: `${d.name} (${d.relationship})` })),
+      ...dependents.map((d) => ({
+        value: d.id,
+        label: `${d.name} (${formatRelationship(d.relationship, language)})`,
+      })),
     ],
     [dependents, language, user]
   );
@@ -82,27 +104,37 @@ export function ReportsSection() {
     return pts.sort((a, b) => a.date.localeCompare(b.date));
   }, [reports, user?.id]);
 
-  // Load exact original blob from IndexedDB when inspecting report
+  // Load exact original blob from owner-scoped IndexedDB when inspecting report
   useEffect(() => {
     let url: string | null = null;
     if (!selectedReport || !selectedReport.hasOriginalBlob) {
       setPreviewUrl(null);
       return;
     }
-    getOriginalBlob(selectedReport.id).then((blob) => {
+    getOriginalBlob(buildBlobKey(selectedReport.ownerId || ownerId, selectedReport.id)).then((blob) => {
       if (blob) {
         url = URL.createObjectURL(blob);
         setPreviewUrl(url);
+      } else {
+        setPreviewUrl(null);
       }
     });
     return () => {
       if (url) URL.revokeObjectURL(url);
     };
-  }, [selectedReport]);
+  }, [ownerId, selectedReport]);
 
-  const handleUploadFile = async (file: File, sampleKey?: 'cbc' | 'sugar' | 'prescription' | 'unknown') => {
+  const handleUploadFile = async (file: File) => {
     setUploadError('');
-    if (!SUPPORTED_REPORT_TYPES.includes(file.type) && !sampleKey) {
+    if (!file || file.size === 0) {
+      setUploadError(
+        language === 'bn'
+          ? 'ফাইলটি খালি বা নষ্ট মনে হচ্ছে।'
+          : 'The selected file appears empty or unreadable.'
+      );
+      return;
+    }
+    if (!SUPPORTED_REPORT_TYPES.includes(file.type)) {
       setUploadError(
         language === 'bn'
           ? 'শুধু PDF, JPG, PNG বা WEBP ফাইল সমর্থিত।'
@@ -120,22 +152,36 @@ export function ReportsSection() {
     }
 
     const person = personOptions.find((p) => p.value === targetPersonId);
-    const id = `rep-${Date.now()}`;
-    const savedBlob = await saveOriginalBlob(id, file);
+    const id = `rep-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+    const blobKey = buildBlobKey(ownerId, id);
+    const savedBlob = await saveOriginalBlob(blobKey, file);
 
-    // Offline upload: retain original blob in IndexedDB, mark pending upload, NO AI extraction offline! (OFF-01)
+    if (!savedBlob) {
+      setUploadError(
+        language === 'bn'
+          ? 'ব্রাউজারের লোকাল স্টোরেজে মূল ফাইলটি সংরক্ষণ করা যায়নি (জায়গা শেষ বা অনুমতি নেই)।'
+          : 'Failed to save the exact original file in browser IndexedDB storage. Please check available space and retry.'
+      );
+      return;
+    }
+
+    // Verify sample fixture identity ONLY by embedded marker inside bytes — never by filename!
+    const verifiedSampleKey = await detectVerifiedSampleKeyFromBlob(file);
+
+    // Offline upload: retain original blob, mark pending upload, NO extraction while offline
     if (isOffline) {
       const pending: MedicalReport = {
         id,
+        ownerId,
         personId: targetPersonId,
         personName: person?.label.split(' (')[0] || user?.name || 'Self',
         fileName: file.name,
-        mimeType: file.type || 'application/octet-stream',
+        mimeType: file.type,
         fileSize: file.size,
-        hasOriginalBlob: savedBlob,
-        sampleFixtureKey: sampleKey,
+        hasOriginalBlob: true,
+        sampleFixtureKey: verifiedSampleKey || 'unknown',
         uploadedAt: new Date().toISOString(),
-        reportDate: new Date().toISOString().slice(0, 10),
+        reportDate: localTodayIso(),
         documentType: language === 'bn' ? 'অপেক্ষমাণ আপলোড' : 'Pending Upload',
         provider: language === 'bn' ? 'অফলাইনে সংরক্ষিত' : 'Saved offline',
         status: 'queued',
@@ -147,29 +193,30 @@ export function ReportsSection() {
       queueSyncChange({
         entityType: 'report',
         entityId: id,
+        personId: targetPersonId,
         summary: { bn: `রিপোর্ট আপলোড অপেক্ষমাণ: ${file.name}`, en: `Pending report upload: ${file.name}` },
       });
       showToast(
         language === 'bn'
           ? 'মূল ফাইল অফলাইনে সংরক্ষিত — ইন্টারনেট এলে বিশ্লেষণ হবে'
-          : 'Original saved offline — AI analysis resumes when online',
+          : 'Original saved offline — analysis resumes automatically when online',
         'warning'
       );
       return;
     }
 
-    // Online: create processing state then deterministic extraction (REC-02)
     const processingReport: MedicalReport = {
       id,
+      ownerId,
       personId: targetPersonId,
       personName: person?.label.split(' (')[0] || user?.name || 'Self',
       fileName: file.name,
-      mimeType: file.type || 'application/pdf',
+      mimeType: file.type,
       fileSize: file.size,
-      hasOriginalBlob: savedBlob,
-      sampleFixtureKey: sampleKey,
+      hasOriginalBlob: true,
+      sampleFixtureKey: verifiedSampleKey || 'unknown',
       uploadedAt: new Date().toISOString(),
-      reportDate: new Date().toISOString().slice(0, 10),
+      reportDate: localTodayIso(),
       documentType: language === 'bn' ? 'বিশ্লেষণ চলছে...' : 'Processing...',
       provider: '—',
       status: 'processing',
@@ -179,7 +226,7 @@ export function ReportsSection() {
     setReports((prev) => [processingReport, ...prev]);
 
     window.setTimeout(() => {
-      const result = extractReportFixture(sampleKey, file.name);
+      const result = extractReportFixture(verifiedSampleKey);
       const completed: MedicalReport = {
         ...processingReport,
         status: result.status,
@@ -193,26 +240,66 @@ export function ReportsSection() {
       showToast(
         result.status === 'confirmed'
           ? language === 'bn'
-            ? 'নমুনা প্রতিবেদন স্বয়ংক্রিয়ভাবে প্রস্তুত হয়েছে'
-            : 'Sample structured report created automatically'
+            ? 'যাচাইকৃত নমুনা প্রতিবেদন প্রস্তুত হয়েছে'
+            : 'Verified sample structured report created'
           : language === 'bn'
           ? 'মূল ফাইল সংরক্ষিত — যাচাই প্রয়োজন (কোনো তথ্য বানানো হয়নি)'
-          : 'Original retained — needs review (no fabricated values)',
+          : 'Original retained — needs review (no values fabricated)',
         result.status === 'confirmed' ? 'success' : 'warning'
       );
-    }, 550);
+    }, 450);
   };
 
-  const handleSampleTrigger = async (
-    key: 'cbc' | 'sugar' | 'prescription' | 'unknown',
-    fileName: string
-  ) => {
-    const content = `Shastho Batayon Demo Report\nFixture: ${key}\nFile: ${fileName}\nCreated: ${new Date().toISOString()}\nNote: Synthetic sample only.`;
-    const file = new File([content], fileName, { type: 'text/plain' });
-    await handleUploadFile(file, key);
+  const handleSampleTrigger = async (key: VerifiedSampleFixtureKey) => {
+    const sample = createSampleReportFile(key);
+    const file = new File([sample.blob], sample.fileName, { type: sample.mimeType });
+    await handleUploadFile(file);
   };
 
-  const handleReprocess = (report: MedicalReport) => {
+  const handleUnknownSampleTrigger = async () => {
+    // Genuine decodable PNG with NO fixture marker (never fabricates extracted values)
+    let blob: Blob | null = null;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 480;
+      canvas.height = 180;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#F3F6F5';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = '#9EB5AE';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+        ctx.fillStyle = '#102A26';
+        ctx.font = 'bold 18px sans-serif';
+        ctx.fillText('Unverified Scan Attachment (Demo)', 28, 60);
+        ctx.fillStyle = '#4A635E';
+        ctx.font = '14px sans-serif';
+        ctx.fillText('No verified fixture marker embedded.', 28, 96);
+        ctx.fillText('App must retain original and show Needs Review.', 28, 122);
+        blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob((b) => resolve(b), 'image/png')
+        );
+      }
+    } catch {
+      blob = null;
+    }
+    if (!blob) {
+      // Fallback: complete valid 1x1 neutral PNG (67 bytes), no marker
+      const pngBytes = Uint8Array.from([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+        0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
+        0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xe8, 0xee, 0xed, 0x07,
+        0x00, 0x03, 0xf2, 0x01, 0xeb, 0x5b, 0x78, 0x28, 0x7a, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e,
+        0x44, 0xae, 0x42, 0x60, 0x82,
+      ]);
+      blob = new Blob([pngBytes], { type: 'image/png' });
+    }
+    const file = new File([blob], 'unverified_CBC_scan.png', { type: 'image/png' });
+    await handleUploadFile(file);
+  };
+
+  const handleReprocess = async (report: MedicalReport) => {
     if (isOffline) {
       showToast(
         language === 'bn' ? 'অফলাইনে পুনরায় বিশ্লেষণ সম্ভব নয়' : 'Cannot reprocess while offline',
@@ -220,7 +307,11 @@ export function ReportsSection() {
       );
       return;
     }
-    const result = extractReportFixture(report.sampleFixtureKey, report.fileName);
+    const blob = report.hasOriginalBlob
+      ? await getOriginalBlob(buildBlobKey(report.ownerId || ownerId, report.id))
+      : null;
+    const verifiedKey = await detectVerifiedSampleKeyFromBlob(blob);
+    const result = extractReportFixture(verifiedKey);
     const updated: MedicalReport = {
       ...report,
       status: result.status,
@@ -229,21 +320,50 @@ export function ReportsSection() {
       extractionSource: result.extractionSource,
       extractedFields: result.fields,
       uncertaintyNote: result.uncertaintyNote,
+      sampleFixtureKey: verifiedKey || 'unknown',
       offlinePending: false,
     };
     setReports((prev) => prev.map((r) => (r.id === report.id ? updated : r)));
     setSelectedReport(updated);
     showToast(
-      language === 'bn' ? 'পুনরায় বিশ্লেষণ সম্পন্ন' : 'Reprocessing complete',
-      'success'
+      result.status === 'confirmed'
+        ? language === 'bn' ? 'পুনরায় বিশ্লেষণ সম্পন্ন' : 'Reprocessing complete'
+        : language === 'bn' ? 'যাচাইকৃত নমুনা নয় — কোনো তথ্য তৈরি হয়নি' : 'Unverified upload — no values fabricated',
+      result.status === 'confirmed' ? 'success' : 'warning'
     );
   };
 
-  const handleDeleteReport = async (id: string) => {
-    await deleteOriginalBlob(id);
-    setReports((prev) => prev.filter((r) => r.id !== id));
+  const handleDeleteReportConfirmed = async () => {
+    if (!confirmDeleteId) return;
+    const target = reports.find((r) => r.id === confirmDeleteId);
+    if (!target) {
+      setConfirmDeleteId(null);
+      return;
+    }
+    if (target.hasOriginalBlob) {
+      const removed = await deleteOriginalBlob(buildBlobKey(target.ownerId || ownerId, target.id));
+      if (!removed) {
+        showToast(
+          language === 'bn'
+            ? 'লোকাল স্টোরেজ থেকে মূল ফাইলটি মুছতে সমস্যা হয়েছে — আবার চেষ্টা করুন'
+            : 'Could not remove the original file from browser storage. Please retry.',
+          'error'
+        );
+        setConfirmDeleteId(null);
+        return;
+      }
+    }
+    setReports((prev) => prev.filter((r) => r.id !== target.id));
+    // Reconcile active share sessions referencing this deleted report
+    setShareSessions((prev) =>
+      prev.map((s) => ({
+        ...s,
+        reportIds: s.reportIds.filter((rid) => rid !== target.id),
+      }))
+    );
+    setConfirmDeleteId(null);
     setSelectedReport(null);
-    showToast(language === 'bn' ? 'প্রতিবেদন মুছে ফেলা হয়েছে' : 'Report deleted', 'info');
+    showToast(language === 'bn' ? 'প্রতিবেদন ও মূল ফাইল মুছে ফেলা হয়েছে' : 'Report and original attachment deleted', 'info');
   };
 
   const statusMeta = (status: MedicalReport['status']) => {
@@ -260,7 +380,6 @@ export function ReportsSection() {
 
   return (
     <div className="space-y-4">
-      {/* Upload Card */}
       <Card className="p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -269,8 +388,8 @@ export function ReportsSection() {
             </h2>
             <p className="text-xs text-[#4A635E]">
               {language === 'bn'
-                ? 'মূল ফাইল (ছবি বা PDF) হুবহু ব্রাউজারের IndexedDB-তে সংরক্ষিত থাকে। সর্বোচ্চ ১০ মেগাবাইট।'
-                : 'Exact original file blobs (PDF/JPG/PNG/WEBP, max 10MB) are stored locally in IndexedDB.'}
+                ? 'মূল ফাইল (PDF বা ছবি) হুবহু ব্রাউজারের IndexedDB-তে সংরক্ষিত থাকে। সর্বোচ্চ ১০ মেগাবাইট।'
+                : 'Exact original file bytes (PDF/JPG/PNG/WEBP, max 10MB) are stored locally in IndexedDB.'}
             </p>
           </div>
           {isOffline && (
@@ -297,7 +416,7 @@ export function ReportsSection() {
               className="hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file) handleUploadFile(file);
+                if (file) void handleUploadFile(file);
                 e.target.value = '';
               }}
             />
@@ -314,40 +433,36 @@ export function ReportsSection() {
           </p>
         )}
 
-        {/* Deterministic Demo Report Triggers */}
         <div className="rounded-xl border border-[#DCE6E3] bg-[#F8FBFA] p-3 space-y-2">
           <div className="text-xs font-bold text-[#102A26]">
-            {language === 'bn' ? 'নমুনা রিপোর্ট দিয়ে পরীক্ষা করুন:' : 'Test with sample fixtures:'}
+            {language === 'bn' ? 'যাচাইকৃত নমুনা PDF ও অজানা ফাইল পরীক্ষা:' : 'Verified sample PDFs & unverified upload test:'}
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" size="sm" onClick={() => handleSampleTrigger('cbc', 'CBC_Demo_Report.pdf')}>
-              CBC Sample
+            <Button variant="secondary" size="sm" onClick={() => void handleSampleTrigger('cbc')}>
+              CBC Sample PDF
             </Button>
-            <Button variant="secondary" size="sm" onClick={() => handleSampleTrigger('sugar', 'Blood_Sugar_Demo.pdf')}>
-              Blood Sugar
+            <Button variant="secondary" size="sm" onClick={() => void handleSampleTrigger('sugar')}>
+              Glucose PDF
             </Button>
-            <Button variant="secondary" size="sm" onClick={() => handleSampleTrigger('prescription', 'Prescription_Rx.png')}>
-              Prescription
+            <Button variant="secondary" size="sm" onClick={() => void handleSampleTrigger('prescription')}>
+              Prescription PDF
             </Button>
-            <Button variant="secondary" size="sm" onClick={() => handleSampleTrigger('unknown', 'Unknown_Scan_01.png')}>
-              {language === 'bn' ? 'অজানা ফাইল (Needs Review)' : 'Unknown Scan (No Fabrication)'}
+            <Button variant="secondary" size="sm" onClick={() => void handleUnknownSampleTrigger()}>
+              {language === 'bn' ? 'অজানা CBC ফাইল (কোনো তথ্য বানাবে না)' : 'Unverified CBC File (No Fabrication)'}
             </Button>
           </div>
         </div>
       </Card>
 
-      {/* Comparable Measurement Trend (REC-04) */}
       {hbSeries.length >= 2 && (
         <Card className="p-4 sm:p-5 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-bold text-[#102A26]">
-                {language === 'bn' ? 'তুলনামূলক হিমোগ্লোবিন (Hb) পরিবর্তন' : 'Comparable Hemoglobin (Hb) History'}
-              </h3>
-              <p className="text-xs text-[#4A635E]">
-                {language === 'bn' ? 'একক: g/dL · এটি রোগ নির্ণয় নয়' : 'Unit: g/dL · Display only, not a diagnosis'}
-              </p>
-            </div>
+          <div>
+            <h3 className="text-sm font-bold text-[#102A26]">
+              {language === 'bn' ? 'তুলনামূলক হিমোগ্লোবিন (Hb) পরিবর্তন' : 'Comparable Hemoglobin (Hb) History'}
+            </h3>
+            <p className="text-xs text-[#4A635E]">
+              {language === 'bn' ? 'একক: g/dL · এটি রোগ নির্ণয় নয়' : 'Unit: g/dL · Display only, not a diagnosis'}
+            </p>
           </div>
           <div className="flex items-end gap-4 h-28 pt-2">
             {hbSeries.map((pt) => {
@@ -369,14 +484,13 @@ export function ReportsSection() {
         </Card>
       )}
 
-      {/* Search Reports */}
       <Input
         placeholder={language === 'bn' ? 'প্রতিবেদন, পরীক্ষার নাম বা ব্যক্তি খুঁজুন...' : 'Filter by report, test name, or person...'}
+        aria-label={language === 'bn' ? 'প্রতিবেদন খুঁজুন' : 'Search reports'}
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
       />
 
-      {/* Reports List */}
       {visibleReports.length === 0 ? (
         <EmptyState
           title={language === 'bn' ? 'কোনো প্রতিবেদন পাওয়া যায়নি' : 'No matching reports'}
@@ -424,7 +538,6 @@ export function ReportsSection() {
         </div>
       )}
 
-      {/* Report Detail / Review & Correction Sheet (REC-03, REC-06) */}
       <BottomSheet
         open={Boolean(selectedReport)}
         onClose={() => setSelectedReport(null)}
@@ -440,8 +553,8 @@ export function ReportsSection() {
             {selectedReport.extractionSource === 'ai_sample_fixture' && (
               <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-950">
                 {language === 'bn'
-                  ? 'স্বয়ংক্রিয় এআই নমুনা সারাংশ — এটি চিকিৎসক-যাচাইকৃত নয়।'
-                  : 'Automated AI sample extraction — NOT clinician-verified.'}
+                  ? 'যাচাইকৃত নমুনা সারাংশ — এটি চিকিৎসক-যাচাইকৃত নয়।'
+                  : 'Verified sample fixture extraction — NOT clinician-verified.'}
               </div>
             )}
 
@@ -452,17 +565,16 @@ export function ReportsSection() {
               </div>
             )}
 
-            {/* Original Attachment Preview / Download */}
             <div className="rounded-xl border border-[#DCE6E3] bg-[#F8FBFA] p-3.5 space-y-2">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-bold text-[#102A26]">
+                <span className="font-bold text-[#102A26] truncate">
                   {language === 'bn' ? 'মূল সংযুক্তি:' : 'Original attachment:'} {selectedReport.fileName}
                 </span>
                 {previewUrl && (
                   <a
                     href={previewUrl}
                     download={selectedReport.fileName}
-                    className="inline-flex items-center gap-1 font-bold text-[#075C4A] underline"
+                    className="inline-flex shrink-0 items-center gap-1 font-bold text-[#075C4A] underline"
                   >
                     <Download className="h-3.5 w-3.5" />
                     {language === 'bn' ? 'ডাউনলোড' : 'Download'}
@@ -476,16 +588,22 @@ export function ReportsSection() {
                   className="max-h-48 w-full rounded-lg object-contain bg-white"
                 />
               )}
+              {previewUrl && selectedReport.mimeType === 'application/pdf' && (
+                <iframe
+                  title={selectedReport.fileName}
+                  src={previewUrl}
+                  className="h-52 w-full rounded-lg border border-[#DCE6E3] bg-white"
+                />
+              )}
               {!selectedReport.hasOriginalBlob && (
                 <p className="text-[11px] text-[#4A635E]">
                   {language === 'bn'
-                    ? 'এটি প্রাক-লোড করা নমুনা প্রতিবেদন।'
-                    : 'Pre-seeded sample fixture record.'}
+                    ? 'এটি প্রাক-লোড করা নমুনা প্রতিবেদন (ডাউনলোডযোগ্য মূল ফাইল নেই)।'
+                    : 'Pre-seeded sample fixture record (no binary attachment stored).'}
                 </p>
               )}
             </div>
 
-            {/* Structured Fields or Correction Form */}
             {!editMode ? (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
@@ -510,9 +628,7 @@ export function ReportsSection() {
                       <div key={f.id} className="flex items-center justify-between gap-2 px-3 py-2.5 text-sm">
                         <div className="min-w-0">
                           <div className="font-semibold text-[#102A26]">{f.testName}</div>
-                          <div className="text-[11px] text-[#4A635E]">
-                            Ref: {f.referenceRange}
-                          </div>
+                          <div className="text-[11px] text-[#4A635E]">Ref: {f.referenceRange}</div>
                         </div>
                         <div className="text-right font-bold tabular-nums text-[#075C4A]">
                           {f.value} <span className="text-xs font-normal text-[#4A635E]">{f.unit}</span>
@@ -533,7 +649,7 @@ export function ReportsSection() {
                   <div key={f.id} className="grid grid-cols-3 gap-2">
                     <Input
                       value={f.testName}
-                      placeholder="Test"
+                      placeholder={language === 'bn' ? 'পরীক্ষা' : 'Test'}
                       onChange={(e) => {
                         const copy = [...editFields];
                         copy[idx] = { ...f, testName: e.target.value };
@@ -542,7 +658,7 @@ export function ReportsSection() {
                     />
                     <Input
                       value={f.value}
-                      placeholder="Value"
+                      placeholder={language === 'bn' ? 'মান' : 'Value'}
                       onChange={(e) => {
                         const copy = [...editFields];
                         const num = Number(e.target.value.replace(/,/g, ''));
@@ -552,7 +668,7 @@ export function ReportsSection() {
                     />
                     <Input
                       value={f.unit}
-                      placeholder="Unit"
+                      placeholder={language === 'bn' ? 'একক' : 'Unit'}
                       onChange={(e) => {
                         const copy = [...editFields];
                         copy[idx] = { ...f, unit: e.target.value };
@@ -591,6 +707,15 @@ export function ReportsSection() {
                       setReports((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
                       setSelectedReport(updated);
                       setEditMode(false);
+                      queueSyncChange({
+                        entityType: 'report',
+                        entityId: updated.id,
+                        personId: updated.personId,
+                        summary: {
+                          bn: `রিপোর্ট সংশোধিত: ${updated.documentType}`,
+                          en: `Report corrected: ${updated.documentType}`,
+                        },
+                      });
                       showToast(language === 'bn' ? 'সংশোধন সংরক্ষিত হয়েছে' : 'Corrections saved', 'success');
                     }}
                   >
@@ -602,23 +727,19 @@ export function ReportsSection() {
 
             <div className="flex flex-wrap gap-2 pt-2">
               {selectedReport.status === 'queued' && (
-                <Button variant="soft" size="sm" onClick={() => handleReprocess(selectedReport)}>
+                <Button variant="soft" size="sm" onClick={() => void handleReprocess(selectedReport)}>
                   <RefreshCw className="h-4 w-4" />
                   <span>{language === 'bn' ? 'এখন বিশ্লেষণ করুন' : 'Process now'}</span>
                 </Button>
               )}
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => handleReprocess(selectedReport)}
-              >
+              <Button variant="secondary" size="sm" onClick={() => void handleReprocess(selectedReport)}>
                 <Eye className="h-4 w-4" />
                 <span>{language === 'bn' ? 'পুনরায় বিশ্লেষণ' : 'Reprocess'}</span>
               </Button>
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => handleDeleteReport(selectedReport.id)}
+                onClick={() => setConfirmDeleteId(selectedReport.id)}
                 className="text-red-700 hover:bg-red-50 ml-auto"
               >
                 <Trash2 className="h-4 w-4" />
@@ -628,6 +749,29 @@ export function ReportsSection() {
           </div>
         )}
       </BottomSheet>
+
+      <Modal
+        open={Boolean(confirmDeleteId)}
+        onClose={() => setConfirmDeleteId(null)}
+        title={language === 'bn' ? 'প্রতিবেদন মুছে ফেলবেন?' : 'Delete this report?'}
+        maxWidth="max-w-sm"
+      >
+        <div className="space-y-4 text-sm">
+          <p className="text-[#4A635E]">
+            {language === 'bn'
+              ? 'এই প্রতিবেদন ও এর সংরক্ষিত মূল ফাইলটি স্থায়ীভাবে মুছে যাবে এবং শেয়ার সেশন থেকে সরানো হবে।'
+              : 'This report and its stored original attachment will be permanently deleted and removed from active share sessions.'}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="secondary" fullWidth onClick={() => setConfirmDeleteId(null)}>
+              {t('cancel', language)}
+            </Button>
+            <Button variant="danger" fullWidth onClick={() => void handleDeleteReportConfirmed()}>
+              {t('delete', language)}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   FileText,
   LogOut,
+  Phone,
   QrCode,
   RefreshCw,
   Settings,
+  Trash2,
   User,
   WifiOff,
 } from 'lucide-react';
@@ -19,8 +21,11 @@ import {
   ToggleSwitch,
 } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
+import { DEMO_OTP } from '../../data/fixtures';
 import { formatDate, formatDigits, formatFileSize, formatTime, pickText, t } from '../../lib/i18n';
+import { authAdapter, type OtpChallenge } from '../../lib/mockServices';
 import { estimateStorageUsageBytes } from '../../lib/storage';
+import { isValidBdMobile, normalizeBdMobile, normalizeOtp } from '../../lib/validation';
 import { ReportsSection } from '../reports/ReportsSection';
 import { QRShareSection } from '../sharing/QRShareSection';
 
@@ -35,9 +40,13 @@ export function ProfilePage() {
     user,
     updateUserProfile,
     logoutUser,
+    changeUserMobile,
+    deleteCurrentAccount,
+    clearAccountOfflineData,
     goBack,
     browserOnline,
     offlineSimulated,
+    isOffline,
     setOfflineSimulated,
     lastSyncedAt,
     syncQueue,
@@ -52,6 +61,20 @@ export function ProfilePage() {
   const [address, setAddress] = useState(user?.address || '');
   const [bloodGroup, setBloodGroup] = useState(user?.bloodGroup || '');
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [confirmClearData, setConfirmClearData] = useState(false);
+  const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
+  const [numberChangeOpen, setNumberChangeOpen] = useState(false);
+  const [newMobileInput, setNewMobileInput] = useState('');
+  const [mobileOtpInput, setMobileOtpInput] = useState('');
+  const [mobileChallenge, setMobileChallenge] = useState<OtpChallenge | null>(null);
+  const [mobileChangeError, setMobileChangeError] = useState('');
+
+  // Sync controlled inputs whenever user changes (e.g. after conflict resolution updates address)
+  useEffect(() => {
+    setName(user?.name || '');
+    setAddress(user?.address || '');
+    setBloodGroup(user?.bloodGroup || '');
+  }, [user?.address, user?.bloodGroup, user?.name]);
 
   const pendingCount = syncQueue.filter((q) => q.status === 'pending' || q.status === 'failed').length;
   const conflicts = syncQueue.filter((q) => q.status === 'conflict');
@@ -88,7 +111,7 @@ export function ProfilePage() {
       {/* Profile internal tabs (PROF-01: Reports & QR live inside Profile, no extra bottom tab!) */}
       <div className="overflow-x-auto pb-1">
         <SegmentedControl
-          ariaLabel="Profile sections"
+          ariaLabel={language === 'bn' ? 'প্রোফাইল বিভাগসমূহ' : 'Profile sections'}
           value={tab}
           onChange={setTab}
           options={[
@@ -158,7 +181,7 @@ export function ProfilePage() {
             <div className="space-y-1.5">
               <div className="text-sm font-semibold">{language === 'bn' ? 'ভাষা নির্বাচন' : 'App language'}</div>
               <SegmentedControl
-                ariaLabel="App language"
+                ariaLabel={language === 'bn' ? 'অ্যাপের ভাষা' : 'App language'}
                 value={language}
                 onChange={setLanguage}
                 options={[
@@ -171,7 +194,7 @@ export function ProfilePage() {
             <div className="space-y-1.5">
               <div className="text-sm font-semibold">{t('textSizeLabel', language)}</div>
               <SegmentedControl
-                ariaLabel="Text size"
+                ariaLabel={language === 'bn' ? 'লেখার আকার' : 'Text size'}
                 value={textScale}
                 onChange={setTextScale}
                 options={[
@@ -179,6 +202,45 @@ export function ProfilePage() {
                   { value: 'large', label: t('largeText', language) },
                 ]}
               />
+            </div>
+
+            <div className="border-t border-[#EDF2F0] pt-4 space-y-2.5">
+              <div className="text-sm font-semibold text-[#102A26]">
+                {language === 'bn' ? 'অ্যাকাউন্ট নিরাপত্তা ও পুনরুদ্ধার' : 'Account Security & Recovery'}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={isOffline}
+                  onClick={() => {
+                    setNewMobileInput('');
+                    setMobileOtpInput('');
+                    setMobileChallenge(null);
+                    setMobileChangeError('');
+                    setNumberChangeOpen(true);
+                  }}
+                >
+                  <Phone className="h-4 w-4" />
+                  <span>{language === 'bn' ? 'নম্বর পরিবর্তন' : 'Change mobile'}</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setConfirmDeleteAccount(true)}
+                  className="text-red-700 hover:bg-red-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span>{language === 'bn' ? 'অ্যাকাউন্ট মুছুন' : 'Delete account'}</span>
+                </Button>
+              </div>
+              {isOffline && (
+                <p className="text-xs text-amber-800">
+                  {language === 'bn'
+                    ? 'নম্বর পরিবর্তনের ওটিপি যাচাইয়ের জন্য ইন্টারনেট প্রয়োজন।'
+                    : 'Internet is required for OTP verification when changing mobile number.'}
+                </p>
+              )}
             </div>
           </Card>
         </div>
@@ -227,6 +289,16 @@ export function ProfilePage() {
               </Button>
               <Button variant="secondary" onClick={simulateConflictDemo}>
                 {language === 'bn' ? 'দ্বন্দ্ব (Conflict) ডেমো' : 'Simulate Conflict'}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => setConfirmClearData(true)}
+                className="text-red-700 hover:bg-red-50"
+              >
+                <Trash2 className="h-4 w-4" />
+                <span>
+                  {language === 'bn' ? 'অফলাইন ডেটা মুছুন' : 'Clear offline data'}
+                </span>
               </Button>
             </div>
 
@@ -280,7 +352,7 @@ export function ProfilePage() {
         </div>
       )}
 
-      {/* Logout Confirmation warning if pending sync changes exist (AUTH-05, OFF-04) */}
+      {/* Logout Confirmation (AUTH-05, OFF-04: saved local owner data persists safely for next sign-in) */}
       <BottomSheet
         open={confirmLogout}
         onClose={() => setConfirmLogout(false)}
@@ -290,14 +362,14 @@ export function ProfilePage() {
           {pendingCount > 0 ? (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
               {language === 'bn'
-                ? `${formatDigits(pendingCount, language)}টি পরিবর্তন এখনও সিঙ্ক হয়নি। লগআউট করলে এই ডিভাইসের ব্যক্তিগত ক্যাশ মুছে যাবে।`
-                : `You have ${pendingCount} pending change(s). Signing out clears private session caches on this device.`}
+                ? `${formatDigits(pendingCount, language)}টি পরিবর্তন এখনও সিঙ্ক হয়নি। লগআউট করলে বর্তমান সেশন বন্ধ হবে, তবে আপনার সংরক্ষিত ডেটা ও ফাইল পরবর্তী লগইনের জন্য নিরাপদে আলাদা থাকবে।`
+                : `You have ${pendingCount} pending change(s). Signing out closes the active session while keeping your owner-scoped local data protected for next sign-in.`}
             </div>
           ) : (
             <p className="text-sm text-[#4A635E]">
               {language === 'bn'
-                ? 'লগআউট করলে আপনি অতিথি স্বাস্থ্য বার্তা পর্দায় ফিরে যাবেন। পাবলিক ক্যাশ সংরক্ষিত থাকবে।'
-                : 'Signing out returns you to the public Health Feed. Public cached notices remain.'}
+                ? 'লগআউট করলে আপনি অতিথি স্বাস্থ্য বার্তা পর্দায় ফিরে যাবেন। আপনার ব্যক্তিগত ডেটা অন্য অ্যাকাউন্ট থেকে আলাদা ও সুরক্ষিত থাকবে।'
+                : 'Signing out returns you to the public Health Feed. Your local account data remains isolated and preserved for next sign-in.'}
             </p>
           )}
           <div className="flex gap-2">
@@ -313,6 +385,245 @@ export function ProfilePage() {
               }}
             >
               {t('logout', language)}
+            </Button>
+          </div>
+        </div>
+      </BottomSheet>
+
+      {/* Explicit Confirmed Clear Offline Data Sheet (OFF-04) */}
+      <BottomSheet
+        open={confirmClearData}
+        onClose={() => setConfirmClearData(false)}
+        title={language === 'bn' ? 'অফলাইন ডেটা মুছুন' : 'Clear offline data'}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[#102A26]">
+            {language === 'bn'
+              ? 'এটি কেবল বর্তমান অ্যাকাউন্টের স্থানীয়ভাবে সংরক্ষিত রিপোর্ট ফাইল, চ্যাট ও ক্যাশ মুছে ফেলবে। আপনি কি নিশ্চিত?'
+              : 'This permanently clears locally stored report originals, chats, and cached data for the current account on this device. Continue?'}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="secondary" fullWidth onClick={() => setConfirmClearData(false)}>
+              {t('cancel', language)}
+            </Button>
+            <Button
+              variant="danger"
+              fullWidth
+              onClick={async () => {
+                const ok = await clearAccountOfflineData();
+                setConfirmClearData(false);
+                showToast(
+                  ok
+                    ? language === 'bn'
+                      ? 'এই অ্যাকাউন্টের অফলাইন ডেটা মুছে ফেলা হয়েছে'
+                      : 'Offline data cleared for this account'
+                    : language === 'bn'
+                    ? 'কিছু ডেটা মোছা যায়নি — আবার চেষ্টা করুন'
+                    : 'Some offline data could not be removed — retry',
+                  ok ? 'success' : 'error'
+                );
+              }}
+            >
+              {t('delete', language)}
+            </Button>
+          </div>
+        </div>
+      </BottomSheet>
+
+      {/* Verified Mobile Number Change Sheet (AUTH-05) */}
+      <BottomSheet
+        open={numberChangeOpen}
+        onClose={() => setNumberChangeOpen(false)}
+        title={language === 'bn' ? 'যাচাইকৃত মোবাইল নম্বর পরিবর্তন' : 'Verified Mobile Number Change'}
+      >
+        <div className="space-y-4">
+          {!mobileChallenge ? (
+            <form
+              className="space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setMobileChangeError('');
+                if (isOffline) {
+                  setMobileChangeError(
+                    language === 'bn'
+                      ? 'অফলাইনে ওটিপি যাচাই করা যাবে না।'
+                      : 'Cannot verify OTP while offline.'
+                  );
+                  return;
+                }
+                const clean = normalizeBdMobile(newMobileInput);
+                if (!isValidBdMobile(clean)) {
+                  setMobileChangeError(
+                    language === 'bn'
+                      ? 'সঠিক ১১ সংখ্যার বাংলাদেশি নম্বর লিখুন (01XXXXXXXXX)'
+                      : 'Enter a valid 11-digit BD mobile (01XXXXXXXXX)'
+                  );
+                  return;
+                }
+                if (clean === user?.mobile) {
+                  setMobileChangeError(
+                    language === 'bn'
+                      ? 'এটি আপনার বর্তমান নম্বর। নতুন একটি নম্বর লিখুন।'
+                      : 'That is already your current number. Enter a new number.'
+                  );
+                  return;
+                }
+                setNewMobileInput(clean);
+                const created = authAdapter.createOtpChallenge(clean);
+                if (!created.ok) {
+                  setMobileChangeError(
+                    language === 'bn'
+                      ? 'সঠিক ১১ সংখ্যার বাংলাদেশি নম্বর লিখুন (01XXXXXXXXX)'
+                      : 'Enter a valid 11-digit BD mobile (01XXXXXXXXX)'
+                  );
+                  return;
+                }
+                setMobileChallenge(created.challenge);
+                setMobileOtpInput('');
+                showToast(
+                  language === 'bn' ? `ডেমো ওটিপি: ${DEMO_OTP}` : `Demo OTP: ${DEMO_OTP}`,
+                  'info'
+                );
+              }}
+            >
+              <Input
+                label={language === 'bn' ? 'নতুন মোবাইল নম্বর' : 'New mobile number'}
+                type="tel"
+                inputMode="tel"
+                placeholder="017XXXXXXXX"
+                value={newMobileInput}
+                onChange={(e) => setNewMobileInput(e.target.value)}
+                error={mobileChangeError}
+              />
+              <Button type="submit" fullWidth disabled={isOffline}>
+                {language === 'bn' ? 'যাচাই ওটিপি পাঠান' : 'Send verification OTP'}
+              </Button>
+            </form>
+          ) : (
+            <form
+              className="space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setMobileChangeError('');
+                if (isOffline) {
+                  setMobileChangeError(
+                    language === 'bn'
+                      ? 'অফলাইনে যাচাই করা যাবে না।'
+                      : 'Cannot verify while offline.'
+                  );
+                  return;
+                }
+                const check = authAdapter.verifyOtpChallenge(
+                  mobileChallenge,
+                  mobileChallenge.id,
+                  mobileOtpInput
+                );
+                if (!check.ok) {
+                  setMobileChangeError(
+                    check.error === 'expired'
+                      ? language === 'bn'
+                        ? 'ওটিপির মেয়াদ শেষ হয়েছে — আবার পাঠান।'
+                        : 'OTP expired — please resend.'
+                      : language === 'bn'
+                      ? `ভুল ওটিপি (ডেমো কোড: ${DEMO_OTP})`
+                      : `Incorrect OTP (demo code: ${DEMO_OTP})`
+                  );
+                  return;
+                }
+                const res = changeUserMobile(mobileChallenge.mobile);
+                if (!res.ok) {
+                  setMobileChangeError(
+                    res.reason === 'duplicate'
+                      ? language === 'bn'
+                        ? 'এই নম্বরটি অন্য অ্যাকাউন্টে নিবন্ধিত আছে।'
+                        : 'This number is already registered to another account.'
+                      : language === 'bn'
+                      ? 'নম্বর হালনাগাদ করা যায়নি।'
+                      : 'Unable to update mobile number.'
+                  );
+                  return;
+                }
+                setNumberChangeOpen(false);
+                showToast(
+                  language === 'bn'
+                    ? 'মোবাইল নম্বর সফলভাবে পরিবর্তিত হয়েছে'
+                    : 'Mobile number updated successfully',
+                  'success'
+                );
+              }}
+            >
+              <div className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-xs text-[#075C4A]">
+                {language === 'bn'
+                  ? `নতুন নম্বর ${mobileChallenge.mobile}-এর জন্য ডেমো ওটিপি: ${DEMO_OTP}`
+                  : `Demo OTP for ${mobileChallenge.mobile}: ${DEMO_OTP}`}
+              </div>
+              <Input
+                label={language === 'bn' ? '৬ সংখ্যার ওটিপি' : '6-digit OTP'}
+                inputMode="numeric"
+                maxLength={6}
+                value={mobileOtpInput}
+                onChange={(e) => setMobileOtpInput(normalizeOtp(e.target.value))}
+                error={mobileChangeError}
+                className="text-center text-lg font-bold tracking-[0.3em] tabular-nums"
+              />
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  fullWidth
+                  onClick={() => {
+                    const next = authAdapter.createOtpChallenge(mobileChallenge.mobile);
+                    if (next.ok) setMobileChallenge(next.challenge);
+                    setMobileOtpInput('');
+                    setMobileChangeError('');
+                    showToast(
+                      language === 'bn' ? `নতুন ডেমো ওটিপি: ${DEMO_OTP}` : `New demo OTP: ${DEMO_OTP}`,
+                      'info'
+                    );
+                  }}
+                >
+                  {language === 'bn' ? 'আবার পাঠান' : 'Resend OTP'}
+                </Button>
+                <Button type="submit" fullWidth disabled={isOffline}>
+                  {t('confirm', language)}
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
+      </BottomSheet>
+
+      {/* Safe Account Deletion Sheet (AUTH-05) */}
+      <BottomSheet
+        open={confirmDeleteAccount}
+        onClose={() => setConfirmDeleteAccount(false)}
+        title={language === 'bn' ? 'অ্যাকাউন্ট মুছুন (ডেমো)' : 'Delete Account (Demo)'}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[#102A26]">
+            {language === 'bn'
+              ? 'এটি এই ডিভাইস থেকে আপনার ডেমো অ্যাকাউন্ট, ব্যক্তিগত মডিউল, প্রতিবেদন, সংযুক্ত ফাইল এবং চ্যাট ইতিহাস স্থায়ীভাবে মুছে ফেলবে এবং লগআউট করবে। অন্য অ্যাকাউন্টের ডেটা অক্ষত থাকবে।'
+              : 'This permanently deletes your demo account, personal modules, reports, attachments, and chat history from this device and signs you out. Other accounts remain untouched.'}
+          </p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Button variant="secondary" fullWidth onClick={() => setConfirmDeleteAccount(false)}>
+              {t('cancel', language)}
+            </Button>
+            <Button
+              variant="danger"
+              fullWidth
+              onClick={async () => {
+                setConfirmDeleteAccount(false);
+                await deleteCurrentAccount();
+                showToast(
+                  language === 'bn'
+                    ? 'অ্যাকাউন্ট ও স্থানীয় তথ্য নিরাপদে মুছে ফেলা হয়েছে'
+                    : 'Account and local data safely deleted',
+                  'info'
+                );
+              }}
+            >
+              {language === 'bn' ? 'স্থায়ীভাবে মুছুন' : 'Delete permanently'}
             </Button>
           </div>
         </div>

@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Plus,
   Search,
+  Trash2,
 } from 'lucide-react';
 import { ModuleIcon } from '../../components/ui/Icons';
 import {
@@ -20,8 +21,10 @@ import {
 } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
 import { DAILY_HEALTH_TIPS, MODULE_META } from '../../data/fixtures';
+import { isValidRealDateIso, localTodayIso } from '../../lib/dates';
 import { computePregnancyProgress, estimateNextPeriodDate } from '../../lib/domainLogic';
-import { formatDate, formatDigits, pickText, t } from '../../lib/i18n';
+import { formatDate, formatDigits, formatRelationship, pickText, t } from '../../lib/i18n';
+import { isValidDobIso, isValidMeasurementValue } from '../../lib/validation';
 import type { ModuleId, ReminderSetting } from '../../types';
 
 export function ModuleDetailView() {
@@ -36,6 +39,8 @@ export function ModuleDetailView() {
     queueSyncChange,
     showToast,
     user,
+    dependents,
+    setDependents,
   } = useApp();
 
   const moduleId: ModuleId = activeModuleId || 'MOD-01';
@@ -46,11 +51,15 @@ export function ModuleDetailView() {
   const [newVacDate, setNewVacDate] = useState('');
   const [periodNote, setPeriodNote] = useState('');
   const [newPeriodStart, setNewPeriodStart] = useState(moduleState.period.lastPeriodStart);
+  const [periodError, setPeriodError] = useState('');
+  const [editingLogId, setEditingLogId] = useState<string | null>(null);
   const [pregApptTitle, setPregApptTitle] = useState('');
   const [pregApptDate, setPregApptDate] = useState('');
   const [childForm, setChildForm] = useState({ name: '', dob: '', sex: 'female' as 'female' | 'male' });
+  const [childError, setChildError] = useState('');
   const [measureWeight, setMeasureWeight] = useState('');
   const [measureHeight, setMeasureHeight] = useState('');
+  const [measureError, setMeasureError] = useState('');
 
   const markQueue = (labelBn: string, labelEn: string) => {
     if (isOffline) {
@@ -153,20 +162,18 @@ export function ModuleDetailView() {
                         variant={entry.status === 'completed' ? 'secondary' : 'soft'}
                         size="sm"
                         onClick={() => {
+                          const today = localTodayIso();
                           setModuleState((prev) => ({
                             ...prev,
                             vaccination: {
                               ...prev.vaccination,
-                              lastUpdated: new Date().toISOString().slice(0, 10),
+                              lastUpdated: today,
                               entries: prev.vaccination.entries.map((e) =>
                                 e.id === entry.id
                                   ? {
                                       ...e,
                                       status: e.status === 'completed' ? 'upcoming' : 'completed',
-                                      completedDate:
-                                        e.status === 'completed'
-                                          ? undefined
-                                          : new Date().toISOString().slice(0, 10),
+                                      completedDate: e.status === 'completed' ? undefined : today,
                                     }
                                   : e
                               ),
@@ -182,6 +189,24 @@ export function ModuleDetailView() {
                             : language === 'bn' ? 'সম্পন্ন করুন' : 'Mark done'}
                         </span>
                       </Button>
+                      <button
+                        type="button"
+                        aria-label={language === 'bn' ? 'টিকা রেকর্ড মুছুন' : 'Delete vaccine entry'}
+                        onClick={() => {
+                          setModuleState((prev) => ({
+                            ...prev,
+                            vaccination: {
+                              ...prev.vaccination,
+                              lastUpdated: localTodayIso(),
+                              entries: prev.vaccination.entries.filter((e) => e.id !== entry.id),
+                            },
+                          }));
+                          markQueue('টিকা রেকর্ড মোছা হয়েছে', 'Vaccination entry removed');
+                        }}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -219,12 +244,14 @@ export function ModuleDetailView() {
             <Button
               size="sm"
               onClick={() => {
-                if (!newVacName.trim() || !newVacDate) return;
+                if (!newVacName.trim() || !isValidRealDateIso(newVacDate)) return;
+                const today = localTodayIso();
                 setModuleState((prev) => ({
                   ...prev,
                   setupDone: { ...prev.setupDone, 'MOD-01': true },
                   vaccination: {
                     ...prev.vaccination,
+                    lastUpdated: today,
                     entries: [
                       ...prev.vaccination.entries,
                       {
@@ -283,18 +310,25 @@ export function ModuleDetailView() {
                 label={language === 'bn' ? 'শুরুর তারিখ' : 'Start date'}
                 type="date"
                 value={newPeriodStart}
-                onChange={(e) => setNewPeriodStart(e.target.value)}
+                onChange={(e) => {
+                  setNewPeriodStart(e.target.value);
+                  setPeriodError('');
+                }}
               />
               <Input
-                label={language === 'bn' ? 'চক্রের গড় দিন' : 'Cycle length (days)'}
+                label={language === 'bn' ? 'চক্রের গড় দিন (২০–৪৫)' : 'Cycle length (20–45)'}
                 type="number"
+                min={20}
+                max={45}
                 value={String(moduleState.period.cycleLength)}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const val = Math.round(Number(e.target.value));
+                  setPeriodError('');
                   setModuleState((p) => ({
                     ...p,
-                    period: { ...p.period, cycleLength: Number(e.target.value) || 28 },
-                  }))
-                }
+                    period: { ...p.period, cycleLength: Number.isFinite(val) ? val : 28 },
+                  }));
+                }}
               />
               <Input
                 label={language === 'bn' ? 'লক্ষণ নোট (ঐচ্ছিক)' : 'Symptom note (optional)'}
@@ -302,43 +336,119 @@ export function ModuleDetailView() {
                 onChange={(e) => setPeriodNote(e.target.value)}
               />
             </div>
-            <Button
-              size="sm"
-              onClick={() => {
-                if (!newPeriodStart) return;
-                setModuleState((prev) => ({
-                  ...prev,
-                  setupDone: { ...prev.setupDone, 'MOD-02': true },
-                  period: {
-                    ...prev.period,
-                    lastPeriodStart: newPeriodStart,
-                    logs: [
-                      { id: `pl-${Date.now()}`, startDate: newPeriodStart, notes: periodNote.trim() || undefined },
-                      ...prev.period.logs,
-                    ],
-                  },
-                }));
-                setPeriodNote('');
-                markQueue('পিরিয়ড লগ সংরক্ষিত', 'Period log saved');
-                showToast(language === 'bn' ? 'লগ সংরক্ষিত হয়েছে' : 'Cycle log saved', 'success');
-              }}
-            >
-              {t('save', language)}
-            </Button>
+            {periodError && <p className="text-xs font-medium text-red-700">{periodError}</p>}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                onClick={() => {
+                  if (!isValidRealDateIso(newPeriodStart)) {
+                    setPeriodError(
+                      language === 'bn' ? 'সঠিক ক্যালেন্ডার তারিখ লিখুন।' : 'Enter a valid calendar date.'
+                    );
+                    return;
+                  }
+                  const len = moduleState.period.cycleLength;
+                  if (len < 20 || len > 45) {
+                    setPeriodError(
+                      language === 'bn'
+                        ? 'চক্রের দৈর্ঘ্য ২০ থেকে ৪৫ দিনের মধ্যে হতে হবে।'
+                        : 'Cycle length must be between 20 and 45 days.'
+                    );
+                    return;
+                  }
+                  setModuleState((prev) => ({
+                    ...prev,
+                    setupDone: { ...prev.setupDone, 'MOD-02': true },
+                    period: {
+                      ...prev.period,
+                      lastPeriodStart: editingLogId ? prev.period.lastPeriodStart : newPeriodStart,
+                      logs: editingLogId
+                        ? prev.period.logs.map((l) =>
+                            l.id === editingLogId
+                              ? { ...l, startDate: newPeriodStart, notes: periodNote.trim() || undefined }
+                              : l
+                          )
+                        : [
+                            { id: `pl-${Date.now()}`, startDate: newPeriodStart, notes: periodNote.trim() || undefined },
+                            ...prev.period.logs,
+                          ],
+                    },
+                  }));
+                  setEditingLogId(null);
+                  setPeriodNote('');
+                  markQueue('পিরিয়ড লগ সংরক্ষিত', 'Period log saved');
+                  showToast(language === 'bn' ? 'লগ সংরক্ষিত হয়েছে' : 'Cycle log saved', 'success');
+                }}
+              >
+                {editingLogId
+                  ? language === 'bn' ? 'আপডেট করুন' : 'Update log'
+                  : t('save', language)}
+              </Button>
+              {editingLogId && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setEditingLogId(null);
+                    setPeriodNote('');
+                  }}
+                >
+                  {t('cancel', language)}
+                </Button>
+              )}
+            </div>
           </Card>
 
           <Card className="p-4 sm:p-5">
             <h3 className="text-sm font-bold text-[#102A26] mb-2">
               {language === 'bn' ? 'পূর্ববর্তী চক্রের ইতিহাস' : 'Previous Cycle History'}
             </h3>
-            <div className="divide-y divide-[#EDF2F0]">
-              {moduleState.period.logs.map((log) => (
-                <div key={log.id} className="flex items-center justify-between py-2.5 text-sm">
-                  <span className="font-semibold tabular-nums">{formatDate(log.startDate, language)}</span>
-                  <span className="text-xs text-[#4A635E]">{log.notes || '—'}</span>
-                </div>
-              ))}
-            </div>
+            {moduleState.period.logs.length === 0 ? (
+              <p className="text-xs text-[#4A635E]">
+                {language === 'bn' ? 'এখনও কোনো চক্র লগ করা হয়নি।' : 'No cycle logs recorded yet.'}
+              </p>
+            ) : (
+              <div className="divide-y divide-[#EDF2F0]">
+                {moduleState.period.logs.map((log) => (
+                  <div key={log.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                    <div className="min-w-0">
+                      <span className="font-semibold tabular-nums">{formatDate(log.startDate, language)}</span>
+                      <span className="ml-2 text-xs text-[#4A635E]">{log.notes || '—'}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingLogId(log.id);
+                          setNewPeriodStart(log.startDate);
+                          setPeriodNote(log.notes || '');
+                        }}
+                        className="text-xs font-semibold text-[#075C4A] hover:underline cursor-pointer"
+                      >
+                        {language === 'bn' ? 'সম্পাদনা' : 'Edit'}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={language === 'bn' ? 'চক্র লগ মুছুন' : 'Delete cycle log'}
+                        onClick={() => {
+                          setModuleState((prev) => ({
+                            ...prev,
+                            period: {
+                              ...prev.period,
+                              logs: prev.period.logs.filter((l) => l.id !== log.id),
+                            },
+                          }));
+                          markQueue('পিরিয়ড লগ মোছা হয়েছে', 'Period log deleted');
+                        }}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </Card>
         </div>
       )}
@@ -356,6 +466,7 @@ export function ModuleDetailView() {
                   onClick={() =>
                     setModuleState((prev) => ({
                       ...prev,
+                      setupDone: { ...prev.setupDone, 'MOD-03': true },
                       tips: {
                         ...prev.tips,
                         interests: active
@@ -585,6 +696,7 @@ export function ModuleDetailView() {
                   onChange={(e) =>
                     setModuleState((prev) => ({
                       ...prev,
+                      setupDone: { ...prev.setupDone, 'MOD-05': true },
                       delivery: { ...prev.delivery, edd: e.target.value },
                     }))
                   }
@@ -595,6 +707,7 @@ export function ModuleDetailView() {
                   onChange={(e) =>
                     setModuleState((prev) => ({
                       ...prev,
+                      setupDone: { ...prev.setupDone, 'MOD-05': true },
                       delivery: { ...prev.delivery, preferredFacility: e.target.value },
                     }))
                   }
@@ -664,32 +777,62 @@ export function ModuleDetailView() {
               </h3>
               <p className="text-xs text-[#4A635E]">
                 {language === 'bn'
-                  ? 'আপনি নিশ্চিত করলে তবেই রিমাইন্ডার বন্ধ করে শিশু স্বাস্থ্য মডিউল চালু করার প্রস্তাব দেওয়া হবে।'
-                  : 'No automatic transition happens without your confirmation.'}
+                  ? 'নিশ্চিত করলে গর্ভাবস্থা ও ডেলিভারির রিমাইন্ডার বন্ধ করা হবে। শিশু স্বাস্থ্য মডিউল স্বয়ংক্রিয়ভাবে চালু হয় না — চাইলে নিচ থেকে চালু করতে পারবেন।'
+                  : 'Confirming stops pregnancy/delivery reminders. Child Health Tracker is never enabled automatically without your explicit confirmation.'}
               </p>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  const today = new Date().toISOString().slice(0, 10);
-                  setModuleState((prev) => ({
-                    ...prev,
-                    delivery: { ...prev.delivery, deliveredDate: today },
-                    enabledModules: prev.enabledModules.includes('MOD-06')
-                      ? prev.enabledModules
-                      : [...prev.enabledModules, 'MOD-06'],
-                  }));
-                  showToast(
-                    language === 'bn'
-                      ? 'অভিনন্দন! শিশু স্বাস্থ্য মডিউল ড্যাশবোর্ডে যোগ হয়েছে'
-                      : 'Recorded! Child Health Tracker added to Dashboard',
-                    'success'
-                  );
-                }}
-              >
-                <CheckCircle2 className="h-4 w-4 text-[#087F65]" />
-                <span>{language === 'bn' ? 'আজকের তারিখ সংরক্ষণ করুন' : 'Confirm delivery today'}</span>
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    const today = localTodayIso();
+                    setModuleState((prev) => ({
+                      ...prev,
+                      setupDone: { ...prev.setupDone, 'MOD-05': true },
+                      delivery: { ...prev.delivery, deliveredDate: today },
+                      reminders: {
+                        ...prev.reminders,
+                        'MOD-04': { ...prev.reminders['MOD-04'], enabled: false },
+                        'MOD-05': { ...prev.reminders['MOD-05'], enabled: false },
+                      },
+                    }));
+                    markQueue('ডেলিভারি সম্পন্ন ও রিমাইন্ডার বন্ধ', 'Delivery recorded & reminders paused');
+                    showToast(
+                      language === 'bn'
+                        ? 'জন্মের তারিখ সংরক্ষিত হয়েছে এবং গর্ভাবস্থা/ডেলিভারির রিমাইন্ডার বন্ধ করা হয়েছে।'
+                        : 'Delivery recorded and pregnancy/delivery reminders stopped.',
+                      'success'
+                    );
+                  }}
+                >
+                  <CheckCircle2 className="h-4 w-4 text-[#087F65]" />
+                  <span>{language === 'bn' ? 'আজকের তারিখ সংরক্ষণ করুন' : 'Confirm delivery today'}</span>
+                </Button>
+                {moduleState.delivery.deliveredDate && !moduleState.enabledModules.includes('MOD-06') && (
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setModuleState((prev) => ({
+                        ...prev,
+                        enabledModules: prev.enabledModules.includes('MOD-06')
+                          ? prev.enabledModules
+                          : [...prev.enabledModules, 'MOD-06'],
+                      }));
+                      showToast(
+                        language === 'bn'
+                          ? 'শিশু স্বাস্থ্য মডিউল ড্যাশবোর্ডে যোগ হয়েছে'
+                          : 'Child Health Tracker enabled on Dashboard',
+                        'success'
+                      );
+                    }}
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>
+                      {language === 'bn' ? 'শিশু স্বাস্থ্য মডিউল চালু করুন' : 'Enable Child Health Tracker'}
+                    </span>
+                  </Button>
+                )}
+              </div>
             </Card>
           </div>
         );
@@ -703,6 +846,19 @@ export function ModuleDetailView() {
           null;
         return (
           <div className="space-y-4">
+            {moduleState.child.profiles.length > 1 && (
+              <Select
+                label={language === 'bn' ? 'শিশু নির্বাচন করুন' : 'Select child'}
+                value={selectedChild?.id || ''}
+                onChange={(id) =>
+                  setModuleState((prev) => ({ ...prev, child: { ...prev.child, selectedChildId: id } }))
+                }
+                options={moduleState.child.profiles.map((p) => ({
+                  value: p.id,
+                  label: `${p.name} (${formatDate(p.dob, language)})`,
+                }))}
+              />
+            )}
             {selectedChild ? (
               <>
                 <Card className="p-4 sm:p-5 space-y-3">
@@ -710,8 +866,8 @@ export function ModuleDetailView() {
                     <div>
                       <h2 className="text-lg font-bold text-[#102A26]">{selectedChild.name}</h2>
                       <p className="text-xs text-[#4A635E]">
-                        {selectedChild.relationship} · {language === 'bn' ? 'জন্ম:' : 'DOB:'}{' '}
-                        {formatDate(selectedChild.dob, language)}
+                        {formatRelationship(selectedChild.relationship, language)} ·{' '}
+                        {language === 'bn' ? 'জন্ম:' : 'DOB:'} {formatDate(selectedChild.dob, language)}
                       </p>
                     </div>
                   </div>
@@ -731,19 +887,44 @@ export function ModuleDetailView() {
                       placeholder={language === 'bn' ? 'ওজন (কেজি)' : 'Weight (kg)'}
                       type="number"
                       step="0.1"
+                      min="0.5"
+                      max="120"
                       value={measureWeight}
-                      onChange={(e) => setMeasureWeight(e.target.value)}
+                      onChange={(e) => {
+                        setMeasureWeight(e.target.value);
+                        setMeasureError('');
+                      }}
                     />
                     <Input
                       placeholder={language === 'bn' ? 'উচ্চতা (সেমি)' : 'Height (cm)'}
                       type="number"
                       step="0.5"
+                      min="20"
+                      max="220"
                       value={measureHeight}
-                      onChange={(e) => setMeasureHeight(e.target.value)}
+                      onChange={(e) => {
+                        setMeasureHeight(e.target.value);
+                        setMeasureError('');
+                      }}
                     />
                     <Button
                       onClick={() => {
-                        if (!measureWeight && !measureHeight) return;
+                        const w = measureWeight.trim() ? isValidMeasurementValue(measureWeight, 0.5, 120) : null;
+                        const h = measureHeight.trim() ? isValidMeasurementValue(measureHeight, 20, 220) : null;
+                        if (!w && !h) {
+                          setMeasureError(
+                            language === 'bn' ? 'ওজন অথবা উচ্চতা লিখুন।' : 'Enter weight or height.'
+                          );
+                          return;
+                        }
+                        if ((w && !w.ok) || (h && !h.ok)) {
+                          setMeasureError(
+                            language === 'bn'
+                              ? 'বৈধ ধনাত্মক সংখ্যা দিন (ওজন ০.৫–১২০ কেজি, উচ্চতা ২০–২২০ সেমি)।'
+                              : 'Enter valid positive numbers (weight 0.5–120 kg, height 20–220 cm).'
+                          );
+                          return;
+                        }
                         setModuleState((prev) => ({
                           ...prev,
                           child: {
@@ -756,9 +937,9 @@ export function ModuleDetailView() {
                                       ...p.measurements,
                                       {
                                         id: `m-${Date.now()}`,
-                                        date: new Date().toISOString().slice(0, 10),
-                                        weightKg: measureWeight ? Number(measureWeight) : undefined,
-                                        heightCm: measureHeight ? Number(measureHeight) : undefined,
+                                        date: localTodayIso(),
+                                        weightKg: w && w.ok ? w.value : undefined,
+                                        heightCm: h && h.ok ? h.value : undefined,
                                         source: 'manual',
                                       },
                                     ],
@@ -777,6 +958,7 @@ export function ModuleDetailView() {
                       <span>{t('save', language)}</span>
                     </Button>
                   </div>
+                  {measureError && <p className="text-xs font-medium text-red-700">{measureError}</p>}
                   <p className="text-[11px] text-[#4A635E]">
                     {language === 'bn'
                       ? 'কোনো স্বয়ংক্রিয় রোগ নির্ণয় বা বিকাশগত সিদ্ধান্ত দেখানো হয় না।'
@@ -799,8 +981,13 @@ export function ModuleDetailView() {
                 <Input
                   label={language === 'bn' ? 'জন্মতারিখ' : 'Date of birth'}
                   type="date"
+                  max={localTodayIso()}
                   value={childForm.dob}
-                  onChange={(e) => setChildForm((f) => ({ ...f, dob: e.target.value }))}
+                  onChange={(e) => {
+                    setChildForm((f) => ({ ...f, dob: e.target.value }));
+                    setChildError('');
+                  }}
+                  error={childError}
                 />
                 <Select
                   label={language === 'bn' ? 'লিঙ্গ' : 'Sex'}
@@ -815,21 +1002,57 @@ export function ModuleDetailView() {
               <Button
                 size="sm"
                 onClick={() => {
+                  setChildError('');
                   if (!childForm.name.trim() || !childForm.dob) return;
-                  const id = `child-${Date.now()}`;
+                  if (!isValidDobIso(childForm.dob)) {
+                    setChildError(
+                      language === 'bn'
+                        ? 'সঠিক জন্মতারিখ দিন (ভবিষ্যতের তারিখ গ্রহণযোগ্য নয়)।'
+                        : 'Enter a valid date of birth (not in the future).'
+                    );
+                    return;
+                  }
+                  const childId = `child-${Date.now()}`;
+                  const existingDep = dependents.find(
+                    (d) =>
+                      d.name.trim().toLowerCase() === childForm.name.trim().toLowerCase() &&
+                      d.dob === childForm.dob
+                  );
+                  const depId = existingDep?.id || `dep-${Date.now()}`;
+                  if (!existingDep) {
+                    setDependents((prev) => [
+                      ...prev,
+                      {
+                        id: depId,
+                        kind: 'dependent',
+                        name: childForm.name.trim(),
+                        relationship: 'child',
+                        dob: childForm.dob,
+                        sex: childForm.sex,
+                        authorizedNote:
+                          language === 'bn'
+                            ? 'অভিভাবক কর্তৃক পরিচালিত প্রোফাইল (নমুনা)'
+                            : 'Caregiver-managed dependent profile (sample)',
+                        enabledModules: ['MOD-01', 'MOD-06'],
+                        vaccineCount: 0,
+                        reportCount: 0,
+                      },
+                    ]);
+                  }
                   setModuleState((prev) => ({
                     ...prev,
                     setupDone: { ...prev.setupDone, 'MOD-06': true },
                     child: {
-                      selectedChildId: id,
+                      selectedChildId: childId,
                       profiles: [
                         ...prev.child.profiles,
                         {
-                          id,
+                          id: childId,
+                          linkedDependentId: depId,
                           name: childForm.name.trim(),
                           dob: childForm.dob,
                           sex: childForm.sex,
-                          relationship: language === 'bn' ? 'সন্তান' : 'Child',
+                          relationship: 'child',
                           authorized: true,
                           measurements: [],
                           appointments: [],
@@ -838,7 +1061,12 @@ export function ModuleDetailView() {
                     },
                   }));
                   setChildForm({ name: '', dob: '', sex: 'female' });
-                  showToast(language === 'bn' ? 'শিশুর প্রোফাইল তৈরি হয়েছে' : 'Child profile created', 'success');
+                  showToast(
+                    language === 'bn'
+                      ? 'শিশুর প্রোফাইল তৈরি হয়েছে এবং পরিবারের তালিকায় যুক্ত হয়েছে'
+                      : 'Child profile created and linked to Family list',
+                    'success'
+                  );
                 }}
               >
                 <Plus className="h-4 w-4" />
@@ -876,6 +1104,11 @@ export function ModuleDetailView() {
             { value: 'weekly', label: language === 'bn' ? 'সাপ্তাহিক' : 'Weekly' },
           ]}
         />
+        <p className="text-[11px] text-[#4A635E]">
+          {language === 'bn'
+            ? 'নোট: এটি স্থানীয় প্রোটোটাইপ পছন্দ; প্রকৃত ডিভাইস পুশ বিজ্ঞপ্তি ভবিষ্যতে যুক্ত হবে।'
+            : 'Note: These are local prototype reminder preferences; real OS push notifications are future work.'}
+        </p>
       </Card>
     </div>
   );

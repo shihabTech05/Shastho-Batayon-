@@ -23,6 +23,7 @@ import {
 } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
 import { BANGLADESH_DIVISIONS, getLocationLabel } from '../../data/locations';
+import { diffDaysIso, localTodayIso } from '../../lib/dates';
 import { formatDate, isExpiredDate, pickText, t } from '../../lib/i18n';
 import type { FeedCategory, FeedItem } from '../../types';
 
@@ -31,7 +32,7 @@ export function HealthFeedPage() {
     language,
     location,
     setLocation,
-    setUsingCurrentLocation,
+    setLocationOriginMode,
     feedItems,
     openSearchWith,
     isOffline,
@@ -63,8 +64,8 @@ export function HealthFeedPage() {
       if (category !== 'all' && item.category !== category) return false;
       if (dateFilter === 'active' && isExpiredDate(item.expiresAt)) return false;
       if (dateFilter === 'recent') {
-        const days = (Date.now() - new Date(item.date).getTime()) / (1000 * 60 * 60 * 24);
-        if (days > 14) return false;
+        const days = diffDaysIso(item.date, localTodayIso());
+        if (days === null || days > 14 || days < 0) return false;
       }
       // Show national items + items matching selected area (FEED-03)
       if (location.divisionId) {
@@ -88,39 +89,14 @@ export function HealthFeedPage() {
       .slice(0, 2);
   }, [feedItems, selectedItem]);
 
-  const handleUseCurrentLocation = () => {
-    // Explicit consent-friendly mock/geo fallback without forcing location
-    if (!navigator.geolocation) {
-      setLocation({ divisionId: 'dhaka', districtId: 'dhaka_d', upazilaId: 'savar' });
-      setUsingCurrentLocation(true);
-      showToast(
-        language === 'bn'
-          ? 'নমুনা অবস্থান নির্বাচন করা হয়েছে: সাভার, ঢাকা'
-          : 'Simulated location set: Savar, Dhaka',
-        'info'
-      );
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      () => {
-        setLocation({ divisionId: 'dhaka', districtId: 'dhaka_d', upazilaId: 'savar' });
-        setUsingCurrentLocation(true);
-        showToast(
-          language === 'bn'
-            ? 'অবস্থান নির্ধারণ সম্পন্ন (নমুনা সমন্বয়: সাভার)'
-            : 'Location set (demo coordinates: Savar)',
-          'success'
-        );
-      },
-      () => {
-        showToast(
-          language === 'bn'
-            ? 'অবস্থান পাওয়া যায়নি — অনুগ্রহ করে এলাকা হাতে বেছে নিন'
-            : 'Location unavailable — please select an area manually',
-          'warning'
-        );
-      },
-      { timeout: 3500 }
+  const handleUseDemoOrigin = () => {
+    setLocation({ divisionId: 'dhaka', districtId: 'dhaka_d', upazilaId: 'savar' });
+    setLocationOriginMode('demo_origin');
+    showToast(
+      language === 'bn'
+        ? 'নমুনা এলাকা নির্বাচন করা হয়েছে: সাভার, ঢাকা (ডিভাইসের প্রকৃত জিপিএস নয়)'
+        : 'Demo area selected: Savar, Dhaka (not real device GPS)',
+      'info'
     );
   };
 
@@ -190,7 +166,7 @@ export function HealthFeedPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div
           role="tablist"
-          aria-label="Feed categories"
+          aria-label={language === 'bn' ? 'স্বাস্থ্য বার্তার বিভাগসমূহ' : 'Feed categories'}
           className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1"
         >
           {categoryTabs.map((tab) => {
@@ -415,24 +391,31 @@ export function HealthFeedPage() {
             variant="soft"
             fullWidth
             onClick={() => {
-              handleUseCurrentLocation();
+              handleUseDemoOrigin();
               setLocationOpen(false);
             }}
           >
             <LocateFixed className="h-4.5 w-4.5" />
-            <span>{t('useCurrentLocation', language)}</span>
+            <span>
+              {language === 'bn'
+                ? 'নমুনা এলাকা ব্যবহার করুন (সাভার, ঢাকা)'
+                : 'Use demo area (Savar, Dhaka)'}
+            </span>
           </Button>
           <p className="text-xs text-[#4A635E]">
             {language === 'bn'
-              ? 'লোকেশন অনুমতি বাধ্যতামূলক নয়। আপনি নিজেই বিভাগ, জেলা ও উপজেলা বেছে নিতে পারেন।'
-              : 'Device location is optional. You can manually pick your division, district, and upazila.'}
+              ? 'প্রোটোটাইপে প্রকৃত জিপিএস স্থানাঙ্ক ম্যাপ করা হয় না। নিজেই বিভাগ, জেলা ও উপজেলা বেছে নিতে পারেন — অনুমতি বাধ্যতামূলক নয়।'
+              : 'Real device GPS coordinates are not mapped in this prototype. Pick division, district, and upazila manually — optional.'}
           </p>
 
           <Select
             id="feed-div"
             label={language === 'bn' ? 'বিভাগ' : 'Division'}
             value={location.divisionId}
-            onChange={(divisionId) => setLocation({ divisionId, districtId: '', upazilaId: '' })}
+            onChange={(divisionId) => {
+              setLocation({ divisionId, districtId: '', upazilaId: '' });
+              setLocationOriginMode(divisionId ? 'manual' : 'none');
+            }}
             options={[
               { value: '', label: t('allBangladesh', language) },
               ...BANGLADESH_DIVISIONS.map((d) => ({ value: d.id, label: pickText(d.name, language) })),
@@ -443,9 +426,10 @@ export function HealthFeedPage() {
             label={language === 'bn' ? 'জেলা' : 'District'}
             value={location.districtId}
             disabled={!selectedDiv}
-            onChange={(districtId) =>
-              setLocation({ divisionId: location.divisionId, districtId, upazilaId: '' })
-            }
+            onChange={(districtId) => {
+              setLocation({ divisionId: location.divisionId, districtId, upazilaId: '' });
+              setLocationOriginMode('manual');
+            }}
             options={[
               { value: '', label: language === 'bn' ? 'সব জেলা' : 'All districts' },
               ...(selectedDiv?.districts.map((d) => ({ value: d.id, label: pickText(d.name, language) })) || []),
@@ -456,7 +440,10 @@ export function HealthFeedPage() {
             label={language === 'bn' ? 'উপজেলা' : 'Upazila'}
             value={location.upazilaId}
             disabled={!selectedDist}
-            onChange={(upazilaId) => setLocation({ ...location, upazilaId })}
+            onChange={(upazilaId) => {
+              setLocation({ ...location, upazilaId });
+              setLocationOriginMode('manual');
+            }}
             options={[
               { value: '', label: language === 'bn' ? 'সব উপজেলা' : 'All upazilas' },
               ...(selectedDist?.upazilas.map((u) => ({ value: u.id, label: pickText(u.name, language) })) || []),
@@ -468,6 +455,7 @@ export function HealthFeedPage() {
               variant="secondary"
               onClick={() => {
                 setLocation({ divisionId: '', districtId: '', upazilaId: '' });
+                setLocationOriginMode('none');
                 setLocationOpen(false);
               }}
               fullWidth

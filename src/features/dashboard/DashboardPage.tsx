@@ -60,6 +60,7 @@ export function DashboardPage() {
   const visibleEnabled = orderedIds.filter((id) => moduleState.enabledModules.includes(id));
 
   const toggleModule = (id: ModuleId, enabled: boolean) => {
+    const alreadySetup = Boolean(moduleState.setupDone[id]);
     setModuleState((prev) => {
       const exists = prev.enabledModules.includes(id);
       const nextEnabled = enabled
@@ -92,6 +93,12 @@ export function DashboardPage() {
         : `${pickText(MODULE_META[id].title, language)} hidden (history preserved)`,
       'info'
     );
+    // DASH-02: Enabling an unconfigured module launches its setup screen immediately
+    if (enabled && !alreadySetup) {
+      setManageOpen(false);
+      setNeedsModuleOnboarding(false);
+      openModule(id);
+    }
   };
 
   const moveModule = (id: ModuleId, direction: -1 | 1) => {
@@ -101,6 +108,16 @@ export function DashboardPage() {
     if (idx < 0 || target < 0 || target >= list.length) return;
     [list[idx], list[target]] = [list[target], list[idx]];
     setModuleState((prev) => ({ ...prev, moduleOrder: list }));
+    if (isOffline) {
+      queueSyncChange({
+        entityType: 'module',
+        entityId: 'module_order',
+        summary: {
+          bn: 'ড্যাশবোর্ড মডিউল ক্রম পরিবর্তন',
+          en: 'Dashboard module order updated',
+        },
+      });
+    }
   };
 
   const handleDeleteModuleHistory = (id: ModuleId) => {
@@ -113,6 +130,16 @@ export function DashboardPage() {
       if (id === 'MOD-06') next.child = { selectedChildId: null, profiles: [] };
       return next;
     });
+    if (isOffline) {
+      queueSyncChange({
+        entityType: 'module',
+        entityId: `${id}_history_clear`,
+        summary: {
+          bn: `${MODULE_META[id].title.bn} ইতিহাস মোছা হয়েছে`,
+          en: `${MODULE_META[id].title.en} history cleared`,
+        },
+      });
+    }
     setConfirmDeleteId(null);
     showToast(
       language === 'bn' ? 'নির্বাচিত মডিউলের ইতিহাস মুছে ফেলা হয়েছে' : 'Module history deleted',
@@ -158,7 +185,11 @@ export function DashboardPage() {
       }
       case 'MOD-03':
         return {
-          status: moduleState.tips.paused
+          status: !isSetup && moduleState.tips.interests.length === 0
+            ? language === 'bn'
+              ? 'বিষয় নির্বাচন করুন'
+              : 'Setup needed'
+            : moduleState.tips.paused
             ? language === 'bn'
               ? 'টিপস রিমাইন্ডার বিরতিতে'
               : 'Reminders paused'
@@ -189,13 +220,13 @@ export function DashboardPage() {
             ? language === 'bn'
               ? 'সন্তান জন্মের তারিখ সংরক্ষিত'
               : 'Delivery recorded'
-            : prog
+            : isSetup && prog
             ? language === 'bn'
               ? `আনুমানিক ${formatDigits(prog.daysRemaining, language)} দিন বাকি · ${formatDigits(done, language)}/${formatDigits(moduleState.delivery.checklist.length, language)} প্রস্তুত`
               : `~${prog.daysRemaining} days left · ${done}/${moduleState.delivery.checklist.length} ready`
             : language === 'bn'
             ? 'প্রস্তুতি তালিকা সেটআপ করুন'
-            : 'Setup checklist',
+            : 'Setup needed',
           nextAction: language === 'bn' ? 'প্রস্তুতি দেখুন' : 'Open checklist',
         };
       }
@@ -216,7 +247,11 @@ export function DashboardPage() {
       case 'MOD-07': {
         return {
           status:
-            language === 'bn'
+            dependents.length === 0 && invitations.length === 0
+              ? language === 'bn'
+                ? 'সদস্য যোগ বা আমন্ত্রণ জানান'
+                : 'Add member or invite'
+              : language === 'bn'
               ? `${formatDigits(dependents.length, language)}জন নির্ভরশীল · ${formatDigits(invitations.length, language)}টি আমন্ত্রণ`
               : `${dependents.length} dependent(s) · ${invitations.length} invite(s)`,
           nextAction: language === 'bn' ? 'সদস্যদের দেখুন' : 'Manage family',
@@ -371,7 +406,11 @@ export function DashboardPage() {
                         type="button"
                         disabled={idx === 0}
                         onClick={() => moveModule(id, -1)}
-                        aria-label={`Move ${meta.title.en} up`}
+                        aria-label={
+                          language === 'bn'
+                            ? `${meta.title.bn} উপরে সরান`
+                            : `Move ${meta.title.en} up`
+                        }
                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#DCE6E3] bg-white disabled:opacity-40 cursor-pointer"
                       >
                         <ArrowUp className="h-3.5 w-3.5" />
@@ -380,7 +419,11 @@ export function DashboardPage() {
                         type="button"
                         disabled={idx === orderedIds.length - 1}
                         onClick={() => moveModule(id, 1)}
-                        aria-label={`Move ${meta.title.en} down`}
+                        aria-label={
+                          language === 'bn'
+                            ? `${meta.title.bn} নিচে সরান`
+                            : `Move ${meta.title.en} down`
+                        }
                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#DCE6E3] bg-white disabled:opacity-40 cursor-pointer"
                       >
                         <ArrowDown className="h-3.5 w-3.5" />

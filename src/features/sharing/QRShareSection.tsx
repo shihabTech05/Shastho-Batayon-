@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import QRCode from 'qrcode';
 import {
   AlertTriangle,
+  Download,
   FileText,
   QrCode,
   RefreshCw,
@@ -9,22 +9,24 @@ import {
   ShieldOff,
   WifiOff,
 } from 'lucide-react';
-import { Button, Card, Input, PageHeader } from '../../components/ui/Primitives';
+import { Button, Card, Input, PageHeader, Select } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
-import { validateShareCodeAttempt } from '../../lib/domainLogic';
-import { formatDate, formatTime, pickText, t } from '../../lib/i18n';
+import { MAX_SHARE_CODE_ATTEMPTS, validateShareCodeAttempt } from '../../lib/domainLogic';
+import { formatDate, formatDigits, formatRelationship, formatTime, pickText, t } from '../../lib/i18n';
 import { generateOpaqueSessionId, generateSixDigitCode } from '../../lib/mockServices';
+import { buildBlobKey, getOriginalBlob } from '../../lib/storage';
 import { normalizeOtp } from '../../lib/validation';
 import type { ShareSession } from '../../types';
 
 /**
  * Citizen QR Share Manager (SHARE-01..05).
- * QR contains ONLY an opaque session reference — never medical data or the access code.
+ * QR contains ONLY an opaque temporary session reference — never medical data or the access code.
  */
 export function QRShareSection() {
   const {
     language,
     user,
+    dependents,
     reports,
     shareSessions,
     setShareSessions,
@@ -34,21 +36,40 @@ export function QRShareSection() {
   } = useApp();
 
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
+  const [selectedPersonId, setSelectedPersonId] = useState<string>(user?.id || 'self');
+  const [dependentConsent, setDependentConsent] = useState(false);
+
   const activeSession = shareSessions.find((s) => s.status === 'active') || shareSessions[0] || null;
+  const isDependentSelected = Boolean(user && selectedPersonId !== user.id);
 
   useEffect(() => {
+    if (user?.id) setSelectedPersonId(user.id);
+  }, [user?.id]);
+
+  useEffect(() => {
+    let cancelled = false;
     if (!activeSession || activeSession.status !== 'active') {
       setQrDataUrl('');
       return;
     }
     const opaqueRef = `${window.location.origin}/#/doctor/${activeSession.id}`;
-    QRCode.toDataURL(opaqueRef, {
-      width: 240,
-      margin: 2,
-      color: { dark: '#102A26', light: '#FFFFFF' },
-    })
-      .then(setQrDataUrl)
-      .catch(() => setQrDataUrl(''));
+    import('qrcode')
+      .then((mod) =>
+        mod.default.toDataURL(opaqueRef, {
+          width: 240,
+          margin: 2,
+          color: { dark: '#102A26', light: '#FFFFFF' },
+        })
+      )
+      .then((url) => {
+        if (!cancelled) setQrDataUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setQrDataUrl('');
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [activeSession]);
 
   const handleGenerateSession = () => {
@@ -61,19 +82,31 @@ export function QRShareSection() {
       );
       return;
     }
+    if (isDependentSelected && !dependentConsent) {
+      showToast(
+        language === 'bn'
+          ? 'নির্ভরশীল সদস্যের তথ্য শেয়ার করার আগে অভিভাবকীয় সম্মতি টিক দিন'
+          : 'Please confirm caregiver authorization before sharing dependent records',
+        'warning'
+      );
+      return;
+    }
     const id = generateOpaqueSessionId();
     const code = generateSixDigitCode();
     const now = new Date();
     const expires = new Date(now.getTime() + 15 * 60 * 1000);
+    const selectedDep = dependents.find((d) => d.id === selectedPersonId);
+    const personName = selectedDep?.name || user?.name || 'Citizen';
     const personReports = reports.filter(
-      (r) => r.personId === (user?.id || 'self') && r.status !== 'deleted'
+      (r) => r.personId === selectedPersonId && r.status !== 'deleted'
     );
 
     const session: ShareSession = {
       id,
+      ownerId: user?.id,
       code,
-      personId: user?.id || 'self',
-      personName: user?.name || 'Citizen',
+      personId: selectedPersonId,
+      personName,
       scope: 'full_history',
       createdAt: now.toISOString(),
       expiresAt: expires.toISOString(),
@@ -87,8 +120,8 @@ export function QRShareSection() {
           timestamp: now.toISOString(),
           action: 'created',
           detail: {
-            bn: 'পূর্ণ চিকিৎসা ইতিহাস শেয়ারিং সেশন তৈরি হয়েছে',
-            en: 'Full medical history sharing session created',
+            bn: `${personName}-এর পূর্ণ চিকিৎসা ইতিহাস শেয়ারিং সেশন তৈরি হয়েছে`,
+            en: `Full medical history sharing session created for ${personName}`,
           },
         },
       ],
@@ -155,6 +188,14 @@ export function QRShareSection() {
     showToast(language === 'bn' ? 'ডেমো: সেশনের মেয়াদ শেষ করা হয়েছে' : 'Demo: session marked expired', 'warning');
   };
 
+  const personOptions = [
+    { value: user?.id || 'self', label: `${user?.name || 'Self'} (${language === 'bn' ? 'নিজের' : 'Self'})` },
+    ...dependents.map((d) => ({
+      value: d.id,
+      label: `${d.name} (${formatRelationship(d.relationship, language)})`,
+    })),
+  ];
+
   return (
     <div className="space-y-4">
       <Card className="p-4 sm:p-5 space-y-4">
@@ -168,11 +209,38 @@ export function QRShareSection() {
             </h2>
             <p className="text-xs text-[#4A635E]">
               {language === 'bn'
-                ? 'কিউআর কোডে কোনো চিকিৎসা তথ্য বা গোপন কোড থাকে না — শুধু অস্থায়ী রেফারেন্স থাকে। ডাক্তার স্ক্যান করলে আলাদা কোড চাইবে।'
-                : 'The QR holds only an opaque temporary reference — never medical data or the access code. Scanning opens a code challenge.'}
+                ? 'কিউআর কোডে কোনো চিকিৎসা তথ্য বা গোপন কোড থাকে না — শুধু অস্থায়ী রেফারেন্স থাকে। ডাক্তার স্ক্যান করলে আলাদা কোড চাইবে (ব্রাউজার-লোকাল ডেমো)।'
+                : 'The QR holds only an opaque temporary reference — never medical data or the access code. Cross-device validation is deferred.'}
             </p>
           </div>
         </div>
+
+        <Select
+          id="share-person"
+          label={language === 'bn' ? 'কার চিকিৎসা ইতিহাস শেয়ার করবেন?' : 'Whose medical history to share?'}
+          value={selectedPersonId}
+          onChange={(v) => {
+            setSelectedPersonId(v);
+            setDependentConsent(false);
+          }}
+          options={personOptions}
+        />
+
+        {isDependentSelected && (
+          <label className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={dependentConsent}
+              onChange={(e) => setDependentConsent(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[#087F65]"
+            />
+            <span>
+              {language === 'bn'
+                ? 'আমি অনুমোদিত অভিভাবক হিসেবে এই নির্ভরশীল সদস্যের পূর্ণ চিকিৎসা ইতিহাস শেয়ার করার সম্মতি দিচ্ছি।'
+                : 'I confirm caregiver authorization to share this dependent’s full medical history.'}
+            </span>
+          </label>
+        )}
 
         {isOffline && (
           <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
@@ -213,6 +281,8 @@ export function QRShareSection() {
                   ? language === 'bn' ? 'সক্রিয়' : 'Active'
                   : activeSession.status === 'expired'
                   ? language === 'bn' ? 'মেয়াদোত্তীর্ণ' : 'Expired'
+                  : activeSession.status === 'locked'
+                  ? language === 'bn' ? 'লক করা হয়েছে (বহু ভুল চেষ্টা)' : 'Locked (too many attempts)'
                   : language === 'bn' ? 'বাতিলকৃত' : 'Revoked'}
               </span>
             </div>
@@ -223,7 +293,7 @@ export function QRShareSection() {
                   {qrDataUrl ? (
                     <img
                       src={qrDataUrl}
-                      alt="Opaque temporary sharing QR code"
+                      alt={language === 'bn' ? 'অস্থায়ী শেয়ারিং কিউআর কোড' : 'Opaque temporary sharing QR code'}
                       className="h-44 w-44"
                     />
                   ) : (
@@ -245,9 +315,13 @@ export function QRShareSection() {
                     </div>
                   </div>
                   <div className="text-xs text-[#4A635E]">
-                    Ref: <span className="font-mono">{activeSession.id}</span>
+                    Ref: <span className="font-mono break-all">{activeSession.id}</span>
                     <br />
                     {language === 'bn' ? 'মেয়াদ শেষ:' : 'Expires:'} {formatTime(activeSession.expiresAt, language)}
+                    {' · '}
+                    {language === 'bn'
+                      ? `ভুল চেষ্টা: ${formatDigits(activeSession.failedAttempts, language)}/${formatDigits(MAX_SHARE_CODE_ATTEMPTS, language)}`
+                      : `Attempts: ${activeSession.failedAttempts}/${MAX_SHARE_CODE_ATTEMPTS}`}
                   </div>
 
                   <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
@@ -298,19 +372,21 @@ export function QRShareSection() {
         )}
       </Card>
 
-      {/* Access Accountability Log (SHARE-05) */}
       {shareSessions.length > 0 && (
         <Card className="p-4 sm:p-5 space-y-2.5">
           <h3 className="text-sm font-bold text-[#102A26]">
             {language === 'bn' ? 'শেয়ারিং অ্যাক্সেস ইতিহাস' : 'Sharing Accountability Log'}
           </h3>
           <div className="divide-y divide-[#EDF2F0]">
-            {shareSessions.flatMap((s) => s.audit).slice(0, 8).map((ev) => (
-              <div key={ev.id} className="flex items-center justify-between gap-3 py-2 text-xs">
-                <span className="text-[#102A26] font-medium">{pickText(ev.detail, language)}</span>
-                <span className="text-[#4A635E] tabular-nums shrink-0">{formatTime(ev.timestamp, language)}</span>
-              </div>
-            ))}
+            {shareSessions
+              .flatMap((s) => s.audit)
+              .slice(0, 10)
+              .map((ev) => (
+                <div key={ev.id} className="flex items-center justify-between gap-3 py-2 text-xs">
+                  <span className="text-[#102A26] font-medium">{pickText(ev.detail, language)}</span>
+                  <span className="text-[#4A635E] tabular-nums shrink-0">{formatTime(ev.timestamp, language)}</span>
+                </div>
+              ))}
           </div>
         </Card>
       )}
@@ -320,10 +396,12 @@ export function QRShareSection() {
 
 /**
  * Read-only Doctor Viewer opened by scanning the opaque QR session link (SHARE-04).
+ * Includes original attachment preview/download and live expiry/revocation/lockout checks.
  */
 export function DoctorViewerPage() {
   const {
     language,
+    user,
     activeDoctorSessionId,
     shareSessions,
     setShareSessions,
@@ -335,11 +413,66 @@ export function DoctorViewerPage() {
   const [codeInput, setCodeInput] = useState('');
   const [unlocked, setUnlocked] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [tickNow, setTickNow] = useState(() => Date.now());
+  const [attachmentUrls, setAttachmentUrls] = useState<Record<string, string>>({});
 
   const session = shareSessions.find((s) => s.id === activeDoctorSessionId);
-  const sessionReports = session
-    ? reports.filter((r) => session.reportIds.includes(r.id) && r.status !== 'deleted')
+  const ownerMatches = Boolean(session && (!session.ownerId || session.ownerId === user?.id));
+
+  // Re-evaluate expiry, revocation, lockout, and owner logout reactively while open
+  useEffect(() => {
+    const id = window.setInterval(() => setTickNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    if (!unlocked) return;
+    if (
+      !session ||
+      !ownerMatches ||
+      session.status !== 'active' ||
+      new Date(session.expiresAt).getTime() <= tickNow
+    ) {
+      setUnlocked(false);
+    }
+  }, [ownerMatches, session, tickNow, unlocked]);
+
+  const sessionReports = session && ownerMatches
+    ? reports.filter(
+        (r) =>
+          session.reportIds.includes(r.id) &&
+          r.personId === session.personId &&
+          r.status !== 'deleted'
+      )
     : [];
+
+  // Load original attachment URLs from IndexedDB once unlocked
+  useEffect(() => {
+    if (!unlocked || !session) return;
+    let active = true;
+    const created: string[] = [];
+
+    const loadAll = async () => {
+      const next: Record<string, string> = {};
+      for (const rep of sessionReports) {
+        if (!rep.hasOriginalBlob) continue;
+        const blobKey = buildBlobKey(rep.ownerId || session.ownerId || user?.id || 'guest', rep.id);
+        const blob = await getOriginalBlob(blobKey);
+        if (blob && active) {
+          const url = URL.createObjectURL(blob);
+          created.push(url);
+          next[rep.id] = url;
+        }
+      }
+      if (active) setAttachmentUrls(next);
+    };
+
+    void loadAll();
+    return () => {
+      active = false;
+      created.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, [session?.id, unlocked, sessionReports.length]);
 
   const handleSubmitCode = (e: React.FormEvent) => {
     e.preventDefault();
@@ -352,7 +485,15 @@ export function DoctorViewerPage() {
       );
       return;
     }
-    const result = validateShareCodeAttempt(session, codeInput);
+    if (!ownerMatches) {
+      setErrorMsg(
+        language === 'bn'
+          ? 'এই সেশনটি বর্তমান অ্যাকাউন্টের সাথে মিলছে না।'
+          : 'This session does not match the active account.'
+      );
+      return;
+    }
+    const result = validateShareCodeAttempt(session, codeInput, new Date());
     if (result === 'valid' && session) {
       setUnlocked(true);
       setShareSessions((prev) =>
@@ -381,19 +522,27 @@ export function DoctorViewerPage() {
     }
 
     if (session && result === 'wrong_code') {
+      const nextAttempts = session.failedAttempts + 1;
+      const shouldLock = nextAttempts >= MAX_SHARE_CODE_ATTEMPTS;
       setShareSessions((prev) =>
         prev.map((s) =>
           s.id === session.id
             ? {
                 ...s,
-                failedAttempts: s.failedAttempts + 1,
+                failedAttempts: nextAttempts,
+                status: shouldLock ? 'locked' : s.status,
                 audit: [
                   {
                     id: `aud-${Date.now()}`,
                     sessionId: session.id,
                     timestamp: new Date().toISOString(),
-                    action: 'failed_code',
-                    detail: { bn: 'ভুল অ্যাক্সেস কোড প্রচেষ্টা', en: 'Incorrect code attempt' },
+                    action: shouldLock ? 'locked' : 'failed_code',
+                    detail: shouldLock
+                      ? {
+                          bn: 'অতিরিক্ত ভুল কোড — সেশনটি লক করা হয়েছে',
+                          en: 'Too many wrong attempts — session locked',
+                        }
+                      : { bn: 'ভুল অ্যাক্সেস কোড প্রচেষ্টা', en: 'Incorrect code attempt' },
                   },
                   ...s.audit,
                 ],
@@ -407,17 +556,30 @@ export function DoctorViewerPage() {
       not_found: { bn: 'সেশনটি পাওয়া যায়নি।', en: 'Sharing session not found.' },
       revoked: { bn: 'নাগরিক এই শেয়ারিং বাতিল করেছেন। প্রবেশাধিকার বন্ধ।', en: 'Access revoked by the citizen.' },
       expired: { bn: 'এই সেশনটির মেয়াদ শেষ হয়ে গেছে। নতুন কিউআর চান।', en: 'This session has expired. Ask for a new QR.' },
-      wrong_code: { bn: 'ভুল কোড। নাগরিকের কাছ থেকে সঠিক ৬ সংখ্যার কোড জেনে নিন।', en: 'Incorrect code. Confirm the 6-digit code with the citizen.' },
+      locked: {
+        bn: 'সর্বোচ্চ ভুল চেষ্টার সীমা অতিক্রম করায় সেশনটি লক হয়েছে।',
+        en: 'Session locked after too many incorrect attempts.',
+      },
+      malformed: {
+        bn: 'ঠিক ৬ সংখ্যার অ্যাক্সেস কোড লিখুন।',
+        en: 'Enter exactly 6 digits for the access code.',
+      },
+      wrong_code: {
+        bn: 'ভুল কোড। নাগরিকের কাছ থেকে সঠিক ৬ সংখ্যার কোড জেনে নিন।',
+        en: 'Incorrect code. Confirm the 6-digit code with the citizen.',
+      },
       valid: { bn: '', en: '' },
     };
     setErrorMsg(msgMap[result][language]);
   };
 
-  const preStatus = !session
+  const preStatus = !session || !ownerMatches
     ? 'not_found'
     : session.status === 'revoked'
     ? 'revoked'
-    : session.status === 'expired' || new Date(session.expiresAt).getTime() <= Date.now()
+    : session.status === 'locked' || session.failedAttempts >= MAX_SHARE_CODE_ATTEMPTS
+    ? 'locked'
+    : session.status === 'expired' || new Date(session.expiresAt).getTime() <= tickNow
     ? 'expired'
     : 'active';
 
@@ -427,8 +589,8 @@ export function DoctorViewerPage() {
         title={language === 'bn' ? 'চিকিৎসক রিড-অনলি ভিউ' : 'Doctor Read-Only Record View'}
         subtitle={
           language === 'bn'
-            ? 'এটি কেবল পড়ার জন্য — কোনো তথ্য পরিবর্তন করা যায় না (নমুনা)'
-            : 'Read-only authorized medical history view — no editing permitted (demo)'
+            ? 'এটি কেবল পড়ার জন্য — কোনো তথ্য পরিবর্তন করা যায় না (ব্রাউজার-লোকাল ডেমো)'
+            : 'Read-only authorized medical history view — no editing permitted (local demo)'
         }
         onBack={goBack}
       />
@@ -439,6 +601,8 @@ export function DoctorViewerPage() {
           <h2 className="text-lg font-bold text-red-950">
             {preStatus === 'revoked'
               ? language === 'bn' ? 'প্রবেশাধিকার বাতিল করা হয়েছে' : 'Access Revoked'
+              : preStatus === 'locked'
+              ? language === 'bn' ? 'সেশন লক করা হয়েছে' : 'Session Locked'
               : preStatus === 'expired'
               ? language === 'bn' ? 'সেশনের মেয়াদ শেষ' : 'Session Expired'
               : language === 'bn' ? 'সেশন পাওয়া যায়নি' : 'Session Not Found'}
@@ -446,7 +610,7 @@ export function DoctorViewerPage() {
           <p className="text-sm text-red-900">
             {language === 'bn'
               ? 'নিরাপত্তার জন্য এই সেশনে কোনো চিকিৎসা তথ্য দেখানো হয়নি।'
-              : 'No medical records are displayed for an invalid, expired, or revoked session.'}
+              : 'No medical records are displayed for an invalid, expired, locked, or revoked session.'}
           </p>
           <Button variant="secondary" onClick={goBack}>
             {t('close', language)}
@@ -475,7 +639,7 @@ export function DoctorViewerPage() {
               error={errorMsg}
               className="text-center text-xl font-bold tracking-[0.35em] tabular-nums"
             />
-            <Button type="submit" fullWidth>
+            <Button type="submit" fullWidth disabled={isOffline}>
               {language === 'bn' ? 'ইতিহাস খুলুন' : 'Unlock read-only history'}
             </Button>
           </form>
@@ -495,38 +659,77 @@ export function DoctorViewerPage() {
           </Card>
 
           <div className="space-y-3">
-            {sessionReports.map((rep) => (
-              <Card key={rep.id} className="p-4 space-y-3">
-                <div className="flex items-start gap-3">
-                  <FileText className="mt-0.5 h-5 w-5 text-[#087F65] shrink-0" />
-                  <div className="min-w-0">
-                    <div className="text-base font-bold text-[#102A26]">{rep.documentType}</div>
-                    <div className="text-xs text-[#4A635E]">
-                      {formatDate(rep.reportDate, language)} · {rep.provider} · {rep.fileName}
-                    </div>
-                    <div className="mt-0.5 text-[11px] font-semibold text-blue-800">
-                      {rep.extractionSource === 'ai_sample_fixture'
-                        ? language === 'bn' ? 'উৎস: এআই নমুনা সারাংশ' : 'Source: AI sample summary'
-                        : rep.extractionSource === 'manual'
-                        ? language === 'bn' ? 'উৎস: নাগরিক সংযোজিত' : 'Source: Citizen-entered'
-                        : language === 'bn' ? 'উৎস: কেবল মূল ফাইল' : 'Source: Original attachment only'}
-                    </div>
-                  </div>
-                </div>
-                {rep.extractedFields.length > 0 && (
-                  <div className="divide-y divide-[#EDF2F0] rounded-xl border border-[#DCE6E3]">
-                    {rep.extractedFields.map((f) => (
-                      <div key={f.id} className="flex justify-between px-3 py-2 text-sm">
-                        <span>{f.testName}</span>
-                        <span className="font-bold tabular-nums">
-                          {f.value} {f.unit}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
+            {sessionReports.length === 0 ? (
+              <Card className="p-5 text-center text-sm text-[#4A635E]">
+                {language === 'bn'
+                  ? 'এই ব্যক্তির জন্য বর্তমানে কোনো প্রতিবেদন নেই।'
+                  : 'No active reports are attached to this person right now.'}
               </Card>
-            ))}
+            ) : (
+              sessionReports.map((rep) => {
+                const fileUrl = attachmentUrls[rep.id];
+                return (
+                  <Card key={rep.id} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <FileText className="mt-0.5 h-5 w-5 text-[#087F65] shrink-0" />
+                        <div className="min-w-0">
+                          <div className="text-base font-bold text-[#102A26]">{rep.documentType}</div>
+                          <div className="text-xs text-[#4A635E]">
+                            {formatDate(rep.reportDate, language)} · {rep.provider} · {rep.fileName}
+                          </div>
+                          <div className="mt-0.5 text-[11px] font-semibold text-blue-800">
+                            {rep.extractionSource === 'ai_sample_fixture'
+                              ? language === 'bn' ? 'উৎস: যাচাইকৃত নমুনা সারাংশ (চিকিৎসক-যাচাইকৃত নয়)' : 'Source: Sample extraction (not clinician-verified)'
+                              : rep.extractionSource === 'manual'
+                              ? language === 'bn' ? 'উৎস: নাগরিক সংযোজিত' : 'Source: Citizen-entered'
+                              : language === 'bn' ? 'উৎস: কেবল মূল সংযুক্তি' : 'Source: Original attachment only'}
+                          </div>
+                        </div>
+                      </div>
+                      {fileUrl && (
+                        <a
+                          href={fileUrl}
+                          download={rep.fileName}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#CBD9D5] bg-white px-2.5 py-1.5 text-xs font-bold text-[#075C4A] hover:bg-[#E6F4F0]"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span>{language === 'bn' ? 'মূল ফাইল' : 'Original'}</span>
+                        </a>
+                      )}
+                    </div>
+
+                    {fileUrl && rep.mimeType.startsWith('image/') && (
+                      <img
+                        src={fileUrl}
+                        alt={rep.fileName}
+                        className="max-h-48 w-full rounded-lg object-contain bg-[#F8FBFA] border border-[#EDF2F0]"
+                      />
+                    )}
+                    {fileUrl && rep.mimeType === 'application/pdf' && (
+                      <iframe
+                        title={rep.fileName}
+                        src={fileUrl}
+                        className="h-48 w-full rounded-lg border border-[#DCE6E3] bg-white"
+                      />
+                    )}
+
+                    {rep.extractedFields.length > 0 && (
+                      <div className="divide-y divide-[#EDF2F0] rounded-xl border border-[#DCE6E3]">
+                        {rep.extractedFields.map((f) => (
+                          <div key={f.id} className="flex justify-between px-3 py-2 text-sm">
+                            <span>{f.testName}</span>
+                            <span className="font-bold tabular-nums">
+                              {f.value} {f.unit}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </Card>
+                );
+              })
+            )}
           </div>
         </div>
       )}

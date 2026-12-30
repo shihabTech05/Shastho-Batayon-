@@ -1,5 +1,6 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  DEMO_REGISTERED_ACCOUNTS,
   INITIAL_CHAT_HISTORY,
   INITIAL_FAMILY_DEPENDENTS,
   INITIAL_FAMILY_INVITATIONS,
@@ -7,8 +8,18 @@ import {
   INITIAL_REPORTS,
   createInitialModuleState,
 } from '../data/fixtures';
-import { enqueueDeduplicatedSync } from '../lib/domainLogic';
-import { clearAllOriginalBlobs, readStorage, removeStorage, writeStorage } from '../lib/storage';
+import { enqueueDeduplicatedSync, extractReportFixture } from '../lib/domainLogic';
+import { detectVerifiedSampleKeyFromBlob } from '../lib/sampleFiles';
+import {
+  buildBlobKey,
+  clearOwnerStorage,
+  deleteOwnerOriginalBlobs,
+  getOriginalBlob,
+  ownerStorageKey,
+  readStorage,
+  removeStorage,
+  writeStorage,
+} from '../lib/storage';
 import type {
   AppRoute,
   ChatConversation,
@@ -36,15 +47,124 @@ export interface SearchPersistedState {
   recentSearches: string[];
 }
 
+export interface OwnerPrivateSnapshot {
+  moduleState: ModuleState;
+  dependents: FamilyDependent[];
+  invitations: FamilyInvitation[];
+  reports: MedicalReport[];
+  shareSessions: ShareSession[];
+  conversations: ChatConversation[];
+  syncQueue: SyncQueueItem[];
+  lastSyncedAt: string;
+  needsModuleOnboarding: boolean;
+}
+
+const GLOBAL_KEYS = {
+  lang: 'sb_lang_v2',
+  textScale: 'sb_text_scale_v2',
+  user: 'sb_active_user_v2',
+  localUsers: 'sb_local_users_v2',
+  location: 'sb_location_v2',
+  search: 'sb_search_v2',
+  offlineSim: 'sb_offline_sim_v2',
+  feedCache: 'sb_feed_cache_v2',
+};
+
+const DEFAULT_LOCATION: LocationSelection = { divisionId: '', districtId: '', upazilaId: '' };
+const DEFAULT_SEARCH: SearchPersistedState = {
+  category: 'all',
+  query: '',
+  viewMode: 'list',
+  selectedId: null,
+  sortNearest: false,
+  recentSearches: ['জ্বর', 'টিকা', 'free medicine'],
+};
+
+const DEMO_FEMALE_ID = DEMO_REGISTERED_ACCOUNTS['01700000001']?.id || 'user-rahima';
+
+function isDemoSeededAccount(profile: UserProfile): boolean {
+  return profile.id === DEMO_FEMALE_ID;
+}
+
+function buildOwnerInitialSnapshot(profile: UserProfile, isNewRegistration = false): OwnerPrivateSnapshot {
+  const seedDemo = !isNewRegistration && isDemoSeededAccount(profile);
+  const ms = createInitialModuleState(profile.sex);
+  if (isNewRegistration) {
+    ms.enabledModules = [];
+    ms.setupDone = {};
+  }
+
+  return {
+    moduleState: ms,
+    dependents: seedDemo ? INITIAL_FAMILY_DEPENDENTS : [],
+    invitations: seedDemo ? INITIAL_FAMILY_INVITATIONS : [],
+    reports: seedDemo
+      ? INITIAL_REPORTS.map((r) => ({ ...r, ownerId: profile.id, personId: r.personId === DEMO_FEMALE_ID ? profile.id : r.personId }))
+      : [],
+    shareSessions: [],
+    conversations: seedDemo ? INITIAL_CHAT_HISTORY : [],
+    syncQueue: [],
+    lastSyncedAt: new Date().toISOString(),
+    needsModuleOnboarding: isNewRegistration,
+  };
+}
+
+function loadOwnerSnapshot(profile: UserProfile, isNewRegistration = false): OwnerPrivateSnapshot {
+  const fallback = buildOwnerInitialSnapshot(profile, isNewRegistration);
+  const key = ownerStorageKey(profile.id, 'data');
+  const saved = readStorage<OwnerPrivateSnapshot | null>(key, null);
+  if (!saved || !saved.moduleState) return fallback;
+  return {
+    ...fallback,
+    ...saved,
+    moduleState: saved.moduleState,
+  };
+}
+
+function saveOwnerSnapshot(ownerId: string, snapshot: OwnerPrivateSnapshot): boolean {
+  return writeStorage(ownerStorageKey(ownerId, 'data'), snapshot);
+}
+
+function parseRouteFromHash(hash: string, signedIn: boolean): {
+  route: AppRoute;
+  moduleId: ModuleId | null;
+  doctorSessionId: string | null;
+} {
+  const clean = hash.replace(/^#\/?/, '').trim();
+  if (clean.startsWith('doctor/')) {
+    const id = clean.slice('doctor/'.length).trim();
+    return { route: 'doctor_view', moduleId: null, doctorSessionId: id || null };
+  }
+  if (clean.startsWith('module/')) {
+    const mod = clean.slice('module/'.length).trim() as ModuleId;
+    if (signedIn && /^MOD-0[1-7]$/.test(mod)) {
+      return { route: mod === 'MOD-07' ? 'family' : 'module_detail', moduleId: mod, doctorSessionId: null };
+    }
+  }
+  if (clean === 'feed') return { route: 'feed', moduleId: null, doctorSessionId: null };
+  if (clean === 'search') return { route: 'search', moduleId: null, doctorSessionId: null };
+  if (clean === 'jiggasha') return { route: 'jiggasha', moduleId: null, doctorSessionId: null };
+  if (signedIn && clean === 'dashboard') return { route: 'dashboard', moduleId: null, doctorSessionId: null };
+  if (signedIn && clean === 'profile') return { route: 'profile', moduleId: null, doctorSessionId: null };
+  if (signedIn && clean === 'family') return { route: 'family', moduleId: 'MOD-07', doctorSessionId: null };
+  return { route: signedIn ? 'dashboard' : 'feed', moduleId: null, doctorSessionId: null };
+}
+
+function routeToHash(route: AppRoute, moduleId: ModuleId | null, doctorSessionId: string | null): string {
+  if (route === 'doctor_view' && doctorSessionId) return `#/doctor/${doctorSessionId}`;
+  if (route === 'module_detail' && moduleId) return `#/module/${moduleId}`;
+  if (route === 'family') return '#/family';
+  if (route === 'profile') return '#/profile';
+  return `#/${route}`;
+}
+
 interface AppContextValue {
-  // Localization & Accessibility
   language: Language;
   setLanguage: (lang: Language) => void;
   toggleLanguage: () => void;
   textScale: 'normal' | 'large';
   setTextScale: (scale: 'normal' | 'large') => void;
 
-  // Navigation
   route: AppRoute;
   activeTab: MainTab;
   activeModuleId: ModuleId | null;
@@ -56,7 +176,6 @@ interface AppContextValue {
   openSearchWith: (category: SearchCategory | 'all', query?: string) => void;
   openDoctorView: (sessionId: string) => void;
 
-  // Modals
   authModalOpen: boolean;
   authModalMode: 'login' | 'register';
   openAuthModal: (mode?: 'login' | 'register') => void;
@@ -65,132 +184,96 @@ interface AppContextValue {
   openCallModal: () => void;
   closeCallModal: () => void;
 
-  // Connectivity & Offline Sync
   browserOnline: boolean;
   offlineSimulated: boolean;
   isOffline: boolean;
   setOfflineSimulated: (sim: boolean) => void;
   lastSyncedAt: string;
   syncQueue: SyncQueueItem[];
-  queueSyncChange: (item: Omit<SyncQueueItem, 'id' | 'createdAt' | 'status' | 'retryCount'>) => void;
+  queueSyncChange: (item: Omit<SyncQueueItem, 'id' | 'createdAt' | 'status' | 'retryCount' | 'ownerId'>) => void;
   runSyncNow: () => void;
   resolveConflict: (id: string, resolution: 'keep_local' | 'accept_remote') => void;
   simulateConflictDemo: () => void;
 
-  // Location (shared optional personalization)
   location: LocationSelection;
   setLocation: (loc: LocationSelection) => void;
-  usingCurrentLocation: boolean;
-  setUsingCurrentLocation: (v: boolean) => void;
+  locationOriginMode: 'none' | 'manual' | 'demo_origin';
+  setLocationOriginMode: (mode: 'none' | 'manual' | 'demo_origin') => void;
 
-  // Search continuity
   searchState: SearchPersistedState;
   setSearchState: React.Dispatch<React.SetStateAction<SearchPersistedState>>;
   addRecentSearch: (q: string) => void;
 
-  // Auth & User
   user: UserProfile | null;
   localUsers: UserProfile[];
   loginUser: (profile: UserProfile, isNewRegistration?: boolean) => void;
   updateUserProfile: (patch: Partial<UserProfile>) => void;
   logoutUser: () => void;
+  changeUserMobile: (newMobile: string) => { ok: boolean; reason?: 'duplicate' | 'invalid' };
+  deleteCurrentAccount: () => Promise<boolean>;
+  clearAccountOfflineData: () => Promise<boolean>;
+  storageWarning: boolean;
   needsModuleOnboarding: boolean;
   setNeedsModuleOnboarding: (v: boolean) => void;
 
-  // Dashboard Modules
   moduleState: ModuleState;
   setModuleState: React.Dispatch<React.SetStateAction<ModuleState>>;
 
-  // Family
   dependents: FamilyDependent[];
   setDependents: React.Dispatch<React.SetStateAction<FamilyDependent[]>>;
   invitations: FamilyInvitation[];
   setInvitations: React.Dispatch<React.SetStateAction<FamilyInvitation[]>>;
 
-  // Medical Reports
   reports: MedicalReport[];
   setReports: React.Dispatch<React.SetStateAction<MedicalReport[]>>;
 
-  // QR Sharing
   shareSessions: ShareSession[];
   setShareSessions: React.Dispatch<React.SetStateAction<ShareSession[]>>;
 
-  // Jiggasha Chat
   conversations: ChatConversation[];
   setConversations: React.Dispatch<React.SetStateAction<ChatConversation[]>>;
   activeConversationId: string | null;
   setActiveConversationId: (id: string | null) => void;
 
-  // Cached public feed timestamp
   feedCachedAt: string;
-
-  // Toasts
   toasts: ToastMessage[];
   showToast: (text: string, tone?: ToastMessage['tone']) => void;
   dismissToast: (id: string) => void;
-
-  // Reset helper for public cache info
   feedItems: typeof INITIAL_FEED_ITEMS;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-const KEYS = {
-  lang: 'sb_lang_v1',
-  textScale: 'sb_text_scale_v1',
-  user: 'sb_user_v1',
-  localUsers: 'sb_local_users_v1',
-  location: 'sb_location_v1',
-  search: 'sb_search_v1',
-  modules: 'sb_modules_v1',
-  dependents: 'sb_dependents_v1',
-  invitations: 'sb_invitations_v1',
-  reports: 'sb_reports_v1',
-  shares: 'sb_shares_v1',
-  chats: 'sb_chats_v1',
-  syncQueue: 'sb_sync_queue_v1',
-  lastSync: 'sb_last_sync_v1',
-  offlineSim: 'sb_offline_sim_v1',
-  feedCache: 'sb_feed_cache_v1',
-};
-
-const DEFAULT_LOCATION: LocationSelection = { divisionId: '', districtId: '', upazilaId: '' };
-const DEFAULT_SEARCH: SearchPersistedState = {
-  category: 'all',
-  query: '',
-  viewMode: 'list',
-  selectedId: null,
-  sortNearest: false,
-  recentSearches: ['জ্বর', 'সারা দেশে টিকা', 'free medicine'],
-};
-
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() =>
-    readStorage<Language>(KEYS.lang, 'bn')
+    readStorage<Language>(GLOBAL_KEYS.lang, 'bn')
   );
   const [textScale, setTextScaleState] = useState<'normal' | 'large'>(() =>
-    readStorage<'normal' | 'large'>(KEYS.textScale, 'normal')
+    readStorage<'normal' | 'large'>(GLOBAL_KEYS.textScale, 'normal')
   );
 
   const [user, setUser] = useState<UserProfile | null>(() =>
-    readStorage<UserProfile | null>(KEYS.user, null)
+    readStorage<UserProfile | null>(GLOBAL_KEYS.user, null)
   );
   const [localUsers, setLocalUsers] = useState<UserProfile[]>(() =>
-    readStorage<UserProfile[]>(KEYS.localUsers, [])
+    readStorage<UserProfile[]>(GLOBAL_KEYS.localUsers, [])
   );
-  const [needsModuleOnboarding, setNeedsModuleOnboarding] = useState(false);
 
-  // Navigation history stack (handles in-app Back & browser hash cleanly)
-  const [routeStack, setRouteStack] = useState<AppRoute[]>(() => {
-    const hash = typeof window !== 'undefined' ? window.location.hash : '';
-    if (hash.startsWith('#/doctor/')) return ['feed', 'doctor_view'];
-    return [user ? 'dashboard' : 'feed'];
-  });
-  const [activeModuleId, setActiveModuleId] = useState<ModuleId | null>(null);
-  const [activeDoctorSessionId, setActiveDoctorSessionId] = useState<string | null>(() => {
-    const hash = typeof window !== 'undefined' ? window.location.hash : '';
-    return hash.startsWith('#/doctor/') ? hash.replace('#/doctor/', '').trim() : null;
-  });
+  const initialParsed = useMemo(
+    () =>
+      parseRouteFromHash(
+        typeof window !== 'undefined' ? window.location.hash : '',
+        Boolean(user)
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
+  const [routeStack, setRouteStack] = useState<AppRoute[]>(() => [initialParsed.route]);
+  const [activeModuleId, setActiveModuleId] = useState<ModuleId | null>(initialParsed.moduleId);
+  const [activeDoctorSessionId, setActiveDoctorSessionId] = useState<string | null>(
+    initialParsed.doctorSessionId
+  );
 
   const route = routeStack[routeStack.length - 1] || (user ? 'dashboard' : 'feed');
   const activeTab: MainTab =
@@ -203,58 +286,70 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('login');
   const [callModalOpen, setCallModalOpen] = useState(false);
+  const [storageWarning, setStorageWarning] = useState(false);
 
   const [browserOnline, setBrowserOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const [offlineSimulated, setOfflineSimulatedState] = useState<boolean>(() =>
-    readStorage<boolean>(KEYS.offlineSim, false)
+    readStorage<boolean>(GLOBAL_KEYS.offlineSim, false)
   );
   const isOffline = !browserOnline || offlineSimulated;
 
-  const [syncQueue, setSyncQueue] = useState<SyncQueueItem[]>(() =>
-    readStorage<SyncQueueItem[]>(KEYS.syncQueue, [])
-  );
-  const [lastSyncedAt, setLastSyncedAt] = useState<string>(() =>
-    readStorage<string>(KEYS.lastSync, new Date().toISOString())
-  );
-
   const [location, setLocationState] = useState<LocationSelection>(() =>
-    readStorage<LocationSelection>(KEYS.location, DEFAULT_LOCATION)
+    readStorage<LocationSelection>(GLOBAL_KEYS.location, DEFAULT_LOCATION)
   );
-  const [usingCurrentLocation, setUsingCurrentLocation] = useState(false);
-
-  const [searchState, setSearchState] = useState<SearchPersistedState>(() =>
-    readStorage<SearchPersistedState>(KEYS.search, DEFAULT_SEARCH)
-  );
-
-  const [moduleState, setModuleState] = useState<ModuleState>(() => {
-    const saved = readStorage<ModuleState | null>(KEYS.modules, null);
-    if (saved) return saved;
-    return createInitialModuleState(user?.sex || 'female');
+  const [locationOriginMode, setLocationOriginMode] = useState<'none' | 'manual' | 'demo_origin'>(() => {
+    const loc = readStorage<LocationSelection>(GLOBAL_KEYS.location, DEFAULT_LOCATION);
+    return loc.divisionId ? 'manual' : 'none';
   });
 
-  const [dependents, setDependents] = useState<FamilyDependent[]>(() =>
-    readStorage<FamilyDependent[]>(KEYS.dependents, INITIAL_FAMILY_DEPENDENTS)
+  const [searchState, setSearchState] = useState<SearchPersistedState>(() =>
+    readStorage<SearchPersistedState>(GLOBAL_KEYS.search, DEFAULT_SEARCH)
   );
-  const [invitations, setInvitations] = useState<FamilyInvitation[]>(() =>
-    readStorage<FamilyInvitation[]>(KEYS.invitations, INITIAL_FAMILY_INVITATIONS)
+
+  // Load owner-scoped private snapshot cleanly
+  const initialSnap = useMemo(
+    () => (user ? loadOwnerSnapshot(user) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
   );
-  const [reports, setReports] = useState<MedicalReport[]>(() =>
-    readStorage<MedicalReport[]>(KEYS.reports, INITIAL_REPORTS)
+
+  const [needsModuleOnboarding, setNeedsModuleOnboarding] = useState(
+    initialSnap?.needsModuleOnboarding ?? false
   );
-  const [shareSessions, setShareSessions] = useState<ShareSession[]>(() =>
-    readStorage<ShareSession[]>(KEYS.shares, [])
+  const [moduleState, setModuleState] = useState<ModuleState>(
+    () => initialSnap?.moduleState ?? createInitialModuleState('female')
   );
-  const [conversations, setConversations] = useState<ChatConversation[]>(() =>
-    readStorage<ChatConversation[]>(KEYS.chats, user ? INITIAL_CHAT_HISTORY : [])
+  const [dependents, setDependents] = useState<FamilyDependent[]>(
+    () => initialSnap?.dependents ?? []
+  );
+  const [invitations, setInvitations] = useState<FamilyInvitation[]>(
+    () => initialSnap?.invitations ?? []
+  );
+  const [reports, setReports] = useState<MedicalReport[]>(
+    () => initialSnap?.reports ?? []
+  );
+  const [shareSessions, setShareSessions] = useState<ShareSession[]>(
+    () => initialSnap?.shareSessions ?? []
+  );
+  // Guest chat stays in memory only (never persisted across logout/accounts)
+  const [conversations, setConversations] = useState<ChatConversation[]>(
+    () => initialSnap?.conversations ?? []
   );
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [syncQueue, setSyncQueue] = useState<SyncQueueItem[]>(
+    () => initialSnap?.syncQueue ?? []
+  );
+  const [lastSyncedAt, setLastSyncedAt] = useState<string>(
+    () => initialSnap?.lastSyncedAt ?? new Date().toISOString()
+  );
+
   const [feedCachedAt] = useState<string>(() => {
-    const existing = readStorage<string | null>(KEYS.feedCache, null);
+    const existing = readStorage<string | null>(GLOBAL_KEYS.feedCache, null);
     if (existing) return existing;
     const now = new Date().toISOString();
-    writeStorage(KEYS.feedCache, now);
+    writeStorage(GLOBAL_KEYS.feedCache, now);
     return now;
   });
 
@@ -272,71 +367,96 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  // Persist changes
+  // Track ownerId to prevent writing an empty snapshot during logout transition
+  const activeOwnerIdRef = useRef<string | null>(user?.id || null);
+
+  // Persist global UI preferences
   useEffect(() => {
-    writeStorage(KEYS.lang, language);
+    if (!writeStorage(GLOBAL_KEYS.lang, language)) setStorageWarning(true);
     document.documentElement.lang = language;
   }, [language]);
 
   useEffect(() => {
-    writeStorage(KEYS.textScale, textScale);
+    writeStorage(GLOBAL_KEYS.textScale, textScale);
     document.documentElement.dataset.textScale = textScale;
   }, [textScale]);
 
   useEffect(() => {
-    if (user) writeStorage(KEYS.user, user);
-    else removeStorage(KEYS.user);
+    if (user) {
+      if (!writeStorage(GLOBAL_KEYS.user, user)) setStorageWarning(true);
+    } else {
+      removeStorage(GLOBAL_KEYS.user);
+    }
   }, [user]);
 
   useEffect(() => {
-    writeStorage(KEYS.localUsers, localUsers);
+    writeStorage(GLOBAL_KEYS.localUsers, localUsers);
   }, [localUsers]);
 
   useEffect(() => {
-    writeStorage(KEYS.location, location);
+    writeStorage(GLOBAL_KEYS.location, location);
   }, [location]);
 
   useEffect(() => {
-    writeStorage(KEYS.search, searchState);
+    writeStorage(GLOBAL_KEYS.search, searchState);
   }, [searchState]);
 
   useEffect(() => {
-    writeStorage(KEYS.modules, moduleState);
-  }, [moduleState]);
-
-  useEffect(() => {
-    writeStorage(KEYS.dependents, dependents);
-  }, [dependents]);
-
-  useEffect(() => {
-    writeStorage(KEYS.invitations, invitations);
-  }, [invitations]);
-
-  useEffect(() => {
-    writeStorage(KEYS.reports, reports);
-  }, [reports]);
-
-  useEffect(() => {
-    writeStorage(KEYS.shares, shareSessions);
-  }, [shareSessions]);
-
-  useEffect(() => {
-    if (user) {
-      writeStorage(KEYS.chats, conversations);
-    }
-  }, [conversations, user]);
-
-  useEffect(() => {
-    writeStorage(KEYS.syncQueue, syncQueue);
-  }, [syncQueue]);
-
-  useEffect(() => {
-    writeStorage(KEYS.lastSync, lastSyncedAt);
-  }, [lastSyncedAt]);
-
-  useEffect(() => {
-    writeStorage(KEYS.offlineSim, offlineSimulated);
+    writeStorage(GLOBAL_KEYS.offlineSim, offlineSimulated);
   }, [offlineSimulated]);
+
+  // Persist owner-scoped private snapshot ONLY when signed in to that exact owner
+  useEffect(() => {
+    if (!user || activeOwnerIdRef.current !== user.id) return;
+    const ok = saveOwnerSnapshot(user.id, {
+      moduleState,
+      dependents,
+      invitations,
+      reports,
+      shareSessions,
+      conversations,
+      syncQueue,
+      lastSyncedAt,
+      needsModuleOnboarding,
+    });
+    if (!ok) setStorageWarning(true);
+  }, [
+    conversations,
+    dependents,
+    invitations,
+    lastSyncedAt,
+    moduleState,
+    needsModuleOnboarding,
+    reports,
+    shareSessions,
+    syncQueue,
+    user,
+  ]);
+
+  // Sync URL hash for refresh & browser Back/Forward
+  const skipHashPushRef = useRef(false);
+  useEffect(() => {
+    if (skipHashPushRef.current) {
+      skipHashPushRef.current = false;
+      return;
+    }
+    const nextHash = routeToHash(route, activeModuleId, activeDoctorSessionId);
+    if (window.location.hash !== nextHash) {
+      window.history.pushState({ route, activeModuleId, activeDoctorSessionId }, '', nextHash);
+    }
+  }, [activeDoctorSessionId, activeModuleId, route]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const parsed = parseRouteFromHash(window.location.hash, Boolean(activeOwnerIdRef.current));
+      skipHashPushRef.current = true;
+      setActiveModuleId(parsed.moduleId);
+      setActiveDoctorSessionId(parsed.doctorSessionId);
+      setRouteStack([parsed.route]);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // Real browser connectivity events
   useEffect(() => {
@@ -352,7 +472,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Register lightweight service worker for offline app-shell cache
   useEffect(() => {
-    if ('serviceWorker' in navigator && import.meta.env.PROD) {
+    if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
   }, []);
@@ -365,31 +485,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const setTextScale = useCallback((scale: 'normal' | 'large') => setTextScaleState(scale), []);
   const setLocation = useCallback((loc: LocationSelection) => {
     setLocationState(loc);
-    setUsingCurrentLocation(false);
+    setLocationOriginMode(loc.divisionId ? 'manual' : 'none');
   }, []);
 
-  const setOfflineSimulated = useCallback(
-    (sim: boolean) => {
-      setOfflineSimulatedState(sim);
-      showToast(
-        sim
-          ? language === 'bn'
-            ? 'অফলাইন সিমুলেশন চালু হয়েছে'
-            : 'Offline simulation enabled'
-          : language === 'bn'
-          ? 'অনলাইন অবস্থায় ফিরে এসেছে'
-          : 'Back online',
-        sim ? 'warning' : 'success'
-      );
-    },
-    [language, showToast]
-  );
-
   const navigateTab = useCallback((tab: MainTab) => {
-    if (window.location.hash.startsWith('#/doctor/')) {
-      window.history.replaceState(null, '', window.location.pathname);
-    }
     setActiveModuleId(null);
+    setActiveDoctorSessionId(null);
     setRouteStack([tab]);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
@@ -436,7 +537,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const openDoctorView = useCallback(
     (sessionId: string) => {
       setActiveDoctorSessionId(sessionId);
-      window.history.replaceState(null, '', `#/doctor/${sessionId}`);
       navigateTo('doctor_view');
     },
     [navigateTo]
@@ -461,11 +561,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const queueSyncChange = useCallback(
-    (item: Omit<SyncQueueItem, 'id' | 'createdAt' | 'status' | 'retryCount'>) => {
+    (item: Omit<SyncQueueItem, 'id' | 'createdAt' | 'status' | 'retryCount' | 'ownerId'>) => {
+      const ownerId = activeOwnerIdRef.current || undefined;
       const next: SyncQueueItem = {
         ...item,
+        ownerId,
         id: `sq-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
         createdAt: new Date().toISOString(),
+        revision: (item.revision ?? 1),
         status: 'pending',
         retryCount: 0,
       };
@@ -473,6 +576,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     []
   );
+
+  const syncInFlightRef = useRef(false);
 
   const runSyncNow = useCallback(() => {
     if (isOffline) {
@@ -482,8 +587,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       );
       return;
     }
-    const pendingCount = syncQueue.filter((q) => q.status === 'pending' || q.status === 'failed').length;
-    if (pendingCount === 0) {
+    if (syncInFlightRef.current) return;
+    const pendingItems = syncQueue.filter((q) => q.status === 'pending' || q.status === 'failed');
+    const pendingReports = reports.filter((r) => r.offlinePending && r.status === 'queued');
+
+    if (pendingItems.length === 0 && pendingReports.length === 0) {
       setLastSyncedAt(new Date().toISOString());
       showToast(
         language === 'bn' ? 'সব তথ্য ইতিমধ্যেই হালনাগাদ আছে' : 'All changes are up to date',
@@ -491,49 +599,141 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       );
       return;
     }
-    setSyncQueue((prev) =>
-      prev.map((q) =>
-        q.status === 'pending' || q.status === 'failed' ? { ...q, status: 'syncing' } : q
-      )
-    );
-    window.setTimeout(() => {
-      const now = new Date().toISOString();
-      setLastSyncedAt(now);
-      setSyncQueue((prev) => prev.filter((q) => q.status === 'conflict'));
-      setReports((prev) => prev.map((r) => (r.offlinePending ? { ...r, offlinePending: false } : r)));
-      showToast(
-        language === 'bn'
-          ? `${pendingCount}টি অপেক্ষমাণ পরিবর্তন সিঙ্ক সম্পন্ন হয়েছে (নমুনা)`
-          : `Synced ${pendingCount} pending change(s) (simulated)`,
-        'success'
-      );
-    }, 550);
-  }, [isOffline, language, showToast, syncQueue]);
 
-  const resolveConflict = useCallback(
-    (id: string, resolution: 'keep_local' | 'accept_remote') => {
-      setSyncQueue((prev) => prev.filter((q) => q.id !== id));
-      setLastSyncedAt(new Date().toISOString());
+    syncInFlightRef.current = true;
+    const processingIds = new Set(pendingItems.map((i) => i.id));
+    setSyncQueue((prev) =>
+      prev.map((q) => (processingIds.has(q.id) ? { ...q, status: 'syncing' } : q))
+    );
+
+    const ownerAtStart = activeOwnerIdRef.current;
+
+    window.setTimeout(async () => {
+      try {
+        if (activeOwnerIdRef.current !== ownerAtStart) return;
+
+        // Resume queued offline reports using verified embedded sample marker only
+        if (pendingReports.length > 0 && ownerAtStart) {
+          const updatedMap = new Map<string, Partial<MedicalReport>>();
+          for (const rep of pendingReports) {
+            const blob = rep.hasOriginalBlob
+              ? await getOriginalBlob(buildBlobKey(ownerAtStart, rep.id))
+              : null;
+            const verifiedKey = await detectVerifiedSampleKeyFromBlob(blob);
+            const extracted = extractReportFixture(verifiedKey);
+            updatedMap.set(rep.id, {
+              offlinePending: false,
+              status: extracted.status,
+              documentType: extracted.documentType,
+              provider: extracted.provider,
+              extractionSource: extracted.extractionSource,
+              extractedFields: extracted.fields,
+              uncertaintyNote: extracted.uncertaintyNote,
+              sampleFixtureKey: verifiedKey || 'unknown',
+            });
+          }
+          if (activeOwnerIdRef.current === ownerAtStart) {
+            setReports((prev) =>
+              prev.map((r) => {
+                const patch = updatedMap.get(r.id);
+                return patch ? { ...r, ...patch } : r;
+              })
+            );
+          }
+        }
+
+        const now = new Date().toISOString();
+        setLastSyncedAt(now);
+        // Remove only the exact operation IDs we started syncing — keep newer mutations arriving mid-sync!
+        setSyncQueue((prev) =>
+          prev.filter((q) => !processingIds.has(q.id) || q.status === 'conflict')
+        );
+        const total = pendingItems.length + pendingReports.length;
+        showToast(
+          language === 'bn'
+            ? `${total}টি অপেক্ষমাণ পরিবর্তন প্রক্রিয়া সম্পন্ন হয়েছে (সিমুলেটেড)`
+            : `Processed ${total} pending change(s) (simulated)`,
+          'success'
+        );
+      } finally {
+        syncInFlightRef.current = false;
+      }
+    }, 500);
+  }, [isOffline, language, reports, showToast, syncQueue]);
+
+  // Automatically trigger local sync when returning online
+  const prevOfflineRef = useRef(isOffline);
+  useEffect(() => {
+    if (prevOfflineRef.current && !isOffline && user) {
+      const hasPending =
+        syncQueue.some((q) => q.status === 'pending' || q.status === 'failed') ||
+        reports.some((r) => r.offlinePending && r.status === 'queued');
+      if (hasPending) {
+        runSyncNow();
+      }
+    }
+    prevOfflineRef.current = isOffline;
+  }, [isOffline, reports, runSyncNow, syncQueue, user]);
+
+  const setOfflineSimulated = useCallback(
+    (sim: boolean) => {
+      setOfflineSimulatedState(sim);
       showToast(
-        resolution === 'keep_local'
+        sim
           ? language === 'bn'
-            ? 'স্থানীয় পরিবর্তন রাখা হয়েছে'
-            : 'Local version kept'
+            ? 'অফলাইন সিমুলেশন চালু হয়েছে'
+            : 'Offline simulation enabled'
           : language === 'bn'
-          ? 'সার্ভারের তথ্য গ্রহণ করা হয়েছে'
-          : 'Remote version accepted',
-        'success'
+          ? 'অনলাইন অবস্থায় ফিরে এসেছে'
+          : 'Back online',
+        sim ? 'warning' : 'success'
       );
     },
     [language, showToast]
   );
 
+  const resolveConflict = useCallback(
+    (id: string, resolution: 'keep_local' | 'accept_remote') => {
+      const item = syncQueue.find((q) => q.id === id);
+      if (item && item.entityType === 'profile' && item.fieldKey === 'address') {
+        const chosen = resolution === 'keep_local' ? item.localValue : item.remoteValue;
+        if (chosen) {
+          setUser((prev) => {
+            if (!prev) return prev;
+            const updated = { ...prev, address: chosen };
+            setLocalUsers((users) => [updated, ...users.filter((u) => u.id !== updated.id)]);
+            return updated;
+          });
+        }
+      }
+      setSyncQueue((prev) => prev.filter((q) => q.id !== id));
+      setLastSyncedAt(new Date().toISOString());
+      showToast(
+        resolution === 'keep_local'
+          ? language === 'bn'
+            ? 'স্থানীয় তথ্য রাখা হয়েছে এবং প্রোফাইলে প্রয়োগ করা হয়েছে'
+            : 'Local version kept and applied'
+          : language === 'bn'
+          ? 'পূর্ববর্তী সার্ভার তথ্য প্রয়োগ করা হয়েছে'
+          : 'Remote version accepted and applied',
+        'success'
+      );
+    },
+    [language, showToast, syncQueue]
+  );
+
   const simulateConflictDemo = useCallback(() => {
+    const localAddr = user?.address || 'ব্যাংক টাউন, সাভার (স্থানীয়)';
+    const remoteAddr = 'থানা স্ট্যান্ড, সাভার (পূর্ববর্তী সার্ভার)';
     setSyncQueue((prev) => [
       {
         id: `conflict-${Date.now()}`,
+        ownerId: user?.id,
+        personId: user?.id,
         entityType: 'profile',
-        entityId: user?.id || 'demo',
+        entityId: user?.id || 'self',
+        fieldKey: 'address',
+        revision: 2,
         summary: {
           bn: 'ঠিকানা পরিবর্তনে দ্বন্দ্ব শনাক্ত হয়েছে',
           en: 'Conflict detected in saved address',
@@ -541,8 +741,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         createdAt: new Date().toISOString(),
         status: 'conflict',
         retryCount: 1,
-        localValue: 'ব্যাংক টাউন, সাভার (স্থানীয়)',
-        remoteValue: 'থানা স্ট্যান্ড, সাভার (পূর্ববর্তী সার্ভার)',
+        localValue: localAddr,
+        remoteValue: remoteAddr,
       },
       ...prev,
     ]);
@@ -550,28 +750,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       language === 'bn' ? 'একটি নমুনা সিঙ্ক দ্বন্দ্ব তৈরি হয়েছে' : 'Sample sync conflict added',
       'warning'
     );
-  }, [language, showToast, user?.id]);
+  }, [language, showToast, user?.address, user?.id]);
 
   const loginUser = useCallback(
     (profile: UserProfile, isNewRegistration = false) => {
+      // Load isolated owner snapshot BEFORE flipping activeOwnerIdRef
+      const snap = loadOwnerSnapshot(profile, isNewRegistration);
+      activeOwnerIdRef.current = profile.id;
+
       setUser(profile);
       setLocalUsers((prev) => [profile, ...prev.filter((u) => u.mobile !== profile.mobile)]);
-      setLocationState({
-        divisionId: profile.divisionId,
-        districtId: profile.districtId,
-        upazilaId: profile.upazilaId,
-      });
-      // Re-scope module state cleanly for male/female applicability (DASH-04)
-      setModuleState(() => {
-        const fresh = createInitialModuleState(profile.sex);
-        if (isNewRegistration) {
-          fresh.enabledModules = [];
-        }
-        return fresh;
-      });
-      setNeedsModuleOnboarding(isNewRegistration);
-      // Seed demo history for registered user
-      setConversations((prev) => (prev.length > 0 ? prev : INITIAL_CHAT_HISTORY));
+      if (profile.divisionId) {
+        setLocationState({
+          divisionId: profile.divisionId,
+          districtId: profile.districtId,
+          upazilaId: profile.upazilaId,
+        });
+        setLocationOriginMode('manual');
+      }
+
+      setModuleState(snap.moduleState);
+      setDependents(snap.dependents);
+      setInvitations(snap.invitations);
+      setReports(snap.reports);
+      setShareSessions(snap.shareSessions);
+      setConversations(snap.conversations);
+      setSyncQueue(snap.syncQueue);
+      setLastSyncedAt(snap.lastSyncedAt);
+      setNeedsModuleOnboarding(snap.needsModuleOnboarding);
+      setActiveConversationId(null);
+      setActiveDoctorSessionId(null);
+
       setAuthModalOpen(false);
       setRouteStack(['dashboard']);
       showToast(
@@ -590,7 +799,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!prev) return prev;
         const next = { ...prev, ...patch };
         setLocalUsers((users) => [next, ...users.filter((u) => u.id !== next.id)]);
-        // Enforce DASH-04 if sex changes to male
         if (patch.sex === 'male') {
           setModuleState((ms) => ({
             ...ms,
@@ -610,30 +818,127 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (isOffline) {
         queueSyncChange({
           entityType: 'profile',
-          entityId: user?.id || 'self',
+          entityId: activeOwnerIdRef.current || 'self',
+          personId: activeOwnerIdRef.current || undefined,
           summary: { bn: 'প্রোফাইল তথ্য হালনাগাদ', en: 'Profile details updated' },
         });
       }
     },
-    [isOffline, queueSyncChange, user?.id]
+    [isOffline, queueSyncChange]
   );
 
   const logoutUser = useCallback(() => {
+    // Save current owner snapshot explicitly before hiding session
+    if (user && activeOwnerIdRef.current === user.id) {
+      saveOwnerSnapshot(user.id, {
+        moduleState,
+        dependents,
+        invitations,
+        reports,
+        shareSessions,
+        conversations,
+        syncQueue,
+        lastSyncedAt,
+        needsModuleOnboarding,
+      });
+    }
+
+    // Clear active session & hide private data WITHOUT deleting saved records or original blobs
+    activeOwnerIdRef.current = null;
     setUser(null);
     setNeedsModuleOnboarding(false);
     setActiveModuleId(null);
+    setActiveDoctorSessionId(null);
     setConversations([]);
     setActiveConversationId(null);
-    // Clear private session caches on logout while keeping public feed/location cache (OFF-04)
-    removeStorage(KEYS.user);
-    removeStorage(KEYS.chats);
-    clearAllOriginalBlobs().catch(() => {});
+    setDependents([]);
+    setInvitations([]);
+    setReports([]);
+    setShareSessions([]);
+    setSyncQueue([]);
+    setModuleState(createInitialModuleState('female'));
+    removeStorage(GLOBAL_KEYS.user);
     setRouteStack(['feed']);
     showToast(
-      language === 'bn' ? 'সফলভাবে লগআউট হয়েছে' : 'Signed out successfully',
+      language === 'bn' ? 'সফলভাবে লগআউট হয়েছে — আপনার স্থানীয় তথ্য নিরাপদ আছে' : 'Signed out — your local data remains saved for next sign-in',
       'info'
     );
-  }, [language, showToast]);
+  }, [
+    conversations,
+    dependents,
+    invitations,
+    language,
+    lastSyncedAt,
+    moduleState,
+    needsModuleOnboarding,
+    reports,
+    shareSessions,
+    showToast,
+    syncQueue,
+    user,
+  ]);
+
+  const changeUserMobile = useCallback(
+    (newMobile: string): { ok: boolean; reason?: 'duplicate' | 'invalid' } => {
+      if (!user) return { ok: false, reason: 'invalid' };
+      const clean = newMobile.trim();
+      if (!/^01[3-9]\d{8}$/.test(clean)) return { ok: false, reason: 'invalid' };
+      if (clean === user.mobile) return { ok: true };
+      const takenByDemo = Boolean(
+        DEMO_REGISTERED_ACCOUNTS[clean] && DEMO_REGISTERED_ACCOUNTS[clean].id !== user.id
+      );
+      const takenByLocal = localUsers.some((u) => u.mobile === clean && u.id !== user.id);
+      if (takenByDemo || takenByLocal) return { ok: false, reason: 'duplicate' };
+
+      const updated: UserProfile = { ...user, mobile: clean };
+      setUser(updated);
+      setLocalUsers((prev) => [updated, ...prev.filter((u) => u.id !== updated.id)]);
+      return { ok: true };
+    },
+    [localUsers, user]
+  );
+
+  const deleteCurrentAccount = useCallback(async (): Promise<boolean> => {
+    if (!user) return false;
+    const ownerId = user.id;
+    clearOwnerStorage(ownerId);
+    const blobsCleared = await deleteOwnerOriginalBlobs(ownerId);
+    setLocalUsers((prev) => prev.filter((u) => u.id !== ownerId));
+    activeOwnerIdRef.current = null;
+    setUser(null);
+    setNeedsModuleOnboarding(false);
+    setActiveModuleId(null);
+    setActiveDoctorSessionId(null);
+    setConversations([]);
+    setActiveConversationId(null);
+    setDependents([]);
+    setInvitations([]);
+    setReports([]);
+    setShareSessions([]);
+    setSyncQueue([]);
+    setModuleState(createInitialModuleState('female'));
+    removeStorage(GLOBAL_KEYS.user);
+    setRouteStack(['feed']);
+    return blobsCleared;
+  }, [user]);
+
+  const clearAccountOfflineData = useCallback(async (): Promise<boolean> => {
+    if (!user) return false;
+    const ownerId = user.id;
+    clearOwnerStorage(ownerId);
+    const blobsCleared = await deleteOwnerOriginalBlobs(ownerId);
+    const fresh = buildOwnerInitialSnapshot(user, true);
+    setModuleState(fresh.moduleState);
+    setDependents([]);
+    setInvitations([]);
+    setReports([]);
+    setShareSessions([]);
+    setConversations([]);
+    setSyncQueue([]);
+    setLastSyncedAt(fresh.lastSyncedAt);
+    setActiveConversationId(null);
+    return blobsCleared;
+  }, [user]);
 
   const value = useMemo<AppContextValue>(
     () => ({
@@ -671,8 +976,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       simulateConflictDemo,
       location,
       setLocation,
-      usingCurrentLocation,
-      setUsingCurrentLocation,
+      locationOriginMode,
+      setLocationOriginMode,
       searchState,
       setSearchState,
       addRecentSearch,
@@ -681,6 +986,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       loginUser,
       updateUserProfile,
       logoutUser,
+      changeUserMobile,
+      deleteCurrentAccount,
+      clearAccountOfflineData,
+      storageWarning,
       needsModuleOnboarding,
       setNeedsModuleOnboarding,
       moduleState,
@@ -713,6 +1022,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       authModalOpen,
       browserOnline,
       callModalOpen,
+      clearAccountOfflineData,
       closeAuthModal,
       closeCallModal,
       conversations,
@@ -726,6 +1036,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       lastSyncedAt,
       localUsers,
       location,
+      locationOriginMode,
       loginUser,
       logoutUser,
       moduleState,
@@ -751,13 +1062,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       shareSessions,
       showToast,
       simulateConflictDemo,
+      storageWarning,
       syncQueue,
       textScale,
       toasts,
       toggleLanguage,
       updateUserProfile,
       user,
-      usingCurrentLocation,
     ]
   );
 

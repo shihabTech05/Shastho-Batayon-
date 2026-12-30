@@ -1,0 +1,564 @@
+SHASTHO BATAYON (স্বাস্থ্য বাতায়ন) — COMPLETE GEMINI AI STUDIO UI/UX IMPLEMENTATION MASTER PROMPT
+Baseline v1.7 | 30 December 2026 | Complete audited continuation prompt
+
+
+EXECUTION CHECKPOINT — 30 DECEMBER 2026
+Continue the EXISTING Shastho Batayon project in AI Studio. Do not start over, regenerate the design, remove working components, or create a second app. The current source is authoritative for implemented visual details, and the full requirement specification below remains the contract. Retain React/Tailwind, the current native-style shell, colour-coded icons, teal design system, Bangla/English, guest and registered navigation, Profile sections, all seven modules, schematic map, fixtures and 16263 IVR mapping. Implement every remaining in-scope gap in one execution; the sequence below is dependency order, not separate prompts or batches. Do not add SQL, Supabase, real OTP/call-centre records, real operator platform, live directory, clinical/report AI, payments, or new navigation. The only newly authorized network integration is Gemini for Jiggasha text chat, using the configured server-side secret. All non-chat prototype services stay deterministic, local and simulated. Native dialer handoff remains the existing exception.
+
+WHAT IS DONE / AUDIT EVIDENCE
+- The exported source contains React 19, Tailwind 4, Vite 8, TypeScript, reusable AppShell, UI primitives, colour-coded icons, feature pages, translation/fixture stores, service worker, IndexedDB helpers, QR generation and six domain tests. Guest and signed-in navigation and all seven module screens are represented. This is a source-level audit, not 100% executed UI acceptance.
+- Clean npm installation of unmodified source failed ERESOLVE (Vite 8.4.6 requires esbuild ^0.27 or ^0.28; package devDependency ^0.25). In a temporary audit copy only, changing esbuild to ^0.28.0 allowed installation, tsc --noEmit and vite build to succeed. Main uploaded source was not modified. Vite emitted a native config __dirname warning and >500 kB JS chunk warning. Align compatible dependencies and regenerate one authoritative lockfile in the actual project. Do not suppress peer conflicts.
+- Executed six existing domain tests in an isolated copy (only relative imports adapted for Node's TypeScript runner): 6/6 UTC, 5/6 Asia/Dhaka. The failed test expected 2026-12-29 for 2026-12-01 + 28 days but returned 2026-12-28 in Dhaka. Additional probes verified arbitrary filenames unverified_CBC_scan.jpg and unverified_sugar_scan.jpg falsely produce confirmed fixture fields (3 and 2 respectively). These are confirmed functional defects, not just UI issues.
+- Browser launch failed because the local Chromium wrapper had no executable backing it; screenshots included in the project are historical evidence only. All J01–J11 browser journeys, responsive/assistive testing, actual offline reload, real Gemini request and dialer handoff remain UNVERIFIED. No production deployment or clinical readiness is claimed.
+- Audit register: 77 IDs assessed (44 C, 27 D, 6 P); 59 have identified source/coverage gaps, 8 have a present implementation but require acceptance verification, 4 are visual/runtime UNVERIFIED, 6 explicitly DEFERRED. PRESENT is not a PASS. Confirm/refine each issue with a focused test, not generic redesign. All 71 in-scope IDs require actual applicable acceptance.
+
+RESUME FROM HERE — PRIORITIZED CORRECTIVE PLAN
+0. Reproduce setup and preserve source. Inspect existing files (App.tsx, context/AppContext.tsx, features/*, lib/*, data/*, public/sw.js, package.json and vite.config.ts). Make a compatible reproducible install (respect AI Studio environment, choose compatible Vite/esbuild/React/Tailwind versions, update lockfile, add test script). Set up server/dev/build/run compatibility for the chat-only API and client static bundle. Do not serve previous attached requirement PDF/TXT, screenshots or source artifacts through public/assets; move them to private developer documentation or exclude from build, keep the current app source unchanged except necessary fixes. Run typecheck/build and domain tests. Add focused regression tests before fixes. No blanket rebuild or unnecessary packages, no paid deployment.
+1. Live Gemini Jiggasha, narrow server-only integration (CHAT-01–05, UI-01/UI-06).
+   a. Google AI Studio Build Settings > Secrets: use GEMINI_API_KEY as a real server runtime secret. The project owner inserts the supplied/rotated key privately, never copy it into this prompt, source, git, README, logs, .env.example, browser bundle, localStorage, query string, network payloads or test artifacts. Read process.env.GEMINI_API_KEY exclusively on server; never VITE_GEMINI_API_KEY nor Vite define, and do not pass through to client. Reference Google's Build mode secret management https://ai.google.dev/gemini-api/docs/aistudio-build-mode. Do not request credentials in chat. Do not create an additional account/project or enable paid billing. Distinguish the coding model from runtime model: use the strongest model already available to the user for implementation; choose a stable, low-latency Gemini API model actually available under the configured key/quota (3.8 Flash if available, verify model ID and permitted usage), expose server-only GEMINI_CHAT_MODEL configuration; no paid fallback or hidden model substitution. Handle missing/unavailable model transparently.
+   b. Implement a minimal server runtime using @google/genai, e.g. POST /api/jiggasha (same origin). Validate request shape and size, language bn/en, bounded recent user/assistant turns and text length; server controls instruction/model; timeouts/abort, limited retries for transient failures, minimal request limiting to protect the existing key/quota, redact sensitive logs, return typed sanitized error codes. No other service endpoint, database, real authentication or production operator backend. No API key or raw upstream response/errors in UI. Use a service interface: production preview Gemini adapter makes real requests; deterministic mock adapter used explicitly for unit/E2E tests only. No silent fake AI fallback. Do not send attached medical documents, local reports, person IDs, phone numbers, DOB, location or other profile data. Ask citizen for permission to send entered question to AI service; show a short bilingual warning not to enter sensitive identifying data; synthetic demo input only in testing.
+   c. Jiggasha responds in selected language or requested language with short simple rural-friendly terms. General health-information and health-service navigation only. Ground service facts in approved provided content and distinguish sample directory from official facts; do not invent availability, schedules, citations or emergency guidance. No diagnoses, prescriptions, dosage, treatment plans, test interpretation or personalised clinical advice. Uncertain, personal, sensitive or outside-scope queries must offer human help; urgent danger prompts present immediate professional help guidance and the supplied call-centre contact as appropriate (do not claim emergency dispatch). Do not delay urgent care waiting for chat. Keep current conversation context, bounded to non-sensitive user-entered text with consent. Use structured response contract (answer + needsHuman + urgency + validated internal references) parsed defensively; do not trust model output as executable HTML or a route/medical decision. Render safely.
+   d. Keep typing/loading, cancellation, retry, offline read-only history, closed/new and direct human-request paths. Prevent duplicate concurrent sends or stale async updates on language change, navigation, close, logout or account switch; restore draft on request failure; honest bilingual error states for missing key, 401/403, model not available, quota 429, timeout, network failure, safety refusal, malformed or empty reply. Test two distinct EN/BN questions and follow-up conversation via real Gemini with synthetic input after owner configures the secret; verify real server success without disclosing key. If unavailable, report UNVERIFIED and exact reason, not fake AI. For uncertain response or direct help, prompt for explicit context-transfer consent then simulate queued → assigned → example representative reply; label all human statuses as demonstration and never claim real call-centre connection. Cancel/fail/retry; offer 16263 as the actual call option. Real operator response integration is still future work.
+2. Local data integrity and offline foundation (AUTH-05, OFF-01–04, UI-05/07, CHAT-05, private modules/reports/family/sharing). Refactor AppContext into separate feature stores/adapters/hooks while preserving UI. Namespace all private state by stable local account owner ID and explicit person ID (module selections/order, health logs, reminders, family/invitations/scopes, report metadata and exact IndexedDB blobs, shares/audit, conversations, queue). Migrate existing *unambiguous* sample data only; do not attach orphan data to the next user. Guest chat ephemeral to active session; no other user's history. Sign-in for existing user restores their previous settings and records; new account starts empty except clearly identified demo optional fixtures. Logout hides data and invalidates active viewer/chat/drafts without deleting originals or leaking another account's records; explicitly confirmed reset/clear offline data is distinct. Storage failure is recoverable, never claim successful save when IndexedDB or localStorage fails. Keep sample-only prototype and do not claim real authentication or encryption.
+   - Durable local queue with stable account/person/entity/operation IDs, revision and payload; deduplicate edits without throwing away a newer mutation arriving during sync. Mark syncing/failed/pending only after actual local processing. On reconnect automatically attempt deterministic local sync; manual retry, preserve failures/conflicts, retry count and successful timestamp. Resolve conflict applying selected version to data, not just dropping queue. Offline file capture stores original and pending analysis; reconnect runs exact verified sample extraction or needs review; failed persistence must be visible. Queue all supported edits including reorder, edit/delete history, permission changes and report corrections. No fake cloud sync.
+   - Generate/revision-cache public shell and hashed assets so actual offline reload works after a successful warm visit; include self-hosted licensed fonts/fallback and bundled map. Cache only public static assets, never /api, chat, private histories or attachments; restrict cleanup to this app's own old cache names, handle precache failure and SW update safely. Test on actual browser offline, first visit offline limitation, refresh and restore same context; retain language. Offline blocks new OTP, live AI/handoff, new QR validation, invitation send; manual safe alternatives. Ensure all private data remains synthetic.
+3. Authentication + routing (NAV-01/02, AUTH-01–05, DASH-01/02). Preserve exact guest 3 tabs Health Feed/Search/Jiggasha; signed-in 4 tabs Dashboard first/default, Health Feed/Search/Jiggasha; Profile/Login in header. Keep routes stable across browser Back/Forward, refresh and reconnect, handle direct hash/URI with route checks. Implement mock mobile OTP normalization, expiry/countdown, resend invalidates previous challenge, invalid/expired/wrong/offline/retry; no real OTP or SMS. Existing number routes to existing account rather than duplicated account. Registration: Mobile → OTP → ever called? Yes deterministic authorized fixture match → review/edit & explicit confirmation; ambiguous/no match → safe blank manual form; No → genuinely blank personal fields (verified mobile only; no assumed sex/location or preselected consent). Validate real calendar dates (including future DOB rejection, impossible days), dependent division/district/upazila, required minimal fields; preserve form/back drafts; explicit consent, cancel/retry; sign-in immediately, module selection first time only. Session refresh/local account recovery with permitted profile editing and pending-sync warning.
+4. Public feed and unified search/map (FEED-01–04, SRCH-01–04, CALL-01/02). Keep national/local bilingual content fixtures, actual category/date/local filters, expired notice status, source/detail/related/service links, no results, offline and retry. Fix unconditional GPS→Savar mapping: do not claim device location when only a sample location is set. Use distinct demo origin and manual Division→District→Upazila; optional device location only when coordinate mapping is actually available (otherwise offer manual area). National content without location. Search across government hospital/service, doctor disease→specialty, nearest government-sanctioned free-medicine centres only, ambulance services, feed/content in BN and EN; same result state across list/map; category, location, specialty/service filters; synonyms/spelling/mixed script, clear filter/no result. No fake live facility, distance, availability or directions; nearest only with an explicitly valid sample origin and label schematic distance. Keep bundled offline interactive map, meaningful category-specific pin icons and labels, pan/zoom/selection, touch controls/keyboard/accessibility, detail and contact/direction simulation; no paid map or external tile prefetch.
+   - For floating 16263 action, tapping on a supported phone MUST directly initiate tel:16263 handoff to the native dial pad, NOT open an intermediate modal; never initiate automatic call or request permission. Separate IVR/help/copy fallback without adding main tabs; verify clipboard failures and manual number select. Preserve context on return, all guest/signed-in routes/offline. Keep user-provided map 1 Corona/Dengue, 2 Ambulance, 3 Complaints, 4 Accident, 5 About 16263, 6 Hospital/Doctor/Health, 7 Measles, 0 Talk to doctor, # Repeat; 8,9,* unassigned. Verify safe areas, keyboard, chat composer and modal actions. Do not place an actual test call.
+5. Dashboard and all seven modules (DASH-01–05, MOD-01–07, NOT-02). Yes/enable immediately opens required setup, with back/cancel/clear optional skip and meaningful setup-needed card until required inputs confirmed. Disabled hides card without deleting history; explicit per-module delete confirmation removes only relevant history and reminder state. Existing user preferences survive relogin; reordering/activation offline persists. Male personal Period Tracker absent from cards, selection, deep link and data entry. Fix calendar arithmetic with date-only, timezone-independent logic; test Dhaka and UTC, leap/year/month boundaries, current calendar date, valid/invalid dates. See full module contract below: vaccination person/history/due/completed/missed and reminder control; period start/cycle estimate/edit/delete/logs; daily tips interests/preferences and read-offline; pregnancy EDD/clinician confirmation, valid trimester estimate, appointments/notes/reminders and report access; delivery EDD independent or explicit reuse, checklist/facility/ambulance, confirmed delivery date and stop reminders/offer child setup; child profiles unified with managed dependents, child selection, height/weight units + dates, relevant records/cards, no medical conclusions; family setup add or invite. Reminder UI honest local/demo settings, not real push notifications. No unapproved clinical schedules, no aggregate timeline, no global caregiver tab.
+6. Family member journey (MOD-07, FAM-01–04). Maintain selected-person identity across all member-detail operations, including modules, vaccine logs, reports and reminders. Valid dependent name, relationship, DOB, optional approved fields, caregiver confirmation, editable profile, actual person-specific module access; do not create duplicate child identity between child and family views. Invite by normalized mobile/relationship, duplicate/own-number validation, explicit recipient-side simulated accept/decline (use separate authorized demo participant fixture, not inviter falsely acting as member), scope selection by recipient, pending/expired/revoke/remove/retry, show only accepted permitted data; revoke immediately removes access. No actual SMS or real cross-device authority.
+7. Profile, report retention/extraction, and QR doctor journey (PROF-01/02, REC-01–04/06, SHARE-01–05). Retain exact original file bytes (PNG/JPEG/WebP/PDF), preview/download from IndexedDB and ensure metadata and blob consistent; validate type, size and empty/corrupt data, missing/quota failure with retry, file picker/capture, confirm correct authorized person. Replace text files masquerading as report PDFs with actual valid synthetic sample docs/images and identity fixture validation (explicit verified sample selection/content or hash only; never match arbitrary filename like CBC/sugar). Unknown uploads: needs review with no extracted findings; allow manual corrections/field entry, save provenance and original, no actual AI report extraction with the chat key. Show processing/failed/retry/confirmed states; if reload interrupts processing resume or recover; delete confirms and handles blob/share/queue records, no destructive logout. History filter/search/date and structured detail, compare only comparable reported units/values, no clinical interpretation. Preserve the full medical history sharing requirement: QR opaque session reference ONLY, never code or medical details in QR; separate six-digit code; select person/scope, default full authorized history including actual original attachments and relevant recorded history. Display real QR symbol, compatible scan where supported and local simulated scan fallback. Doctor challenge incorrect/malformed/missing/expired/revoked/offline states; temporary code expiry, attempt limits in local demo, correct code unlocks read-only view. Doctor can open/download authorized original bytes and structured details, logs and history included in scope. Re-evaluate active expiry/revocation/logout continuously and close access, prevent scope/owner mismatch, record local audit; no claim true cross-device security or production access. Test with two owner IDs and two person IDs; no leakage.
+8. UI/UX, localization, accessibility and performance (LANG-01–03, UX-01–05, UI-02–08). Refine existing colourful, vibrant, friendly design using reusable category-coloured ServiceIcon/ModuleIcon, consistent vibrant tints, legible contrast and text. Do not redesign working navigation or use random monochrome icon substitutions. Remove redundant labels, excessive developer/demo debug copy from primary view while retaining essential sample/privacy limitations; surface simple actions in plain everyday Bangla and English. Translate all strings including aria-labels, validation, toasts, statuses, dates, relationship enums, map controls, chat and dialog messages; persist language preference and current route, keep user-entered values and historic messages unchanged when switching. Shared dictionaries, formatters, stable enums; localized dates/digits and Bengali input. Use 48px touch targets, actual safe areas and visual viewport behavior, no content blocked by nav/call button/keyboard, focus trap/return and Escape on modal, appropriate live regions, contrast AA, text scaling/reduced motion, no horizontal scroll at 320/360/390/412, tablet 768/1024 and desktop, portrait/landscape. Lazy load heavy feature routes, QR/report libraries; remove unused/public attachments, optimize image/font assets, no unnecessary network on launch; preserve usable offline first load. Do not suppress errors or excessive warnings; fix root causes.
+9. Final audit and verification. Run clean install, typecheck, production build, deterministic unit/component tests in Asia/Dhaka and UTC, and browser acceptance J01–J11 (below). Test all 71 in-scope IDs using source and observable UI evidence; report PASS/FAIL/UNVERIFIED per ID and journey (not merely existence). Prioritize real Gemini EN/BN synthetic chat, uncertain/failure/human simulated journey, account A→logout→B→logout→A persistence, upload exact byte retention and arbitrary-CBC regression, QR original attachment/expiry, real offline reload/reconnect queue, native dialer without placing call and all responsive widths. Record actual model/server call result, no secrets or patient data. If no actual device/browser/key available, leave that explicit UNVERIFIED while completing independent implementation. Never claim a live release or actual clinical/production readiness. Output compact test summary, implementation files, unresolved evidence and next action. No additional requests to run separate batches.
+
+
+ROLE AND EXECUTION
+Act as a senior mobile product designer, Bangla/English UX writer, accessibility specialist and principal React engineer. Use the most capable Gemini model available in the current AI Studio environment. Continue the existing interactive React + Tailwind project, not an explanation, wireframe-only deliverable or a sequence of partial prompts. Preserve its visual design and reusable components, then correct every remaining confirmed and design-elaboration gap in this single specification. Work through dependencies without asking for approval between batches. Apply the final acceptance checklist and fix failures before reporting. Do not report an implemented or tested feature unless you actually verify it.
+
+MISSION AND DESIGN NORTH STAR
+Shastho Batayon serves the mass population of Bangladesh, especially rural households, elderly citizens, people with low digital literacy, first-time smartphone users and inexpensive Android devices. Create a visually exceptional, colourful, vibrant and trustworthy health companion, not a complex government website or enterprise admin portal. Simplicity, user comprehension and access are more important than decoration. Make the experience compassionate, human, calm and optimistic. Deliver a distinctly original interface, not a pixel-copy of another app.
+
+Design direction (recommended starting tokens, not an official logo/brand):
+- Use primary teal #087F65, deep teal #075C4A for strong readable actions, and warm off-white or white surfaces. Use category accents blue #2563EB, amber #F59E0B, pink #DB2777, red #DC2626. Use light card tints and darker foreground colours rather than relying on colourful text that fails contrast. Reserve alert styling for genuine status, not routine decoration.
+- Noto Sans Bengali and Poppins, resilient system fallbacks; default Bangla as a design recommendation, with prominent EN/বাংলা language toggle on every shell and persisted preference. Use easy everyday Bangla and clear English. Avoid formal jargon, excessive explanatory paragraphs and unexplained acronyms. Check Bengali line height, complete glyphs, clipping and text expansion. Bilingual strings live in a shared translation dictionary, not duplicated JSX.
+- Create a native-feeling Android-style app shell: compact top app bar, fixed bottom tabs ONLY as specified, edge-to-edge mobile viewport, safe-area spacing, touch-friendly motion, back navigation, mobile bottom sheets, responsive dialogs, generous whitespace, 48px+ interactive areas and clearly visible text labels. Respect reduced motion, large text, keyboard and screen readers. Maintain contrast at least WCAG AA; do not communicate status by colour alone.
+- COLOURFUL ICONS ARE MANDATORY. Use a consistent reusable icon family: colourful, recognisable category-specific icons (duotone/filled style or a strong coloured glyph on a light tinted tile) for the four Search cards, all seven dashboard modules, reminders, health feed categories, family, reports and other important actions. Assign distinct semantic colours consistently across cards, details and map markers; choose friendly pictograms (hospital, doctor, medicine centre, ambulance, vaccination, period, tips, pregnancy, delivery, child, family). Avoid an all-monochrome icon system, random rainbow colours, emojis as primary icons, or mixed visual styles. Pair each with a readable label; keep bottom nav and status icons coherent and use colour plus text for active/status states. Use an accessible shared ServiceIcon/ModuleIcon component with tokenized variants and test contrast.
+- Use a calm 4/8px spacing rhythm, medium rounded cards, subtle depth and consistent icon weights; a clear visual hierarchy with one main action per screen. No ambiguous icon-only navigation, redundant headings, decorative numbering, fake badges or useless filler copy.
+- Select original or appropriately licensed lightweight imagery representing Bangladeshi rural and urban communities with dignity: community healthcare, families and health workers. Use only images that communicate the content; bundle/localize optimized assets and include meaningful alt text with graceful fallbacks. No fake official logos or identifiable patient content. If a logo asset is not supplied, use a restrained text wordmark and original neutral health symbol, not an invented official seal.
+- A quick task must take as few steps and taps as practical. Prefer clear presets, pickers, a 2-by-2 quick-search card grid, short form steps with Back and Next, mobile numeric keypads for OTP/phone, precise inline errors, clear success confirmation and easy correction. Do not demand registration or location permission for public services. Preserve entered data while navigating.
+- Optimize first load and interaction for narrow 320/360px phones, 390/412px phones, tablets and desktop, portrait/landscape, slow networks and offline. No desktop-style sidebars or dense tables on mobile. Use adaptive layouts without artificial tiny fixed-width margins on desktop. Keep critical controls visible above the keyboard; don't let the global call button cover navigation, form actions, chat composer or content.
+
+NON-NEGOTIABLE SCOPE
+This remains the frontend UI/UX phase for Google AI Studio, React + Tailwind CSS, preferably TypeScript. A narrow server-side Gemini text-chat endpoint for Jiggasha is newly authorized; use only the server secret GEMINI_API_KEY. Do not create SQL, Supabase, real authentication/OTP, any other backend/Edge functions, live human-agent APIs, payment, live healthcare directories, real patient records or administrative portals. All other services use synthetic data and deterministic mock services. Real device dialer handoff (tel:16263) remains the other exception; only invoke it on user tap, do not place a real call in testing. Document any device limitation honestly. Do not claim production medical or privacy compliance. Do not generate actual diagnoses, medication instructions, vaccine schedules, or clinical determinations from fixtures. The later-service rules remain contracts, not authorization for any backend except the minimal Gemini chat endpoint.
+Do not add new menu items, unsolicited features, extra workflows or permission blockers. Requirements marked [C] are mandatory. [D] are in-scope design elaborations; implement applicable simulated states without real integrations. [P] are proposals only: do NOT add them to this prototype unless separately approved; retain as future notes. The audited register contains 44 [C], 27 [D], and 6 [P] feature IDs. Specifically defer FEED-05 bookmarking/manual saves, SRCH-05 additional emergency shortcut (NOT the required 16263 floating button), CHAT-06 voice/read-aloud, DASH-06 global caregiver selector (NOT family member detail), NOT-01 notification inbox (NOT module reminder controls), and REC-05 aggregate timeline/summary (NOT required medical history). If an optional phrase appears in a journey, it remains deferred. No new approvals, design changes or extra routes implied. In the requirements below, references to official data, correct identity matching, permission, secure QR/access, encryption, sync, human operator, clinical approval and real availability define production behavior; show clearly simulated equivalents, not real security/clinical claims. Where a design token or exact sample field is suggested, use a reasonable consistent choice without materially changing the feature. Do not assume unspecified healthcare eligibility or service coverage.
+
+ENGINEERING RULES
+- Preserve and refine the existing reusable component-first project structure: src/app (shell, route guards, providers, router), src/components/ui (Button, IconButton, Card, Input, Select, Modal, BottomSheet, Badge only where needed, EmptyState, ErrorState, LoadingState), src/components/layout (AppShell, AppHeader, BottomNavigation, FloatingCallButton), src/features/{feed,search,jiggasha,auth,dashboard,modules,family,profile,reports,sharing}, src/lib/{i18n,storage,mockServices,validation,dates}, src/data/{fixtures,translations}, src/styles. Adapt to AI Studio's supported tooling; do not force dependencies or add duplicate architecture. Use typed contracts, accessible semantic HTML, stable identifiers, clear props/variants, shared hooks and feature modules. Keep state minimal and separate domain data from visual components. No duplicated header/nav or inline style patches per page. Centralize Tailwind tokens, icon library, spacing and variant styles. Use shared Card/ServiceCard/FacilityCard/ModuleCard/StatusCard, StepForm/OTPInput, SearchBar/CategoryFilter/MapView/MapMarker/MapControls/SearchViewToggle/FacilityBottomSheet, ChatMessage/Composer, Calendar/Reminder, ReportUploader/AttachmentViewer/QRShareDialog and consistent state components.
+- Public shell has Health Feed | Search | Jiggasha only; registered shell adds Dashboard in FIRST position and uses Dashboard default on Login. Header Login/Profile and language toggle are shared. Global FloatingCallButton with icon + 16263 separate from tabs. Make browser Back, in-app Back, refresh, cancel, draft recovery and logout predictable.
+- Use fixture-backed repositories or adapter interfaces for directory, feed, OTP/account, modules/family, reports and sharing. Use a server-backed Gemini chat adapter with a separate explicit deterministic test adapter. Include deterministic sample registered profiles, male/female applicability, match/no-match/ambiguous prior caller and new registration. Show a clearly designated demo OTP in an appropriate test affordance (no external SMS). No real mobile numbers/medical records or identifying data in fixtures. Provide repeatable valid/invalid/error/empty/loading states for tests. Keep entered synthetic values and exact original file blobs, not placeholder replacements, in local browser persistence. Demo report files automatically create their matching structured fixture result; unknown uploads retain the original and show needs review without invented findings. Never present the mock session as real authentication.
+- Implement search with a single result model for all four cards and free text, filters/search/location persistence and a bundled original interactive schematic map. Use dummy geometry/coordinates and synthetic places; pan/zoom, touch, pins, bottom sheet, selected-item sync and offline capability. Provide current-location control with consent and a manual area fallback; demonstrate nearest-first pharmacy/centre ordering and distances using clearly labelled synthetic coordinates only. Never claim actual distances/availability or navigate to synthetic places. Direction and facility-call actions use simulated preview/actions for synthetic data; only 16263 invokes the device dialer. Allow future provider swap without UI redesign. Leaflet/OpenStreetMap can be considered later within provider terms; do not rely on public tiles for offline caching.
+- Implement offline state accurately: detect connection or expose deterministic offline demo state, maintain public cached fixtures, draft and queue mock changes, save original synthetic upload blobs locally if feasible (IndexedDB) and simulate retry/sync/conflict/recovery with real local persistence. Cache app shell with a service worker where supported, and test reload in actual browser offline mode; distinguish an offline simulation toggle from real connectivity. Do not use service-worker failure as evidence of offline reopening. Make account registration, Login OTP, new Jiggasha messages/transfer, server-side extraction and new QR/session validation unavailable offline. Preserve drafts/pending uploads; return to the same route on reconnect. Clearly distinguish offline from demo services. Never pretend real network synchronization or real privacy protection. No public map tile prefetch. Keep 16263 accessible on loaded offline app; native dial relies on phone service. Copy fallback on non-dialer devices.
+- QR sharing: default full medical history with original attachments and structured records; generate a scannable QR symbol containing only an opaque/local demo session reference, never the code or any medical data. Display a separate code to the citizen; a scan opens the doctor code challenge, not report content. Provide a simulated scan fallback wherever camera/cross-device handling is unsupported; verify correct/incorrect/expired/revoked code, read-only full history and closure. Actual cross-device authorization/storage are deferred, so make this limitation clear.
+- Every route has real UI state transition. No broken links, empty placeholders, static-only buttons, duplicate components, unrelated settings, meaningless fake status. Service data/AI/report/chat fixtures clearly identified as sample when necessary to avoid confusion with real health advice. Validate the whole application rather than only the landing page.
+
+COMPLETE FEATURE SPECIFICATION AND ACCEPTANCE BASELINE
+The following is the entire audited project feature contract, including every existing feature ID, exact navigation, module details, IVR mapping, prototype boundaries, design direction, acceptance journeys, and conversation traceability. “Vaccination” is the intended interpretation of the earlier “vacation” wording; “Android-oriented” means a responsive React web prototype with native app feel, not a compiled APK. Only the narrow server-side Gemini text-chat endpoint is authorized; no other backend or clinical integration is in scope. Implement all [C] and applicable [D] UI flows. Preserve all existing valid requirements; proposals [P] are deferred.
+
+
+1. PRODUCT VISION
+Build one accessible, bilingual and offline-capable gateway to public healthcare services, AI-assisted questions, personalized preventive health tracking, family care and citizen-controlled digital medical records. Citizens can use essential discovery and assistance without registration; account creation unlocks private health management.
+
+CORE PRODUCT ARCHITECTURE
+Experience | Primary navigation | Default landing
+--- | --- | ---
+Guest | Health Feed; Search; Jiggasha | Health Feed
+Registered | Dashboard; Health Feed; Search; Jiggasha | Dashboard
+Header access | Language selection; Login or Profile; notification centre (proposed) | No additional main menu
+Global action | Floating 16263 call button for guest and registered users | Separate from bottom tabs
+
+SCOPE AND REQUIREMENT STATUS
+C = User-confirmed, mandatory. D = In-scope design elaboration for the prototype; real policy/integration requires later review. P = Unapproved proposal; do not implement now. Use stable IDs for implementation and acceptance.
+Current phase: Android-oriented AI Studio UI/UX workflow, React + Tailwind CSS, mobile-first and native-app-like. Build a fully interactive frontend using synthetic data. Only Jiggasha Gemini text chat may use a server endpoint and the configured secret. No SQL, server databases, other production APIs, actual OTP, live patient records or clinical integrations.
+
+PRODUCT PRINCIPLES
+- Guest-first access; registration only where personal records are needed.
+- Bangla and English throughout; simple, vibrant, accessible and low-bandwidth by design.
+- Dashboard modules are opt-in; avoid a uniform dashboard for all citizens.
+- AI assists with information, routing and document extraction; clinical decisions remain with appropriately qualified professionals.
+- Privacy, consent and sharing are represented in the prototype; production controls and integrations remain future work.
+
+2. HEALTH FEED — PUBLIC INFORMATION
+NAV-01  Guest navigation [C]. Three main destinations: Health Feed, Search and Jiggasha. On opening the app without a session, Health Feed is selected. Login or account creation is available in the header.
+NAV-02  Registered navigation [C]. Dashboard is first and is the default landing after login; Health Feed remains accessible. Profile is available via the header. Logout returns to Health Feed. Both experiences share the floating 16263 call button (CALL-01; section 19).
+FEED-01  National health information [C]. Display official health news, campaign announcements, service notices, health guidance and preventive health content. Each item has a title, date, source, category and detail view.
+FEED-02  Vaccination announcements [C]. Publish official vaccination opportunities, applicable populations, dates, areas and verified location or contact information. Do not infer eligibility or availability.
+FEED-03  Localized feed [C]. Personalize by chosen division, district and upazila. Citizens may select location manually or grant location access. Show national content when location is absent; do not make device location mandatory.
+FEED-04  Content discovery [D]. Filter by category, date and location; view details; browse related information; access source or service details where supplied. Distinguish urgent notices from ordinary news and clearly identify unavailable or expired content.
+FEED-05  Save for later [P]. Bookmark useful articles, guidelines and healthcare centres; optionally download selected content for offline use. Display source and last updated date.
+
+CITIZEN JOURNEY
+Open Health Feed → select location if desired → explore national or local content → read the article or announcement → follow the relevant service link → return to the feed. Optional bookmarking remains deferred.
+
+REQUIRED STATES
+First visit, content loading, no matching local items, unavailable translation, offline cached content, expired notice, and retry after a connectivity error. The feed remains usable without an account.
+Naming: Health Feed / স্বাস্থ্য বার্তা replaces Home. Exact Bangla microcopy should be reviewed by the product and content team.
+
+3. SEARCH — PUBLIC HEALTHCARE DIRECTORY
+SRCH-01  Four quick-search cards [C]. Show Hospital, Doctor, Pharmacy and Ambulance service as the primary search shortcuts; also provide a free-text search box. Search is public in both languages.
+Card | Search and filters | Result and next action
+--- | --- | ---
+Hospital | All government hospitals; division, district, upazila; department or service | Name, type, location, contact, known services; open details, directions or call.
+Doctor | Disease/symptom keyword or specialty; facility and location | Match disease to relevant specialty and directory doctors; known schedule and contact; no diagnosis.
+Pharmacy | Government-sanctioned centres providing free medicines; current or selected location | Nearest first when coordinates are valid; verified details, contact or directions. No retail pharmacies.
+Ambulance | Location, service area and provider availability where current data exists | Verified contact, area and data timestamp; call or request instructions if supported.
+SRCH-02  Natural-language search [C]. Accept Bangla and English free-text queries for services, disease-related specialty discovery, facility names and care topics; return matching directory and content records.
+SRCH-03  List and Map View [C]. All four categories and free search use synced List/Map results. Offer current location or manual area; keep filters, pan/zoom and select category pins for details. Nearest-first sorting uses valid coordinates; show contact/directions when supported and missing/stale states.
+SRCH-04  Search continuity [D]. Retain query, filters and selected result across List/Map and Back; show recent searches on the device if enabled. Handle misspellings, empty results, conflicting filters and disconnected mode.
+SRCH-05  Emergency access [P]. Offer a prominent shortcut to verified emergency contacts and emergency service discovery. No response time, availability, booking or treatment guarantees without actual integration.
+
+ACCEPTANCE JOURNEY
+Guest selects a card or types a query → chooses location/filters → switches List/Map → selects a pin or result → opens details and contact/directions. Do not present stale or dummy data as live.
+Prototype: bundled interactive dummy map, synthetic pins and explicitly simulated distance/nearest sorting; no real directions from fixtures. Offline map works locally. Future live data requires an authorized directory.
+
+4. JIGGASHA — AI AND HUMAN ASSISTANCE
+CHAT-01  Public AI chat [C]. Guest and registered citizens ask health-service and health-information questions in Bangla or English. Responses use actual Gemini via a server-only secret, approved general information and clear limitations; source links only where verified. Test with synthetic input; no clinical diagnosis or treatment.
+CHAT-02  Escalation to human [C]. When AI cannot answer reliably, start the human handoff flow; request consent to transfer the relevant context, then queue a representative response. Support direct user-requested human help; do not make users retype the question. Simulate this entire handoff now.
+CHAT-03  Conversation lifecycle [D]. States: new, AI responding, human help requested, queued, assigned, response received, closed and reopened/new question. Show queue or availability only when authoritative, not invented. A failed transfer must offer a retry or verified alternative contact.
+CHAT-04  Clinical boundaries [D]. The AI routes users to suitable services and approved information, and recognizes when it should stop and escalate. For possible emergencies, prominently encourage urgent professional assistance and show verified contact routes. Do not delay urgent care while waiting for chat.
+CHAT-05  Conversation history [D]. Registered users can view and return to previous conversations; guest chats remain available for the active session. Ask permission before attaching sensitive documents or sharing a conversation with a human operator; define retention and deletion policy.
+CHAT-06  Accessible input [P]. Voice input and read-aloud options for both languages; confirm speech transcription before sending if needed and expose a text alternative. Avoid retaining recordings without clear consent and policy.
+
+END-TO-END CHATBOT ROUTE
+Open Jiggasha → choose or enter question → AI responds from approved information when reliable → otherwise initiate escalation → receive human response or verified alternative contact → optionally continue the conversation.
+
+OPERATIONAL DEPENDENCY
+Define operator identity, availability, escalation routing, response handling, supervision and audit processes. Establish source approval and human escalation criteria with healthcare stakeholders. No clinical treatment or diagnosis functionality is assumed.
+Chat is internet-dependent. Offline mode may show previously saved conversation records and verified contact information, but cannot imply a new live AI or human response.
+
+5. MOBILE ACCOUNT CREATION AND LOGIN
+AUTH-01  Passwordless Login [C]. Collect mobile number → request OTP → enter OTP → validate → open Dashboard. Use clear OTP expiry, resend, incorrect-code and connectivity states. If the number is unregistered, offer account creation.
+AUTH-02  Registration and OTP [C]. Step 1: mobile number. Step 2: OTP verification. Step 3: ask whether the citizen has ever called Shastho Batayon. Step 4: match existing information if applicable, or display a blank form. Step 5: review and confirm details, create account, sign in and enter dashboard personalization.
+AUTH-03  Previous caller branch — Yes [C]. Future: match authorized historic caller information after mobile verification and reliable identity matching. In this prototype, simulate a matched caller and pre-fill synthetic personal fields for confirmation or correction. If no match, multiple matches or incomplete data, show a safe manual-entry route without exposing another person’s records.
+AUTH-04  Previous caller branch — No [C]. Present blank personal information fields; reuse verified mobile number. Collect only the minimum account data required and allow a review before creation.
+Form group | Suggested fields / behavior
+--- | ---
+Identity | Full name, date of birth, sex (for module applicability); verified mobile prefilled/read-only. On prior-call No, other fields start blank.
+Location | Division, district, upazila; address optional as appropriate.
+Optional personal details | Blood group if known; additional details based on an approved purpose.
+Consent | Account terms, health record handling and relevant data permissions; explain optional choices.
+AUTH-05  Account recovery and session [D]. Restore verified sessions securely; show pending synchronization before Logout. Provide a verified number-change and recovery flow, device/session handling and safe account deletion or correction options under approved policy.
+
+REGISTRATION OUTCOMES
+Both previous-caller routes converge on reviewed personal details and a single account, then module selection. No mandatory registration before using public information or Search/Jiggasha. Login confirmation is online only.
+Prototype: demonstrate the Yes/No flows, fixture match, ambiguous/no match and OTP error states without a live caller database or real OTP. Production matching and access remain unverified.
+
+6. DASHBOARD — MODULAR HEALTH EXPERIENCE
+DASH-01  Default signed-in landing [C]. After Login, open Dashboard. On first registration, show a short module selection flow then populate the personalized dashboard; do not require a module to use the rest of the application.
+DASH-02  Module preferences [C]. Users select Yes/No or toggle modules; only enabled and applicable modules appear. Enabling a module opens its setup fields; options may be added, disabled or reconfigured later.
+DASH-03  Module card behavior [D]. Every enabled card shows its meaningful current state and next action (setup needed, upcoming event, history, completed item or no records). Open module detail; edit information, confirm changes, dismiss optional reminders and recover saved drafts.
+DASH-04  Applicability [C]. Do not display the personal period tracker for male users. Offer other modules according to relevance and opt-in; allow legitimate caregiver support via linked/managed profiles, with appropriate permission. Use validated profile data, not assumptions from name or phone.
+DASH-05  Personalization management [D]. A dashboard settings action opens the list of available modules; allow reordering if approved. Disabling a card hides it rather than deleting its history; make record deletion a separate confirmed action.
+DASH-06  Caregiver context [P]. A clear person selector switches the dashboard between the account owner and an authorized dependent or family member. Keep each person’s records and reminders separate. Show whose information is being viewed or edited.
+
+MODULE CATALOGUE
+Module ID | Module | Setup trigger / relevance
+--- | --- | ---
+MOD-01 | Vaccination alerts | Select person and relevant history
+MOD-02 | Period tracker | Applicable personal user, opt-in
+MOD-03 | Daily health tips | Choose optional preferences
+MOD-04 | Pregnancy tracker | Enter pregnancy information
+MOD-05 | Baby delivery alerts | Enter or reuse expected delivery date
+MOD-06 | Child health tracker and guide | Create/select child profile
+MOD-07 | Family health tracking | Add dependent or invite member
+Dashboard content must never require unrelated profile data just to enable an eligible module.
+
+7. PERSONAL HEALTH MODULES: VACCINATION, CYCLE AND DAILY TIPS
+
+MOD-01 — VACCINATION ALERTS [C]
+Purpose: Help citizens manage planned and recorded vaccinations for a selected person.
+- Activation: Yes → choose self or authorized dependent → use/enter date of birth and relevant official schedule information → enter previous vaccination dates when known → confirm.
+- Module: show upcoming and missed events based on the official applicable schedule, current recorded status and source; record completion, view history and locate government vaccination services.
+- Reminders: choose preferred notification schedule, permit dismissal or rescheduling. Offline reminders use previously saved schedule data; label the last update.
+
+MOD-02 — PERIOD TRACKER [C]
+Purpose: Provide a private, opt-in personal cycle log for applicable users. Do not offer it on a male user’s personal dashboard.
+- Activation: last period start date, usual cycle duration, period duration where known, reminder preference; allow unknown values.
+- Module: calendar; record or correct period dates; optional symptom notes; view previous cycles and estimated upcoming dates. Predictions are estimates, not diagnosis, contraception or guarantees.
+- Privacy: sensitive notifications should be discreet by default; enable edits and deletion of recorded history.
+
+MOD-03 — DAILY HEALTH TIPS [C]
+Purpose: Deliver understandable, approved preventive health information relevant to the user.
+- Activation: opt in; choose general interests and optional age-relevant content preferences. No unnecessary medical information is required.
+- Module: daily or periodic cards; official health guidance, hygiene and seasonal awareness; article detail; bookmark useful content if approved.
+- Notifications: configurable frequency and language; pause or disable reminders. Offline mode shows previously downloaded or cached tips.
+
+MODULE ACCEPTANCE
+Enable → complete or skip optional setup → display module card → record/update or read content → view history → disable without unintended deletion. Show validation, missing information, offline sync and reconnect states for every module.
+Detailed schedule rules and health guidance must be reviewed against authorized public-health content before use; no schedule, dosage or individualized medical advice is specified by this document.
+
+8. MATERNAL AND CHILD HEALTH MODULES
+
+MOD-04 — PREGNANCY TRACKER [C]
+Purpose: Help a pregnant citizen track pregnancy milestones and organize relevant care, without replacing antenatal clinical care.
+- Activation: expected delivery date or other clinician-confirmed dating information, optionally pregnancy-related notes and reminder preferences; permit editing when dates change.
+- Module: week/trimester overview where sufficient input exists, planned appointments, maternal health information, relevant vaccination reminders and access to uploaded reports.
+- Care: surface approved guidance about when to contact a healthcare professional. Keep sensitive notifications private and provide a way to discontinue tracking without deleting records.
+
+MOD-05 — BABY DELIVERY ALERTS [C]
+Purpose: Support preparation around the expected delivery date; usable independently or linked to pregnancy tracking.
+- Activation: confirm expected delivery date; optional preferred facility and emergency contact, reusing pregnancy data only with consent.
+- Module: estimated countdown, preparation checklist, appointment reminders, maternity facility and ambulance discovery; allow dates and plans to change.
+- Completion: record delivery date if desired, stop pregnancy/delivery reminders when appropriate and offer child health setup; no automatic transition without confirmation.
+
+MOD-06 — CHILD HEALTH TRACKER AND GUIDE [C]
+Purpose: Help an authorized parent or caregiver organize a child’s health information.
+- Activation: create or select a child profile; name, date of birth, sex if needed for approved records, caregiver relationship and necessary authorization.
+- Module: age-appropriate guidance, vaccination tracking, recorded height/weight history, appointment reminders, medical documents and developmental information.
+- Accept manual entries and uploaded records; display trends only when units and dates are comparable. Avoid automatic diagnosis, developmental conclusions or medical predictions.
+
+CONTINUITY AND PRIVACY
+All maternal and child records belong to the selected person. Avoid duplicate data entry when enabled modules share approved fields; preserve original values and distinguish estimates from clinician-confirmed dates or findings. Provide clear privacy choices and synchronized changes.
+Clinical content, care schedules and escalation copy require approval from qualified healthcare stakeholders.
+
+9. FAMILY HEALTH AND NOTIFICATIONS
+
+MOD-07 — FAMILY HEALTH TRACKING [C]
+Activation: Yes → show family member list → add or invite a person. Offer both managed dependents and independently registered family members; do not treat invitation as consent to view health history.
+FAM-01  Managed dependent [D]. Add a child or other authorized dependent using necessary information: name, relationship, date of birth and relevant profile fields. Record caregiver authority under an approved policy. Maintain person-specific health modules, reports and reminders.
+FAM-02  Invite member [C]. Enter the family member’s mobile number and relationship → send an invitation through an approved channel → pending invitation → recipient registers or signs in → recipient accepts or declines.
+FAM-03  Family sharing permissions [D]. An independent adult member controls which health information may be viewed or managed by the inviter. Show status and scope, allow revoke/remove, and make declined, expired or duplicate invitations recoverable.
+FAM-04  Family dashboard [D]. Provide member list and detail views. Each person has distinct modules, records, reports and reminders. Authorized caregivers can switch context; always show current person and never merge health histories.
+
+NOTIFICATION CENTRE (PROPOSED)
+NOT-01  Unified notification inbox [P]. A header notification icon opens upcoming reminders, official alerts, Jiggasha human responses, sharing/invitation updates and synchronization status. Select item to reach its relevant destination; offer mark read and preferences.
+NOT-02  Reminder controls [D]. Personal reminders support consent, chosen frequency, language and appropriate local device scheduling. Offline reminders must not assert new clinical or service information. Avoid displaying sensitive diagnoses, reproductive data or details on locked screens by default.
+
+FAMILY ACCEPTANCE JOURNEY
+Account owner adds an authorized child, enables vaccination and child health modules, records a report to the child profile, invites an adult relative, receives accepted or declined status, and accesses only the data explicitly authorized by that member.
+Adult consent, minor/guardian permissions, age transition, caregiver transfer and invitation policy require stakeholder review before production.
+
+10. PROFILE AND AI-ASSISTED MEDICAL RECORDS
+PROF-01  Profile navigation and personal information [C]. Open from header. View and edit permitted personal data, manage account settings and language. Include medical reports and medical history within Profile, rather than an additional bottom navigation item.
+PROF-02  Medical record organization [C]. Upload and maintain medical documents for self or an authorized family member. Retain original attachments and organize by person, date, document type and relevant source.
+REC-01  Upload [C]. Accept photos, scans and PDFs using camera/file picker; preview and retain the exact selected original for that person. Show supported limits, validation, progress, retry/cancel and offline pending-upload state.
+REC-02  AI extraction [C]. After upload, the system automatically creates a structured report: document type, test names, values, units, reported reference ranges, date and provider. Prototype: automatically show linked synthetic fixture results for sample reports; unknown uploads retain the exact original and show needs review. Do not fabricate extracted values.
+REC-03  Review and correction [D]. Automatically make a successfully extracted structured report available with its original attachment; review or correct only when desired or uncertain. Show source, incomplete/failed extraction, correction and reprocessing. Never label AI summaries as clinician-verified.
+REC-04  Health record history [C]. Create a structured report view from extracted data, retaining the original. Browse, search, filter and compare comparable values over time. Show original units, dates and source; do not combine incompatible measurement conditions or interpret trends as a diagnosis.
+REC-05  Health timeline and summary [P]. A chronological personal view combines confirmed medical reports, vaccination records and logged care events. A concise summary highlights recorded allergies, conditions or medications only if entered or extracted and confirmed; distinguish user-entered and clinician-sourced items.
+REC-06  Record lifecycle [D]. Support document detail, download if permitted, correction, deletion under applicable retention policy, and share selection. Distinguish uploaded, queued, processing, needs review, confirmed, failed and deleted/archived states.
+
+END-TO-END RECORD JOURNEY
+Capture or select file → confirm whose report it is → retain original → simulate upload and analysis → automatically display structured report → optional review/correction → share. Failure retains the original and offers retry/manual review. No manual transcription is required for a successful analysis.
+
+11. QR-BASED DOCTOR ACCESS AND MEDICAL HISTORY SHARING
+SHARE-01  Create sharing session [C]. Citizen opens medical history → generates a QR code → doctor scans → doctor is prompted for an access code → citizen provides code → doctor views the authorized medical history.
+SHARE-02  Scope and consent [D]. Before generation, show person and scope. Default to sharing full medical history, including original attachments and structured reports, as requested. Selected-record sharing is optional only after approval. Require authorization for dependent records.
+SHARE-03  Temporary code flow [D]. QR contains only an opaque temporary session reference (server-side in production); no medical data or access code. Show the separate code to the citizen. Support expiry, incorrect code, retry, regeneration, cancellation and revocation.
+SHARE-04  Doctor view [C]. A read-only, accessible patient record view shows authorized history, medical reports, original attachments, dates and structured results. Include source labels and distinguish AI summaries from confirmed data. No editing of citizen records through this view.
+SHARE-05  Access accountability [D]. Verify an authorized recipient in accordance with approved policy; restrict access to the selected scope and session lifetime. Record creation, access and revocation in a citizen-visible sharing history. No permanent public QR or unattended guest access to medical records.
+
+USER AND DOCTOR JOURNEYS
+Citizen | Doctor
+--- | ---
+Open Profile → Medical records → Share. | Scan QR using a compatible camera or approved portal.
+Review person and sharing scope; create session. | Open sharing page; verify access requirements.
+Provide access code directly; monitor sharing status. | Enter code; view only the authorized information.
+End or revoke session; inspect sharing history. | Close viewer; expired/revoked access is denied.
+No internet: do not generate or validate an online sharing session. The citizen may view securely cached records for an in-person consultation, but QR authorization resumes only when an online connection is available.
+Prototype: render a real QR symbol with a mock session route and separate code. Allow compatible scanning where supported and a simulated scan fallback. Test invalid/expired/revoked states. Cross-device history, real authorization and clinician verification are deferred.
+
+12. OFFLINE-FIRST PLATFORM
+OFF-01  Offline continuity [C]. Maintain useful access without connectivity. Clearly indicate offline state, last successful update, unavailable live functions and pending changes. Do not replace unavailable live data with fabricated results.
+Capability | Offline behavior
+--- | ---
+Health Feed and guidelines | Previously cached/downloaded articles and official notices; show freshness and expiry.
+Search | Cached directory and saved results; local search/filter and bundled dummy map. Do not claim live availability or real distances from fixtures.
+Dashboard and tracking | Previously authorized session and configured modules; capture local edits, show sync status and keep person context.
+Reminders | Schedule local reminders from saved information; update when sync succeeds.
+Medical records | Opt-in secure local copies; capture new documents into pending upload. AI extraction stays online.
+Jiggasha | Saved history only where permitted; new AI/human chat requires connectivity.
+16263 call | Native dialer handoff remains available from the loaded offline app; a call depends on phone service.
+Account / QR | OTP, account creation, code validation and new sharing sessions require internet.
+OFF-02  Queue and synchronization [C]. Persist authorized pending edits and report uploads, retry on restored internet, reconcile successfully saved data from the server, and surface failed items with a safe retry. Show last sync time and individual pending statuses.
+OFF-03  Integrity and conflict handling [D]. Use stable record identifiers, deduplicate retries, detect simultaneous edits and present conflicts for user resolution when necessary. Never overwrite newer data unconditionally or claim synced before server confirmation.
+OFF-04  Private local storage [D]. Encrypt locally retained sensitive data, restrict it to the authorized device/session, permit control over offline downloads, handle storage limits and clear private caches on Logout under policy. Public cached information may remain separately.
+Prototype: demonstrate actual local persistence of synthetic data, connectivity state, pending edits/uploads and simulated sync/retry; use cached app/content if supported. No real health data, remote sync, authentication, or secure offline clinical record storage in this phase.
+
+13. BILINGUAL, ACCESSIBLE AND INCLUSIVE DESIGN
+LANG-01  Full dual-language coverage [C]. Support বাংলা and English throughout all public and signed-in routes. Provide a visible language selector before Login and in Profile; proposed default Bangla. Preserve selected language across sessions and navigation.
+LANG-02  Localized content [C]. Translate interface labels, health guidance, notices, forms, validation, reminders, reports (summaries), search and Jiggasha appropriately. Preserve original uploaded attachments and recorded values/units. Never fabricate a translation of an official notice.
+LANG-03  Language consistency [D]. Use an approved bilingual glossary and translation workflow. Support mixed-script queries, Bengali text input, appropriate fonts, number/date formats and safe fallback when translation is pending. Language change must not reset the current page, unsaved form or module selection.
+English label | Bangla label (draft)
+--- | ---
+Dashboard | ড্যাশবোর্ড
+Health Feed | স্বাস্থ্য বার্তা
+Search | অনুসন্ধান
+Jiggasha | জিজ্ঞাসা
+My Profile | আমার প্রোফাইল
+Vaccination alerts | টিকাদানের স্মরণিকা
+Medical reports | চিকিৎসা প্রতিবেদন
+UX-01  Mobile-first inclusive interface [D]. Prioritize a native-app-like mobile experience with responsive layout, scalable text, large touch targets, readable contrast, keyboard and screen-reader support, visible focus, understandable icons plus labels and low-bandwidth imagery.
+UX-02  Consistent UI state [D]. Every journey has entry, action, response, next step, completion and recovery. Provide loading, empty, validation, error, success, retry, back/cancel and saved-state behavior where applicable.
+UX-03  Connectivity and privacy visibility [D]. Use clear status labels, safe sensitive notification previews and person context. Keep major navigation fixed to the approved guest and registered structures.
+Bangla labels are draft editorial suggestions. Final language quality requires native-language content review, accessibility testing and real-device validation.
+
+14. CURRENT PHASE — REACT + TAILWIND UI/UX PROTOTYPE
+UI-01  Frontend technology and scope [C]. Use React with Tailwind CSS in the Android-oriented AI Studio UI/UX workflow. Continue the interactive frontend prototype. Only the server-side Gemini text-chat endpoint is authorized (secret GEMINI_API_KEY); no SQL, Supabase, database, real OTP, other backend or live human-agent service. Local browser storage is permitted. Preserve future product requirements as documented interfaces and simulated states.
+UI-02  Mobile-first native-app experience [C]. Design for smartphones first, not a desktop website squeezed into a phone. Use an edge-to-edge app canvas, mobile top app bar, fixed bottom tabs, safe-area insets, thumb-reachable controls, native-like cards, sheets, dialogs, screen transitions and intuitive Back behavior.
+UI-03  Fully responsive layout [C]. Support small, standard and large phones, tablets and desktop without horizontal overflow. Test at 320, 360, 390, 412, 768 and 1024+ CSS-pixel widths; support portrait/landscape, mobile keyboard, long Bangla text, larger fonts and content scrolling.
+UI-04  Reusable component-first architecture [C]. Use reusable React components and Tailwind tokens for color, Bangla-compatible typography, spacing, radius, elevation and semantic states. Organize shared primitives, composite components and feature modules separately; use clear props, variants and composition. Reuse app shell, tabs, cards, lists, inputs, OTP, buttons, sheets, alerts, modals, map, attachment viewer and state patterns. No duplicate markup or page-specific styling overrides; prefer accessible labels and 48px touch targets.
+UI-05  Navigation and React best practices [D]. Use functional components, shared hooks, stable keys, route-level feature modules, predictable state and isolated mock service/data adapters; prefer TypeScript if supported. Centralize translations and avoid duplicate or derived state. Keep tabs on main pages, support Back/Cancel and keyboard behavior, and preserve language, drafts, search, person and preferences across navigation/refresh.
+UI-06  Deterministic mock journeys [D]. Provide synthetic bilingual content and users, a demo OTP, previous caller match/no-match fixtures, Gemini chat with an explicit deterministic test adapter, simulated human responses, report extraction, QR/code validation, family invites and reminder cues (not proposed notification inbox). Use local browser persistence where needed. No real personal information, real medical advice or claim of working production integrations.
+UI-07  Offline prototype behavior [D]. Demonstrate connectivity, cached fixtures and bundled map, local drafts/files, persistent queues and mock retry/sync. Cache the shell for offline reopening with a service worker where supported; test actual offline reload and report environment limits.
+UI-08  Prototype acceptance [D]. All primary buttons, links, tabs, module setup flows, filters, form steps, dialogs and record actions are interactive, with meaningful success, error and recovery states. No dead-end screens, placeholder navigation or inaccessible required controls.
+Deliver a responsive React web prototype with native-app feel, not a compiled Android APK unless separately requested. Use the current AI Studio workspace; note only genuine environment limitations.
+
+15. SCREEN INVENTORY AND REQUIREMENT COVERAGE AUDIT
+Audit finding: all original feature groups from the conversation are represented. The inventory ties each group to screens and stable feature IDs. New requirements UI-01–08 formalize the current development phase.
+Requirement group / IDs | Required prototype screens and flows
+--- | ---
+Navigation / NAV-01–02; CALL-01–02 | Guest Health Feed, Search, Jiggasha; signed-in Dashboard first, Health Feed, Search, Jiggasha; header Login/Profile; global 16263 floating call action and supplied IVR reference.
+Health Feed / FEED-01–05 | Feed, local area selector, categories, article/announcement detail; saved content if approved.
+Search / SRCH-01–05 | Four cards, free search, filters, synchronized List/Map, interactive pins, selection bottom sheet, service details and contact/directions.
+Jiggasha / CHAT-01–06 | AI conversation, question input, escalation, waiting/assigned/operator response, failure/retry and history.
+Registration / AUTH-01–05 | Login mobile/OTP; sign-up mobile/OTP; prior call Yes or No; prefilled/blank form; confirmation; recovery and Logout.
+Dashboard / DASH-01–06 | Module choice, setup, personalized dashboard, empty state, settings and module details.
+Health modules / MOD-01–07 | Vaccination, period, tips, pregnancy, delivery, child health and family: setup, detail, history and edit states.
+Family / FAM-01–04; NOT-01–02 | Member list, add/invite, accept/decline/revoke, separate records, reminders; notification inbox if approved.
+Profile / PROF-01–02, REC-01–06 | Profile/edit, reports list, capture/upload, processing, structured result, original attachment, correction/history.
+QR / SHARE-01–05 | Share scope, QR/code, simulated scan, doctor code entry/read-only history, expired/invalid/revoked.
+Cross-cutting / OFF, LANG, UX, UI | Language switch, offline/cache and sync status, rural-first visual design (section 20), responsive layout, recovery and accessibility checks.
+Optional proposals remain identified by [P]. The current frontend should not depend on unresolved production data sources.
+
+16. FUTURE PRODUCTION SYSTEMS AND INTEGRATION BOUNDARIES
+These are future dependencies, not current development tasks. The present scope is the citizen-facing frontend, including simulated operator handoff and read-only doctor viewer screens. Do not create back-office, SQL or production integrations unless separately approved.
+Role / system | Required responsibilities or dependencies
+--- | ---
+Citizen / guest | Use public information, Search and Jiggasha; register only when personal functions are needed.
+Citizen / registered | Manage personal profile, opt-in modules, reminders, reports, family permissions and sharing.
+Caregiver / linked member | Manage authorized dependent information or share selected data with consent.
+Human representative | Receive escalation, view permitted context, respond, close or transfer the conversation.
+Content and directory administrator | Publish/revise authorized health notices, bilingual content and service directory records; track validity and source.
+Doctor recipient | Access authorized read-only record session after code and approved access checks.
+
+INTEGRATION REGISTER
+- Existing caller database — authorized identity match and permitted data fields; no assumed access.
+- OTP service — mobile number delivery, verification, expiry, resend, recovery and cost/availability review.
+- Government directory and content — maintained source of hospitals, doctors, medicine centres, ambulances, contact and official guidance.
+- AI services — approved information retrieval, escalation routing, document recognition and structured extraction; review and accuracy monitoring.
+- Medical record storage and sharing — private source attachments, record/person identity, provenance, authorization, consent, expiry, audit and revocation.
+- Offline/sync and notifications — reliable writes, local storage, conflict handling, language and delivery states.
+Map provider option (future only): Leaflet (https://leafletjs.com/examples/quick-start/) with OpenStreetMap (https://www.openstreetmap.org/) for permitted online viewing with attribution; public OSM tiles prohibit offline prefetch (https://operations.osmfoundation.org/policies/tiles/). Keep the prototype’s original dummy map as its offline fallback.
+No endpoint, credential, external contract or provider has been supplied or tested. Defer real services, privacy/retention architecture and production clinical oversight to the later integration phase.
+
+17. UI/UX ACCEPTANCE JOURNEYS AND DELIVERY PLAN
+Acceptance for this phase requires demonstrable frontend behavior using synthetic fixtures. Simulated flows prove UI/UX only, not production APIs, medical accuracy, security, SQL or live integration.
+Journey | Required acceptance evidence
+--- | ---
+J01 Guest bilingual access | Bilingual local Feed, all four Search cards/free search, List/Map and pins, Jiggasha; no Login.
+J02 Previous caller | Demo OTP → Yes → fixture match/pre-fill → review → create → Dashboard; no/ambiguous match.
+J03 New citizen | Demo OTP → No → blank form → confirm → module selection → Dashboard; return Login.
+J04 Modules | Enable/setup all seven applicable modules; disable/re-enable; correct data; verify period tracker applicability and reminders.
+J05 Family | Dependent profile; invitation acceptance/decline/revoke; separate health data and permissions.
+J06 Report | Capture/upload exact original → automatic mock analysis → structured report + original → correction/history.
+J07 QR sharing | Full history → real QR symbol/demo scan → separate code → read-only doctor view; invalid/expired/revoked denied.
+J08 Offline/resume | Cached app/fixtures/map; reload where supported, persistent edits/files, mock reconnect/retry and timestamps.
+J09 AI-to-human | Real Gemini answer or uncertain/error response → consent/handoff → queue → clearly simulated human reply; retry.
+J10 Inclusive regression | Bangla/English, mobile/desktop, keyboard/screen reader, low bandwidth, all applicable roles, privacy and record separation.
+J11 Call centre access | Guest and registered routes: verify 16263 dialer handoff, offline and no-dialer fallback; no real test call.
+
+RECOMMENDED IMPLEMENTATION SEQUENCE
+Build order: (1) design system, mobile shell, public pages and call action; (2) chat and OTP; (3) all seven modules and family; (4) profile, mock report analysis and QR/code doctor view; (5) responsive acceptance. Frontend-focused, with the narrowly authorized Gemini chat endpoint; add offline, localization, privacy and accessibility in every phase.
+
+18. DECISION REGISTER AND CONTINUATION BASELINE
+
+DESIGN DECISIONS AND FUTURE INTEGRATION QUESTIONS
+Decision | Recommended position / question
+--- | ---
+Platform | React + Tailwind; mobile-first native-style responsive web prototype. Confirm exact AI Studio workspace; native APK not assumed.
+Branding | Simple, colourful, vibrant and rural-friendly; proposed tokens in section 20. Confirm official logo and Bangla terminology.
+Caller record matching | Confirm source, fields permitted for autofill, identity matching and manual fallback.
+Government directory | Confirm source/ownership, service categories, data refresh process, medicine-centre definition and verified emergency contacts.
+Medical responsibility | Confirm AI answer boundaries, approved content, escalation criteria, staffing and clinician review process.
+Family authority | Confirm adult invitation scopes, caregiver/minor policy and record transfer/revocation.
+QR sharing | Confirm recipient verification, session lifetime, consent, audit and data scope policy.
+Offline privacy | Confirm offline session expiry, opt-in downloads, local cache rules, sync conflicts and storage/device loss handling.
+Additional proposals | Approve, defer or reject timeline, bookmarks, notification centre, emergency shortcut, caregiver mode, voice input and summary.
+
+WHAT IS DONE
+Cross-audited both deliverables against the conversation and the existing exported source; see section 23 and the execution checkpoint. All 77 feature IDs remain: 44 confirmed, 27 design elaborations, 6 deferred proposals. Sections 21–22 trace the original requirements; all 11 journeys remain. SQL and all non-chat API integrations remain deferred; Gemini text chat alone is authorized.
+
+RESUME FROM HERE
+Continue the existing frontend; execute the source-audit corrective plan, add the narrow Gemini text-chat endpoint, and test all 11 journeys with rural-first, bilingual and offline coverage. Other real systems remain deferred.
+
+19. SHASTHO BATAYON CALL CENTRE — 16263
+CALL-01  Global floating call button [C]. Place a shared 16263 call action above the bottom navigation in the guest and registered application shells. Keep the three guest tabs and four registered tabs unchanged. Use a phone icon and 16263 with bilingual accessible labels. Tap opens the device dialer with 16263 prefilled (tel:16263); the citizen chooses whether to call. Do not initiate a call automatically or request call permissions. Do not obscure navigation, content, forms, keyboard, chat input or modal actions.
+CALL-02  Existing IVR reference [C]. Preserve the supplied existing IVR key-to-service mapping as the functional reference for the call centre. This is not a new in-app IVR, automated keypad selection, or a new navigation destination. Do not invent services for unlabelled keys.
+IVR key | Service shown in supplied diagram
+--- | ---
+1 | Corona / Dengue-related health services
+2 | Ambulance information
+3 | Lodge complaints
+4 | Accident information
+5 | Know about 16263
+6 | Hospital / Doctors / Health information
+7 | Measles
+0 | Talk to a doctor
+# | Repeat the IVR menu
+8, 9, * | No service assignment shown
+Source: user-supplied SB Features — IVR Menu diagram, image(20261230-150408).webp, provided 30 December 2026. Mapping and number recorded as supplied; live IVR operation is not independently tested.
+
+RESPONSIVE, OFFLINE AND ACCEPTANCE BEHAVIOR
+Use one reusable FloatingCallButton in the app shell, suggested bottom-right above tabs with safe-area spacing. On return from native dialer preserve page and drafts. Offline, phone service determines connectivity; without dialer, offer copy number. Verify tap, keyboard, bilingual label, placement, return and fallback; no actual test call.
+Frontend-only implementation: device-supported tel: handoff; no telephony API, call recording, DTMF automation, routing changes or new backend integration.
+
+20. RURAL-FIRST VISUAL AND INTERACTION DIRECTION
+UX-04  Vibrant, welcoming, inclusive health design [C]. Design a beautiful, vibrant, simple public-health app for the mass population of Bangladesh, especially rural communities, elders, first-time smartphone users and people with limited digital literacy. Use colourful service tiles, colourful recognisable labelled icons, legible Bangla, spacing and clear hierarchy. Avoid dense portals and decorative complexity.
+UX-05  Simple, lightweight rural experience [C]. Use direct navigation, fewer taps, short steps, clear choices, plain language, prominent next actions and easy recovery. Optimize for low-cost Android phones, small screens, slow connections and offline use. Do not gate public access on Login, location or unnecessary permissions.
+
+RECOMMENDED VISUAL TOKEN DIRECTION (PROPOSAL, NOT FROZEN)
+Token / component | Recommended treatment
+--- | ---
+Brand | Deep teal #087F65; darker teal #075C4A for high-contrast text or actions; white and light warm neutral surfaces.
+Service colours | Blue #2563EB, amber #F59E0B, pink #DB2777, red #DC2626 as accents. Use pale tints on cards and dark readable labels; reserve urgent red for clear status/appropriate service cues.
+Typography | Noto Sans Bengali for Bangla; Poppins for English with resilient system fallbacks. Large readable body text, clear weights, generous Bengali line height. Bangla first by recommendation; easy EN/বাংলা switch.
+Components | Rounded cards, vibrant category-coloured icons (duotone or tinted backgrounds), short labels, consistent buttons, one main action and 48px+ targets.
+Imagery | Respectful Bangladeshi settings and diverse people; licensed or original lightweight assets; no stereotypes or patient identifiers.
+App layout | Native app bar, exact bottom tabs, 16263 action, full-width mobile canvas, safe areas and adaptive tablet/desktop layout.
+
+ACCEPTANCE — INCLUDE IN J10
+Verify simple entry → action → result at 320–412px; long Bangla labels, large text, focus, contrast, slow/offline states and visible actions. Public Feed, Search, Jiggasha and 16263 require no account; show enabled dashboard modules only.
+Proposed tokens, not official branding. Preserve approved navigation, React/Tailwind components and frontend-focused scope with the single chat-server exception.
+
+21. CONVERSATION REQUIREMENT AUDIT — PUBLIC AND ACCOUNT JOURNEYS
+Audit status: CAPTURED means the requirement is present in both the feature document and self-contained Gemini prompt; it is not evidence of a built or working application.
+User requirement | Traceable feature IDs / section | Document status
+--- | --- | ---
+Guest: 3 tabs; Home becomes Health Feed | NAV-01; sec. 1–2 | Captured
+Signed-in: Dashboard first/default, plus existing tabs; header Profile/Login | NAV-02, DASH-01, PROF-01 | Captured
+Health news, vaccination notices, local news, health guidelines | FEED-01–04 | Captured
+Hospital card: all government hospitals | SRCH-01; sec. 3 | Captured
+Doctor card: disease-based search | SRCH-01–02; sec. 3 | Captured
+Pharmacy: nearest free government-sanctioned centre | SRCH-01–03; sec. 3 | Captured
+Ambulance service card | SRCH-01; sec. 3 | Captured
+Free-text search in both languages | SRCH-02, LANG-01 | Captured
+Search Map View; free map option or dummy map; offline map | SRCH-03–04, UI-07; sec. 16 | Captured
+AI Jiggasha; human answers when AI cannot (human reply simulated this phase) | CHAT-01–05; J09 | Captured
+Mobile and OTP Login | AUTH-01, AUTH-05 | Captured
+Registration: mobile → OTP → prior caller question | AUTH-02 | Captured
+Prior caller Yes: auto-fill personal details and confirm | AUTH-03; J02 | Captured
+Prior caller No: blank form; confirm/create account | AUTH-04; J03 | Captured
+After account creation: logged in; module setup and Dashboard | AUTH-02, DASH-01–02 | Captured
+Interpretation: the original conversation used “vacation” for health-related announcements/alerts; this baseline treats that as vaccination. No real caller lookup, OTP or clinical service is authorized; only the Gemini chat server exception is permitted.
+
+22. CONVERSATION REQUIREMENT AUDIT — PERSONAL CARE AND DELIVERY
+User requirement | Traceable feature IDs / section | Document status
+--- | --- | ---
+Opt-in modules, personalized dashboard | DASH-01–05 | Captured
+Vaccination alert; Yes opens required setup | MOD-01 | Captured
+Period tracker; absent for male personal user | MOD-02, DASH-04 | Captured
+Daily health tips | MOD-03 | Captured
+Pregnancy tracker | MOD-04 | Captured
+Baby delivery alert | MOD-05 | Captured
+Child health tracker and guidance | MOD-06 | Captured
+Family health tracking; member info and invite | MOD-07, FAM-01–04 | Captured
+Profile/personal info and medical history | PROF-01–02, REC-04 | Captured
+Upload report → automatic AI report; keep original | REC-01–04, REC-06; J06 | Captured
+QR → doctor scan → citizen code → full read-only history | SHARE-01–05; J07 | Captured
+Bangla and English throughout | LANG-01–03 | Captured
+Offline mode and recovery | OFF-01–04, UI-07 | Captured
+Supplied IVR mapping + global 16263 native dialer | CALL-01–02; sec. 19 | Captured
+Frontend-focused with chat-server exception, React Tailwind, mobile-first, native feel, reusable | UI-01–08 | Captured
+Design for mass/rural Bangladesh; simple, vibrant UI and colourful icons | UX-01–05; sec. 20 | Captured
+Most capable Gemini in AI Studio; one complete frontend prompt | UI-01; prompt execution brief | Captured
+Delivery scope: 44 [C] + 27 [D] = 71 in-scope prototype requirement IDs; 6 [P] retained as explicitly deferred. All 11 acceptance journeys are defined and browser execution remains unverified after source audit. Android-oriented means a responsive React web prototype with native feel, not a compiled APK; no release is claimed.
+
+23. SOURCE AND COVERAGE AUDIT REGISTER (ALL 77 IDs)
+GAP = source/coverage issue requiring correction or validation; PRESENT = source implementation found, runtime acceptance still unverified; UNVERIFIED = visual/runtime condition cannot be certified; DEFERRED = proposal excluded. These are not 71 passing tests. Implement each corrective action and report actual acceptance evidence.
+ID | Audit status | Evidence / corrective action
+--- | --- | ---
+NAV-01 | PRESENT | AppShell and App: three guest destinations; verify start/back/refresh.
+NAV-02 | GAP | AppContext login/logout resets module preferences and leaves private data; preserve signed-in four-tab Dashboard and guest return.
+FEED-01 | PRESENT | HealthFeedPage fixture categories, date/source/detail; keep sample source labels.
+FEED-02 | PRESENT | Vaccination notice fixtures and expiry; verify announcement detail/location and no fabricated eligibility.
+FEED-03 | GAP | HealthFeedPage maps every successful GPS request to Savar; use explicit simulated location or actual valid mapping, not both.
+FEED-04 | PRESENT | Category/date filters, detail and related items; verify no results, stale/error and retry.
+FEED-05 | DEFERRED | No bookmarking/download feature expansion.
+SRCH-01 | GAP | Four cards present; complete government-only fixture filters, service/specialty filters and free-medicine-centre behavior.
+SRCH-02 | GAP | domainLogic only directory keyword matching; include bilingual feed/content matches, disease-to-specialty synonyms and typo/empty recovery.
+SRCH-03 | GAP | Schematic pin/list exists; SearchPage assumes Savar anchor and simulated current location; require explicit valid origin and clear sample distance.
+SRCH-04 | GAP | Retain query/filter and selected result across routing/back/refresh; add typo and conflicting-filter states.
+SRCH-05 | DEFERRED | No extra emergency navigation or shortcut.
+CHAT-01 | GAP | JiggashaPage uses jiggashaAdapter.generateReply; no real Gemini server endpoint. Authorized narrow live-chat exception.
+CHAT-02 | GAP | Consent and simulated handoff exist; reliably offer human-help on AI uncertainty/error; explicitly simulated until actual operator integration authorized.
+CHAT-03 | GAP | Nested timers and sends may race across close/logout; implement cancellation, stale-response protection, retry and honest status.
+CHAT-04 | GAP | Scripted health replies lack real AI boundary; verified safety routing, grounded general information, no diagnosis/dosage.
+CHAT-05 | GAP | Global persisted conversations and sign-in seeding; isolate account history, guest session only; delete/clear control.
+CHAT-06 | DEFERRED | No voice/read-aloud expansion.
+AUTH-01 | GAP | OTP mock present; add timer expiry, resend invalidation, wrong code and offline recovery without real SMS.
+AUTH-02 | GAP | Register path can duplicate registered mobile; validate existing account and prevent duplicate creation; preserve step data.
+AUTH-03 | GAP | Prior-caller match/ambiguous/no match exist; consents prechecked on match; require explicit consent and review.
+AUTH-04 | GAP | No branch preselects female and Dhaka/Dhanmondi; blank unverified personal fields; require valid review and date.
+AUTH-05 | GAP | Persist local account/session safely; duplicate/relogin, pending sync, recovery and correct sign-out behavior.
+DASH-01 | GAP | Default dashboard present; account reload/login initializes module state; preserve owner preferences and first-run onboarding.
+DASH-02 | GAP | Toggle enables immediately rather than opening required setup; setup on Yes, cancel/skip semantics, persist per owner/person.
+DASH-03 | GAP | Meaningful card summaries present; setup flags incomplete (delivery/tips/family); show accurate pending and next action.
+DASH-04 | PRESENT | Male exclusion checks in domain logic and detail; unit test passed; verify all UI entry points.
+DASH-05 | GAP | Reorder/hide/delete actions present; reset on login, incomplete history deletion and offline reorder; confirm only selected history.
+DASH-06 | DEFERRED | No global caregiver dashboard selector.
+MOD-01 | GAP | Vaccination date/log cards present; add required selected person/history setup and per-person edit/reminder state.
+MOD-02 | GAP | Tracker present; Asia/Dhaka date test fails (Dec 28 instead of Dec 29); validate dates/cycles, history edit/delete.
+MOD-03 | GAP | Tips and bookmark-free content present; complete optional interests, frequency/language and persisted reminder state.
+MOD-04 | GAP | EDD, trimester/appointments present; validate actual dates, clinician-confirmed flag, notes, person records and reminders.
+MOD-05 | GAP | EDD/checklist and delivery-today present; setup flag, selected date, confirmation, stop relevant reminders and optional child setup.
+MOD-06 | GAP | Child profiles and measurements present; unify same dependent identity; validate comparable units/date; select multiple children and records.
+MOD-07 | GAP | Family module exists; enable must open add/invite onboarding; genuine person separation and recipient-side demo acceptance.
+FAM-01 | GAP | Dependent form exists; strict date/relationship/authority and owner/person scoped health data.
+FAM-02 | GAP | Inviter can simulate accept/decline directly; show clearly separate recipient fixture journey and recoverable invite status.
+FAM-03 | GAP | Scope changes on inviter view and sharedSummary access; enforce accepted scope in mock selectors; recipient chooses/revokes.
+FAM-04 | GAP | Dependent summary counts/manual profile list; make selected person's modules/reminders/reports usable and independent.
+NOT-01 | DEFERRED | No notification inbox/menu.
+NOT-02 | GAP | Reminder switches exist; settings must persist by owner/person and stop after completion; avoid claiming real push scheduling.
+PROF-01 | GAP | Profile info and language settings present; complete permitted edits, validation, sign-out and refresh persistence.
+PROF-02 | GAP | Reports by person exist but private storage global; isolate self/dependent, preserve attachments.
+REC-01 | GAP | IndexedDB blob save result can be false yet success is shown; valid fixture bytes, exact original, retry and failed-storage state.
+REC-02 | GAP | Filename heuristic fabricates sample values for arbitrary CBC/sugar uploads; only explicit verified sample content may extract; unknown needs review.
+REC-03 | GAP | Field edit exists; preserve provenance/original and support correction/validation/failed state without fabricated data.
+REC-04 | GAP | History list/filter and structured detail exist; scoped retrieval, meaningful comparison where applicable and persistent original.
+REC-05 | DEFERRED | No aggregate clinical timeline or summary module.
+REC-06 | GAP | Delete ignores blob storage outcome; logout clears all originals; reconcile attachments/share/queue and confirm deletion.
+SHARE-01 | PRESENT | qrcode and opaque hash route, separate code and simulated scan source present; verify actual scan.
+SHARE-02 | GAP | Person/scope form present; default full history should include authorized original attachments and relevant records.
+SHARE-03 | GAP | Unit challenge states pass, but unlimited attempts and no reactive expiry once unlocked; enforce lifecycle and owner/session scope in demo.
+SHARE-04 | GAP | DoctorViewerPage structured report cards but no original attachment preview/download; include authorized full read-only history.
+SHARE-05 | GAP | Audit/view/revoke present; ensure live expiry/revoke on open view, wrong attempts, stale session and closure.
+OFF-01 | GAP | Service worker only precaches HTML/manifest; hashed assets not guaranteed on first warm offline reload; test actual offline.
+OFF-02 | GAP | Sync timer drops queued changes and doesn't automatically retry on reconnect; process durable snapshots, retain failures and resume report analysis.
+OFF-03 | GAP | Conflict resolution drops entries without applying chosen data; per-record version/dedup and real local reconciliation.
+OFF-04 | GAP | Global localStorage/IndexedDB keys; account leakage, destructive logout and ignored storage errors; synthetic scoped persistence and clear controls.
+LANG-01 | GAP | Language toggle exists; many inline strings/hardcoded ARIA; verify full Bangla/English route and state matrix.
+LANG-02 | GAP | User-entered data intact; stored labels/fixture summary generated in one language; use neutral IDs and localized display.
+LANG-03 | GAP | Shared translations but inconsistent inline strings, relationship values, dates, ARIA; unify dictionary/formatters.
+UX-01 | UNVERIFIED | Native style and 48px intent; headless browser unavailable; inspect touch size, focus, keyboard, contrast, text scale.
+UX-02 | GAP | Missing/weak recovery, errors, pending/confirm states in auth/modules/storage/chat/QR; test all journey transitions.
+UX-03 | GAP | Offline label and sync UI present; show accurate mock/real status, selected person, privacy controls and retry.
+UI-01 | GAP | React 19/Tailwind 4/Vite 8; original npm ERESOLVE; align dependency versions, lock file, narrow Gemini server only.
+UI-02 | UNVERIFIED | Mobile shell, fixed nav and bottom sheets present; verify safe areas, keyboard and native dialer.
+UI-03 | UNVERIFIED | Responsive classes and screenshots present; test 320, 360, 390, 412, 768, 1024+ and landscape.
+UI-04 | PRESENT | Reusable primitives, icons, shell and feature folders; preserve and split giant context responsibilities.
+UI-05 | GAP | Route stack in memory, no browser popstate/reload route restoration; stable paths/hash, state and adapter boundaries.
+UI-06 | GAP | Deterministic tests exist but no test script; real chat separate from mock test adapter; fix sample data and fixtures.
+UI-07 | GAP | Service worker cache and queue defects; safe versioned precache, no private/API cache, actual disconnected reload.
+UI-08 | GAP | Domain tests 5/6 Dhaka, 6/6 UTC; build passes only temp dependency fix. No browser J01-J11 acceptance evidence.
+CALL-01 | GAP | Floating action opens modal before tel:16263; direct one-tap dialer handoff, separate IVR/copy fallback; don't place call.
+CALL-02 | PRESENT | IVR_MENU_ITEMS and reference sheet present; verify exact 1,2,3,4,5,6,7,0,# mapping; no 8/9/* assignment.
+UX-04 | UNVERIFIED | Colourful reusable ServiceIcon/ModuleIcon present; verify vibrant, legible, accessible rural-first visual quality.
+UX-05 | GAP | No real public gating observed, but extra call tap, false location, large bundle, public embedded docs and small controls; simplify and optimize.
+
+FINAL EXECUTION AND DEFINITION OF DONE
+1. Correct and complete the existing application and ensure the preview opens on the logged-out Health Feed (Bangla proposed default). Provide deterministic test fixtures for both onboarding branches and returning users; sign-in changes to the four-tab Dashboard shell; logout restores the three-tab shell.
+2. Verify every J01–J11 journey and the rural-first acceptance under UX-04/UX-05, including: guest Feed/Search/Map/Jiggasha; all four categories and bilingual free search, disease-to-specialty search, nearest government-sanctioned free medicine centre ordering, optional current-location/manual area control and synchronized Map/List; guest and registered call button handoff/return/fallback WITHOUT placing a real call; login, OTP wrong/resend/offline; both account branches; enable/disable each applicable module; male period tracker exclusion; family invitation accept/decline/revoke and person separation; upload exact original attachment → automatic mock analysis → history; unknown upload needs review without fabricated values; actual QR symbol → compatible scan or simulated scan → separate code challenge → full read-only doctor history including original attachments; invalid/expired/revoked code; actual offline reload where supported, cached map/queued edits and files, reconnect; language switch preserving active state; all errors, recovery and refresh. Explicitly test 320, 360, 390, 412, 768 and 1024+ widths, keyboard/focus, text scaling, Bengali expansion, low bandwidth and safe areas; ensure no horizontal overflow.
+3. Run available build/type checks/lint/tests. If the environment supports them, implement focused component and end-to-end tests against the deterministic fixtures. Inspect the rendered UI across mobile and desktop and fix all observed usability or layout defects. Never claim testing not performed.
+4. Deliver the interactive application in the AI Studio workspace with well-organized reusable source and concise documentation for running, fixture access, simulated flows, and replacing adapters later. Report a compact requirement/acceptance register: feature ID or group, PASS/FAIL/UNVERIFIED with evidence for 71 in-scope IDs and all 11 journeys; list the 6 proposals as DEFERRED, never as PASS; if an external environment restriction prevents execution, describe exactly which behavior remains unverified. Include actual build/test results and known gaps, no fabricated success. Do not stop after producing a plan or mockup; complete the frontend implementation in the current workspace. Do not deploy or add infrastructure beyond the narrowly authorized Gemini chat server endpoint.
+
+END OF COMPLETE MASTER PROMPT

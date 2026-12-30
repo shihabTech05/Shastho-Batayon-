@@ -1,3 +1,5 @@
+import { isFutureDateIso, isValidRealDateIso } from './dates';
+
 export function normalizeBdMobile(raw: string): string {
   return raw
     .replace(/[০-৯]/g, (ch) => String('০১২৩৪৫৬৭৮৯'.indexOf(ch)))
@@ -22,9 +24,26 @@ export function isValidOtp(raw: string): boolean {
 }
 
 export function isValidDateIso(raw: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return false;
-  const d = new Date(`${raw}T00:00:00`);
-  return !Number.isNaN(d.getTime());
+  return isValidRealDateIso(raw);
+}
+
+export function isValidDobIso(raw: string, now = new Date()): boolean {
+  if (!isValidRealDateIso(raw)) return false;
+  return !isFutureDateIso(raw, now);
+}
+
+export function isValidMeasurementValue(
+  raw: string,
+  min: number,
+  max: number
+): { ok: true; value: number } | { ok: false } {
+  const normalized = raw
+    .replace(/[০-৯]/g, (ch) => String('০১২৩৪৫৬৭৮৯'.indexOf(ch)))
+    .trim();
+  if (!normalized) return { ok: false };
+  const num = Number(normalized);
+  if (!Number.isFinite(num) || num < min || num > max) return { ok: false };
+  return { ok: true, value: Math.round(num * 100) / 100 };
 }
 
 export function sanitizeText(raw: string, maxLen = 400): string {

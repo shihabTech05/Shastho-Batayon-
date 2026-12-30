@@ -1,5 +1,6 @@
 import { TRANSLATIONS, type TranslationKey } from '../data/translations';
 import type { Language, LocalizedText } from '../types';
+import { isExpiredDateIso, parseIsoDateParts } from './dates';
 
 const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
 
@@ -20,7 +21,23 @@ export function formatDigits(value: string | number, lang: Language): string {
 
 export function formatDate(iso: string | undefined, lang: Language): string {
   if (!iso) return '—';
-  const d = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso);
+  // Pure calendar dates (YYYY-MM-DD) formatted in UTC to avoid timezone off-by-one shifts
+  const dateParts = parseIsoDateParts(iso);
+  if (dateParts) {
+    const utcDate = new Date(Date.UTC(dateParts.year, dateParts.month - 1, dateParts.day));
+    try {
+      return new Intl.DateTimeFormat(lang === 'bn' ? 'bn-BD' : 'en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }).format(utcDate);
+    } catch {
+      return formatDigits(iso, lang);
+    }
+  }
+
+  const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   try {
     return new Intl.DateTimeFormat(lang === 'bn' ? 'bn-BD' : 'en-GB', {
@@ -53,7 +70,22 @@ export function formatFileSize(bytes: number, lang: Language): string {
 }
 
 export function isExpiredDate(iso?: string, now = new Date()): boolean {
-  if (!iso) return false;
-  const target = new Date(iso.length === 10 ? `${iso}T23:59:59` : iso);
-  return target.getTime() < now.getTime();
+  return isExpiredDateIso(iso, now);
+}
+
+const RELATIONSHIP_LABELS: Record<string, LocalizedText> = {
+  child: { bn: 'সন্তান', en: 'Child' },
+  parent: { bn: 'বাবা/মা', en: 'Parent' },
+  spouse: { bn: 'স্বামী/স্ত্রী', en: 'Spouse' },
+  sibling: { bn: 'ভাই/বোন', en: 'Sibling' },
+  grandparent: { bn: 'দাদা-দাদি / নানা-নানি', en: 'Grandparent' },
+  relative: { bn: 'আত্মীয়', en: 'Relative' },
+  dependent: { bn: 'নির্ভরশীল সদস্য', en: 'Dependent' },
+};
+
+export function formatRelationship(rel: string | undefined, lang: Language): string {
+  if (!rel) return '—';
+  const key = rel.trim().toLowerCase();
+  if (RELATIONSHIP_LABELS[key]) return pickText(RELATIONSHIP_LABELS[key], lang);
+  return rel;
 }

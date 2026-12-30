@@ -606,6 +606,20 @@ export const PRIOR_CALLER_FIXTURES: Record<
       isPriorCallerMatched: true,
     },
   },
+  '01700000005': {
+    status: 'matched',
+    profile: {
+      name: 'নুসরাত জাহান (নমুনা)',
+      dob: '1996-09-22',
+      sex: 'female',
+      divisionId: 'dhaka',
+      districtId: 'dhaka_d',
+      upazilaId: 'savar',
+      address: 'রাজাশন, সাভার (নমুনা)',
+      bloodGroup: 'A+',
+      isPriorCallerMatched: true,
+    },
+  },
   '01700000002': { status: 'ambiguous' },
   '01700000003': { status: 'no_match' },
 };

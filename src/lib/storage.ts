@@ -1,7 +1,17 @@
-// Local browser persistence: JSON state in localStorage + exact binary file blobs in IndexedDB
+// Local browser persistence: owner-scoped JSON state in localStorage + exact binary file blobs in IndexedDB
 
-const DB_NAME = 'shastho_batayon_blobs_v1';
+const DB_NAME = 'shastho_batayon_blobs_v2';
 const STORE_NAME = 'report_originals';
+
+export function ownerStorageKey(ownerId: string, bucket: string): string {
+  const safeOwner = ownerId.replace(/[^a-zA-Z0-9_-]/g, '_');
+  return `sb_owner_${safeOwner}_${bucket}_v2`;
+}
+
+export function buildBlobKey(ownerId: string, reportId: string): string {
+  const safeOwner = ownerId.replace(/[^a-zA-Z0-9_-]/g, '_');
+  return `${safeOwner}::${reportId}`;
+}
 
 export function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -33,60 +43,107 @@ export function removeStorage(key: string): void {
 function openBlobDb(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === 'undefined') return Promise.resolve(null);
   return new Promise((resolve) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME);
-      }
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => resolve(null);
+    try {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
   });
 }
 
-export async function saveOriginalBlob(reportId: string, blob: Blob): Promise<boolean> {
+export async function saveOriginalBlob(blobKey: string, blob: Blob): Promise<boolean> {
   const db = await openBlobDb();
   if (!db) return false;
   return new Promise((resolve) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).put(blob, reportId);
-    tx.oncomplete = () => resolve(true);
-    tx.onerror = () => resolve(false);
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(blob, blobKey);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
   });
 }
 
-export async function getOriginalBlob(reportId: string): Promise<Blob | null> {
+export async function getOriginalBlob(blobKey: string): Promise<Blob | null> {
   const db = await openBlobDb();
   if (!db) return null;
   return new Promise((resolve) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
-    const req = tx.objectStore(STORE_NAME).get(reportId);
-    req.onsuccess = () => resolve((req.result as Blob) || null);
-    req.onerror = () => resolve(null);
+    try {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).get(blobKey);
+      req.onsuccess = () => resolve((req.result as Blob) || null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
   });
 }
 
-export async function deleteOriginalBlob(reportId: string): Promise<boolean> {
+export async function deleteOriginalBlob(blobKey: string): Promise<boolean> {
   const db = await openBlobDb();
   if (!db) return false;
   return new Promise((resolve) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).delete(reportId);
-    tx.oncomplete = () => resolve(true);
-    tx.onerror = () => resolve(false);
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete(blobKey);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
   });
 }
 
-export async function clearAllOriginalBlobs(): Promise<void> {
+export async function deleteOwnerOriginalBlobs(ownerId: string): Promise<boolean> {
   const db = await openBlobDb();
-  if (!db) return;
-  await new Promise<void>((resolve) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).clear();
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => resolve();
+  if (!db) return false;
+  const prefix = `${ownerId.replace(/[^a-zA-Z0-9_-]/g, '_')}::`;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.openCursor();
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor) return;
+        if (typeof cursor.key === 'string' && cursor.key.startsWith(prefix)) {
+          cursor.delete();
+        }
+        cursor.continue();
+      };
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
   });
+}
+
+export function clearOwnerStorage(ownerId: string): void {
+  const prefix = `sb_owner_${ownerId.replace(/[^a-zA-Z0-9_-]/g, '_')}_`;
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (k && k.startsWith(prefix)) keysToRemove.push(k);
+    }
+    keysToRemove.forEach((k) => window.localStorage.removeItem(k));
+  } catch {
+    // ignore
+  }
 }
 
 export function estimateStorageUsageBytes(): number {
