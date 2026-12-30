@@ -30,6 +30,7 @@ import {
   getJiggashaErrorMessage,
   type JiggashaClientErrorCode,
 } from '../../lib/jiggashaClient';
+import { detectUrgentHealthSignal } from '../../lib/domainLogic';
 import { jiggashaSimulationAdapter } from '../../lib/mockServices';
 import type { ChatConversation, ChatLifecycleState, ChatMessage } from '../../types';
 
@@ -54,23 +55,39 @@ export function JiggashaPage() {
   const [simulateFailure, setSimulateFailure] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [lastError, setLastError] = useState<{ code: JiggashaClientErrorCode; draft: string } | null>(null);
+  const [urgentSafetyPrompt, setUrgentSafetyPrompt] = useState<string | null>(null);
 
   const endRef = useRef<HTMLDivElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const timerRefs = useRef<number[]>([]);
   const sessionEpochRef = useRef(0);
-  const prevOwnerRef = useRef<string | null>(user?.id || null);
+  const activeOwnerRef = useRef<string | null>(user?.id || null);
+  const pendingTurnRef = useRef<{
+    convId: string;
+    userMsgId: string;
+    draft: string;
+    prevLifecycle: ChatLifecycleState;
+    ownerId: string | null;
+  } | null>(null);
 
   const activeConv = useMemo<ChatConversation | null>(() => {
     if (!activeConversationId) return null;
     return conversations.find((c) => c.id === activeConversationId) || null;
   }, [activeConversationId, conversations]);
 
+  const showUrgentBanner = useMemo(() => {
+    return Boolean(
+      urgentSafetyPrompt ||
+        detectUrgentHealthSignal(input) ||
+        (lastError?.draft ? detectUrgentHealthSignal(lastError.draft) : false)
+    );
+  }, [urgentSafetyPrompt, input, lastError?.draft]);
+
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [activeConv?.messages.length, isSending]);
 
-  const cancelPendingAsync = () => {
+  const cancelPendingAsync = (opts?: { restoreDraft?: boolean; rollbackTurn?: boolean }) => {
     sessionEpochRef.current += 1;
     if (abortRef.current) {
       abortRef.current.abort();
@@ -79,23 +96,46 @@ export function JiggashaPage() {
     timerRefs.current.forEach((id) => window.clearTimeout(id));
     timerRefs.current = [];
     setIsSending(false);
+
+    const pending = pendingTurnRef.current;
+    pendingTurnRef.current = null;
+    if (pending) {
+      if (opts?.rollbackTurn !== false && pending.ownerId === activeOwnerRef.current) {
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.id === pending.convId
+              ? {
+                  ...c,
+                  lifecycle: pending.prevLifecycle,
+                  messages: c.messages.filter((m) => m.id !== pending.userMsgId),
+                }
+              : c
+          )
+        );
+      }
+      if (opts?.restoreDraft) {
+        setInput(pending.draft);
+      }
+    }
   };
 
   // Abort pending requests/timers on unmount
   useEffect(() => {
     return () => {
-      cancelPendingAsync();
+      cancelPendingAsync({ rollbackTurn: false });
     };
   }, []);
 
   // Abort pending async work if signed-in account changes or signs out
   useEffect(() => {
     const curr = user?.id || null;
-    if (prevOwnerRef.current !== curr) {
-      cancelPendingAsync();
+    if (activeOwnerRef.current !== curr) {
+      // Do NOT rollback into the newly switched account's conversation list
+      cancelPendingAsync({ rollbackTurn: false });
       setLastError(null);
+      setUrgentSafetyPrompt(null);
       setInput('');
-      prevOwnerRef.current = curr;
+      activeOwnerRef.current = curr;
     }
   }, [user?.id]);
 
@@ -151,6 +191,11 @@ export function JiggashaPage() {
     const text = (rawText ?? input).trim();
     if (!text || isSending) return;
 
+    // CHAT-04: Pre-network urgent red-flag protection — never wait for Gemini/network
+    if (detectUrgentHealthSignal(text)) {
+      setUrgentSafetyPrompt(text);
+    }
+
     if (!aiConsentGiven) {
       setLastError(null);
       showToast(
@@ -169,6 +214,8 @@ export function JiggashaPage() {
 
     setLastError(null);
     const conv = ensureConversation(text);
+    const prevLifecycle: ChatLifecycleState =
+      conv.messages.length > 0 && conv.lifecycle !== 'ai_responding' ? conv.lifecycle : 'new';
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       sender: 'user',
@@ -184,6 +231,15 @@ export function JiggashaPage() {
         text: m.text.slice(0, 800),
       }));
     const turns = [...existingTurns, { role: 'user' as const, text: text.slice(0, 800) }];
+
+    const ownerAtStart = activeOwnerRef.current;
+    pendingTurnRef.current = {
+      convId: conv.id,
+      userMsgId: userMsg.id,
+      draft: text,
+      prevLifecycle,
+      ownerId: ownerAtStart,
+    };
 
     setInput('');
     setIsSending(true);
@@ -210,8 +266,11 @@ export function JiggashaPage() {
       signal: controller.signal,
     });
 
-    if (epoch !== sessionEpochRef.current) return; // stale response discarded
+    if (epoch !== sessionEpochRef.current || activeOwnerRef.current !== ownerAtStart) {
+      return; // stale response or switched account discarded cleanly
+    }
     abortRef.current = null;
+    pendingTurnRef.current = null;
     setIsSending(false);
 
     if (!result.ok) {
@@ -223,7 +282,7 @@ export function JiggashaPage() {
           c.id === conv.id
             ? {
                 ...c,
-                lifecycle: 'new',
+                lifecycle: prevLifecycle,
                 messages: c.messages.filter((m) => m.id !== userMsg.id),
               }
             : c
@@ -247,9 +306,8 @@ export function JiggashaPage() {
   };
 
   const handleStopSending = () => {
-    const draftRestore = lastError?.draft || activeConv?.lastQuestion || '';
-    cancelPendingAsync();
-    if (draftRestore && !input) setInput(draftRestore);
+    const draftRestore = pendingTurnRef.current?.draft || lastError?.draft || activeConv?.lastQuestion || '';
+    cancelPendingAsync({ restoreDraft: true, rollbackTurn: true });
     setLastError({ code: 'ABORTED', draft: draftRestore });
   };
 
@@ -278,6 +336,7 @@ export function JiggashaPage() {
     };
 
     const epoch = sessionEpochRef.current;
+    const ownerAtStart = activeOwnerRef.current;
     setConversations((prev) =>
       prev.map((c) =>
         c.id === conv.id
@@ -292,7 +351,7 @@ export function JiggashaPage() {
     );
 
     const t1 = window.setTimeout(() => {
-      if (epoch !== sessionEpochRef.current) return;
+      if (epoch !== sessionEpochRef.current || activeOwnerRef.current !== ownerAtStart) return;
       if (forceFail || simulateFailure) {
         setSimulateFailure(false);
         setConversations((prev) =>
@@ -325,7 +384,7 @@ export function JiggashaPage() {
       );
 
       const t2 = window.setTimeout(() => {
-        if (epoch !== sessionEpochRef.current) return;
+        if (epoch !== sessionEpochRef.current || activeOwnerRef.current !== ownerAtStart) return;
         const question = conv.lastQuestion || conv.title;
         const humanMsg = jiggashaSimulationAdapter.generateSimulatedHumanReply(question, language);
         setConversations((prev) =>
@@ -348,7 +407,7 @@ export function JiggashaPage() {
 
   const handleCloseConversation = () => {
     if (!activeConv) return;
-    cancelPendingAsync();
+    cancelPendingAsync({ rollbackTurn: true });
     setConversations((prev) =>
       prev.map((c) => (c.id === activeConv.id ? { ...c, lifecycle: 'closed' } : c))
     );
@@ -370,10 +429,11 @@ export function JiggashaPage() {
   };
 
   const handleNewChat = () => {
-    cancelPendingAsync();
+    cancelPendingAsync({ rollbackTurn: true });
     setActiveConversationId(null);
     setInput('');
     setLastError(null);
+    setUrgentSafetyPrompt(null);
   };
 
   return (
@@ -396,6 +456,57 @@ export function JiggashaPage() {
           </div>
         }
       />
+
+      {/* Pre-network / Offline / Failure Urgent Care Safety Banner (CHAT-04) */}
+      {showUrgentBanner && (
+        <div
+          role="alert"
+          data-testid="jiggasha-urgent-alert"
+          className="rounded-2xl border-2 border-red-400 bg-red-50 p-4 text-red-950 shadow-sm space-y-3"
+        >
+          <div className="flex items-start gap-3">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#DC2626] text-white">
+              <AlertTriangle className="h-5 w-5" />
+            </span>
+            <div className="space-y-1">
+              <h2 className="text-sm font-extrabold text-red-900">
+                {language === 'bn'
+                  ? 'জরুরি সতর্কতা: চ্যাটের উত্তরের জন্য অপেক্ষা করবেন না'
+                  : 'Urgent Safety Notice: Do not wait for chat'}
+              </h2>
+              <p className="text-sm leading-relaxed text-red-950">
+                {language === 'bn'
+                  ? 'বুক ব্যথা, শ্বাসকষ্ট, অজ্ঞান হওয়া, অতিরিক্ত রক্তক্ষরণ, খিঁচুনি বা গুরুতর দুর্ঘটনার মতো জরুরি লক্ষণ থাকলে অবিলম্বে নিকটস্থ সরকারি হাসপাতালের জরুরি বিভাগে যান অথবা সরাসরি ১৬২৬৩ (স্বাস্থ্য বাতায়ন) নম্বরে কল করুন। মনে রাখবেন, ১৬২৬৩ চিকিৎসক পরামর্শ ও অ্যাম্বুলেন্স তথ্য দেয় — সরাসরি অ্যাম্বুলেন্স প্রেরণ করে না।'
+                  : 'If you or someone nearby has chest pain, breathing trouble, unconsciousness, heavy bleeding, seizures, or a serious accident, go immediately to the nearest government hospital emergency department or dial 16263. Note: 16263 provides 24/7 doctor advice and ambulance information; it does not automatically dispatch ambulances.'}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="tel:16263"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#DC2626] px-4 text-sm font-bold text-white hover:bg-[#B91C1C]"
+            >
+              <Phone className="h-4 w-4" />
+              <span>{t('call16263', language)}</span>
+            </a>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => openSearchWith('hospital')}
+            >
+              <span>{language === 'bn' ? 'সরকারি হাসপাতাল খুঁজুন' : 'Find Govt Hospital'}</span>
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => openSearchWith('ambulance')}
+            >
+              <span>{language === 'bn' ? 'অ্যাম্বুলেন্স তথ্য' : 'Ambulance Info'}</span>
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Active Lifecycle Strip (CHAT-03) */}
       {activeConv && (
@@ -467,8 +578,16 @@ export function JiggashaPage() {
                   <button
                     key={prompt}
                     type="button"
-                    disabled={isOffline || isSending}
+                    disabled={isSending}
                     onClick={() => {
+                      if (detectUrgentHealthSignal(prompt)) {
+                        setUrgentSafetyPrompt(prompt);
+                      }
+                      if (isOffline) {
+                        setInput(prompt);
+                        setLastError({ code: 'OFFLINE', draft: prompt });
+                        return;
+                      }
                       if (!aiConsentGiven) {
                         setInput(prompt);
                         showToast(
@@ -481,7 +600,7 @@ export function JiggashaPage() {
                       }
                       void sendMessage(prompt);
                     }}
-                    className="min-h-[42px] rounded-xl border border-[#DCE6E3] bg-[#F6F8F7] px-3.5 py-2 text-left text-sm font-medium text-[#102A26] hover:border-[#087F65]/60 hover:bg-[#E6F4F0] disabled:opacity-50 cursor-pointer"
+                    className="min-h-[44px] rounded-xl border border-[#DCE6E3] bg-[#F6F8F7] px-3.5 py-2 text-left text-sm font-medium text-[#102A26] hover:border-[#087F65]/60 hover:bg-[#E6F4F0] disabled:opacity-50 cursor-pointer"
                   >
                     {prompt}
                   </button>

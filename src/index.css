@@ -14,8 +14,8 @@
   --color-accent-pink: #DB2777;
   --color-accent-red: #DC2626;
   --color-accent-purple: #7C3AED;
-  --font-bn: "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
-  --font-en: "Poppins", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
+  --font-bn: "Noto Sans Bengali", "SolaimanLipi", "Siyam Rupali", "Kohinoor Bangla", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-en: "Poppins", "Noto Sans Bengali", "Kohinoor Bangla", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 @layer base {

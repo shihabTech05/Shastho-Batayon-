@@ -8,7 +8,11 @@ import {
   INITIAL_REPORTS,
   createInitialModuleState,
 } from '../data/fixtures';
-import { enqueueDeduplicatedSync, extractReportFixture } from '../lib/domainLogic';
+import {
+  enqueueDeduplicatedSync,
+  extractReportFixture,
+  normalizeStrandedSyncQueue,
+} from '../lib/domainLogic';
 import { detectVerifiedSampleKeyFromBlob } from '../lib/sampleFiles';
 import {
   buildBlobKey,
@@ -64,11 +68,28 @@ const GLOBAL_KEYS = {
   textScale: 'sb_text_scale_v2',
   user: 'sb_active_user_v2',
   localUsers: 'sb_local_users_v2',
+  localUsersSeeded: 'sb_local_users_seeded_v2',
   location: 'sb_location_v2',
+  locationOrigin: 'sb_location_origin_v2',
   search: 'sb_search_v2',
   offlineSim: 'sb_offline_sim_v2',
   feedCache: 'sb_feed_cache_v2',
 };
+
+function initAuthoritativeLocalUsers(): UserProfile[] {
+  const existing = readStorage<UserProfile[]>(GLOBAL_KEYS.localUsers, []);
+  const seeded = readStorage<boolean>(GLOBAL_KEYS.localUsersSeeded, false);
+  if (seeded) return existing;
+  const merged = [...existing];
+  for (const demo of Object.values(DEMO_REGISTERED_ACCOUNTS)) {
+    if (!merged.some((u) => u.id === demo.id || u.mobile === demo.mobile)) {
+      merged.push(demo);
+    }
+  }
+  writeStorage(GLOBAL_KEYS.localUsers, merged);
+  writeStorage(GLOBAL_KEYS.localUsersSeeded, true);
+  return merged;
+}
 
 const DEFAULT_LOCATION: LocationSelection = { divisionId: '', districtId: '', upazilaId: '' };
 const DEFAULT_SEARCH: SearchPersistedState = {
@@ -114,10 +135,26 @@ function loadOwnerSnapshot(profile: UserProfile, isNewRegistration = false): Own
   const key = ownerStorageKey(profile.id, 'data');
   const saved = readStorage<OwnerPrivateSnapshot | null>(key, null);
   if (!saved || !saved.moduleState) return fallback;
+  // OFF-02 & REC-03: Recover stranded 'syncing' queue items and interrupted 'processing' reports on reload
+  const recoveredQueue = normalizeStrandedSyncQueue(saved.syncQueue || []);
+  const recoveredReports = (saved.reports || []).map((r) =>
+    r.status === 'processing'
+      ? {
+          ...r,
+          status: 'needs_review' as const,
+          uncertaintyNote: r.uncertaintyNote || {
+            bn: 'পূর্ববর্তী বিশ্লেষণটি অসম্পূর্ণ ছিল। মূল ফাইল নিরাপদ আছে — পুনরায় বিশ্লেষণ করুন বা নিজে তথ্য যোগ করুন।',
+            en: 'Previous processing was interrupted. Your original file is retained — reprocess or enter values manually.',
+          },
+        }
+      : r
+  );
   return {
     ...fallback,
     ...saved,
     moduleState: saved.moduleState,
+    reports: recoveredReports,
+    syncQueue: recoveredQueue,
   };
 }
 
@@ -191,6 +228,7 @@ interface AppContextValue {
   lastSyncedAt: string;
   syncQueue: SyncQueueItem[];
   queueSyncChange: (item: Omit<SyncQueueItem, 'id' | 'createdAt' | 'status' | 'retryCount' | 'ownerId'>) => void;
+  removeSyncItemsByEntity: (entityId: string) => void;
   runSyncNow: () => void;
   resolveConflict: (id: string, resolution: 'keep_local' | 'accept_remote') => void;
   simulateConflictDemo: () => void;
@@ -255,9 +293,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(() =>
     readStorage<UserProfile | null>(GLOBAL_KEYS.user, null)
   );
-  const [localUsers, setLocalUsers] = useState<UserProfile[]>(() =>
-    readStorage<UserProfile[]>(GLOBAL_KEYS.localUsers, [])
-  );
+  const [localUsers, setLocalUsers] = useState<UserProfile[]>(() => initAuthoritativeLocalUsers());
 
   const initialParsed = useMemo(
     () =>
@@ -299,7 +335,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [location, setLocationState] = useState<LocationSelection>(() =>
     readStorage<LocationSelection>(GLOBAL_KEYS.location, DEFAULT_LOCATION)
   );
-  const [locationOriginMode, setLocationOriginMode] = useState<'none' | 'manual' | 'demo_origin'>(() => {
+  const [locationOriginMode, setLocationOriginModeState] = useState<'none' | 'manual' | 'demo_origin'>(() => {
+    const savedMode = readStorage<'none' | 'manual' | 'demo_origin' | null>(
+      GLOBAL_KEYS.locationOrigin,
+      null
+    );
+    if (savedMode) return savedMode;
     const loc = readStorage<LocationSelection>(GLOBAL_KEYS.location, DEFAULT_LOCATION);
     return loc.divisionId ? 'manual' : 'none';
   });
@@ -398,6 +439,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [location]);
 
   useEffect(() => {
+    writeStorage(GLOBAL_KEYS.locationOrigin, locationOriginMode);
+  }, [locationOriginMode]);
+
+  useEffect(() => {
     writeStorage(GLOBAL_KEYS.search, searchState);
   }, [searchState]);
 
@@ -483,9 +528,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     []
   );
   const setTextScale = useCallback((scale: 'normal' | 'large') => setTextScaleState(scale), []);
+  const setLocationOriginMode = useCallback((mode: 'none' | 'manual' | 'demo_origin') => {
+    setLocationOriginModeState(mode);
+  }, []);
+
   const setLocation = useCallback((loc: LocationSelection) => {
     setLocationState(loc);
-    setLocationOriginMode(loc.divisionId ? 'manual' : 'none');
+    setLocationOriginModeState(loc.divisionId ? 'manual' : 'none');
   }, []);
 
   const navigateTab = useCallback((tab: MainTab) => {
@@ -577,7 +626,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const removeSyncItemsByEntity = useCallback((entityId: string) => {
+    setSyncQueue((prev) => prev.filter((q) => q.entityId !== entityId));
+  }, []);
+
   const syncInFlightRef = useRef(false);
+  const syncEpochRef = useRef(0);
 
   const runSyncNow = useCallback(() => {
     if (isOffline) {
@@ -601,6 +655,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     syncInFlightRef.current = true;
+    const epochAtStart = ++syncEpochRef.current;
     const processingIds = new Set(pendingItems.map((i) => i.id));
     setSyncQueue((prev) =>
       prev.map((q) => (processingIds.has(q.id) ? { ...q, status: 'syncing' } : q))
@@ -610,16 +665,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     window.setTimeout(async () => {
       try {
-        if (activeOwnerIdRef.current !== ownerAtStart) return;
+        if (activeOwnerIdRef.current !== ownerAtStart || syncEpochRef.current !== epochAtStart) return;
 
-        // Resume queued offline reports using verified embedded sample marker only
+        const failedEntityIds = new Set<string>();
+
+        // Resume queued offline reports using exact verified sample bytes only
         if (pendingReports.length > 0 && ownerAtStart) {
           const updatedMap = new Map<string, Partial<MedicalReport>>();
           for (const rep of pendingReports) {
             const blob = rep.hasOriginalBlob
               ? await getOriginalBlob(buildBlobKey(ownerAtStart, rep.id))
               : null;
+            if (activeOwnerIdRef.current !== ownerAtStart || syncEpochRef.current !== epochAtStart) {
+              return;
+            }
+            if (rep.hasOriginalBlob && !blob) {
+              failedEntityIds.add(rep.id);
+              updatedMap.set(rep.id, {
+                offlinePending: false,
+                status: 'failed',
+                storageError: true,
+                uncertaintyNote: {
+                  bn: 'অফলাইনে সংরক্ষিত মূল ফাইলটি স্টোরেজে পাওয়া যায়নি। পুনরায় আপলোড করুন।',
+                  en: 'The original file stored offline could not be found in storage. Please re-upload.',
+                },
+              });
+              continue;
+            }
             const verifiedKey = await detectVerifiedSampleKeyFromBlob(blob);
+            if (activeOwnerIdRef.current !== ownerAtStart || syncEpochRef.current !== epochAtStart) {
+              return;
+            }
             const extracted = extractReportFixture(verifiedKey);
             updatedMap.set(rep.id, {
               offlinePending: false,
@@ -630,9 +706,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               extractedFields: extracted.fields,
               uncertaintyNote: extracted.uncertaintyNote,
               sampleFixtureKey: verifiedKey || 'unknown',
+              storageError: false,
             });
           }
-          if (activeOwnerIdRef.current === ownerAtStart) {
+          if (activeOwnerIdRef.current === ownerAtStart && syncEpochRef.current === epochAtStart) {
             setReports((prev) =>
               prev.map((r) => {
                 const patch = updatedMap.get(r.id);
@@ -642,37 +719,59 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
+        if (activeOwnerIdRef.current !== ownerAtStart || syncEpochRef.current !== epochAtStart) return;
+
         const now = new Date().toISOString();
         setLastSyncedAt(now);
-        // Remove only the exact operation IDs we started syncing — keep newer mutations arriving mid-sync!
+        // Remove succeeded operation IDs; retain conflicts & items whose original blob failed
         setSyncQueue((prev) =>
-          prev.filter((q) => !processingIds.has(q.id) || q.status === 'conflict')
+          prev.flatMap((q) => {
+            if (!processingIds.has(q.id)) return [q];
+            if (q.status === 'conflict') return [q];
+            if (failedEntityIds.has(q.entityId)) {
+              return [{ ...q, status: 'failed' as const, retryCount: q.retryCount + 1 }];
+            }
+            return [];
+          })
         );
         const total = pendingItems.length + pendingReports.length;
-        showToast(
-          language === 'bn'
-            ? `${total}টি অপেক্ষমাণ পরিবর্তন প্রক্রিয়া সম্পন্ন হয়েছে (সিমুলেটেড)`
-            : `Processed ${total} pending change(s) (simulated)`,
-          'success'
-        );
+        if (failedEntityIds.size > 0) {
+          showToast(
+            language === 'bn'
+              ? `${failedEntityIds.size}টি ফাইলের মূল সংযুক্তি পাওয়া যায়নি — ব্যর্থ হিসেবে চিহ্নিত হয়েছে`
+              : `${failedEntityIds.size} file(s) missing original attachment — marked failed`,
+            'error'
+          );
+        } else {
+          showToast(
+            language === 'bn'
+              ? `${total}টি অপেক্ষমাণ পরিবর্তন প্রক্রিয়া সম্পন্ন হয়েছে (সিমুলেটেড)`
+              : `Processed ${total} pending change(s) (simulated)`,
+            'success'
+          );
+        }
       } finally {
         syncInFlightRef.current = false;
       }
     }, 500);
   }, [isOffline, language, reports, showToast, syncQueue]);
 
-  // Automatically trigger local sync when returning online
-  const prevOfflineRef = useRef(isOffline);
+  // Automatically resume pending local sync on startup, login, or when returning online (OFF-02)
+  const autoSyncKeyRef = useRef<string>('');
   useEffect(() => {
-    if (prevOfflineRef.current && !isOffline && user) {
-      const hasPending =
-        syncQueue.some((q) => q.status === 'pending' || q.status === 'failed') ||
-        reports.some((r) => r.offlinePending && r.status === 'queued');
-      if (hasPending) {
-        runSyncNow();
-      }
+    if (isOffline || !user || syncInFlightRef.current) return;
+    const hasPending =
+      syncQueue.some((q) => q.status === 'pending') ||
+      reports.some((r) => r.offlinePending && r.status === 'queued');
+    if (!hasPending) {
+      autoSyncKeyRef.current = '';
+      return;
     }
-    prevOfflineRef.current = isOffline;
+    const triggerKey = `${user.id}:${syncQueue.filter((q) => q.status === 'pending').map((q) => q.id).join(',')}:${reports.filter((r) => r.offlinePending && r.status === 'queued').map((r) => r.id).join(',')}`;
+    if (autoSyncKeyRef.current !== triggerKey) {
+      autoSyncKeyRef.current = triggerKey;
+      runSyncNow();
+    }
   }, [isOffline, reports, runSyncNow, syncQueue, user]);
 
   const setOfflineSimulated = useCallback(
@@ -754,19 +853,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const loginUser = useCallback(
     (profile: UserProfile, isNewRegistration = false) => {
-      // Load isolated owner snapshot BEFORE flipping activeOwnerIdRef
+      // Cancel any in-flight sync from a prior owner and load isolated owner snapshot
+      syncEpochRef.current += 1;
+      syncInFlightRef.current = false;
       const snap = loadOwnerSnapshot(profile, isNewRegistration);
       activeOwnerIdRef.current = profile.id;
 
       setUser(profile);
-      setLocalUsers((prev) => [profile, ...prev.filter((u) => u.mobile !== profile.mobile)]);
+      setLocalUsers((prev) => [profile, ...prev.filter((u) => u.id !== profile.id && u.mobile !== profile.mobile)]);
       if (profile.divisionId) {
         setLocationState({
           divisionId: profile.divisionId,
           districtId: profile.districtId,
           upazilaId: profile.upazilaId,
         });
-        setLocationOriginMode('manual');
+        setLocationOriginModeState('manual');
       }
 
       setModuleState(snap.moduleState);
@@ -843,7 +944,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       });
     }
 
-    // Clear active session & hide private data WITHOUT deleting saved records or original blobs
+    // Cancel any in-flight sync and clear active session WITHOUT deleting saved records or original blobs
+    syncEpochRef.current += 1;
+    syncInFlightRef.current = false;
     activeOwnerIdRef.current = null;
     setUser(null);
     setNeedsModuleOnboarding(false);
@@ -884,11 +987,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const clean = newMobile.trim();
       if (!/^01[3-9]\d{8}$/.test(clean)) return { ok: false, reason: 'invalid' };
       if (clean === user.mobile) return { ok: true };
-      const takenByDemo = Boolean(
-        DEMO_REGISTERED_ACCOUNTS[clean] && DEMO_REGISTERED_ACCOUNTS[clean].id !== user.id
-      );
       const takenByLocal = localUsers.some((u) => u.mobile === clean && u.id !== user.id);
-      if (takenByDemo || takenByLocal) return { ok: false, reason: 'duplicate' };
+      if (takenByLocal) return { ok: false, reason: 'duplicate' };
 
       const updated: UserProfile = { ...user, mobile: clean };
       setUser(updated);
@@ -900,9 +1000,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const deleteCurrentAccount = useCallback(async (): Promise<boolean> => {
     if (!user) return false;
+    syncEpochRef.current += 1;
+    syncInFlightRef.current = false;
     const ownerId = user.id;
-    clearOwnerStorage(ownerId);
     const blobsCleared = await deleteOwnerOriginalBlobs(ownerId);
+    if (!blobsCleared) {
+      return false;
+    }
+    clearOwnerStorage(ownerId);
     setLocalUsers((prev) => prev.filter((u) => u.id !== ownerId));
     activeOwnerIdRef.current = null;
     setUser(null);
@@ -919,14 +1024,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setModuleState(createInitialModuleState('female'));
     removeStorage(GLOBAL_KEYS.user);
     setRouteStack(['feed']);
-    return blobsCleared;
+    return true;
   }, [user]);
 
   const clearAccountOfflineData = useCallback(async (): Promise<boolean> => {
     if (!user) return false;
+    syncEpochRef.current += 1;
+    syncInFlightRef.current = false;
     const ownerId = user.id;
-    clearOwnerStorage(ownerId);
     const blobsCleared = await deleteOwnerOriginalBlobs(ownerId);
+    if (!blobsCleared) {
+      return false;
+    }
+    clearOwnerStorage(ownerId);
     const fresh = buildOwnerInitialSnapshot(user, true);
     setModuleState(fresh.moduleState);
     setDependents([]);
@@ -937,7 +1047,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setSyncQueue([]);
     setLastSyncedAt(fresh.lastSyncedAt);
     setActiveConversationId(null);
-    return blobsCleared;
+    return true;
   }, [user]);
 
   const value = useMemo<AppContextValue>(
@@ -971,6 +1081,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       lastSyncedAt,
       syncQueue,
       queueSyncChange,
+      removeSyncItemsByEntity,
       runSyncNow,
       resolveConflict,
       simulateConflictDemo,
@@ -1022,10 +1133,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       authModalOpen,
       browserOnline,
       callModalOpen,
+      changeUserMobile,
       clearAccountOfflineData,
       closeAuthModal,
       closeCallModal,
       conversations,
+      deleteCurrentAccount,
       dependents,
       dismissToast,
       feedCachedAt,
@@ -1050,6 +1163,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       openModule,
       openSearchWith,
       queueSyncChange,
+      removeSyncItemsByEntity,
       reports,
       resolveConflict,
       route,
@@ -1057,6 +1171,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       searchState,
       setLanguage,
       setLocation,
+      setLocationOriginMode,
       setOfflineSimulated,
       setTextScale,
       shareSessions,

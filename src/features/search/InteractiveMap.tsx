@@ -52,53 +52,54 @@ export function InteractiveMap({
   };
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[#DCE6E3] bg-[#E8F4F1]">
-      {/* Map Controls */}
-      <div className="absolute right-3 top-3 z-10 flex flex-col gap-1.5">
-        <button
-          type="button"
-          onClick={() => setZoom((z) => Math.min(2.4, Math.round((z + 0.35) * 100) / 100))}
-          aria-label="Zoom in"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#CBD9D5] bg-white text-[#102A26] shadow-sm hover:bg-[#F1F5F3] cursor-pointer"
-        >
-          <Plus className="h-4.5 w-4.5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setZoom((z) => Math.max(0.85, Math.round((z - 0.35) * 100) / 100))}
-          aria-label="Zoom out"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#CBD9D5] bg-white text-[#102A26] shadow-sm hover:bg-[#F1F5F3] cursor-pointer"
-        >
-          <Minus className="h-4.5 w-4.5" />
-        </button>
-        <button
-          type="button"
-          onClick={resetView}
-          aria-label="Reset map view"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#CBD9D5] bg-white text-[#102A26] shadow-sm hover:bg-[#F1F5F3] cursor-pointer"
-        >
-          <RotateCcw className="h-4 w-4" />
-        </button>
-      </div>
+    <div className="overflow-hidden rounded-2xl border border-[#DCE6E3] bg-[#E8F4F1]">
+      {/* Non-overlapping top map toolbar: Category Legend + 48px Zoom Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE6E3] bg-white/95 px-3 py-2">
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold text-[#102A26]">
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#2563EB]" />
+            {t('cardHospital', language)}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#7C3AED]" />
+            {t('cardDoctor', language)}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#087F65]" />
+            {t('cardPharmacy', language)}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#D97706]" />
+            {t('cardAmbulance', language)}
+          </span>
+        </div>
 
-      {/* Category Color Legend */}
-      <div className="absolute left-3 top-3 z-10 flex flex-wrap gap-x-3 gap-y-1 rounded-xl border border-[#DCE6E3] bg-white/92 px-3 py-1.5 text-[11px] font-semibold text-[#102A26] backdrop-blur-sm max-w-[78%]">
-        <span className="inline-flex items-center gap-1">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#2563EB]" />
-          {t('cardHospital', language)}
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#7C3AED]" />
-          {t('cardDoctor', language)}
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#087F65]" />
-          {t('cardPharmacy', language)}
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#D97706]" />
-          {t('cardAmbulance', language)}
-        </span>
+        <div className="flex items-center gap-1.5" role="group" aria-label={language === 'bn' ? 'মানচিত্র জুম নিয়ন্ত্রণ' : 'Map zoom controls'}>
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.min(2.4, Math.round((z + 0.35) * 100) / 100))}
+            aria-label={language === 'bn' ? 'মানচিত্র জুম ইন' : 'Zoom in'}
+            className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#CBD9D5] bg-white text-[#102A26] shadow-xs hover:bg-[#F1F5F3] cursor-pointer"
+          >
+            <Plus className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.max(0.85, Math.round((z - 0.35) * 100) / 100))}
+            aria-label={language === 'bn' ? 'মানচিত্র জুম আউট' : 'Zoom out'}
+            className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#CBD9D5] bg-white text-[#102A26] shadow-xs hover:bg-[#F1F5F3] cursor-pointer"
+          >
+            <Minus className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={resetView}
+            aria-label={language === 'bn' ? 'মানচিত্র রিসেট করুন' : 'Reset map view'}
+            className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#CBD9D5] bg-white text-[#102A26] shadow-xs hover:bg-[#F1F5F3] cursor-pointer"
+          >
+            <RotateCcw className="h-4.5 w-4.5" />
+          </button>
+        </div>
       </div>
 
       {/* Interactive SVG Canvas */}

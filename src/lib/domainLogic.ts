@@ -1,7 +1,9 @@
 import type {
   DirectoryItem,
   ExtractedField,
+  FamilyInvitation,
   FeedItem,
+  Language,
   LocationSelection,
   ModuleId,
   SearchCategory,
@@ -356,3 +358,124 @@ export function enqueueDeduplicatedSync(
   );
   return [item, ...filtered];
 }
+
+/**
+ * OFF-02: Recover sync queue items stranded in 'syncing' after an interrupted reload or crash.
+ */
+export function normalizeStrandedSyncQueue(queue: SyncQueueItem[]): SyncQueueItem[] {
+  return queue.map((item) =>
+    item.status === 'syncing' ? { ...item, status: 'pending' as const } : item
+  );
+}
+
+/**
+ * CHAT-04: Bilingual pre-network & offline/failure red-flag urgent health signal detector.
+ * Ensures immediate emergency care guidance is NEVER delayed by chat consent, offline state, or API errors.
+ */
+const URGENT_HEALTH_PATTERNS: RegExp[] = [
+  /\b(chest\s*pain|heart\s*attack|cardiac\s*arrest)\b/i,
+  /\b(breathing\s*(trouble|difficulty|problem)|cannot\s*breathe|can't\s*breathe|shortness\s*of\s*breath|choking|suffocating)\b/i,
+  /\b(unconscious|fainted|not\s*waking|unresponsive|coma)\b/i,
+  /\b(heavy\s*bleeding|severe\s*bleeding|uncontrolled\s*bleeding|vomiting\s*blood|coughing\s*blood)\b/i,
+  /\b(stroke|face\s*droop|slurred\s*speech|paralysis|seizure|convulsion|fits)\b/i,
+  /\b(poison|poisoning|overdose|snake\s*bite|snakebite|severe\s*burn|major\s*accident|road\s*accident)\b/i,
+  /\b(pregnancy\s*bleeding|labor\s*emergency|eclampsia|water\s*broke\s*bleeding)\b/i,
+  /\b(suicide|kill\s*myself|self\s*harm)\b/i,
+  /বুক\s*ব্যথা|বুকে\s*ব্যথা|হার্ট\s*অ্যাটাক|শ্বাসকষ্ট|শ্বাস\s*নিতে\s*কষ্ট|দম\s*বন্ধ|অজ্ঞান|বেহুঁশ|অতিরিক্ত\s*রক্তক্ষরণ|প্রচুর\s*রক্তপাত|রক্ত\s*বমি|খিঁচুনি|স্ট্রোক|মুখ\s*বেঁকে|বিষপান|বিষক্রিয়া|সাপের\s*কামড়|সাপে\s*কাটা|মারাত্মক\s*দুর্ঘটনা|গর্ভকালীন\s*রক্তক্ষরণ|আত্মহত্যা/,
+];
+
+export function detectUrgentHealthSignal(text: string): boolean {
+  const normalized = text.trim();
+  if (!normalized) return false;
+  return URGENT_HEALTH_PATTERNS.some((pattern) => pattern.test(normalized));
+}
+
+/**
+ * FAM-03: Strict recipient-authorized family summary selector.
+ * Never exposes fields that the independent adult recipient did not explicitly authorize.
+ */
+export function getAuthorizedSharedSummary(
+  inv: FamilyInvitation
+): { vaccineUpcoming?: string; latestReportTitle?: string; remindersActive?: number } | null {
+  if (inv.status !== 'accepted' || !inv.sharedSummary) return null;
+  const result: { vaccineUpcoming?: string; latestReportTitle?: string; remindersActive?: number } = {};
+  let hasAny = false;
+  if (inv.scopes.includes('view_basic') && inv.sharedSummary.vaccineUpcoming) {
+    result.vaccineUpcoming = inv.sharedSummary.vaccineUpcoming;
+    hasAny = true;
+  }
+  if (inv.scopes.includes('view_reports') && inv.sharedSummary.latestReportTitle) {
+    result.latestReportTitle = inv.sharedSummary.latestReportTitle;
+    hasAny = true;
+  }
+  if (inv.scopes.includes('view_reminders') && inv.sharedSummary.remindersActive !== undefined) {
+    result.remindersActive = inv.sharedSummary.remindersActive;
+    hasAny = true;
+  }
+  return hasAny ? result : null;
+}
+
+/**
+ * LANG-01/02/03: Stable localized display formatters for persisted report/family labels.
+ */
+export function formatLocalizedDocumentType(docType: string, language: Language): string {
+  const key = docType.trim().toLowerCase();
+  const table: Record<string, { bn: string; en: string }> = {
+    'cbc blood report': { bn: 'সিবিসি রক্ত পরীক্ষা (নমুনা)', en: 'CBC Blood Report' },
+    'complete blood count (cbc)': { bn: 'সিবিসি রক্ত পরীক্ষা (নমুনা)', en: 'Complete Blood Count (CBC)' },
+    'blood glucose report': { bn: 'রক্তে শর্করা পরীক্ষা (নমুনা)', en: 'Blood Glucose Report' },
+    'prescription / visit note': { bn: 'প্রেসক্রিপশন / ভিজিট নোট (নমুনা)', en: 'Prescription / Visit Note' },
+    'pediatric checkup note': { bn: 'শিশু স্বাস্থ্য পরীক্ষা নোট (নমুনা)', en: 'Pediatric Checkup Note' },
+    'uploaded document (needs review)': { bn: 'আপলোডকৃত নথি (পর্যালোচনা প্রয়োজন)', en: 'Uploaded Document (Needs Review)' },
+    'uploaded document': { bn: 'আপলোডকৃত নথি', en: 'Uploaded Document' },
+    'pending upload (offline)': { bn: 'অপেক্ষমাণ আপলোড (অফলাইন)', en: 'Pending upload (offline)' },
+    'medical report': { bn: 'চিকিৎসা প্রতিবেদন', en: 'Medical Report' },
+  };
+  return table[key]?.[language] || docType;
+}
+
+export function formatLocalizedProvider(provider: string, language: Language): string {
+  const raw = provider.trim();
+  const key = raw.toLowerCase();
+  if (key.includes('নমুনা সরকারি ল্যাবরেটরি') || key.includes('sample govt laboratory')) {
+    return language === 'bn' ? 'নমুনা সরকারি ল্যাবরেটরি' : 'Sample Govt Laboratory';
+  }
+  if (key.includes('সরকারি ল্যাবরেটরি') || key.includes('govt laboratory')) {
+    return language === 'bn' ? 'সরকারি ল্যাবরেটরি (নমুনা)' : 'Govt Laboratory (Sample)';
+  }
+  if (key.includes('সাভার স্বাস্থ্য কমপ্লেক্স ল্যাব') || key.includes('savar health complex lab')) {
+    return language === 'bn' ? 'সাভার স্বাস্থ্য কমপ্লেক্স ল্যাব (নমুনা)' : 'Savar Health Complex Lab (Sample)';
+  }
+  if (key.includes('শিশু বহির্বিভাগ') || key.includes('pediatric opd')) {
+    return language === 'bn' ? 'শিশু বহির্বিভাগ (নমুনা)' : 'Pediatric OPD (Sample)';
+  }
+  if (key.includes('নমুনা ডায়াগনস্টিক ইউনিট') || key.includes('sample diagnostic unit')) {
+    return language === 'bn' ? 'নমুনা ডায়াগনস্টিক ইউনিট' : 'Sample Diagnostic Unit';
+  }
+  if (key.includes('উপজেলা স্বাস্থ্য কমপ্লেক্স বহির্বিভাগ') || key.includes('upazila health complex opd')) {
+    return language === 'bn' ? 'উপজেলা স্বাস্থ্য কমপ্লেক্স বহির্বিভাগ (নমুনা)' : 'Upazila Health Complex OPD (Sample)';
+  }
+  if (key.includes('অজানা উৎস') || key.includes('unknown source')) {
+    return language === 'bn' ? 'অজানা উৎস' : 'Unknown source';
+  }
+  if (key.includes('অফলাইনে সংরক্ষিত') || key.includes('saved offline')) {
+    return language === 'bn' ? 'অফলাইনে সংরক্ষিত' : 'Saved offline';
+  }
+  return raw;
+}
+
+export function formatLocalizedRelationship(relationship: string, language: Language): string {
+  const key = relationship.trim().toLowerCase();
+  const map: Record<string, { bn: string; en: string }> = {
+    self: { bn: 'নিজে', en: 'Self' },
+    child: { bn: 'সন্তান', en: 'Child' },
+    parent: { bn: 'মা / বাবা', en: 'Parent' },
+    mother: { bn: 'মা', en: 'Mother' },
+    father: { bn: 'বাবা', en: 'Father' },
+    spouse: { bn: 'স্বামী / স্ত্রী', en: 'Spouse' },
+    guardian: { bn: 'অভিভাবক', en: 'Guardian' },
+    other: { bn: 'অন্যান্য নির্ভরশীল', en: 'Other dependent' },
+  };
+  return map[key]?.[language] || relationship;
+}
+

@@ -1,5 +1,9 @@
-import React, { useEffect, useId } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { AlertCircle, ArrowLeft, Inbox, Loader2, RefreshCw, X } from 'lucide-react';
+
+function isBnDocument(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.lang === 'bn';
+}
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'soft';
@@ -18,7 +22,7 @@ export function Button({
   const base =
     'inline-flex items-center justify-center gap-2 font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0 cursor-pointer';
   const sizes = {
-    sm: 'min-h-[40px] px-3.5 text-sm',
+    sm: 'min-h-[44px] px-3.5 text-sm',
     md: 'min-h-[48px] px-4.5 text-[15px]',
     lg: 'min-h-[52px] px-6 text-base',
   }[size];
@@ -262,16 +266,78 @@ export function Modal({
   footer?: React.ReactNode;
   maxWidth?: string;
 }) {
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+
+    const getFocusable = (): HTMLElement[] => {
+      const root = panelRef.current;
+      if (!root) return [];
+      return Array.from(
+        root.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.offsetParent !== null || el.getClientRects().length > 0);
     };
+
+    const focusTimer = window.setTimeout(() => {
+      const focusables = getFocusable();
+      if (focusables.length > 0) {
+        focusables[0].focus();
+      } else {
+        panelRef.current?.focus();
+      }
+    }, 0);
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusables = getFocusable();
+        if (focusables.length === 0) {
+          e.preventDefault();
+          panelRef.current?.focus();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (e.shiftKey) {
+          if (!active || active === first || !panelRef.current?.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (!active || active === last || !panelRef.current?.contains(active)) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      }
+    };
+
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener('keydown', onKey);
+      const prev = previousFocusRef.current;
+      if (prev && typeof prev.focus === 'function' && document.contains(prev)) {
+        prev.focus();
+      }
+    };
+  }, [open]);
 
   if (!open) return null;
+  const closeLabel = isBnDocument() ? 'বন্ধ করুন' : 'Close';
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-[#102A26]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4 animate-fade-in"
@@ -282,14 +348,18 @@ export function Modal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className={`flex max-h-[92vh] w-full ${maxWidth} flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:rounded-2xl animate-sheet-up`}>
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className={`flex max-h-[92vh] w-full ${maxWidth} flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:rounded-2xl animate-sheet-up outline-none`}
+      >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#DCE6E3] px-5 py-3.5">
           <h2 className="text-lg font-bold text-[#102A26] truncate">{title}</h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#4A635E] hover:bg-[#EEF4F2] cursor-pointer"
+            aria-label={closeLabel}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#4A635E] hover:bg-[#EEF4F2] cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -334,6 +404,7 @@ export function PageHeader({
   onBack?: () => void;
   action?: React.ReactNode;
 }) {
+  const backLabel = isBnDocument() ? 'পেছনে যান' : 'Back';
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div className="flex items-start gap-2.5 min-w-0">
@@ -341,7 +412,7 @@ export function PageHeader({
           <button
             type="button"
             onClick={onBack}
-            aria-label="Back"
+            aria-label={backLabel}
             className="mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DCE6E3] bg-white text-[#102A26] hover:bg-[#EEF4F2] cursor-pointer"
           >
             <ArrowLeft className="h-5 w-5" />

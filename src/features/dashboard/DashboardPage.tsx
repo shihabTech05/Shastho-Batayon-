@@ -34,7 +34,9 @@ export function DashboardPage() {
     setModuleState,
     openModule,
     dependents,
+    setDependents,
     invitations,
+    setInvitations,
     needsModuleOnboarding,
     setNeedsModuleOnboarding,
     isOffline,
@@ -122,14 +124,57 @@ export function DashboardPage() {
 
   const handleDeleteModuleHistory = (id: ModuleId) => {
     setModuleState((prev) => {
-      const next = { ...prev, setupDone: { ...prev.setupDone, [id]: false } };
-      if (id === 'MOD-01') next.vaccination = { ...prev.vaccination, entries: [] };
-      if (id === 'MOD-02') next.period = { ...prev.period, logs: [] };
-      if (id === 'MOD-04') next.pregnancy = { ...prev.pregnancy, appointments: [], notes: '' };
-      if (id === 'MOD-05') next.delivery = { ...prev.delivery, deliveredDate: undefined, checklist: prev.delivery.checklist.map((c) => ({ ...c, done: false })) };
-      if (id === 'MOD-06') next.child = { selectedChildId: null, profiles: [] };
+      const next = {
+        ...prev,
+        setupDone: { ...prev.setupDone, [id]: false },
+        personReminders: prev.personReminders ? { ...prev.personReminders } : {},
+      };
+      if (id === 'MOD-01') {
+        next.vaccination = {
+          ...prev.vaccination,
+          targetPersonId: 'self',
+          dob: '',
+          entries: [],
+        };
+        if (next.personReminders) {
+          for (const key of Object.keys(next.personReminders)) {
+            if (key.startsWith('MOD-01:')) delete next.personReminders[key];
+          }
+        }
+      }
+      if (id === 'MOD-02') {
+        next.period = { ...prev.period, lastPeriodStart: '', logs: [] };
+      }
+      if (id === 'MOD-03') {
+        next.tips = { interests: [], ageGroup: 'adult', paused: false };
+      }
+      if (id === 'MOD-04') {
+        next.pregnancy = {
+          edd: '',
+          isClinicianConfirmed: false,
+          appointments: [],
+          notes: '',
+        };
+      }
+      if (id === 'MOD-05') {
+        next.delivery = {
+          edd: '',
+          preferredFacility: '',
+          emergencyContact: '',
+          reusedFromPregnancy: false,
+          deliveredDate: undefined,
+          checklist: prev.delivery.checklist.map((c) => ({ ...c, done: false })),
+        };
+      }
+      if (id === 'MOD-06') {
+        next.child = { selectedChildId: null, profiles: [] };
+      }
       return next;
     });
+    if (id === 'MOD-07') {
+      setDependents([]);
+      setInvitations([]);
+    }
     if (isOffline) {
       queueSyncChange({
         entityType: 'module',
@@ -401,7 +446,7 @@ export function DashboardPage() {
                     </div>
                   </div>
                   <div className="flex items-center justify-between pl-12 text-xs">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
                         disabled={idx === 0}
@@ -411,9 +456,9 @@ export function DashboardPage() {
                             ? `${meta.title.bn} উপরে সরান`
                             : `Move ${meta.title.en} up`
                         }
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#DCE6E3] bg-white disabled:opacity-40 cursor-pointer"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#DCE6E3] bg-white disabled:opacity-40 cursor-pointer"
                       >
-                        <ArrowUp className="h-3.5 w-3.5" />
+                        <ArrowUp className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
@@ -424,17 +469,17 @@ export function DashboardPage() {
                             ? `${meta.title.bn} নিচে সরান`
                             : `Move ${meta.title.en} down`
                         }
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#DCE6E3] bg-white disabled:opacity-40 cursor-pointer"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#DCE6E3] bg-white disabled:opacity-40 cursor-pointer"
                       >
-                        <ArrowDown className="h-3.5 w-3.5" />
+                        <ArrowDown className="h-4 w-4" />
                       </button>
                     </div>
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(id)}
-                      className="inline-flex items-center gap-1 font-semibold text-red-700 hover:underline cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" />
                       <span>{language === 'bn' ? 'ইতিহাস মুছুন' : 'Delete history'}</span>
                     </button>
                   </div>

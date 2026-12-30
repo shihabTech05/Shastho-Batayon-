@@ -11,12 +11,17 @@ import {
 } from 'lucide-react';
 import { Button, Card, Input, PageHeader, Select } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
-import { MAX_SHARE_CODE_ATTEMPTS, validateShareCodeAttempt } from '../../lib/domainLogic';
+import {
+  formatLocalizedDocumentType,
+  formatLocalizedProvider,
+  MAX_SHARE_CODE_ATTEMPTS,
+  validateShareCodeAttempt,
+} from '../../lib/domainLogic';
 import { formatDate, formatDigits, formatRelationship, formatTime, pickText, t } from '../../lib/i18n';
 import { generateOpaqueSessionId, generateSixDigitCode } from '../../lib/mockServices';
 import { buildBlobKey, getOriginalBlob } from '../../lib/storage';
 import { normalizeOtp } from '../../lib/validation';
-import type { ShareSession } from '../../types';
+import type { ShareHistorySnapshot, ShareSession } from '../../types';
 
 /**
  * Citizen QR Share Manager (SHARE-01..05).
@@ -28,6 +33,7 @@ export function QRShareSection() {
     user,
     dependents,
     reports,
+    moduleState,
     shareSessions,
     setShareSessions,
     isOffline,
@@ -72,6 +78,52 @@ export function QRShareSection() {
     };
   }, [activeSession]);
 
+  const buildHistorySnapshot = (personId: string): ShareHistorySnapshot => {
+    const isSelf = Boolean(user && (personId === user.id || personId === 'self'));
+    const vaccinations = moduleState.vaccination.entries.filter((e) =>
+      isSelf ? e.personId === 'self' || e.personId === user?.id : e.personId === personId
+    );
+    const snapshot: ShareHistorySnapshot = { vaccinations };
+
+    if (isSelf) {
+      if (user?.sex !== 'male' && moduleState.period.logs.length > 0) {
+        snapshot.periodLogs = [...moduleState.period.logs];
+      }
+      if (moduleState.pregnancy.edd) {
+        snapshot.pregnancy = {
+          edd: moduleState.pregnancy.edd,
+          isClinicianConfirmed: moduleState.pregnancy.isClinicianConfirmed,
+          notes: moduleState.pregnancy.notes || undefined,
+          appointments: [...moduleState.pregnancy.appointments],
+        };
+      }
+      if (moduleState.delivery.edd || moduleState.delivery.deliveredDate) {
+        snapshot.delivery = {
+          edd: moduleState.delivery.edd,
+          preferredFacility: moduleState.delivery.preferredFacility,
+          deliveredDate: moduleState.delivery.deliveredDate,
+        };
+      }
+    } else {
+      const linkedChild = moduleState.child.profiles.find((p) => p.linkedDependentId === personId);
+      if (linkedChild) {
+        snapshot.childHealth = {
+          dob: linkedChild.dob,
+          relationship: linkedChild.relationship,
+          measurements: [...linkedChild.measurements],
+          appointments: [...linkedChild.appointments],
+        };
+      }
+    }
+
+    return snapshot;
+  };
+
+  const previewReportsCount = reports.filter(
+    (r) => r.personId === selectedPersonId && r.status !== 'deleted'
+  ).length;
+  const previewSnapshot = buildHistorySnapshot(selectedPersonId);
+
   const handleGenerateSession = () => {
     if (isOffline) {
       showToast(
@@ -100,6 +152,7 @@ export function QRShareSection() {
     const personReports = reports.filter(
       (r) => r.personId === selectedPersonId && r.status !== 'deleted'
     );
+    const historySnapshot = buildHistorySnapshot(selectedPersonId);
 
     const session: ShareSession = {
       id,
@@ -113,6 +166,7 @@ export function QRShareSection() {
       status: 'active',
       failedAttempts: 0,
       reportIds: personReports.map((r) => r.id),
+      historySnapshot,
       audit: [
         {
           id: `aud-${Date.now()}`,
@@ -242,6 +296,39 @@ export function QRShareSection() {
           </label>
         )}
 
+        <div className="rounded-xl border border-[#DCE6E3] bg-[#F8FBFA] p-3 text-xs text-[#102A26] space-y-1">
+          <div className="font-bold text-[#075C4A]">
+            {language === 'bn'
+              ? 'শেয়ার করা পূর্ণ ইতিহাসের পরিসর (শুধু নির্বাচিত ব্যক্তির তথ্য):'
+              : 'Included full medical history scope (selected person only):'}
+          </div>
+          <div className="text-[#4A635E]">
+            {language === 'bn'
+              ? `${formatDigits(previewReportsCount, language)}টি প্রতিবেদন ও মূল ফাইল · ${formatDigits(previewSnapshot.vaccinations.length, language)}টি টিকার রেকর্ড`
+              : `${previewReportsCount} report(s) + original files · ${previewSnapshot.vaccinations.length} vaccination record(s)`}
+            {previewSnapshot.periodLogs && previewSnapshot.periodLogs.length > 0
+              ? language === 'bn'
+                ? ` · ${formatDigits(previewSnapshot.periodLogs.length, language)}টি চক্র লগ`
+                : ` · ${previewSnapshot.periodLogs.length} cycle log(s)`
+              : ''}
+            {previewSnapshot.pregnancy
+              ? language === 'bn'
+                ? ' · গর্ভাবস্থার তথ্য'
+                : ' · Pregnancy tracking'
+              : ''}
+            {previewSnapshot.delivery
+              ? language === 'bn'
+                ? ' · প্রসব পরিকল্পনা'
+                : ' · Delivery plan'
+              : ''}
+            {previewSnapshot.childHealth
+              ? language === 'bn'
+                ? ` · শিশুর স্বাস্থ্য (${formatDigits(previewSnapshot.childHealth.measurements.length, language)}টি মাপ)`
+                : ` · Child health (${previewSnapshot.childHealth.measurements.length} measurement(s))`
+              : ''}
+          </div>
+        </div>
+
         {isOffline && (
           <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
             <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
@@ -315,7 +402,8 @@ export function QRShareSection() {
                     </div>
                   </div>
                   <div className="text-xs text-[#4A635E]">
-                    Ref: <span className="font-mono break-all">{activeSession.id}</span>
+                    {language === 'bn' ? 'রেফারেন্স:' : 'Reference:'}{' '}
+                    <span className="font-mono break-all">{activeSession.id}</span>
                     <br />
                     {language === 'bn' ? 'মেয়াদ শেষ:' : 'Expires:'} {formatTime(activeSession.expiresAt, language)}
                     {' · '}
@@ -658,77 +746,237 @@ export function DoctorViewerPage() {
             </Button>
           </Card>
 
-          <div className="space-y-3">
-            {sessionReports.length === 0 ? (
-              <Card className="p-5 text-center text-sm text-[#4A635E]">
-                {language === 'bn'
-                  ? 'এই ব্যক্তির জন্য বর্তমানে কোনো প্রতিবেদন নেই।'
-                  : 'No active reports are attached to this person right now.'}
-              </Card>
-            ) : (
-              sessionReports.map((rep) => {
-                const fileUrl = attachmentUrls[rep.id];
-                return (
-                  <Card key={rep.id} className="p-4 space-y-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-3 min-w-0">
-                        <FileText className="mt-0.5 h-5 w-5 text-[#087F65] shrink-0" />
-                        <div className="min-w-0">
-                          <div className="text-base font-bold text-[#102A26]">{rep.documentType}</div>
-                          <div className="text-xs text-[#4A635E]">
-                            {formatDate(rep.reportDate, language)} · {rep.provider} · {rep.fileName}
-                          </div>
-                          <div className="mt-0.5 text-[11px] font-semibold text-blue-800">
-                            {rep.extractionSource === 'ai_sample_fixture'
-                              ? language === 'bn' ? 'উৎস: যাচাইকৃত নমুনা সারাংশ (চিকিৎসক-যাচাইকৃত নয়)' : 'Source: Sample extraction (not clinician-verified)'
-                              : rep.extractionSource === 'manual'
-                              ? language === 'bn' ? 'উৎস: নাগরিক সংযোজিত' : 'Source: Citizen-entered'
-                              : language === 'bn' ? 'উৎস: কেবল মূল সংযুক্তি' : 'Source: Original attachment only'}
+          <div className="space-y-4">
+            {/* Reports & Original Attachments */}
+            <div className="space-y-3">
+              <h3 className="text-sm font-bold text-[#102A26]">
+                {language === 'bn' ? 'চিকিৎসা প্রতিবেদন ও মূল সংযুক্তি' : 'Medical Reports & Original Attachments'}
+              </h3>
+              {sessionReports.length === 0 ? (
+                <Card className="p-4 text-sm text-[#4A635E]">
+                  {language === 'bn'
+                    ? 'এই ব্যক্তির জন্য কোনো চিকিৎসা প্রতিবেদন সংযুক্ত নেই।'
+                    : 'No medical reports are attached to this person.'}
+                </Card>
+              ) : (
+                sessionReports.map((rep) => {
+                  const fileUrl = attachmentUrls[rep.id];
+                  return (
+                    <Card key={rep.id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3 min-w-0">
+                          <FileText className="mt-0.5 h-5 w-5 text-[#087F65] shrink-0" />
+                          <div className="min-w-0">
+                            <div className="text-base font-bold text-[#102A26]">
+                              {formatLocalizedDocumentType(rep.documentType, language)}
+                            </div>
+                            <div className="text-xs text-[#4A635E]">
+                              {formatDate(rep.reportDate, language)} · {formatLocalizedProvider(rep.provider, language)} · {rep.fileName}
+                            </div>
+                            <div className="mt-0.5 text-[11px] font-semibold text-blue-800">
+                              {rep.extractionSource === 'ai_sample_fixture'
+                                ? language === 'bn' ? 'উৎস: যাচাইকৃত নমুনা সারাংশ (চিকিৎসক-যাচাইকৃত নয়)' : 'Source: Sample extraction (not clinician-verified)'
+                                : rep.extractionSource === 'manual'
+                                ? language === 'bn' ? 'উৎস: নাগরিক সংযোজিত / সংশোধিত' : 'Source: Citizen-entered / corrected'
+                                : language === 'bn' ? 'উৎস: কেবল মূল সংযুক্তি' : 'Source: Original attachment only'}
+                            </div>
                           </div>
                         </div>
+                        {fileUrl && (
+                          <a
+                            href={fileUrl}
+                            download={rep.fileName}
+                            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-[#CBD9D5] bg-white px-3 py-1.5 text-xs font-bold text-[#075C4A] hover:bg-[#E6F4F0]"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            <span>{language === 'bn' ? 'মূল ফাইল' : 'Original'}</span>
+                          </a>
+                        )}
                       </div>
-                      {fileUrl && (
-                        <a
-                          href={fileUrl}
-                          download={rep.fileName}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#CBD9D5] bg-white px-2.5 py-1.5 text-xs font-bold text-[#075C4A] hover:bg-[#E6F4F0]"
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          <span>{language === 'bn' ? 'মূল ফাইল' : 'Original'}</span>
-                        </a>
+
+                      {fileUrl && rep.mimeType.startsWith('image/') && (
+                        <img
+                          src={fileUrl}
+                          alt={rep.fileName}
+                          className="max-h-48 w-full rounded-lg object-contain bg-[#F8FBFA] border border-[#EDF2F0]"
+                        />
                       )}
-                    </div>
+                      {fileUrl && rep.mimeType === 'application/pdf' && (
+                        <iframe
+                          title={rep.fileName}
+                          src={fileUrl}
+                          className="h-48 w-full rounded-lg border border-[#DCE6E3] bg-white"
+                        />
+                      )}
 
-                    {fileUrl && rep.mimeType.startsWith('image/') && (
-                      <img
-                        src={fileUrl}
-                        alt={rep.fileName}
-                        className="max-h-48 w-full rounded-lg object-contain bg-[#F8FBFA] border border-[#EDF2F0]"
-                      />
-                    )}
-                    {fileUrl && rep.mimeType === 'application/pdf' && (
-                      <iframe
-                        title={rep.fileName}
-                        src={fileUrl}
-                        className="h-48 w-full rounded-lg border border-[#DCE6E3] bg-white"
-                      />
-                    )}
+                      {rep.extractedFields.length > 0 && (
+                        <div className="divide-y divide-[#EDF2F0] rounded-xl border border-[#DCE6E3]">
+                          {rep.extractedFields.map((f) => (
+                            <div key={f.id} className="flex justify-between px-3 py-2 text-sm">
+                              <span>{f.testName}</span>
+                              <span className="font-bold tabular-nums">
+                                {f.value} {f.unit}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </Card>
+                  );
+                })
+              )}
+            </div>
 
-                    {rep.extractedFields.length > 0 && (
-                      <div className="divide-y divide-[#EDF2F0] rounded-xl border border-[#DCE6E3]">
-                        {rep.extractedFields.map((f) => (
-                          <div key={f.id} className="flex justify-between px-3 py-2 text-sm">
-                            <span>{f.testName}</span>
-                            <span className="font-bold tabular-nums">
-                              {f.value} {f.unit}
-                            </span>
-                          </div>
-                        ))}
+            {/* Recorded Vaccinations (SHARE-02 / SHARE-04) */}
+            {session?.historySnapshot && session.historySnapshot.vaccinations.length > 0 && (
+              <Card className="p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-[#102A26]">
+                    {language === 'bn' ? 'সংরক্ষিত টিকার ইতিহাস' : 'Recorded Vaccination History'}
+                  </h3>
+                  <span className="text-[11px] font-semibold text-[#4A635E]">
+                    {language === 'bn' ? 'উৎস: নাগরিক/নমুনা লগ (চিকিৎসক-যাচাইকৃত নয়)' : 'Source: Citizen/sample log (not clinician-verified)'}
+                  </span>
+                </div>
+                <div className="divide-y divide-[#EDF2F0]">
+                  {session.historySnapshot.vaccinations.map((v) => (
+                    <div key={v.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                      <div>
+                        <div className="font-bold text-[#102A26]">{pickText(v.vaccineName, language)}</div>
+                        <div className="text-xs text-[#4A635E]">
+                          {formatDate(v.dueDate, language)} · {pickText(v.source, language)}
+                        </div>
                       </div>
-                    )}
-                  </Card>
-                );
-              })
+                      <span className="text-xs font-bold text-[#075C4A]">
+                        {v.status === 'completed'
+                          ? language === 'bn' ? 'সম্পন্ন' : 'Completed'
+                          : v.status === 'missed'
+                          ? language === 'bn' ? 'মিসড' : 'Missed'
+                          : language === 'bn' ? 'আসন্ন' : 'Upcoming'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            )}
+
+            {/* Recorded Cycle Logs */}
+            {session?.historySnapshot?.periodLogs && session.historySnapshot.periodLogs.length > 0 && (
+              <Card className="p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-[#102A26]">
+                    {language === 'bn' ? 'সংরক্ষিত পিরিয়ড ইতিহাস' : 'Recorded Cycle History'}
+                  </h3>
+                  <span className="text-[11px] font-semibold text-[#4A635E]">
+                    {language === 'bn' ? 'উৎস: নাগরিক সংযোজিত' : 'Source: Citizen-entered'}
+                  </span>
+                </div>
+                <div className="divide-y divide-[#EDF2F0]">
+                  {session.historySnapshot.periodLogs.map((log) => (
+                    <div key={log.id} className="py-2 text-sm flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold tabular-nums">{formatDate(log.startDate, language)}</span>
+                      {log.notes && <span className="text-xs text-[#4A635E]">{log.notes}</span>}
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            )}
+
+            {/* Recorded Pregnancy Milestones */}
+            {session?.historySnapshot?.pregnancy && (
+              <Card className="p-4 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-[#102A26]">
+                    {language === 'bn' ? 'গর্ভাবস্থার রেকর্ড' : 'Recorded Pregnancy History'}
+                  </h3>
+                  <span className="text-[11px] font-semibold text-[#4A635E]">
+                    {session.historySnapshot.pregnancy.isClinicianConfirmed
+                      ? language === 'bn' ? 'উৎস: নাগরিক কর্তৃক চিহ্নিত চিকিৎসক-নির্ধারিত তারিখ' : 'Source: Citizen-marked clinician-dated'
+                      : language === 'bn' ? 'উৎস: নাগরিকের আনুমানিক তথ্য' : 'Source: Citizen estimate'}
+                  </span>
+                </div>
+                <div className="text-sm text-[#102A26]">
+                  {language === 'bn' ? 'সম্ভাব্য প্রসবের তারিখ:' : 'Expected delivery date:'}{' '}
+                  <strong className="tabular-nums">{formatDate(session.historySnapshot.pregnancy.edd, language)}</strong>
+                </div>
+                {session.historySnapshot.pregnancy.notes && (
+                  <p className="text-xs text-[#4A635E]">{session.historySnapshot.pregnancy.notes}</p>
+                )}
+                {session.historySnapshot.pregnancy.appointments.length > 0 && (
+                  <div className="divide-y divide-[#EDF2F0] pt-1 text-xs">
+                    {session.historySnapshot.pregnancy.appointments.map((a) => (
+                      <div key={a.id} className="flex justify-between py-1.5">
+                        <span className="font-semibold">{a.title}</span>
+                        <span className="text-[#4A635E]">{formatDate(a.date, language)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            )}
+
+            {/* Recorded Delivery Plan */}
+            {session?.historySnapshot?.delivery && (
+              <Card className="p-4 space-y-1.5">
+                <h3 className="text-sm font-bold text-[#102A26]">
+                  {language === 'bn' ? 'প্রসব প্রস্তুতি ও তারিখ' : 'Recorded Delivery Plan'}
+                </h3>
+                {session.historySnapshot.delivery.edd && (
+                  <div className="text-xs text-[#4A635E]">
+                    {language === 'bn' ? 'সম্ভাব্য তারিখ:' : 'EDD:'}{' '}
+                    <span className="font-semibold text-[#102A26]">
+                      {formatDate(session.historySnapshot.delivery.edd, language)}
+                    </span>
+                  </div>
+                )}
+                {session.historySnapshot.delivery.preferredFacility && (
+                  <div className="text-xs text-[#4A635E]">
+                    {language === 'bn' ? 'নির্বাচিত স্বাস্থ্যকেন্দ্র:' : 'Preferred facility:'}{' '}
+                    <span className="font-semibold text-[#102A26]">
+                      {session.historySnapshot.delivery.preferredFacility}
+                    </span>
+                  </div>
+                )}
+                {session.historySnapshot.delivery.deliveredDate && (
+                  <div className="text-xs text-[#075C4A] font-semibold">
+                    {language === 'bn' ? 'প্রসবের তারিখ:' : 'Delivered on:'}{' '}
+                    {formatDate(session.historySnapshot.delivery.deliveredDate, language)}
+                  </div>
+                )}
+              </Card>
+            )}
+
+            {/* Recorded Child Health */}
+            {session?.historySnapshot?.childHealth && (
+              <Card className="p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-[#102A26]">
+                    {language === 'bn' ? 'শিশুর স্বাস্থ্য ও বৃদ্ধির রেকর্ড' : 'Recorded Child Health & Growth'}
+                  </h3>
+                  <span className="text-[11px] font-semibold text-[#4A635E]">
+                    {language === 'bn' ? 'উৎস: অভিভাবক সংযোজিত' : 'Source: Caregiver-entered'}
+                  </span>
+                </div>
+                <div className="text-xs text-[#4A635E]">
+                  {language === 'bn' ? 'জন্মতারিখ:' : 'DOB:'}{' '}
+                  <span className="font-semibold text-[#102A26]">
+                    {formatDate(session.historySnapshot.childHealth.dob, language)}
+                  </span>
+                </div>
+                {session.historySnapshot.childHealth.measurements.length > 0 && (
+                  <div className="divide-y divide-[#EDF2F0] rounded-xl border border-[#DCE6E3]">
+                    {session.historySnapshot.childHealth.measurements.map((m) => (
+                      <div key={m.id} className="flex justify-between px-3 py-2 text-xs">
+                        <span>{formatDate(m.date, language)}</span>
+                        <span className="font-bold tabular-nums">
+                          {m.weightKg !== undefined ? `${m.weightKg} kg` : '—'} ·{' '}
+                          {m.heightCm !== undefined ? `${m.heightCm} cm` : '—'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
             )}
           </div>
         </div>

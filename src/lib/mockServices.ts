@@ -74,11 +74,7 @@ export const authAdapter = {
 
   findRegisteredAccount(mobileRaw: string, localUsers: UserProfile[]): UserProfile | null {
     const mobile = normalizeBdMobile(mobileRaw);
-    return (
-      localUsers.find((u) => u.mobile === mobile) ||
-      DEMO_REGISTERED_ACCOUNTS[mobile] ||
-      null
-    );
+    return localUsers.find((u) => u.mobile === mobile) || null;
   },
 
   lookupPriorCaller(mobileRaw: string):

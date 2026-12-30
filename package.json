@@ -10,7 +10,7 @@
     "start": "node server.js",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/lib/domain.test.ts server/jiggasha.test.ts"
+    "test": "node --import tsx --test src/lib/domain.test.ts server/jiggasha.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

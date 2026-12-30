@@ -83,9 +83,28 @@ const RELATIONSHIP_LABELS: Record<string, LocalizedText> = {
   dependent: { bn: 'নির্ভরশীল সদস্য', en: 'Dependent' },
 };
 
+const RELATIONSHIP_ALIASES: Record<string, string> = {
+  'সন্তান': 'child',
+  'মেয়ে': 'child',
+  'মেয়ে / daughter': 'child',
+  'ছেলে': 'child',
+  'মা': 'parent',
+  'বাবা': 'parent',
+  'বাবা/মা': 'parent',
+  'মা / বাবা': 'parent',
+  'স্বামী': 'spouse',
+  'স্ত্রী': 'spouse',
+  'স্বামী/স্ত্রী': 'spouse',
+  'স্বামী / ভাই': 'spouse',
+  'ভাই/বোন': 'sibling',
+  'আত্মীয়': 'relative',
+  'নির্ভরশীল সদস্য': 'dependent',
+};
+
 export function formatRelationship(rel: string | undefined, lang: Language): string {
   if (!rel) return '—';
-  const key = rel.trim().toLowerCase();
+  const raw = rel.trim().toLowerCase();
+  const key = RELATIONSHIP_ALIASES[raw] || raw;
   if (RELATIONSHIP_LABELS[key]) return pickText(RELATIONSHIP_LABELS[key], lang);
   return rel;
 }

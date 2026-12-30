@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import {
+  Bell,
   Check,
+  FileText,
+  Plus,
   ShieldCheck,
+  Trash2,
   UserPlus,
   Users,
   X,
@@ -15,17 +19,28 @@ import {
   Input,
   PageHeader,
   Select,
+  ToggleSwitch,
 } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
-import { localTodayIso } from '../../lib/dates';
+import { isValidRealDateIso, localTodayIso } from '../../lib/dates';
+import {
+  formatLocalizedDocumentType,
+  getAuthorizedSharedSummary,
+} from '../../lib/domainLogic';
 import { formatDate, formatDigits, formatRelationship, pickText, t } from '../../lib/i18n';
-import { isValidBdMobile, isValidDobIso, normalizeBdMobile } from '../../lib/validation';
+import {
+  isValidBdMobile,
+  isValidDobIso,
+  isValidMeasurementValue,
+  normalizeBdMobile,
+} from '../../lib/validation';
 import type { FamilyDependent, FamilyInvitation, FamilyPermissionScope } from '../../types';
 
 export function FamilyModuleView() {
   const {
     language,
     goBack,
+    navigateTo,
     user,
     dependents,
     setDependents,
@@ -45,6 +60,12 @@ export function FamilyModuleView() {
   const [selectedInv, setSelectedInv] = useState<FamilyInvitation | null>(null);
   const [recipientModalInv, setRecipientModalInv] = useState<FamilyInvitation | null>(null);
   const [recipientScopes, setRecipientScopes] = useState<FamilyPermissionScope[]>(['view_basic']);
+  const [depVacName, setDepVacName] = useState('');
+  const [depVacDate, setDepVacDate] = useState('');
+  const [depVacError, setDepVacError] = useState('');
+  const [depWeight, setDepWeight] = useState('');
+  const [depHeight, setDepHeight] = useState('');
+  const [depMeasureError, setDepMeasureError] = useState('');
 
   const [depForm, setDepForm] = useState({
     name: '',
@@ -255,18 +276,6 @@ export function FamilyModuleView() {
     );
   };
 
-  const toggleInviteScope = (id: string, scope: FamilyPermissionScope) => {
-    setInvitations((prev) =>
-      prev.map((inv) => {
-        if (inv.id !== id) return inv;
-        const nextScopes = inv.scopes.includes(scope)
-          ? inv.scopes.filter((s) => s !== scope)
-          : [...inv.scopes, scope];
-        return { ...inv, scopes: nextScopes };
-      })
-    );
-  };
-
   const statusText = (s: FamilyInvitation['status']) => {
     const map: Record<FamilyInvitation['status'], { bn: string; en: string; cls: string }> = {
       pending: { bn: 'অপেক্ষমাণ', en: 'Pending', cls: 'text-amber-800' },
@@ -369,36 +378,39 @@ export function FamilyModuleView() {
                   <span className={`text-xs font-bold ${st.cls}`}>{pickText({ bn: st.bn, en: st.en }, language)}</span>
                 </div>
 
-                {inv.status === 'accepted' ? (
-                  <div className="rounded-xl bg-[#F6F8F7] p-3 text-xs space-y-1">
-                    <div className="font-semibold text-[#075C4A]">
-                      {language === 'bn' ? 'অনুমোদিত পরিসর:' : 'Authorized scopes:'}{' '}
-                      {inv.scopes.map(scopeLabel).join(', ') || '—'}
+                {inv.status === 'accepted' ? (() => {
+                  const summary = getAuthorizedSharedSummary(inv);
+                  return (
+                    <div className="rounded-xl bg-[#F6F8F7] p-3 text-xs space-y-1">
+                      <div className="font-semibold text-[#075C4A]">
+                        {language === 'bn' ? 'প্রাপকের অনুমোদিত পরিসর:' : 'Recipient-granted scopes:'}{' '}
+                        {inv.scopes.map(scopeLabel).join(', ') || '—'}
+                      </div>
+                      {summary?.remindersActive !== undefined && (
+                        <div className="text-[#4A635E]">
+                          {language === 'bn'
+                            ? `সক্রিয় রিমাইন্ডার: ${formatDigits(summary.remindersActive, language)}টি`
+                            : `Active reminders: ${summary.remindersActive}`}
+                        </div>
+                      )}
+                      {summary?.vaccineUpcoming && (
+                        <div className="text-[#4A635E]">{summary.vaccineUpcoming}</div>
+                      )}
+                      {summary?.latestReportTitle && (
+                        <div className="text-[#4A635E]">
+                          {language === 'bn' ? 'সর্বশেষ প্রতিবেদন:' : 'Latest report:'} {summary.latestReportTitle}
+                        </div>
+                      )}
+                      {inv.respondedByFixture && (
+                        <div className="text-[11px] text-[#5E7671]">
+                          {language === 'bn'
+                            ? `প্রাপকের নমুনা সম্মতি: ${inv.respondedByFixture}`
+                            : `Simulated recipient response: ${inv.respondedByFixture}`}
+                        </div>
+                      )}
                     </div>
-                    {inv.sharedSummary && inv.scopes.includes('view_basic') && (
-                      <div className="text-[#4A635E]">
-                        {language === 'bn'
-                          ? `সক্রিয় রিমাইন্ডার: ${formatDigits(inv.sharedSummary.remindersActive, language)}টি`
-                          : `Active reminders: ${inv.sharedSummary.remindersActive}`}
-                      </div>
-                    )}
-                    {inv.sharedSummary && inv.scopes.includes('view_reminders') && (
-                      <div className="text-[#4A635E]">{inv.sharedSummary.vaccineUpcoming}</div>
-                    )}
-                    {inv.sharedSummary && inv.scopes.includes('view_reports') && (
-                      <div className="text-[#4A635E]">
-                        {language === 'bn' ? 'সর্বশেষ প্রতিবেদন:' : 'Latest report:'} {inv.sharedSummary.latestReportTitle}
-                      </div>
-                    )}
-                    {inv.respondedByFixture && (
-                      <div className="text-[11px] text-[#5E7671]">
-                        {language === 'bn'
-                          ? `প্রাপকের নমুনা সম্মতি: ${inv.respondedByFixture}`
-                          : `Simulated recipient response: ${inv.respondedByFixture}`}
-                      </div>
-                    )}
-                  </div>
-                ) : (
+                  );
+                })() : (
                   <p className="text-xs text-[#4A635E]">
                     {language === 'bn'
                       ? 'সদস্যের সম্মতি না পাওয়া পর্যন্ত কোনো স্বাস্থ্য তথ্য দেখা যাবে না।'
@@ -408,20 +420,18 @@ export function FamilyModuleView() {
 
                 <div className="flex flex-wrap gap-2 pt-1">
                   {inv.status === 'pending' && (
-                    <>
-                      <Button
-                        variant="soft"
-                        size="sm"
-                        onClick={() => openRecipientSimulator(inv)}
-                      >
-                        <Check className="h-4 w-4" />
-                        <span>
-                          {language === 'bn'
-                            ? 'প্রাপক দৃশ্য খুলুন (ডেমো)'
-                            : 'Open recipient view (demo)'}
-                        </span>
-                      </Button>
-                    </>
+                    <Button
+                      variant="soft"
+                      size="sm"
+                      onClick={() => openRecipientSimulator(inv)}
+                    >
+                      <Check className="h-4 w-4" />
+                      <span>
+                        {language === 'bn'
+                          ? 'প্রাপক দৃশ্য খুলুন (ডেমো)'
+                          : 'Open recipient view (demo)'}
+                      </span>
+                    </Button>
                   )}
                   {inv.status === 'accepted' && (
                     <>
@@ -431,7 +441,16 @@ export function FamilyModuleView() {
                         onClick={() => setSelectedInv(inv)}
                       >
                         <ShieldCheck className="h-4 w-4" />
-                        <span>{language === 'bn' ? 'অনুমতি পরিচালনা' : 'Permissions'}</span>
+                        <span>{language === 'bn' ? 'অনুমতি দেখুন' : 'View permissions'}</span>
+                      </Button>
+                      <Button
+                        variant="soft"
+                        size="sm"
+                        onClick={() => openRecipientSimulator(inv)}
+                      >
+                        <span>
+                          {language === 'bn' ? 'প্রাপক দৃশ্য (ডেমো)' : 'Recipient view (demo)'}
+                        </span>
                       </Button>
                       <Button
                         variant="ghost"
@@ -439,7 +458,7 @@ export function FamilyModuleView() {
                         onClick={() => updateInviteStatus(inv.id, 'revoked')}
                         className="text-red-700 hover:bg-red-50"
                       >
-                        {language === 'bn' ? 'বাতিল করুন' : 'Revoke'}
+                        {language === 'bn' ? 'অ্যাক্সেস বাতিল' : 'Revoke'}
                       </Button>
                     </>
                   )}
@@ -563,68 +582,409 @@ export function FamilyModuleView() {
       {/* Dependent Separate Detail Sheet (FAM-04) */}
       <BottomSheet
         open={Boolean(selectedDep)}
-        onClose={() => setSelectedDep(null)}
+        onClose={() => {
+          setSelectedDep(null);
+          setDepVacName('');
+          setDepVacDate('');
+          setDepVacError('');
+          setDepWeight('');
+          setDepHeight('');
+          setDepMeasureError('');
+        }}
         title={selectedDep ? `${selectedDep.name} (${formatRelationship(selectedDep.relationship, language)})` : ''}
       >
-        {selectedDep && (
-          <div className="space-y-4 text-sm">
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs text-indigo-950">
-              {language === 'bn'
-                ? 'এই ব্যক্তির স্বাস্থ্য ইতিহাস অ্যাকাউন্ট মালিকের রেকর্ড থেকে সম্পূর্ণ আলাদা রাখা হয়েছে।'
-                : 'Health records shown here belong strictly to this dependent and are never merged with the account owner.'}
-            </div>
-            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#DCE6E3] p-3">
-              <div>
-                <div className="text-xs text-[#4A635E]">{language === 'bn' ? 'জন্মতারিখ' : 'DOB'}</div>
-                <div className="font-bold tabular-nums">{formatDate(selectedDep.dob, language)}</div>
+        {selectedDep && (() => {
+          const depVaccines = moduleState.vaccination.entries.filter(
+            (e) => e.personId === selectedDep.id
+          );
+          const depReports = reports.filter(
+            (r) => r.personId === selectedDep.id && r.status !== 'deleted'
+          );
+          const linkedChild =
+            selectedDep.relationship === 'child'
+              ? moduleState.child.profiles.find((p) => p.linkedDependentId === selectedDep.id) || null
+              : null;
+          const remKey = `MOD-01:${selectedDep.id}`;
+          const depReminder = moduleState.personReminders?.[remKey] || {
+            enabled: true,
+            frequency: 'event' as const,
+            discreet: true,
+            language,
+            dismissedIds: [] as string[],
+          };
+
+          return (
+            <div className="space-y-4 text-sm">
+              <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs text-indigo-950">
+                {language === 'bn'
+                  ? `সক্রিয় ব্যক্তি: ${selectedDep.name} — এই ব্যক্তির স্বাস্থ্য রেকর্ড, টিকা, ওজন/উচ্চতা এবং রিমাইন্ডার অ্যাকাউন্ট মালিক থেকে সম্পূর্ণ আলাদা।`
+                  : `Active person: ${selectedDep.name} — vaccinations, growth logs, reports, and reminders stay completely separate from the account owner.`}
               </div>
-              <div>
-                <div className="text-xs text-[#4A635E]">{language === 'bn' ? 'রিপোর্ট সংখ্যা' : 'Reports'}</div>
-                <div className="font-bold tabular-nums">
-                  {formatDigits(reports.filter((r) => r.personId === selectedDep.id).length, language)}
+
+              <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#DCE6E3] p-3">
+                <div>
+                  <div className="text-xs text-[#4A635E]">{language === 'bn' ? 'জন্মতারিখ' : 'DOB'}</div>
+                  <div className="font-bold tabular-nums">{formatDate(selectedDep.dob, language)}</div>
+                </div>
+                <div>
+                  <div className="text-xs text-[#4A635E]">{language === 'bn' ? 'রিপোর্ট ও টিকা' : 'Reports & Vaccines'}</div>
+                  <div className="font-bold tabular-nums">
+                    {language === 'bn'
+                      ? `${formatDigits(depReports.length, language)} রিপোর্ট · ${formatDigits(depVaccines.length, language)} টিকা`
+                      : `${depReports.length} report(s) · ${depVaccines.length} vaccine(s)`}
+                  </div>
                 </div>
               </div>
-            </div>
-            <div className="space-y-2">
-              <div className="text-xs font-bold text-[#4A635E]">
-                {language === 'bn' ? 'এই ব্যক্তির টিকা ও প্রতিবেদন' : 'Records for this person'}
+
+              {/* Person-scoped Vaccinations */}
+              <div className="space-y-2.5 rounded-xl border border-[#DCE6E3] p-3.5">
+                <div className="text-xs font-bold text-[#102A26]">
+                  {language === 'bn' ? `${selectedDep.name}-এর টিকার রেকর্ড` : `Vaccinations for ${selectedDep.name}`}
+                </div>
+                {depVaccines.length === 0 ? (
+                  <p className="text-xs text-[#4A635E]">
+                    {language === 'bn' ? 'এখনও কোনো টিকা যোগ করা হয়নি।' : 'No vaccinations logged yet.'}
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[#EDF2F0]">
+                    {depVaccines.map((entry) => (
+                      <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                        <div>
+                          <div className="font-bold text-xs text-[#102A26]">
+                            {pickText(entry.vaccineName, language)}
+                          </div>
+                          <div className="text-[11px] text-[#4A635E]">
+                            {formatDate(entry.dueDate, language)} ·{' '}
+                            {entry.status === 'completed'
+                              ? language === 'bn' ? 'সম্পন্ন' : 'Done'
+                              : language === 'bn' ? 'আসন্ন' : 'Upcoming'}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Button
+                            size="sm"
+                            variant={entry.status === 'completed' ? 'secondary' : 'soft'}
+                            onClick={() => {
+                              const today = localTodayIso();
+                              setModuleState((prev) => ({
+                                ...prev,
+                                vaccination: {
+                                  ...prev.vaccination,
+                                  lastUpdated: today,
+                                  entries: prev.vaccination.entries.map((e) =>
+                                    e.id === entry.id
+                                      ? {
+                                          ...e,
+                                          status: e.status === 'completed' ? 'upcoming' : 'completed',
+                                          completedDate: e.status === 'completed' ? undefined : today,
+                                        }
+                                      : e
+                                  ),
+                                },
+                              }));
+                            }}
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                            <span>
+                              {entry.status === 'completed'
+                                ? language === 'bn' ? 'পূর্বাবস্থা' : 'Undo'
+                                : language === 'bn' ? 'সম্পন্ন' : 'Done'}
+                            </span>
+                          </Button>
+                          <button
+                            type="button"
+                            aria-label={language === 'bn' ? 'টিকা রেকর্ড মুছুন' : 'Delete vaccine entry'}
+                            onClick={() => {
+                              setModuleState((prev) => ({
+                                ...prev,
+                                vaccination: {
+                                  ...prev.vaccination,
+                                  lastUpdated: localTodayIso(),
+                                  entries: prev.vaccination.entries.filter((e) => e.id !== entry.id),
+                                },
+                              }));
+                            }}
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 pt-1">
+                  <Input
+                    label={language === 'bn' ? 'নতুন টিকার নাম' : 'New vaccine name'}
+                    value={depVacName}
+                    onChange={(e) => {
+                      setDepVacName(e.target.value);
+                      setDepVacError('');
+                    }}
+                    placeholder={language === 'bn' ? 'যেমন: এমআর-২' : 'e.g. MR-2'}
+                  />
+                  <Input
+                    label={language === 'bn' ? 'তারিখ' : 'Date'}
+                    type="date"
+                    value={depVacDate}
+                    onChange={(e) => {
+                      setDepVacDate(e.target.value);
+                      setDepVacError('');
+                    }}
+                  />
+                </div>
+                {depVacError && <p className="text-xs font-medium text-red-700">{depVacError}</p>}
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    if (!depVacName.trim() || !isValidRealDateIso(depVacDate)) {
+                      setDepVacError(
+                        language === 'bn' ? 'টিকার নাম ও সঠিক তারিখ দিন।' : 'Enter a vaccine name and valid date.'
+                      );
+                      return;
+                    }
+                    const today = localTodayIso();
+                    setModuleState((prev) => ({
+                      ...prev,
+                      setupDone: { ...prev.setupDone, 'MOD-01': true },
+                      vaccination: {
+                        ...prev.vaccination,
+                        lastUpdated: today,
+                        entries: [
+                          ...prev.vaccination.entries,
+                          {
+                            id: `vac-${Date.now()}`,
+                            personId: selectedDep.id,
+                            vaccineName: { bn: depVacName.trim(), en: depVacName.trim() },
+                            dueDate: depVacDate,
+                            status: 'upcoming',
+                            source: { bn: 'অভিভাবক সংযোজিত', en: 'Caregiver logged' },
+                          },
+                        ],
+                      },
+                    }));
+                    setDepVacName('');
+                    setDepVacDate('');
+                    setDepVacError('');
+                    if (isOffline) {
+                      queueSyncChange({
+                        entityType: 'module',
+                        entityId: 'MOD-01',
+                        personId: selectedDep.id,
+                        summary: {
+                          bn: `${selectedDep.name}-এর টিকা যোগ`,
+                          en: `Added vaccine for ${selectedDep.name}`,
+                        },
+                      });
+                    }
+                    showToast(
+                      language === 'bn' ? 'নির্ভরশীলের টিকা যোগ হয়েছে' : 'Dependent vaccine entry added',
+                      'success'
+                    );
+                  }}
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>{language === 'bn' ? 'টিকা যোগ করুন' : 'Add vaccine'}</span>
+                </Button>
               </div>
-              {moduleState.vaccination.entries
-                .filter((e) => e.personId === selectedDep.id)
-                .map((e) => (
-                  <div key={e.id} className="rounded-xl border border-[#DCE6E3] p-3">
-                    <div className="font-bold">{pickText(e.vaccineName, language)}</div>
-                    <div className="text-xs text-[#4A635E]">
-                      {formatDate(e.dueDate, language)} · {pickText(e.source, language)}
+
+              {/* Linked Child Health Growth Log (synced with MOD-06) */}
+              {selectedDep.relationship === 'child' && (
+                <div className="space-y-2.5 rounded-xl border border-[#DCE6E3] p-3.5">
+                  <div className="text-xs font-bold text-[#102A26]">
+                    {language === 'bn' ? 'শিশুর ওজন ও উচ্চতা (শিশু স্বাস্থ্য মডিউলের সাথে যুক্ত)' : 'Child Growth Log (Synced with MOD-06)'}
+                  </div>
+                  {linkedChild && linkedChild.measurements.length > 0 ? (
+                    <div className="divide-y divide-[#EDF2F0] text-xs">
+                      {linkedChild.measurements.map((m) => (
+                        <div key={m.id} className="flex items-center justify-between py-1.5">
+                          <span className="text-[#4A635E]">{formatDate(m.date, language)}</span>
+                          <span className="font-bold tabular-nums text-[#102A26]">
+                            {m.weightKg !== undefined ? `${m.weightKg} kg` : '—'} ·{' '}
+                            {m.heightCm !== undefined ? `${m.heightCm} cm` : '—'}
+                          </span>
+                        </div>
+                      ))}
                     </div>
+                  ) : (
+                    <p className="text-xs text-[#4A635E]">
+                      {language === 'bn' ? 'কোনো মাপ এখনও যোগ করা হয়নি।' : 'No measurements logged yet.'}
+                    </p>
+                  )}
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <Input
+                      label={language === 'bn' ? 'ওজন (kg)' : 'Weight (kg)'}
+                      type="number"
+                      step="0.1"
+                      value={depWeight}
+                      onChange={(e) => {
+                        setDepWeight(e.target.value);
+                        setDepMeasureError('');
+                      }}
+                    />
+                    <Input
+                      label={language === 'bn' ? 'উচ্চতা (cm)' : 'Height (cm)'}
+                      type="number"
+                      step="0.5"
+                      value={depHeight}
+                      onChange={(e) => {
+                        setDepHeight(e.target.value);
+                        setDepMeasureError('');
+                      }}
+                    />
                   </div>
-                ))}
-              {reports
-                .filter((r) => r.personId === selectedDep.id)
-                .map((r) => (
-                  <div key={r.id} className="rounded-xl border border-[#DCE6E3] p-3">
-                    <div className="font-bold">{r.documentType}</div>
-                    <div className="text-xs text-[#4A635E]">{r.fileName} · {formatDate(r.reportDate, language)}</div>
+                  {depMeasureError && <p className="text-xs font-medium text-red-700">{depMeasureError}</p>}
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      const w = depWeight.trim() ? isValidMeasurementValue(depWeight, 0.5, 120) : null;
+                      const h = depHeight.trim() ? isValidMeasurementValue(depHeight, 20, 220) : null;
+                      if ((!w && !h) || (w && !w.ok) || (h && !h.ok)) {
+                        setDepMeasureError(
+                          language === 'bn'
+                            ? 'সঠিক ধনাত্মক সংখ্যা দিন (ওজন ০.৫–১২০ কেজি, উচ্চতা ২০–২২০ সেমি)।'
+                            : 'Enter valid positive numbers (weight 0.5–120 kg, height 20–220 cm).'
+                        );
+                        return;
+                      }
+                      const entry = {
+                        id: `m-${Date.now()}`,
+                        date: localTodayIso(),
+                        weightKg: w && w.ok ? w.value : undefined,
+                        heightCm: h && h.ok ? h.value : undefined,
+                        source: 'manual' as const,
+                      };
+                      setModuleState((prev) => {
+                        const existing = prev.child.profiles.find(
+                          (p) => p.linkedDependentId === selectedDep.id
+                        );
+                        if (existing) {
+                          return {
+                            ...prev,
+                            setupDone: { ...prev.setupDone, 'MOD-06': true },
+                            child: {
+                              ...prev.child,
+                              profiles: prev.child.profiles.map((p) =>
+                                p.id === existing.id
+                                  ? { ...p, measurements: [...p.measurements, entry] }
+                                  : p
+                              ),
+                            },
+                          };
+                        }
+                        const childId = `child-${Date.now()}`;
+                        return {
+                          ...prev,
+                          setupDone: { ...prev.setupDone, 'MOD-06': true },
+                          child: {
+                            selectedChildId: prev.child.selectedChildId || childId,
+                            profiles: [
+                              ...prev.child.profiles,
+                              {
+                                id: childId,
+                                linkedDependentId: selectedDep.id,
+                                name: selectedDep.name,
+                                dob: selectedDep.dob,
+                                sex: selectedDep.sex === 'male' ? 'male' : 'female',
+                                relationship: 'child',
+                                authorized: true,
+                                measurements: [entry],
+                                appointments: [],
+                              },
+                            ],
+                          },
+                        };
+                      });
+                      setDepWeight('');
+                      setDepHeight('');
+                      setDepMeasureError('');
+                      showToast(language === 'bn' ? 'মাপ সংরক্ষিত হয়েছে' : 'Measurement saved', 'success');
+                    }}
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>{language === 'bn' ? 'মাপ যোগ করুন' : 'Log measurement'}</span>
+                  </Button>
+                </div>
+              )}
+
+              {/* Person-Specific Reminder Control (NOT-02) */}
+              <div className="space-y-2 rounded-xl border border-[#DCE6E3] p-3.5">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#102A26]">
+                  <Bell className="h-4 w-4 text-[#087F65]" />
+                  <span>
+                    {language === 'bn'
+                      ? `${selectedDep.name}-এর রিমাইন্ডার`
+                      : `Reminders for ${selectedDep.name}`}
+                  </span>
+                </div>
+                <ToggleSwitch
+                  checked={depReminder.enabled}
+                  onChange={(enabled) => {
+                    setModuleState((prev) => ({
+                      ...prev,
+                      personReminders: {
+                        ...(prev.personReminders || {}),
+                        [remKey]: { ...depReminder, enabled },
+                      },
+                    }));
+                  }}
+                  label={
+                    language === 'bn'
+                      ? 'এই ব্যক্তির টিকার রিমাইন্ডার চালু রাখুন'
+                      : 'Enable vaccination reminders for this person'
+                  }
+                />
+              </div>
+
+              {/* Person-Scoped Medical Reports */}
+              <div className="space-y-2 rounded-xl border border-[#DCE6E3] p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-bold text-[#102A26]">
+                    {language === 'bn' ? 'এই ব্যক্তির চিকিৎসা প্রতিবেদন' : 'Medical reports for this person'}
                   </div>
-                ))}
-              {reports.filter((r) => r.personId === selectedDep.id).length === 0 &&
-                moduleState.vaccination.entries.filter((e) => e.personId === selectedDep.id).length === 0 && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setSelectedDep(null);
+                      navigateTo('profile');
+                    }}
+                  >
+                    <FileText className="h-3.5 w-3.5" />
+                    <span>{language === 'bn' ? 'প্রোফাইলে খুলুন' : 'Manage in Profile'}</span>
+                  </Button>
+                </div>
+                {depReports.length === 0 ? (
                   <p className="text-xs text-[#4A635E]">
                     {language === 'bn'
-                      ? 'এখনও কোনো আলাদা রেকর্ড যোগ করা হয়নি।'
-                      : 'No separate records logged yet for this dependent.'}
+                      ? 'এই ব্যক্তির জন্য এখনও কোনো প্রতিবেদন আপলোড করা হয়নি।'
+                      : 'No reports uploaded for this dependent yet.'}
                   </p>
+                ) : (
+                  depReports.map((r) => (
+                    <div key={r.id} className="rounded-xl border border-[#EDF2F0] bg-[#F8FBFA] p-2.5">
+                      <div className="font-bold text-xs text-[#102A26]">
+                        {formatLocalizedDocumentType(r.documentType, language)}
+                      </div>
+                      <div className="text-[11px] text-[#4A635E]">
+                        {r.fileName} · {formatDate(r.reportDate, language)}
+                      </div>
+                    </div>
+                  ))
                 )}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </BottomSheet>
 
-      {/* Adult Sharing Permissions Sheet (FAM-03) */}
+      {/* Inviter Read-Only Permissions Sheet (FAM-03: inviter CANNOT mutate accepted recipient scopes) */}
       <BottomSheet
         open={Boolean(selectedInv)}
         onClose={() => setSelectedInv(null)}
-        title={selectedInv ? `${selectedInv.name} — ${language === 'bn' ? 'অনুমতিসমূহ' : 'Permissions'}` : ''}
+        title={selectedInv ? `${selectedInv.name} — ${language === 'bn' ? 'অনুমতিসমূহ (শুধু দেখা)' : 'Permissions (Read-Only)'}` : ''}
       >
         {selectedInv && (() => {
           const live = invitations.find((i) => i.id === selectedInv.id) || selectedInv;
@@ -632,32 +992,52 @@ export function FamilyModuleView() {
             <div className="space-y-3">
               <p className="text-xs text-[#4A635E]">
                 {language === 'bn'
-                  ? 'স্বাধীন প্রাপ্তবয়স্ক সদস্য যেকোনো সময় শেয়ার করা তথ্য পরিবর্তন বা বাতিল করতে পারেন।'
-                  : 'Independent members control which scopes are visible and can revoke at any time.'}
+                  ? 'স্বাধীন প্রাপ্তবয়স্ক সদস্য নিজেই শেয়ার করার অনুমতি নির্ধারণ বা পরিবর্তন করেন। প্রেরক হিসেবে আপনি শুধু অনুমোদিত পরিসর দেখতে বা সম্পূর্ণ সংযোগ বাতিল করতে পারেন।'
+                  : 'Only the independent adult member controls which scopes are shared. As inviter, you can view granted scopes here or revoke the link.'}
               </p>
-              {(['view_basic', 'view_reports', 'view_reminders'] as FamilyPermissionScope[]).map((sc) => (
-                <label
-                  key={sc}
-                  className="flex min-h-[48px] items-center justify-between gap-3 rounded-xl border border-[#DCE6E3] px-3.5 py-2 cursor-pointer"
+              <div className="space-y-2">
+                {(['view_basic', 'view_reports', 'view_reminders'] as FamilyPermissionScope[]).map((sc) => {
+                  const granted = live.scopes.includes(sc);
+                  return (
+                    <div
+                      key={sc}
+                      className="flex min-h-[48px] items-center justify-between gap-3 rounded-xl border border-[#DCE6E3] bg-[#F8FBFA] px-3.5 py-2"
+                    >
+                      <span className="text-sm font-semibold text-[#102A26]">{scopeLabel(sc)}</span>
+                      <span className={`text-xs font-bold ${granted ? 'text-[#075C4A]' : 'text-[#5E7671]'}`}>
+                        {granted
+                          ? language === 'bn' ? 'অনুমোদিত' : 'Granted'
+                          : language === 'bn' ? 'অনুমতি নেই' : 'Not granted'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <Button
+                  variant="soft"
+                  fullWidth
+                  onClick={() => {
+                    setSelectedInv(null);
+                    openRecipientSimulator(live);
+                  }}
                 >
-                  <span className="text-sm font-semibold text-[#102A26]">{scopeLabel(sc)}</span>
-                  <input
-                    type="checkbox"
-                    checked={live.scopes.includes(sc)}
-                    onChange={() => toggleInviteScope(live.id, sc)}
-                    className="h-4.5 w-4.5 accent-[#087F65]"
-                  />
-                </label>
-              ))}
-              <Button fullWidth onClick={() => setSelectedInv(null)}>
-                {t('confirm', language)}
-              </Button>
+                  {language === 'bn' ? 'প্রাপক দৃশ্য খুলুন (ডেমো)' : 'Open recipient view (demo)'}
+                </Button>
+                <Button
+                  variant="danger"
+                  fullWidth
+                  onClick={() => updateInviteStatus(live.id, 'revoked')}
+                >
+                  {language === 'bn' ? 'অ্যাক্সেস বাতিল করুন' : 'Revoke access'}
+                </Button>
+              </div>
             </div>
           );
         })()}
       </BottomSheet>
 
-      {/* Simulated Recipient View (FAM-02/FAM-03: separate from inviter action) */}
+      {/* Simulated Recipient View (FAM-02/FAM-03: only recipient context can edit scopes or accept/decline/revoke) */}
       <BottomSheet
         open={Boolean(recipientModalInv)}
         onClose={() => setRecipientModalInv(null)}
@@ -671,8 +1051,8 @@ export function FamilyModuleView() {
           <div className="space-y-4 text-sm">
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
               {language === 'bn'
-                ? `প্রাপক (${recipientModalInv.name}, ${recipientModalInv.mobile}) হিসেবে আপনি আলাদাভাবে নির্ধারণ করছেন কোন তথ্য শেয়ার হবে। প্রেরক একতরফাভাবে এটি গ্রহণ করতে পারেন না।`
-                : `Acting as recipient fixture (${recipientModalInv.name}, ${recipientModalInv.mobile}), choose which scopes to share. The inviter cannot accept on their behalf in production.`}
+                ? `প্রাপক (${recipientModalInv.name}, ${recipientModalInv.mobile}) হিসেবে আপনি আলাদাভাবে নির্ধারণ করছেন কোন তথ্য শেয়ার হবে। প্রেরক একতরফাভাবে এটি পরিবর্তন করতে পারেন না।`
+                : `Acting as independent recipient (${recipientModalInv.name}, ${recipientModalInv.mobile}), choose which scopes to share or revoke. The inviter cannot modify your permissions.`}
             </div>
             <div className="space-y-2">
               {(['view_basic', 'view_reports', 'view_reminders'] as FamilyPermissionScope[]).map((sc) => (
@@ -698,10 +1078,21 @@ export function FamilyModuleView() {
               <Button
                 variant="secondary"
                 fullWidth
-                onClick={() => updateInviteStatus(recipientModalInv.id, 'declined', [], recipientModalInv.name)}
+                onClick={() =>
+                  updateInviteStatus(
+                    recipientModalInv.id,
+                    recipientModalInv.status === 'accepted' ? 'revoked' : 'declined',
+                    [],
+                    recipientModalInv.name
+                  )
+                }
               >
                 <X className="h-4 w-4" />
-                <span>{language === 'bn' ? 'প্রত্যাখ্যান' : 'Decline'}</span>
+                <span>
+                  {recipientModalInv.status === 'accepted'
+                    ? language === 'bn' ? 'শেয়ারিং বাতিল করুন' : 'Revoke sharing'
+                    : language === 'bn' ? 'প্রত্যাখ্যান' : 'Decline'}
+                </span>
               </Button>
               <Button
                 fullWidth
@@ -716,7 +1107,11 @@ export function FamilyModuleView() {
                 }
               >
                 <Check className="h-4 w-4" />
-                <span>{language === 'bn' ? 'সম্মতিসহ গ্রহণ' : 'Accept with scopes'}</span>
+                <span>
+                  {recipientModalInv.status === 'accepted'
+                    ? language === 'bn' ? 'অনুমতি হালনাগাদ' : 'Save permissions'
+                    : language === 'bn' ? 'সম্মতিসহ গ্রহণ' : 'Accept with scopes'}
+                </span>
               </Button>
             </div>
           </div>

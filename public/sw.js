@@ -9,20 +9,20 @@ const INITIAL_URLS = IS_PROD_BUILD ? PRECACHE_URLS : DEFAULT_SHELL;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      await Promise.allSettled(
-        INITIAL_URLS.map((url) =>
-          fetch(url, { cache: 'reload' }).then((res) => {
-            if (res && res.ok) {
-              return cache.put(url, res);
-            }
-            return undefined;
-          })
-        )
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      await Promise.all(
+        INITIAL_URLS.map(async (url) => {
+          const res = await fetch(url, { cache: 'reload' });
+          if (!res || !res.ok) {
+            throw new Error(`Precache failed for ${url} (${res ? res.status : 'no response'})`);
+          }
+          await cache.put(url, res);
+        })
       );
-    })
+      await self.skipWaiting();
+    })()
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {

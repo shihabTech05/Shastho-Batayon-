@@ -4,18 +4,29 @@ import {
   MAX_SHARE_CODE_ATTEMPTS,
   computePregnancyProgress,
   computeSchematicDistanceKm,
+  detectUrgentHealthSignal,
   enqueueDeduplicatedSync,
   estimateNextPeriodDate,
   extractReportFixture,
   filterDirectoryItems,
+  formatLocalizedDocumentType,
+  formatLocalizedProvider,
   getApplicableModuleIds,
+  getAuthorizedSharedSummary,
   isModuleApplicableForUser,
+  normalizeStrandedSyncQueue,
   searchFeedItems,
   validateShareCodeAttempt,
 } from './domainLogic';
 import { DIRECTORY_ITEMS, INITIAL_FEED_ITEMS } from '../data/fixtures';
+import { findLocationCoords } from '../data/locations';
 import { isValidRealDateIso, localTodayIso } from './dates';
 import { authAdapter } from './mockServices';
+import {
+  createSampleReportFile,
+  detectVerifiedSampleKeyFromBlob,
+  validateReportFileBytes,
+} from './sampleFiles';
 import {
   isValidBdMobile,
   isValidDobIso,
@@ -24,7 +35,7 @@ import {
   normalizeBdMobile,
   normalizeOtp,
 } from './validation';
-import type { ShareSession } from '../types';
+import type { FamilyInvitation, ShareSession } from '../types';
 
 test('BD mobile and Bengali digit validation', () => {
   assert.equal(normalizeBdMobile('+88 ০১৭০০-০০০০০১'), '01700000001');
@@ -240,4 +251,117 @@ test('Pregnancy progress, cycle estimate (Dhaka/UTC identical), and owner-scoped
     }
   );
   assert.equal(qConflict.length, 2);
+});
+
+test('CHAT-04: Pre-network urgent health red-flag detector catches BN and EN emergencies without false positives', () => {
+  assert.equal(detectUrgentHealthSignal('severe chest pain and difficulty breathing'), true);
+  assert.equal(detectUrgentHealthSignal('প্রচণ্ড বুকে ব্যথা ও শ্বাসকষ্ট হচ্ছে'), true);
+  assert.equal(detectUrgentHealthSignal('unconscious patient with heavy bleeding'), true);
+  assert.equal(detectUrgentHealthSignal('Where is the nearest government vaccination centre?'), false);
+  assert.equal(detectUrgentHealthSignal('সরকারি টিকাদান কেন্দ্র কোথায়?'), false);
+});
+
+test('REC-01 & REC-02: Exact sample bytes pass; marker-only or malformed PDF/image blobs are rejected', async () => {
+  const realCbc = createSampleReportFile('cbc').blob;
+  assert.equal(await detectVerifiedSampleKeyFromBlob(realCbc), 'cbc');
+  const cbcValidation = await validateReportFileBytes(realCbc, 'application/pdf', 10 * 1024 * 1024);
+  assert.equal(cbcValidation.valid, true);
+
+  // Marker-only fake text masquerading as PDF must fail BOTH validation and sample detection
+  const markerOnly = new Blob(['%SB_SAMPLE_FIXTURE:cbc%'], { type: 'application/pdf' });
+  assert.equal(await detectVerifiedSampleKeyFromBlob(markerOnly), undefined);
+  const badPdfValidation = await validateReportFileBytes(markerOnly, 'application/pdf', 10 * 1024 * 1024);
+  assert.equal(badPdfValidation.valid, false);
+
+  // Structurally valid PDF that is NOT an exact known sample passes validation but extracts nothing
+  const customPdf = new Blob(
+    ['%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\nxref\n0 1\nstartxref\n0\n%%EOF\n%SB_SAMPLE_FIXTURE:cbc%'],
+    { type: 'application/pdf' }
+  );
+  assert.equal((await validateReportFileBytes(customPdf, 'application/pdf', 10 * 1024 * 1024)).valid, true);
+  assert.equal(await detectVerifiedSampleKeyFromBlob(customPdf), undefined);
+
+  // Bad PNG header is rejected
+  const fakePng = new Blob(['not a real png file'], { type: 'image/png' });
+  assert.equal((await validateReportFileBytes(fakePng, 'image/png', 10 * 1024 * 1024)).valid, false);
+});
+
+test('AUTH-05: findRegisteredAccount uses localUsers authoritatively without resurrecting deleted demo accounts', () => {
+  assert.equal(authAdapter.findRegisteredAccount('01700000001', []), null);
+  const found = authAdapter.findRegisteredAccount('01700000099', [
+    {
+      id: 'user-custom',
+      mobile: '01700000099',
+      name: 'Custom',
+      dob: '1995-01-01',
+      sex: 'female',
+      divisionId: 'dhaka',
+      districtId: 'dhaka_d',
+      upazilaId: 'savar',
+      consentTerms: true,
+      consentRecords: true,
+      consentTips: false,
+      createdAt: '2026-12-30T00:00:00Z',
+    },
+  ]);
+  assert.equal(found?.id, 'user-custom');
+});
+
+test('FAM-03: getAuthorizedSharedSummary strictly enforces recipient-granted scopes', () => {
+  const baseInv: FamilyInvitation = {
+    id: 'inv-1',
+    kind: 'member',
+    mobile: '01800000001',
+    name: 'Relative',
+    relationship: 'parent',
+    status: 'accepted',
+    direction: 'outgoing',
+    scopes: ['view_basic'],
+    sentAt: '2026-12-30',
+    updatedAt: '2026-12-30',
+    sharedSummary: {
+      vaccineUpcoming: 'Next vaccine: Jan 2027',
+      latestReportTitle: 'Blood report',
+      remindersActive: 2,
+    },
+  };
+  const basicOnly = getAuthorizedSharedSummary(baseInv);
+  assert.equal(basicOnly?.vaccineUpcoming, 'Next vaccine: Jan 2027');
+  assert.equal(basicOnly?.remindersActive, undefined);
+  assert.equal(basicOnly?.latestReportTitle, undefined);
+
+  const remindersOnly = getAuthorizedSharedSummary({ ...baseInv, scopes: ['view_reminders'] });
+  assert.equal(remindersOnly?.remindersActive, 2);
+  assert.equal(remindersOnly?.vaccineUpcoming, undefined);
+
+  const pending = getAuthorizedSharedSummary({ ...baseInv, status: 'pending' });
+  assert.equal(pending, null);
+});
+
+test('SRCH-03, OFF-02 & LANG-02: Division-only coords return null, stranded syncing recovers, and document/provider labels localize', () => {
+  assert.equal(findLocationCoords('dhaka', '', ''), null);
+  assert.notEqual(findLocationCoords('dhaka', 'dhaka_d', ''), null);
+  assert.notEqual(findLocationCoords('dhaka', 'dhaka_d', 'savar'), null);
+
+  const recovered = normalizeStrandedSyncQueue([
+    {
+      id: 'q1',
+      ownerId: 'u1',
+      entityType: 'module',
+      entityId: 'MOD-01',
+      summary: { bn: '১', en: '1' },
+      createdAt: '2026-12-30T00:00:00Z',
+      status: 'syncing',
+      retryCount: 0,
+    },
+  ]);
+  assert.equal(recovered[0].status, 'pending');
+
+  assert.equal(formatLocalizedDocumentType('CBC Blood Report', 'bn'), 'সিবিসি রক্ত পরীক্ষা (নমুনা)');
+  assert.equal(formatLocalizedDocumentType('Pediatric Checkup Note', 'bn'), 'শিশু স্বাস্থ্য পরীক্ষা নোট (নমুনা)');
+  assert.equal(formatLocalizedProvider('সরকারি ল্যাবরেটরি (নমুনা)', 'en'), 'Govt Laboratory (Sample)');
+  assert.equal(
+    formatLocalizedProvider('Upazila Health Complex OPD (Sample)', 'bn'),
+    'উপজেলা স্বাস্থ্য কমপ্লেক্স বহির্বিভাগ (নমুনা)'
+  );
 });

@@ -184,6 +184,7 @@ export interface ModuleState {
   moduleOrder: ModuleId[];
   setupDone: Partial<Record<ModuleId, boolean>>;
   reminders: Record<ModuleId, ReminderSetting>;
+  personReminders?: Record<string, ReminderSetting>;
   vaccination: {
     targetPersonId: string;
     dob: string;
@@ -292,6 +293,28 @@ export interface ShareAuditEvent {
   detail: LocalizedText;
 }
 
+export interface ShareHistorySnapshot {
+  vaccinations: VaccinationEntry[];
+  periodLogs?: PeriodLogEntry[];
+  pregnancy?: {
+    edd: string;
+    isClinicianConfirmed: boolean;
+    notes?: string;
+    appointments: { id: string; date: string; title: string; facility: string; done: boolean }[];
+  };
+  delivery?: {
+    edd: string;
+    preferredFacility: string;
+    deliveredDate?: string;
+  };
+  childHealth?: {
+    dob: string;
+    relationship: string;
+    measurements: { id: string; date: string; heightCm?: number; weightKg?: number; source: 'manual' | 'report' }[];
+    appointments: { id: string; date: string; title: string; done: boolean }[];
+  };
+}
+
 export interface ShareSession {
   id: string; // opaque ref inside QR
   ownerId?: string;
@@ -304,6 +327,7 @@ export interface ShareSession {
   status: 'active' | 'expired' | 'revoked' | 'locked';
   failedAttempts: number;
   reportIds: string[];
+  historySnapshot?: ShareHistorySnapshot;
   audit: ShareAuditEvent[];
 }
 

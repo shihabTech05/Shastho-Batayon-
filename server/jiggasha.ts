@@ -39,7 +39,7 @@ export interface JiggashaStructuredReply {
 const MAX_TURNS = 10;
 const MAX_MESSAGE_LEN = 800;
 const DEFAULT_CHAT_MODEL = 'gemini-helium';
-const REQUEST_TIMEOUT_MS = 25000;
+const REQUEST_TIMEOUT_MS = 45000;
 
 const ALLOWED_ROUTES = new Set(['feed', 'search']);
 const ALLOWED_CATEGORIES = new Set(['hospital', 'doctor', 'pharmacy', 'ambulance']);
@@ -289,7 +289,7 @@ export async function generateJiggashaReply(
           system_instruction: SYSTEM_INSTRUCTION,
           store: false,
           generation_config: {
-            thinking_level: 'low',
+            thinking_level: 'minimal',
           },
           response_format: {
             type: 'text',

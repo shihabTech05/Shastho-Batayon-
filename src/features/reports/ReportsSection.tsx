@@ -20,11 +20,16 @@ import {
 } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
 import { localTodayIso } from '../../lib/dates';
-import { extractReportFixture } from '../../lib/domainLogic';
+import {
+  extractReportFixture,
+  formatLocalizedDocumentType,
+  formatLocalizedProvider,
+} from '../../lib/domainLogic';
 import { formatDate, formatDigits, formatFileSize, formatRelationship, pickText, t } from '../../lib/i18n';
 import {
   createSampleReportFile,
   detectVerifiedSampleKeyFromBlob,
+  validateReportFileBytes,
   type VerifiedSampleFixtureKey,
 } from '../../lib/sampleFiles';
 import {
@@ -33,7 +38,7 @@ import {
   getOriginalBlob,
   saveOriginalBlob,
 } from '../../lib/storage';
-import { MAX_REPORT_SIZE_BYTES, SUPPORTED_REPORT_TYPES } from '../../lib/validation';
+import { MAX_REPORT_SIZE_BYTES } from '../../lib/validation';
 import type { ExtractedField, MedicalReport } from '../../types';
 
 export function ReportsSection() {
@@ -44,30 +49,58 @@ export function ReportsSection() {
     reports,
     setReports,
     setShareSessions,
+    removeSyncItemsByEntity,
     isOffline,
     queueSyncChange,
     showToast,
   } = useApp();
 
   const ownerId = user?.id || 'guest';
+  const activeOwnerRef = useRef(ownerId);
+  const asyncEpochRef = useRef(0);
+  const timerIdsRef = useRef<number[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   const [targetPersonId, setTargetPersonId] = useState(user?.id || 'self');
   const [searchQuery, setSearchQuery] = useState('');
+  const [filterPersonId, setFilterPersonId] = useState<string>('all');
+  const [filterDocType, setFilterDocType] = useState<string>('all');
+  const [filterFromDate, setFilterFromDate] = useState('');
+  const [filterToDate, setFilterToDate] = useState('');
   const [selectedReport, setSelectedReport] = useState<MedicalReport | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [originalMissing, setOriginalMissing] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [editMode, setEditMode] = useState(false);
   const [editFields, setEditFields] = useState<ExtractedField[]>([]);
   const [editDocType, setEditDocType] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [confirmReprocessReport, setConfirmReprocessReport] = useState<MedicalReport | null>(null);
 
   useEffect(() => {
+    activeOwnerRef.current = ownerId;
+    asyncEpochRef.current += 1;
+    timerIdsRef.current.forEach((id) => window.clearTimeout(id));
+    timerIdsRef.current = [];
     setTargetPersonId(user?.id || 'self');
-  }, [user?.id]);
+    setSelectedReport(null);
+    setConfirmDeleteId(null);
+    setConfirmReprocessReport(null);
+    setFilterPersonId('all');
+    setFilterDocType('all');
+  }, [ownerId, user?.id]);
+
+  useEffect(() => {
+    return () => {
+      asyncEpochRef.current += 1;
+      timerIdsRef.current.forEach((id) => window.clearTimeout(id));
+      timerIdsRef.current = [];
+    };
+  }, []);
 
   const personOptions = useMemo(
     () => [
-      { value: user?.id || 'self', label: `${user?.name || 'Self'} (${language === 'bn' ? 'নিজের' : 'Self'})` },
+      { value: user?.id || 'self', label: `${user?.name || (language === 'bn' ? 'নিজের' : 'Self')} (${language === 'bn' ? 'নিজের' : 'Self'})` },
       ...dependents.map((d) => ({
         value: d.id,
         label: `${d.name} (${formatRelationship(d.relationship, language)})`,
@@ -76,85 +109,146 @@ export function ReportsSection() {
     [dependents, language, user]
   );
 
+  const docTypeOptions = useMemo(() => {
+    const types = new Set<string>();
+    reports.forEach((r) => {
+      if (r.status !== 'deleted' && r.documentType) types.add(r.documentType);
+    });
+    return [
+      { value: 'all', label: language === 'bn' ? 'সব ধরনের প্রতিবেদন' : 'All document types' },
+      ...Array.from(types).map((dt) => ({
+        value: dt,
+        label: formatLocalizedDocumentType(dt, language),
+      })),
+    ];
+  }, [language, reports]);
+
   const visibleReports = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return reports.filter((r) => {
       if (r.status === 'deleted') return false;
+      if (filterPersonId !== 'all' && r.personId !== filterPersonId) return false;
+      if (filterDocType !== 'all' && r.documentType !== filterDocType) return false;
+      if (filterFromDate && r.reportDate < filterFromDate) return false;
+      if (filterToDate && r.reportDate > filterToDate) return false;
       if (!q) return true;
+      const localizedDoc = formatLocalizedDocumentType(r.documentType, language).toLowerCase();
+      const localizedProv = formatLocalizedProvider(r.provider, language).toLowerCase();
       return (
         r.documentType.toLowerCase().includes(q) ||
+        localizedDoc.includes(q) ||
         r.fileName.toLowerCase().includes(q) ||
         r.personName.toLowerCase().includes(q) ||
         r.provider.toLowerCase().includes(q) ||
+        localizedProv.includes(q) ||
         r.extractedFields.some((f) => f.testName.toLowerCase().includes(q))
       );
     });
-  }, [reports, searchQuery]);
+  }, [filterDocType, filterFromDate, filterPersonId, filterToDate, language, reports, searchQuery]);
 
-  // Comparable Hemoglobin trend (only when comparable units & dates exist — REC-04)
-  const hbSeries = useMemo(() => {
-    const pts: { date: string; value: number }[] = [];
-    for (const r of reports) {
-      if (r.personId !== (user?.id || 'self') || r.status === 'deleted') continue;
-      const hb = r.extractedFields.find((f) => f.comparableKey === 'hemoglobin' && f.numericValue !== undefined);
-      if (hb && hb.unit === 'g/dL' && hb.numericValue !== undefined) {
-        pts.push({ date: r.reportDate, value: hb.numericValue });
-      }
-    }
-    return pts.sort((a, b) => a.date.localeCompare(b.date));
-  }, [reports, user?.id]);
+  // Comparable trends scoped to selected person (or self by default) with strict unit matching (REC-04)
+  const trendPersonId = filterPersonId === 'all' ? user?.id || 'self' : filterPersonId;
+  const comparableTrends = useMemo(() => {
+    const defs: { key: string; unit: string; title: { bn: string; en: string }; min: number; max: number }[] = [
+      {
+        key: 'hemoglobin',
+        unit: 'g/dL',
+        title: { bn: 'তুলনামূলক হিমোগ্লোবিন (Hb) পরিবর্তন', en: 'Comparable Hemoglobin (Hb) History' },
+        min: 8,
+        max: 16,
+      },
+      {
+        key: 'glucose_fasting',
+        unit: 'mmol/L',
+        title: { bn: 'তুলনামূলক ফাস্টিং ব্লাড সুগার', en: 'Comparable Fasting Blood Sugar' },
+        min: 3,
+        max: 12,
+      },
+    ];
+    return defs
+      .map((def) => {
+        const pts: { id: string; date: string; value: number }[] = [];
+        for (const r of reports) {
+          if (r.personId !== trendPersonId || r.status === 'deleted') continue;
+          const match = r.extractedFields.find(
+            (f) => f.comparableKey === def.key && f.unit === def.unit && f.numericValue !== undefined
+          );
+          if (match && match.numericValue !== undefined) {
+            pts.push({ id: `${r.id}-${match.id}`, date: r.reportDate, value: match.numericValue });
+          }
+        }
+        pts.sort((a, b) => a.date.localeCompare(b.date));
+        return { ...def, pts };
+      })
+      .filter((tItem) => tItem.pts.length >= 2);
+  }, [reports, trendPersonId]);
 
   // Load exact original blob from owner-scoped IndexedDB when inspecting report
   useEffect(() => {
     let url: string | null = null;
+    let active = true;
+    setOriginalMissing(false);
     if (!selectedReport || !selectedReport.hasOriginalBlob) {
       setPreviewUrl(null);
       return;
     }
     getOriginalBlob(buildBlobKey(selectedReport.ownerId || ownerId, selectedReport.id)).then((blob) => {
+      if (!active) return;
       if (blob) {
         url = URL.createObjectURL(blob);
         setPreviewUrl(url);
+        setOriginalMissing(false);
       } else {
         setPreviewUrl(null);
+        setOriginalMissing(true);
       }
     });
     return () => {
+      active = false;
       if (url) URL.revokeObjectURL(url);
     };
   }, [ownerId, selectedReport]);
 
   const handleUploadFile = async (file: File) => {
     setUploadError('');
-    if (!file || file.size === 0) {
-      setUploadError(
-        language === 'bn'
-          ? 'ফাইলটি খালি বা নষ্ট মনে হচ্ছে।'
-          : 'The selected file appears empty or unreadable.'
-      );
-      return;
-    }
-    if (!SUPPORTED_REPORT_TYPES.includes(file.type)) {
-      setUploadError(
-        language === 'bn'
-          ? 'শুধু PDF, JPG, PNG বা WEBP ফাইল সমর্থিত।'
-          : 'Only PDF, JPG, PNG, or WEBP files are supported.'
-      );
-      return;
-    }
-    if (file.size > MAX_REPORT_SIZE_BYTES) {
-      setUploadError(
-        language === 'bn'
-          ? 'ফাইলের আকার ১০ মেগাবাইটের কম হতে হবে।'
-          : 'File size must be under 10 MB.'
-      );
+    const ownerAtStart = activeOwnerRef.current;
+    const epochAtStart = asyncEpochRef.current;
+
+    const validation = await validateReportFileBytes(file, file.type, MAX_REPORT_SIZE_BYTES);
+    if (activeOwnerRef.current !== ownerAtStart || asyncEpochRef.current !== epochAtStart) return;
+
+    if (!validation.valid) {
+      const errorMessages: Record<typeof validation.reason, { bn: string; en: string }> = {
+        empty: {
+          bn: 'ফাইলটি খালি বা নষ্ট মনে হচ্ছে।',
+          en: 'The selected file appears empty or unreadable.',
+        },
+        type: {
+          bn: 'শুধু PDF, JPG, PNG বা WEBP ফাইল সমর্থিত।',
+          en: 'Only PDF, JPG, PNG, or WEBP files are supported.',
+        },
+        size: {
+          bn: 'ফাইলের আকার ১০ মেগাবাইটের কম হতে হবে।',
+          en: 'File size must be under 10 MB.',
+        },
+        corrupt_pdf: {
+          bn: 'ফাইলটি বৈধ PDF নয় বা ক্ষতিগ্রস্ত। সঠিক PDF ফাইল নির্বাচন করুন।',
+          en: 'The file is not a valid readable PDF document. Please select a valid PDF.',
+        },
+        corrupt_image: {
+          bn: 'ছবিটি পড়া যাচ্ছে না বা ক্ষতিগ্রস্ত। সঠিক JPG, PNG বা WEBP ছবি দিন।',
+          en: 'The image file could not be decoded. Please choose a valid JPG, PNG, or WEBP image.',
+        },
+      };
+      setUploadError(errorMessages[validation.reason][language]);
       return;
     }
 
     const person = personOptions.find((p) => p.value === targetPersonId);
     const id = `rep-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
-    const blobKey = buildBlobKey(ownerId, id);
+    const blobKey = buildBlobKey(ownerAtStart, id);
     const savedBlob = await saveOriginalBlob(blobKey, file);
+    if (activeOwnerRef.current !== ownerAtStart || asyncEpochRef.current !== epochAtStart) return;
 
     if (!savedBlob) {
       setUploadError(
@@ -165,16 +259,17 @@ export function ReportsSection() {
       return;
     }
 
-    // Verify sample fixture identity ONLY by embedded marker inside bytes — never by filename!
+    // REC-02: Verify sample fixture identity ONLY by exact byte-for-byte match — never filename or substring!
     const verifiedSampleKey = await detectVerifiedSampleKeyFromBlob(file);
+    if (activeOwnerRef.current !== ownerAtStart || asyncEpochRef.current !== epochAtStart) return;
 
     // Offline upload: retain original blob, mark pending upload, NO extraction while offline
     if (isOffline) {
       const pending: MedicalReport = {
         id,
-        ownerId,
+        ownerId: ownerAtStart,
         personId: targetPersonId,
-        personName: person?.label.split(' (')[0] || user?.name || 'Self',
+        personName: person?.label.split(' (')[0] || user?.name || (language === 'bn' ? 'নিজের' : 'Self'),
         fileName: file.name,
         mimeType: file.type,
         fileSize: file.size,
@@ -182,8 +277,8 @@ export function ReportsSection() {
         sampleFixtureKey: verifiedSampleKey || 'unknown',
         uploadedAt: new Date().toISOString(),
         reportDate: localTodayIso(),
-        documentType: language === 'bn' ? 'অপেক্ষমাণ আপলোড' : 'Pending Upload',
-        provider: language === 'bn' ? 'অফলাইনে সংরক্ষিত' : 'Saved offline',
+        documentType: 'Pending upload (offline)',
+        provider: 'Saved offline',
         status: 'queued',
         extractionSource: 'none',
         extractedFields: [],
@@ -207,9 +302,9 @@ export function ReportsSection() {
 
     const processingReport: MedicalReport = {
       id,
-      ownerId,
+      ownerId: ownerAtStart,
       personId: targetPersonId,
-      personName: person?.label.split(' (')[0] || user?.name || 'Self',
+      personName: person?.label.split(' (')[0] || user?.name || (language === 'bn' ? 'নিজের' : 'Self'),
       fileName: file.name,
       mimeType: file.type,
       fileSize: file.size,
@@ -217,15 +312,16 @@ export function ReportsSection() {
       sampleFixtureKey: verifiedSampleKey || 'unknown',
       uploadedAt: new Date().toISOString(),
       reportDate: localTodayIso(),
-      documentType: language === 'bn' ? 'বিশ্লেষণ চলছে...' : 'Processing...',
-      provider: '—',
+      documentType: 'Uploaded Document',
+      provider: 'Unknown source',
       status: 'processing',
       extractionSource: 'none',
       extractedFields: [],
     };
     setReports((prev) => [processingReport, ...prev]);
 
-    window.setTimeout(() => {
+    const timerId = window.setTimeout(() => {
+      if (activeOwnerRef.current !== ownerAtStart || asyncEpochRef.current !== epochAtStart) return;
       const result = extractReportFixture(verifiedSampleKey);
       const completed: MedicalReport = {
         ...processingReport,
@@ -248,6 +344,7 @@ export function ReportsSection() {
         result.status === 'confirmed' ? 'success' : 'warning'
       );
     }, 450);
+    timerIdsRef.current.push(timerId);
   };
 
   const handleSampleTrigger = async (key: VerifiedSampleFixtureKey) => {
@@ -257,7 +354,7 @@ export function ReportsSection() {
   };
 
   const handleUnknownSampleTrigger = async () => {
-    // Genuine decodable PNG with NO fixture marker (never fabricates extracted values)
+    // Genuine decodable PNG with NO fixture bytes (never fabricates extracted values)
     let blob: Blob | null = null;
     try {
       const canvas = document.createElement('canvas');
@@ -275,8 +372,8 @@ export function ReportsSection() {
         ctx.fillText('Unverified Scan Attachment (Demo)', 28, 60);
         ctx.fillStyle = '#4A635E';
         ctx.font = '14px sans-serif';
-        ctx.fillText('No verified fixture marker embedded.', 28, 96);
-        ctx.fillText('App must retain original and show Needs Review.', 28, 122);
+        ctx.fillText('Not a verified sample fixture.', 28, 96);
+        ctx.fillText('App retains exact original and shows Needs Review.', 28, 122);
         blob = await new Promise<Blob | null>((resolve) =>
           canvas.toBlob((b) => resolve(b), 'image/png')
         );
@@ -285,7 +382,7 @@ export function ReportsSection() {
       blob = null;
     }
     if (!blob) {
-      // Fallback: complete valid 1x1 neutral PNG (67 bytes), no marker
+      // Fallback: complete valid 1x1 neutral PNG (67 bytes)
       const pngBytes = Uint8Array.from([
         0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
         0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
@@ -299,7 +396,7 @@ export function ReportsSection() {
     await handleUploadFile(file);
   };
 
-  const handleReprocess = async (report: MedicalReport) => {
+  const requestReprocess = (report: MedicalReport) => {
     if (isOffline) {
       showToast(
         language === 'bn' ? 'অফলাইনে পুনরায় বিশ্লেষণ সম্ভব নয়' : 'Cannot reprocess while offline',
@@ -307,10 +404,49 @@ export function ReportsSection() {
       );
       return;
     }
+    // REC-03: Never silently overwrite citizen manual corrections
+    if (report.extractionSource === 'manual') {
+      setConfirmReprocessReport(report);
+      return;
+    }
+    void executeReprocess(report);
+  };
+
+  const executeReprocess = async (report: MedicalReport) => {
+    const ownerAtStart = activeOwnerRef.current;
+    const epochAtStart = asyncEpochRef.current;
+    setConfirmReprocessReport(null);
+
     const blob = report.hasOriginalBlob
-      ? await getOriginalBlob(buildBlobKey(report.ownerId || ownerId, report.id))
+      ? await getOriginalBlob(buildBlobKey(report.ownerId || ownerAtStart, report.id))
       : null;
+    if (activeOwnerRef.current !== ownerAtStart || asyncEpochRef.current !== epochAtStart) return;
+
+    // If original blob was expected but missing in IndexedDB, report honest missing-original state!
+    if (report.hasOriginalBlob && !blob) {
+      const missingUpdated: MedicalReport = {
+        ...report,
+        status: 'failed',
+        storageError: true,
+        offlinePending: false,
+        uncertaintyNote: {
+          bn: 'ব্রাউজার স্টোরেজে মূল সংযুক্তি ফাইলটি পাওয়া যায়নি। পুনরায় আপলোড করুন অথবা নিজে তথ্য সম্পাদনা করুন।',
+          en: 'The original attachment could not be found in browser storage. Please re-upload or edit details manually.',
+        },
+      };
+      setReports((prev) => prev.map((r) => (r.id === report.id ? missingUpdated : r)));
+      setSelectedReport(missingUpdated);
+      setOriginalMissing(true);
+      showToast(
+        language === 'bn' ? 'মূল ফাইল স্টোরেজে পাওয়া যায়নি' : 'Original file missing from local storage',
+        'error'
+      );
+      return;
+    }
+
     const verifiedKey = await detectVerifiedSampleKeyFromBlob(blob);
+    if (activeOwnerRef.current !== ownerAtStart || asyncEpochRef.current !== epochAtStart) return;
+
     const result = extractReportFixture(verifiedKey);
     const updated: MedicalReport = {
       ...report,
@@ -322,26 +458,35 @@ export function ReportsSection() {
       uncertaintyNote: result.uncertaintyNote,
       sampleFixtureKey: verifiedKey || 'unknown',
       offlinePending: false,
+      storageError: false,
     };
     setReports((prev) => prev.map((r) => (r.id === report.id ? updated : r)));
     setSelectedReport(updated);
+    setEditFields(updated.extractedFields);
+    setEditDocType(updated.documentType);
     showToast(
       result.status === 'confirmed'
-        ? language === 'bn' ? 'পুনরায় বিশ্লেষণ সম্পন্ন' : 'Reprocessing complete'
-        : language === 'bn' ? 'যাচাইকৃত নমুনা নয় — কোনো তথ্য তৈরি হয়নি' : 'Unverified upload — no values fabricated',
+        ? language === 'bn'
+          ? 'পুনরায় বিশ্লেষণ সম্পন্ন'
+          : 'Reprocessing complete'
+        : language === 'bn'
+        ? 'যাচাইকৃত নমুনা নয় — কোনো তথ্য তৈরি হয়নি'
+        : 'Unverified upload — no values fabricated',
       result.status === 'confirmed' ? 'success' : 'warning'
     );
   };
 
   const handleDeleteReportConfirmed = async () => {
     if (!confirmDeleteId) return;
+    const ownerAtStart = activeOwnerRef.current;
     const target = reports.find((r) => r.id === confirmDeleteId);
     if (!target) {
       setConfirmDeleteId(null);
       return;
     }
     if (target.hasOriginalBlob) {
-      const removed = await deleteOriginalBlob(buildBlobKey(target.ownerId || ownerId, target.id));
+      const removed = await deleteOriginalBlob(buildBlobKey(target.ownerId || ownerAtStart, target.id));
+      if (activeOwnerRef.current !== ownerAtStart) return;
       if (!removed) {
         showToast(
           language === 'bn'
@@ -354,7 +499,8 @@ export function ReportsSection() {
       }
     }
     setReports((prev) => prev.filter((r) => r.id !== target.id));
-    // Reconcile active share sessions referencing this deleted report
+    // Reconcile pending sync queue and active share sessions referencing this deleted report
+    removeSyncItemsByEntity(target.id);
     setShareSessions((prev) =>
       prev.map((s) => ({
         ...s,
@@ -363,7 +509,10 @@ export function ReportsSection() {
     );
     setConfirmDeleteId(null);
     setSelectedReport(null);
-    showToast(language === 'bn' ? 'প্রতিবেদন ও মূল ফাইল মুছে ফেলা হয়েছে' : 'Report and original attachment deleted', 'info');
+    showToast(
+      language === 'bn' ? 'প্রতিবেদন ও মূল ফাইল মুছে ফেলা হয়েছে' : 'Report and original attachment deleted',
+      'info'
+    );
   };
 
   const statusMeta = (status: MedicalReport['status']) => {
@@ -377,6 +526,10 @@ export function ReportsSection() {
     };
     return map[status];
   };
+
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() || filterPersonId !== 'all' || filterDocType !== 'all' || filterFromDate || filterToDate
+  );
 
   return (
     <div className="space-y-4">
@@ -439,13 +592,13 @@ export function ReportsSection() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" size="sm" onClick={() => void handleSampleTrigger('cbc')}>
-              CBC Sample PDF
+              {language === 'bn' ? 'সিবিসি নমুনা PDF' : 'CBC Sample PDF'}
             </Button>
             <Button variant="secondary" size="sm" onClick={() => void handleSampleTrigger('sugar')}>
-              Glucose PDF
+              {language === 'bn' ? 'ব্লাড সুগার PDF' : 'Glucose Sample PDF'}
             </Button>
             <Button variant="secondary" size="sm" onClick={() => void handleSampleTrigger('prescription')}>
-              Prescription PDF
+              {language === 'bn' ? 'প্রেসক্রিপশন PDF' : 'Prescription Sample PDF'}
             </Button>
             <Button variant="secondary" size="sm" onClick={() => void handleUnknownSampleTrigger()}>
               {language === 'bn' ? 'অজানা CBC ফাইল (কোনো তথ্য বানাবে না)' : 'Unverified CBC File (No Fabrication)'}
@@ -454,21 +607,21 @@ export function ReportsSection() {
         </div>
       </Card>
 
-      {hbSeries.length >= 2 && (
-        <Card className="p-4 sm:p-5 space-y-3">
+      {comparableTrends.map((trend) => (
+        <Card key={trend.key} className="p-4 sm:p-5 space-y-3">
           <div>
-            <h3 className="text-sm font-bold text-[#102A26]">
-              {language === 'bn' ? 'তুলনামূলক হিমোগ্লোবিন (Hb) পরিবর্তন' : 'Comparable Hemoglobin (Hb) History'}
-            </h3>
+            <h3 className="text-sm font-bold text-[#102A26]">{pickText(trend.title, language)}</h3>
             <p className="text-xs text-[#4A635E]">
-              {language === 'bn' ? 'একক: g/dL · এটি রোগ নির্ণয় নয়' : 'Unit: g/dL · Display only, not a diagnosis'}
+              {language === 'bn'
+                ? `একক: ${trend.unit} · শুধুমাত্র একই ব্যক্তি ও একই এককের তুলনা (রোগ নির্ণয় নয়)`
+                : `Unit: ${trend.unit} · Same-person, same-unit display only (not a diagnosis)`}
             </p>
           </div>
           <div className="flex items-end gap-4 h-28 pt-2">
-            {hbSeries.map((pt) => {
-              const pct = Math.min(100, Math.max(20, ((pt.value - 8) / 8) * 100));
+            {trend.pts.map((pt) => {
+              const pct = Math.min(100, Math.max(20, ((pt.value - trend.min) / (trend.max - trend.min)) * 100));
               return (
-                <div key={pt.date} className="flex flex-1 flex-col items-center gap-1.5 h-full justify-end">
+                <div key={pt.id} className="flex flex-1 flex-col items-center gap-1.5 h-full justify-end">
                   <span className="text-xs font-bold tabular-nums text-[#075C4A]">
                     {formatDigits(pt.value, language)}
                   </span>
@@ -482,24 +635,78 @@ export function ReportsSection() {
             })}
           </div>
         </Card>
-      )}
+      ))}
 
-      <Input
-        placeholder={language === 'bn' ? 'প্রতিবেদন, পরীক্ষার নাম বা ব্যক্তি খুঁজুন...' : 'Filter by report, test name, or person...'}
-        aria-label={language === 'bn' ? 'প্রতিবেদন খুঁজুন' : 'Search reports'}
-        value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
-      />
+      {/* REC-04: Complete search + person + document type + date range filters */}
+      <Card className="p-3.5 sm:p-4 space-y-3">
+        <Input
+          placeholder={language === 'bn' ? 'প্রতিবেদন, পরীক্ষার নাম বা ব্যক্তি খুঁজুন...' : 'Filter by report, test name, or person...'}
+          aria-label={language === 'bn' ? 'প্রতিবেদন খুঁজুন' : 'Search reports'}
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          <Select
+            id="rep-filter-person"
+            label={language === 'bn' ? 'ব্যক্তি অনুযায়ী' : 'Filter by person'}
+            value={filterPersonId}
+            onChange={setFilterPersonId}
+            options={[
+              { value: 'all', label: language === 'bn' ? 'সব ব্যক্তি' : 'All people' },
+              ...personOptions,
+            ]}
+          />
+          <Select
+            id="rep-filter-type"
+            label={language === 'bn' ? 'রিপোর্টের ধরন' : 'Document type'}
+            value={filterDocType}
+            onChange={setFilterDocType}
+            options={docTypeOptions}
+          />
+          <Input
+            id="rep-filter-from"
+            type="date"
+            label={language === 'bn' ? 'শুরুর তারিখ' : 'From date'}
+            value={filterFromDate}
+            onChange={(e) => setFilterFromDate(e.target.value)}
+          />
+          <Input
+            id="rep-filter-to"
+            type="date"
+            label={language === 'bn' ? 'শেষের তারিখ' : 'To date'}
+            value={filterToDate}
+            onChange={(e) => setFilterToDate(e.target.value)}
+          />
+        </div>
+        {hasActiveFilters && (
+          <div className="flex justify-end">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setSearchQuery('');
+                setFilterPersonId('all');
+                setFilterDocType('all');
+                setFilterFromDate('');
+                setFilterToDate('');
+              }}
+            >
+              {language === 'bn' ? 'সব ফিল্টার মুছুন' : 'Clear all filters'}
+            </Button>
+          </div>
+        )}
+      </Card>
 
       {visibleReports.length === 0 ? (
         <EmptyState
           title={language === 'bn' ? 'কোনো প্রতিবেদন পাওয়া যায়নি' : 'No matching reports'}
-          description={language === 'bn' ? 'উপরের বাটন থেকে একটি রিপোর্ট আপলোড করুন।' : 'Upload a document above to organize it here.'}
+          description={language === 'bn' ? 'উপরের বাটন থেকে একটি রিপোর্ট আপলোড করুন অথবা ফিল্টার পরিবর্তন করুন।' : 'Upload a document above or adjust filters to view reports.'}
         />
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {visibleReports.map((rep) => {
             const st = statusMeta(rep.status);
+            const displayType = formatLocalizedDocumentType(rep.documentType, language);
             return (
               <button
                 key={rep.id}
@@ -521,7 +728,7 @@ export function ReportsSection() {
                       {pickText({ bn: st.bn, en: st.en }, language)}
                     </div>
                     <h3 className="text-base font-bold text-[#102A26] truncate">
-                      {rep.documentType}
+                      {displayType}
                     </h3>
                     <div className="text-xs text-[#4A635E] truncate">
                       {rep.personName} · {formatDate(rep.reportDate, language)}
@@ -541,12 +748,12 @@ export function ReportsSection() {
       <BottomSheet
         open={Boolean(selectedReport)}
         onClose={() => setSelectedReport(null)}
-        title={selectedReport?.documentType || ''}
+        title={selectedReport ? formatLocalizedDocumentType(selectedReport.documentType, language) : ''}
       >
         {selectedReport && (
           <div className="space-y-4">
             <div className="text-xs text-[#4A635E]">
-              {selectedReport.personName} · {selectedReport.provider} ·{' '}
+              {selectedReport.personName} · {formatLocalizedProvider(selectedReport.provider, language)} ·{' '}
               {formatDate(selectedReport.reportDate, language)}
             </div>
 
@@ -555,6 +762,14 @@ export function ReportsSection() {
                 {language === 'bn'
                   ? 'যাচাইকৃত নমুনা সারাংশ — এটি চিকিৎসক-যাচাইকৃত নয়।'
                   : 'Verified sample fixture extraction — NOT clinician-verified.'}
+              </div>
+            )}
+
+            {selectedReport.extractionSource === 'manual' && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950">
+                {language === 'bn'
+                  ? 'নাগরিক-সংশোধিত তথ্য — পুনরায় বিশ্লেষণ করলে নিশ্চিতকরণ চাওয়া হবে।'
+                  : 'Citizen-corrected entry — reprocessing will ask confirmation before replacing.'}
               </div>
             )}
 
@@ -581,6 +796,13 @@ export function ReportsSection() {
                   </a>
                 )}
               </div>
+              {originalMissing && (
+                <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-900">
+                  {language === 'bn'
+                    ? 'সতর্কতা: এই প্রতিবেদনের মূল সংযুক্তি ব্রাউজারের স্টোরেজে পাওয়া যায়নি। আপনি নিজে মান সম্পাদনা করতে বা রিপোর্টটি মুছে ফেলতে পারেন।'
+                    : 'Warning: Original attachment is missing from browser storage. You can edit values manually or delete this record.'}
+                </div>
+              )}
               {previewUrl && selectedReport.mimeType.startsWith('image/') && (
                 <img
                   src={previewUrl}
@@ -613,7 +835,7 @@ export function ReportsSection() {
                   <button
                     type="button"
                     onClick={() => setEditMode(true)}
-                    className="text-xs font-bold text-[#075C4A] underline cursor-pointer"
+                    className="min-h-[40px] px-2 text-xs font-bold text-[#075C4A] underline cursor-pointer"
                   >
                     {language === 'bn' ? 'সংশোধন / যোগ করুন' : 'Edit / Correct'}
                   </button>
@@ -628,7 +850,9 @@ export function ReportsSection() {
                       <div key={f.id} className="flex items-center justify-between gap-2 px-3 py-2.5 text-sm">
                         <div className="min-w-0">
                           <div className="font-semibold text-[#102A26]">{f.testName}</div>
-                          <div className="text-[11px] text-[#4A635E]">Ref: {f.referenceRange}</div>
+                          <div className="text-[11px] text-[#4A635E]">
+                            {language === 'bn' ? 'স্বাভাবিক সীমা:' : 'Ref:'} {f.referenceRange}
+                          </div>
                         </div>
                         <div className="text-right font-bold tabular-nums text-[#075C4A]">
                           {f.value} <span className="text-xs font-normal text-[#4A635E]">{f.unit}</span>
@@ -727,12 +951,12 @@ export function ReportsSection() {
 
             <div className="flex flex-wrap gap-2 pt-2">
               {selectedReport.status === 'queued' && (
-                <Button variant="soft" size="sm" onClick={() => void handleReprocess(selectedReport)}>
+                <Button variant="soft" size="sm" onClick={() => requestReprocess(selectedReport)}>
                   <RefreshCw className="h-4 w-4" />
                   <span>{language === 'bn' ? 'এখন বিশ্লেষণ করুন' : 'Process now'}</span>
                 </Button>
               )}
-              <Button variant="secondary" size="sm" onClick={() => void handleReprocess(selectedReport)}>
+              <Button variant="secondary" size="sm" onClick={() => requestReprocess(selectedReport)}>
                 <Eye className="h-4 w-4" />
                 <span>{language === 'bn' ? 'পুনরায় বিশ্লেষণ' : 'Reprocess'}</span>
               </Button>
@@ -749,6 +973,35 @@ export function ReportsSection() {
           </div>
         )}
       </BottomSheet>
+
+      <Modal
+        open={Boolean(confirmReprocessReport)}
+        onClose={() => setConfirmReprocessReport(null)}
+        title={language === 'bn' ? 'সংশোধিত তথ্য প্রতিস্থাপন করবেন?' : 'Replace manual corrections?'}
+        maxWidth="max-w-sm"
+      >
+        <div className="space-y-4 text-sm">
+          <p className="text-[#4A635E]">
+            {language === 'bn'
+              ? 'এই প্রতিবেদনে আপনার নিজের সংশোধিত তথ্য রয়েছে। পুনরায় বিশ্লেষণ করলে আপনার সংশোধিত মানগুলো প্রতিস্থাপিত হতে পারে।'
+              : 'This report contains your manual corrections. Reprocessing will replace your manually edited fields.'}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="secondary" fullWidth onClick={() => setConfirmReprocessReport(null)}>
+              {t('cancel', language)}
+            </Button>
+            <Button
+              variant="danger"
+              fullWidth
+              onClick={() => {
+                if (confirmReprocessReport) void executeReprocess(confirmReprocessReport);
+              }}
+            >
+              {language === 'bn' ? 'হ্যাঁ, পুনরায় বিশ্লেষণ করুন' : 'Yes, reprocess'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       <Modal
         open={Boolean(confirmDeleteId)}
@@ -775,3 +1028,4 @@ export function ReportsSection() {
     </div>
   );
 }
+

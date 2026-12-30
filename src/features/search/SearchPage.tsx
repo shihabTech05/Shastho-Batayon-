@@ -55,16 +55,14 @@ export function SearchPage() {
     (locationOriginMode === 'manual' && Boolean(location.divisionId));
 
   const anchorCoords = useMemo(() => {
-    if (!hasExplicitOrigin) return null;
-    if (searchState.sortNearest || searchState.category === 'pharmacy' || hasExplicitOrigin) {
-      return findLocationCoords(
-        location.divisionId || 'dhaka',
-        location.districtId || 'dhaka_d',
-        location.upazilaId || 'savar'
-      );
+    if (locationOriginMode === 'demo_origin') {
+      return findLocationCoords('dhaka', 'dhaka_d', 'savar');
+    }
+    if (locationOriginMode === 'manual' && location.divisionId && location.districtId) {
+      return findLocationCoords(location.divisionId, location.districtId, location.upazilaId);
     }
     return null;
-  }, [hasExplicitOrigin, location, searchState.category, searchState.sortNearest]);
+  }, [location, locationOriginMode]);
 
   const originLabel =
     locationOriginMode === 'demo_origin'

@@ -112,6 +112,20 @@ function buildMinimalPdfBytes(title: string, lines: string[]): Uint8Array {
   return encoder.encode(body);
 }
 
+const VERIFIED_SAMPLE_BYTES: Record<VerifiedSampleFixtureKey, Uint8Array> = {
+  cbc: buildMinimalPdfBytes(SAMPLE_SPECS.cbc.title, SAMPLE_SPECS.cbc.lines),
+  sugar: buildMinimalPdfBytes(SAMPLE_SPECS.sugar.title, SAMPLE_SPECS.sugar.lines),
+  prescription: buildMinimalPdfBytes(SAMPLE_SPECS.prescription.title, SAMPLE_SPECS.prescription.lines),
+};
+
+function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.byteLength !== b.byteLength) return false;
+  for (let i = 0; i < a.byteLength; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
 export function createSampleReportFile(key: VerifiedSampleFixtureKey): {
   blob: Blob;
   fileName: string;
@@ -119,7 +133,7 @@ export function createSampleReportFile(key: VerifiedSampleFixtureKey): {
   verifiedMarker: string;
 } {
   const spec = SAMPLE_SPECS[key];
-  const bytes = buildMinimalPdfBytes(spec.title, spec.lines);
+  const bytes = VERIFIED_SAMPLE_BYTES[key];
   // Copy into a standard ArrayBuffer to satisfy strict DOM BlobPart typing in TS 7
   const buf = new ArrayBuffer(bytes.byteLength);
   new Uint8Array(buf).set(bytes);
@@ -132,20 +146,136 @@ export function createSampleReportFile(key: VerifiedSampleFixtureKey): {
 }
 
 /**
- * Inspects file bytes for an explicit verified sample fixture marker.
- * Never relies on filename keywords like "cbc" or "sugar".
+ * REC-02: Verifies exact byte-for-byte equality against a known synthetic sample PDF fixture.
+ * Rejects marker-only text, malformed PDFs, or arbitrary filenames containing "cbc"/"sugar".
  */
 export async function detectVerifiedSampleKeyFromBlob(
   blob: Blob | null | undefined
 ): Promise<VerifiedSampleFixtureKey | undefined> {
   if (!blob || blob.size === 0 || blob.size > 256 * 1024) return undefined;
   try {
-    const text = await blob.text();
-    if (text.includes(SAMPLE_SPECS.cbc.marker)) return 'cbc';
-    if (text.includes(SAMPLE_SPECS.sugar.marker)) return 'sugar';
-    if (text.includes(SAMPLE_SPECS.prescription.marker)) return 'prescription';
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const keys: VerifiedSampleFixtureKey[] = ['cbc', 'sugar', 'prescription'];
+    for (const key of keys) {
+      if (bytesEqual(bytes, VERIFIED_SAMPLE_BYTES[key])) {
+        return key;
+      }
+    }
     return undefined;
   } catch {
     return undefined;
   }
 }
+
+export type ReportFileValidationError =
+  | 'empty'
+  | 'size'
+  | 'type'
+  | 'corrupt_pdf'
+  | 'corrupt_image';
+
+const ALLOWED_REPORT_MIMES = new Set([
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+]);
+
+/**
+ * REC-01: Validates real binary signatures & structure for PDFs and images (not just file.type).
+ */
+export async function validateReportFileBytes(
+  file: Blob | null | undefined,
+  mimeType: string,
+  maxSizeBytes: number
+): Promise<{ valid: true } | { valid: false; reason: ReportFileValidationError }> {
+  if (!file || file.size === 0) {
+    return { valid: false, reason: 'empty' };
+  }
+  if (!ALLOWED_REPORT_MIMES.has(mimeType)) {
+    return { valid: false, reason: 'type' };
+  }
+  if (file.size > maxSizeBytes) {
+    return { valid: false, reason: 'size' };
+  }
+
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer());
+  } catch {
+    return { valid: false, reason: mimeType === 'application/pdf' ? 'corrupt_pdf' : 'corrupt_image' };
+  }
+
+  if (bytes.byteLength === 0) {
+    return { valid: false, reason: 'empty' };
+  }
+
+  if (mimeType === 'application/pdf') {
+    // Must start with %PDF- and contain minimal valid PDF structure (endobj, xref/startxref, %%EOF)
+    if (
+      bytes.byteLength < 64 ||
+      bytes[0] !== 0x25 || // %
+      bytes[1] !== 0x50 || // P
+      bytes[2] !== 0x44 || // D
+      bytes[3] !== 0x46 || // F
+      bytes[4] !== 0x2d    // -
+    ) {
+      return { valid: false, reason: 'corrupt_pdf' };
+    }
+    const text = new TextDecoder('latin1').decode(bytes);
+    if (
+      !text.includes('%%EOF') ||
+      !text.includes('endobj') ||
+      (!text.includes('xref') && !text.includes('startxref'))
+    ) {
+      return { valid: false, reason: 'corrupt_pdf' };
+    }
+    return { valid: true };
+  }
+
+  if (mimeType === 'image/png') {
+    const isPng =
+      bytes.byteLength >= 33 &&
+      bytes[0] === 0x89 &&
+      bytes[1] === 0x50 &&
+      bytes[2] === 0x4e &&
+      bytes[3] === 0x47 &&
+      bytes[4] === 0x0d &&
+      bytes[5] === 0x0a &&
+      bytes[6] === 0x1a &&
+      bytes[7] === 0x0a;
+    if (!isPng) return { valid: false, reason: 'corrupt_image' };
+  } else if (mimeType === 'image/jpeg') {
+    const isJpeg =
+      bytes.byteLength >= 16 &&
+      bytes[0] === 0xff &&
+      bytes[1] === 0xd8 &&
+      bytes[2] === 0xff;
+    if (!isJpeg) return { valid: false, reason: 'corrupt_image' };
+  } else if (mimeType === 'image/webp') {
+    const isWebp =
+      bytes.byteLength >= 16 &&
+      bytes[0] === 0x52 && // R
+      bytes[1] === 0x49 && // I
+      bytes[2] === 0x46 && // F
+      bytes[3] === 0x46 && // F
+      bytes[8] === 0x57 && // W
+      bytes[9] === 0x45 && // E
+      bytes[10] === 0x42 && // B
+      bytes[11] === 0x50;   // P
+    if (!isWebp) return { valid: false, reason: 'corrupt_image' };
+  }
+
+  // In browser runtimes, confirm the image actually decodes cleanly
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      bitmap.close();
+    } catch {
+      return { valid: false, reason: 'corrupt_image' };
+    }
+  }
+
+  return { valid: true };
+}
+

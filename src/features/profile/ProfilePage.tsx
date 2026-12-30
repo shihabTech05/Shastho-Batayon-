@@ -613,8 +613,17 @@ export function ProfilePage() {
               variant="danger"
               fullWidth
               onClick={async () => {
+                const ok = await deleteCurrentAccount();
+                if (!ok) {
+                  showToast(
+                    language === 'bn'
+                      ? 'সংযুক্ত ফাইল মুছতে সমস্যা হয়েছে — অ্যাকাউন্ট মোছা হয়নি। আবার চেষ্টা করুন।'
+                      : 'Failed to clear local attachments — account was not deleted. Please retry.',
+                    'error'
+                  );
+                  return;
+                }
                 setConfirmDeleteAccount(false);
-                await deleteCurrentAccount();
                 showToast(
                   language === 'bn'
                     ? 'অ্যাকাউন্ট ও স্থানীয় তথ্য নিরাপদে মুছে ফেলা হয়েছে'

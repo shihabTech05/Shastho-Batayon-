@@ -166,14 +166,17 @@ export function findLocationCoords(
   divisionId?: string,
   districtId?: string,
   upazilaId?: string
-): { x: number; y: number } {
-  if (!divisionId) return { x: 500, y: 520 };
+): { x: number; y: number } | null {
+  if (!divisionId || !districtId) return null;
   const div = BANGLADESH_DIVISIONS.find((d) => d.id === divisionId);
-  if (!div) return { x: 500, y: 520 };
-  const dist = div.districts.find((d) => d.id === districtId) || div.districts[0];
-  if (!dist) return { x: 500, y: 520 };
-  const upz = dist.upazilas.find((u) => u.id === upazilaId);
-  return upz ? { x: upz.x, y: upz.y } : { x: dist.x, y: dist.y };
+  if (!div) return null;
+  const dist = div.districts.find((d) => d.id === districtId);
+  if (!dist) return null;
+  if (upazilaId) {
+    const upz = dist.upazilas.find((u) => u.id === upazilaId);
+    if (upz) return { x: upz.x, y: upz.y };
+  }
+  return { x: dist.x, y: dist.y };
 }
 
 export function getLocationLabel(
