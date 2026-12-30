@@ -9,8 +9,8 @@ import { fileURLToPath } from "url";
 import { GoogleGenAI } from "@google/genai";
 var MAX_TURNS = 10;
 var MAX_MESSAGE_LEN = 800;
-var DEFAULT_CHAT_MODEL = "gemini-helium";
-var REQUEST_TIMEOUT_MS = 45e3;
+var DEFAULT_CHAT_MODEL = "gemini-3.5-flash-lite";
+var REQUEST_TIMEOUT_MS = 3e4;
 var ALLOWED_ROUTES = /* @__PURE__ */ new Set(["feed", "search"]);
 var ALLOWED_CATEGORIES = /* @__PURE__ */ new Set(["hospital", "doctor", "pharmacy", "ambulance"]);
 var SYSTEM_INSTRUCTION = `You are Jiggasha (\u099C\u09BF\u099C\u09CD\u099E\u09BE\u09B8\u09BE), the rural-friendly bilingual public-health information assistant for Shastho Batayon (\u09B8\u09CD\u09AC\u09BE\u09B8\u09CD\u09A5\u09CD\u09AF \u09AC\u09BE\u09A4\u09BE\u09AF\u09BC\u09A8) in Bangladesh.
@@ -253,7 +253,7 @@ function getChatConfigStatus() {
 }
 
 // server.ts
-dotenv.config();
+dotenv.config({ path: [".env.local", ".env"] });
 var __filename = fileURLToPath(import.meta.url);
 var __dirname = path.dirname(__filename);
 var PORT = Number(process.env.PORT || 3e3);

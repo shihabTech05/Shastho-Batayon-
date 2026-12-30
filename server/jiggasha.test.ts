@@ -84,7 +84,11 @@ test('parseJiggashaStructuredReply fails cleanly on empty or malformed JSON', ()
 
 test('classifyGeminiError maps sanitized codes accurately', () => {
   assert.equal(classifyGeminiError({ status: 401, message: 'API key invalid' }).code, 'AUTH_ERROR');
+  assert.equal(classifyGeminiError({ status: 403, message: 'Permission denied' }).code, 'AUTH_ERROR');
   assert.equal(classifyGeminiError({ status: 404, message: 'Model not found' }).code, 'MODEL_NOT_FOUND');
   assert.equal(classifyGeminiError({ status: 429, message: 'Quota exceeded' }).code, 'QUOTA_EXCEEDED');
   assert.equal(classifyGeminiError({ name: 'AbortError', message: 'aborted' }).code, 'TIMEOUT');
+  assert.equal(classifyGeminiError({ message: 'Response blocked by safety policy' }).code, 'SAFETY_REFUSAL');
+  assert.equal(classifyGeminiError({ message: 'fetch failed ENOTFOUND' }).code, 'NETWORK_ERROR');
+  assert.equal(classifyGeminiError({ status: 503, message: 'Service unavailable' }).code, 'UPSTREAM_ERROR');
 });

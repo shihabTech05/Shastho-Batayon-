@@ -9,7 +9,7 @@ import {
   validateJiggashaRequest,
 } from './server/jiggasha.ts';
 
-dotenv.config();
+dotenv.config({ path: ['.env.local', '.env'] });
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

@@ -38,8 +38,8 @@ export interface JiggashaStructuredReply {
 
 const MAX_TURNS = 10;
 const MAX_MESSAGE_LEN = 800;
-const DEFAULT_CHAT_MODEL = 'gemini-helium';
-const REQUEST_TIMEOUT_MS = 45000;
+const DEFAULT_CHAT_MODEL = 'gemini-3.5-flash-lite';
+const REQUEST_TIMEOUT_MS = 30000;
 
 const ALLOWED_ROUTES = new Set(['feed', 'search']);
 const ALLOWED_CATEGORIES = new Set(['hospital', 'doctor', 'pharmacy', 'ambulance']);

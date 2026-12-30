@@ -176,7 +176,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Content Canvas */}
       <main
         className={`mx-auto w-full max-w-6xl flex-1 px-3 sm:px-6 pt-4 ${
-          isChatRoute ? 'pb-36 md:pb-12' : 'pb-32 md:pb-24'
+          isChatRoute ? 'pb-52 md:pb-16' : 'pb-32 md:pb-24'
         }`}
       >
         {children}
@@ -185,7 +185,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* CALL-01: Global Floating one-tap tel:16263 handoff + separate compact IVR/copy trigger */}
       <div
         className={`fixed right-3 sm:right-6 z-30 flex items-center gap-1.5 ${
-          isChatRoute ? 'bottom-[152px] md:bottom-6' : 'bottom-[74px] md:bottom-6'
+          isChatRoute ? 'bottom-[224px] sm:bottom-[212px] md:bottom-6' : 'bottom-[74px] md:bottom-6'
         }`}
       >
         <button
