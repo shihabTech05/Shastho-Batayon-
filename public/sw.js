@@ -4,8 +4,12 @@ const PRECACHE_URLS = ["/*__SB_PRECACHE_ASSETS__*/"].filter(
   (u) => typeof u === 'string' && !u.includes('__SB_PRECACHE_ASSETS__')
 );
 const IS_PROD_BUILD = PRECACHE_URLS.length > 0;
-const DEFAULT_SHELL = ['/', '/index.html', '/manifest.webmanifest'];
+const DEFAULT_SHELL = ['./', './index.html', './manifest.webmanifest'];
 const INITIAL_URLS = IS_PROD_BUILD ? PRECACHE_URLS : DEFAULT_SHELL;
+
+function scopeUrl(rel) {
+  return new URL(rel, self.registration.scope).href;
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -13,11 +17,12 @@ self.addEventListener('install', (event) => {
       const cache = await caches.open(CACHE_NAME);
       await Promise.all(
         INITIAL_URLS.map(async (url) => {
-          const res = await fetch(url, { cache: 'reload' });
+          const resolved = scopeUrl(url);
+          const res = await fetch(resolved, { cache: 'reload' });
           if (!res || !res.ok) {
-            throw new Error(`Precache failed for ${url} (${res ? res.status : 'no response'})`);
+            throw new Error(`Precache failed for ${resolved} (${res ? res.status : 'no response'})`);
           }
-          await cache.put(url, res);
+          await cache.put(resolved, res);
         })
       );
       await self.skipWaiting();
@@ -46,24 +51,26 @@ self.addEventListener('fetch', (event) => {
 
   // Only cache same-origin public static assets; never cache cross-origin tiles, APIs, or blocked artifacts
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/')) return;
-  if (url.pathname.startsWith('/assets/aistudio/')) return;
+  if (url.pathname.includes('/api/')) return;
+  if (url.pathname.includes('/assets/aistudio/')) return;
 
   // Navigation requests: network-first, falling back to cached app shell
   if (request.mode === 'navigate') {
+    const shellIndex = scopeUrl('./index.html');
+    const shellRoot = scopeUrl('./');
     event.respondWith(
       fetch(request)
         .then((response) => {
           if (response && response.ok && response.type === 'basic') {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy)).catch(() => {});
+            caches.open(CACHE_NAME).then((cache) => cache.put(shellIndex, copy)).catch(() => {});
           }
           return response;
         })
         .catch(async () => {
-          const cached = await caches.match('/index.html');
+          const cached = await caches.match(shellIndex);
           if (cached) return cached;
-          const root = await caches.match('/');
+          const root = await caches.match(shellRoot);
           return root || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
         })
     );
@@ -93,7 +100,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Dev preview mode: network-first with cache fallback so online edits stay fresh and offline reload works
-  if (url.pathname === '/@vite/client') return;
+  if (url.pathname.endsWith('/@vite/client')) return;
   const isDevCacheable =
     /\.(js|mjs|css|ts|tsx|svg|png|webp|jpg|jpeg|woff2|webmanifest)$/i.test(url.pathname) ||
     url.pathname.startsWith('/@') ||

@@ -16,7 +16,7 @@ function collectStaticAssets(dir: string, baseDir: string, out: string[] = []): 
     if (entry.isDirectory()) {
       collectStaticAssets(full, baseDir, out);
     } else if (/\.(js|css|html|svg|png|webp|jpg|jpeg|woff2|webmanifest)$/i.test(entry.name)) {
-      out.push(`/${rel}`);
+      out.push(`./${rel}`);
     }
   }
   return out;
@@ -24,6 +24,7 @@ function collectStaticAssets(dir: string, baseDir: string, out: string[] = []): 
 
 export default defineConfig(() => {
   return {
+    base: './',
     plugins: [
       react(),
       tailwindcss(),
@@ -53,7 +54,7 @@ export default defineConfig(() => {
           // Inject exact built hashed asset list into dist/sw.js for warm offline reloads
           const distSwPath = path.resolve(distDir, 'sw.js');
           if (fs.existsSync(distSwPath)) {
-            const assets = Array.from(new Set(['/', '/index.html', ...collectStaticAssets(distDir, distDir)]));
+            const assets = Array.from(new Set(['./', './index.html', ...collectStaticAssets(distDir, distDir)]));
             const buildStamp = Date.now().toString(36);
             const rawSw = fs.readFileSync(distSwPath, 'utf8');
             const injected = rawSw
