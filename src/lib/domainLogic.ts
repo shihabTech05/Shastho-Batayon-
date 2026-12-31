@@ -1,4 +1,5 @@
 import type {
+  ChatConversation,
   DirectoryItem,
   ExtractedField,
   FamilyInvitation,
@@ -6,6 +7,8 @@ import type {
   Language,
   LocationSelection,
   ModuleId,
+  ModuleState,
+  ReminderSetting,
   SearchCategory,
   ShareSession,
   SyncQueueItem,
@@ -391,33 +394,197 @@ export function detectUrgentHealthSignal(text: string): boolean {
 }
 
 /**
+ * CHAT-03: Recover conversations stranded in in-flight states ('ai_responding', 'queued', 'assigned')
+ * after a reload or abrupt unmount, stripping uncommitted pending user turns and returning any recovered draft.
+ */
+export function normalizeStrandedConversations(conversations: ChatConversation[]): {
+  conversations: ChatConversation[];
+  changed: boolean;
+  recoveredDraft: string;
+} {
+  let changed = false;
+  let recoveredDraft = '';
+  const next = conversations.map((conv) => {
+    const hasPendingMsg = conv.messages.some((m) => m.pending);
+    const isStrandedBusy =
+      conv.lifecycle === 'ai_responding' ||
+      conv.lifecycle === 'queued' ||
+      conv.lifecycle === 'assigned';
+    if (!hasPendingMsg && !isStrandedBusy) return conv;
+
+    changed = true;
+    const pendingUser = [...conv.messages].reverse().find((m) => m.pending && m.sender === 'user');
+    if (pendingUser && !recoveredDraft) {
+      recoveredDraft = pendingUser.text;
+    }
+    const cleanedMessages = conv.messages.filter((m) => !m.pending);
+    const nextLifecycle =
+      conv.lifecycle === 'queued' || conv.lifecycle === 'assigned'
+        ? ('failed_transfer' as const)
+        : cleanedMessages.length > 0
+        ? ('response_received' as const)
+        : ('new' as const);
+    return {
+      ...conv,
+      lifecycle: nextLifecycle,
+      messages: cleanedMessages,
+    };
+  });
+  return { conversations: next, changed, recoveredDraft };
+}
+
+/**
+ * NOT-02: Person-scoped reminder selector.
+ * Never allows a dependent to inherit self's global MOD-01 reminder state.
+ */
+export function getPersonReminderSetting(
+  moduleState: ModuleState,
+  moduleId: ModuleId,
+  personId: string,
+  language: Language
+): ReminderSetting {
+  if (moduleId !== 'MOD-01') {
+    return moduleState.reminders[moduleId];
+  }
+  const key = `MOD-01:${personId}`;
+  const stored = moduleState.personReminders?.[key];
+  if (stored) return stored;
+  if (personId === 'self') {
+    return moduleState.reminders['MOD-01'];
+  }
+  return {
+    enabled: false,
+    frequency: 'event',
+    discreet: true,
+    language,
+    dismissedIds: [],
+  };
+}
+
+/**
  * FAM-03: Strict recipient-authorized family summary selector.
- * Never exposes fields that the independent adult recipient did not explicitly authorize.
+ * - view_basic: basic profile/status summary ONLY (NEVER vaccineUpcoming, remindersActive, or latestReportTitle)
+ * - view_reminders: Vaccines & reminders (vaccineUpcoming + remindersActive)
+ * - view_reports: Medical reports (latestReportTitle)
+ * Returns null for any non-accepted status.
  */
 export function getAuthorizedSharedSummary(
   inv: FamilyInvitation
-): { vaccineUpcoming?: string; latestReportTitle?: string; remindersActive?: number } | null {
+): {
+  basicNote?: { bn: string; en: string };
+  vaccineUpcoming?: string;
+  latestReportTitle?: string;
+  remindersActive?: number;
+} | null {
   if (inv.status !== 'accepted' || !inv.sharedSummary) return null;
-  const result: { vaccineUpcoming?: string; latestReportTitle?: string; remindersActive?: number } = {};
+  const result: {
+    basicNote?: { bn: string; en: string };
+    vaccineUpcoming?: string;
+    latestReportTitle?: string;
+    remindersActive?: number;
+  } = {};
   let hasAny = false;
-  if (inv.scopes.includes('view_basic') && inv.sharedSummary.vaccineUpcoming) {
-    result.vaccineUpcoming = inv.sharedSummary.vaccineUpcoming;
+  if (inv.scopes.includes('view_basic')) {
+    result.basicNote = inv.sharedSummary.basicNote || {
+      bn: 'মৌলিক স্বাস্থ্য পরিচিতি শেয়ার করার অনুমতি দেওয়া হয়েছে (টিকা বা প্রতিবেদন অন্তর্ভুক্ত নয়)।',
+      en: 'Basic health profile sharing authorized (vaccines and medical reports excluded).',
+    };
     hasAny = true;
   }
   if (inv.scopes.includes('view_reports') && inv.sharedSummary.latestReportTitle) {
     result.latestReportTitle = inv.sharedSummary.latestReportTitle;
     hasAny = true;
   }
-  if (inv.scopes.includes('view_reminders') && inv.sharedSummary.remindersActive !== undefined) {
-    result.remindersActive = inv.sharedSummary.remindersActive;
-    hasAny = true;
+  if (inv.scopes.includes('view_reminders')) {
+    if (inv.sharedSummary.vaccineUpcoming) {
+      result.vaccineUpcoming = inv.sharedSummary.vaccineUpcoming;
+      hasAny = true;
+    }
+    if (inv.sharedSummary.remindersActive !== undefined) {
+      result.remindersActive = inv.sharedSummary.remindersActive;
+      hasAny = true;
+    }
   }
   return hasAny ? result : null;
 }
 
 /**
  * LANG-01/02/03: Stable localized display formatters for persisted report/family labels.
+ * Translates controlled fixture strings cleanly across BN/EN while preserving user-entered free text verbatim.
  */
+export function formatLocalizedAuthorizedNote(note: string, language: Language): string {
+  const raw = note.trim();
+  const key = raw.toLowerCase();
+  if (
+    key === 'অভিভাবক হিসেবে পরিচালিত প্রোফাইল (নমুনা)' ||
+    key === 'অভিভাবক কর্তৃক পরিচালিত প্রোফাইল (নমুনা)' ||
+    key === 'caregiver-managed profile (sample)' ||
+    key === 'caregiver-managed dependent profile (sample)' ||
+    key === 'managed by account owner as caregiver (sample)'
+  ) {
+    return language === 'bn'
+      ? 'অভিভাবক কর্তৃক পরিচালিত প্রোফাইল (নমুনা)'
+      : 'Caregiver-managed dependent profile (sample)';
+  }
+  if (
+    key === 'অভিভাবক / আইনি দায়িত্বপ্রাপ্ত (নমুনা)' ||
+    key === 'parent / legal guardian (sample)'
+  ) {
+    return language === 'bn'
+      ? 'অভিভাবক / আইনি দায়িত্বপ্রাপ্ত (নমুনা)'
+      : 'Parent / legal guardian (sample)';
+  }
+  return raw;
+}
+
+export function formatLocalizedSharedSummaryText(text: string, language: Language): string {
+  const raw = text.trim();
+  const key = raw.toLowerCase();
+  const table: Record<string, { bn: string; en: string }> = {
+    'টিটি / ফ্লু চেক (নমুনা)': {
+      bn: 'টিটি / ফ্লু চেক (নমুনা)',
+      en: 'TT / Flu Check (Sample)',
+    },
+    'tt / flu check (sample)': {
+      bn: 'টিটি / ফ্লু চেক (নমুনা)',
+      en: 'TT / Flu Check (Sample)',
+    },
+    'রক্তের শর্করা প্রতিবেদন (নমুনা)': {
+      bn: 'রক্তের শর্করা প্রতিবেদন (নমুনা)',
+      en: 'Blood Glucose Report (Sample)',
+    },
+    'blood glucose report (sample)': {
+      bn: 'রক্তের শর্করা প্রতিবেদন (নমুনা)',
+      en: 'Blood Glucose Report (Sample)',
+    },
+    'পরবর্তী টিকা: জানু ২০২৭ (নমুনা)': {
+      bn: 'পরবর্তী টিকা: জানু ২০২৭ (নমুনা)',
+      en: 'Next vaccine: Jan 2027 (sample)',
+    },
+    'next vaccine: jan 2027 (sample)': {
+      bn: 'পরবর্তী টিকা: জানু ২০২৭ (নমুনা)',
+      en: 'Next vaccine: Jan 2027 (sample)',
+    },
+    'সাধারণ চেকআপ রিপোর্ট (নমুনা)': {
+      bn: 'সাধারণ চেকআপ রিপোর্ট (নমুনা)',
+      en: 'General checkup report (sample)',
+    },
+    'general checkup report (sample)': {
+      bn: 'সাধারণ চেকআপ রিপোর্ট (নমুনা)',
+      en: 'General checkup report (sample)',
+    },
+    'রক্তের নমুনা প্রতিবেদন': {
+      bn: 'রক্তের নমুনা প্রতিবেদন',
+      en: 'Sample blood report',
+    },
+    'sample blood report': {
+      bn: 'রক্তের নমুনা প্রতিবেদন',
+      en: 'Sample blood report',
+    },
+  };
+  return table[key]?.[language] || raw;
+}
+
 export function formatLocalizedDocumentType(docType: string, language: Language): string {
   const key = docType.trim().toLowerCase();
   const table: Record<string, { bn: string; en: string }> = {
@@ -477,5 +644,99 @@ export function formatLocalizedRelationship(relationship: string, language: Lang
     other: { bn: 'অন্যান্য নির্ভরশীল', en: 'Other dependent' },
   };
   return map[key]?.[language] || relationship;
+}
+
+/**
+ * OFF-03: Pure conflict reconciliation engine.
+ * Applies the chosen local/remote value for supported profile & module fields,
+ * and returns { applied: false } for unsupported conflicts so they are NEVER silently dropped.
+ */
+export function applyConflictResolution(
+  conflict: SyncQueueItem,
+  choice: 'keep_local' | 'accept_remote',
+  state: { user: UserProfile | null; moduleState: ModuleState }
+):
+  | { applied: true; userPatch?: Partial<UserProfile>; moduleState?: ModuleState; appliedValue: string }
+  | { applied: false; reason: 'unsupported' | 'missing_value' | 'no_user' } {
+  const chosenValue = (choice === 'keep_local' ? conflict.localValue : conflict.remoteValue)?.trim();
+  const chosenPayload = choice === 'keep_local' ? conflict.localPayload : conflict.remotePayload;
+  if (!chosenValue && !chosenPayload) {
+    return { applied: false, reason: 'missing_value' };
+  }
+
+  if (conflict.entityType === 'profile') {
+    if (!state.user) return { applied: false, reason: 'no_user' };
+    if (conflict.fieldKey === 'address') {
+      const val = String(chosenPayload?.address ?? chosenValue ?? '').trim();
+      if (!val) return { applied: false, reason: 'missing_value' };
+      return { applied: true, userPatch: { address: val }, appliedValue: val };
+    }
+    if (conflict.fieldKey === 'name') {
+      const val = String(chosenPayload?.name ?? chosenValue ?? '').trim();
+      if (!val) return { applied: false, reason: 'missing_value' };
+      return { applied: true, userPatch: { name: val }, appliedValue: val };
+    }
+    if (conflict.fieldKey === 'bloodGroup') {
+      const val = String(chosenPayload?.bloodGroup ?? chosenValue ?? '').trim();
+      return { applied: true, userPatch: { bloodGroup: val || undefined }, appliedValue: val };
+    }
+    return { applied: false, reason: 'unsupported' };
+  }
+
+  if (conflict.entityType === 'module') {
+    if (conflict.fieldKey === 'pregnancy.edd') {
+      const val = String(chosenPayload?.edd ?? chosenValue ?? '').trim();
+      if (!isValidRealDateIso(val)) return { applied: false, reason: 'missing_value' };
+      return {
+        applied: true,
+        moduleState: {
+          ...state.moduleState,
+          pregnancy: { ...state.moduleState.pregnancy, edd: val },
+        },
+        appliedValue: val,
+      };
+    }
+    if (conflict.fieldKey === 'delivery.edd') {
+      const val = String(chosenPayload?.edd ?? chosenValue ?? '').trim();
+      if (!isValidRealDateIso(val)) return { applied: false, reason: 'missing_value' };
+      return {
+        applied: true,
+        moduleState: {
+          ...state.moduleState,
+          delivery: { ...state.moduleState.delivery, edd: val },
+        },
+        appliedValue: val,
+      };
+    }
+    if (conflict.fieldKey === 'delivery.preferredFacility') {
+      const val = String(chosenPayload?.preferredFacility ?? chosenValue ?? '').trim();
+      if (!val) return { applied: false, reason: 'missing_value' };
+      return {
+        applied: true,
+        moduleState: {
+          ...state.moduleState,
+          delivery: { ...state.moduleState.delivery, preferredFacility: val },
+        },
+        appliedValue: val,
+      };
+    }
+    if (conflict.fieldKey === 'period.cycleLength') {
+      const raw = Number(chosenPayload?.cycleLength ?? chosenValue);
+      if (!Number.isFinite(raw) || raw < 15 || raw > 60) {
+        return { applied: false, reason: 'missing_value' };
+      }
+      return {
+        applied: true,
+        moduleState: {
+          ...state.moduleState,
+          period: { ...state.moduleState.period, cycleLength: Math.round(raw) },
+        },
+        appliedValue: String(Math.round(raw)),
+      };
+    }
+    return { applied: false, reason: 'unsupported' };
+  }
+
+  return { applied: false, reason: 'unsupported' };
 }
 

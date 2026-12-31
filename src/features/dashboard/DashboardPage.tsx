@@ -24,6 +24,7 @@ import {
   getApplicableModuleIds,
 } from '../../lib/domainLogic';
 import { formatDate, formatDigits, pickText, t } from '../../lib/i18n';
+import { buildBlobKey, deleteOriginalBlob } from '../../lib/storage';
 import type { ModuleId } from '../../types';
 
 export function DashboardPage() {
@@ -37,6 +38,12 @@ export function DashboardPage() {
     setDependents,
     invitations,
     setInvitations,
+    reports,
+    setReports,
+    shareSessions,
+    setShareSessions,
+    removeSyncItemsByEntity,
+    getOwnerEpoch,
     needsModuleOnboarding,
     setNeedsModuleOnboarding,
     isOffline,
@@ -122,11 +129,45 @@ export function DashboardPage() {
     }
   };
 
-  const handleDeleteModuleHistory = (id: ModuleId) => {
+  const handleDeleteModuleHistory = async (id: ModuleId) => {
+    const depIds = new Set(dependents.map((d) => d.id));
+    const depReports = id === 'MOD-07' ? reports.filter((r) => depIds.has(r.personId)) : [];
+    const ownerAtStart = user?.id || '';
+    const epochAtStart = getOwnerEpoch();
+
+    // DASH-05 & OFF-04: Clean up dependent original blobs in IndexedDB before mutating state
+    if (id === 'MOD-07' && depReports.length > 0) {
+      for (const rep of depReports) {
+        if (rep.hasOriginalBlob) {
+          const removed = await deleteOriginalBlob(buildBlobKey(rep.ownerId || ownerAtStart, rep.id));
+          if (getOwnerEpoch() !== epochAtStart) return;
+          if (!removed) {
+            showToast(
+              language === 'bn'
+                ? 'নির্ভরশীলের সংযুক্ত মূল ফাইল মুছতে সমস্যা হয়েছে — কোনো তথ্য মোছা হয়নি।'
+                : 'Could not remove a dependent original attachment from storage — deletion cancelled.',
+              'error'
+            );
+            setConfirmDeleteId(null);
+            return;
+          }
+        }
+      }
+    }
+    if (getOwnerEpoch() !== epochAtStart) return;
+
     setModuleState((prev) => {
       const next = {
         ...prev,
         setupDone: { ...prev.setupDone, [id]: false },
+        reminders: {
+          ...prev.reminders,
+          [id]: {
+            ...prev.reminders[id],
+            enabled: false,
+            dismissedIds: [],
+          },
+        },
         personReminders: prev.personReminders ? { ...prev.personReminders } : {},
       };
       if (id === 'MOD-01') {
@@ -169,12 +210,66 @@ export function DashboardPage() {
       if (id === 'MOD-06') {
         next.child = { selectedChildId: null, profiles: [] };
       }
+      if (id === 'MOD-07' && depIds.size > 0) {
+        // Remove dependent-linked records cleanly while preserving all self records untouched
+        next.vaccination = {
+          ...prev.vaccination,
+          targetPersonId: depIds.has(prev.vaccination.targetPersonId) ? 'self' : prev.vaccination.targetPersonId,
+          entries: prev.vaccination.entries.filter((e) => !depIds.has(e.personId)),
+        };
+        const remainingChildren = prev.child.profiles.filter(
+          (c) => !(c.linkedDependentId && depIds.has(c.linkedDependentId))
+        );
+        next.child = {
+          selectedChildId:
+            prev.child.selectedChildId && remainingChildren.some((c) => c.id === prev.child.selectedChildId)
+              ? prev.child.selectedChildId
+              : remainingChildren[0]?.id || null,
+          profiles: remainingChildren,
+        };
+        if (next.personReminders) {
+          for (const depId of depIds) {
+            delete next.personReminders[`MOD-01:${depId}`];
+          }
+        }
+      }
       return next;
     });
+
     if (id === 'MOD-07') {
       setDependents([]);
       setInvitations([]);
+      if (depIds.size > 0) {
+        setReports((prev) => prev.filter((r) => !depIds.has(r.personId)));
+        depIds.forEach((depId) => removeSyncItemsByEntity(depId));
+        depReports.forEach((r) => removeSyncItemsByEntity(r.id));
+        const nowIso = new Date().toISOString();
+        setShareSessions((prev) =>
+          prev.map((s) =>
+            depIds.has(s.personId) && s.status === 'active'
+              ? {
+                  ...s,
+                  status: 'revoked',
+                  audit: [
+                    ...s.audit,
+                    {
+                      id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+                      sessionId: s.id,
+                      timestamp: nowIso,
+                      action: 'revoked',
+                      detail: {
+                        bn: 'পরিবার মডিউলের নির্ভরশীল তথ্য মোছায় শেয়ার সেশন বাতিল হয়েছে',
+                        en: 'Share session revoked after linked family dependent records were cleared',
+                      },
+                    },
+                  ],
+                }
+              : s
+          )
+        );
+      }
     }
+
     if (isOffline) {
       queueSyncChange({
         entityType: 'module',
@@ -196,19 +291,31 @@ export function DashboardPage() {
     const isSetup = Boolean(moduleState.setupDone[id]);
     switch (id) {
       case 'MOD-01': {
-        const upcoming = moduleState.vaccination.entries.filter((e) => e.status === 'upcoming').length;
-        const missed = moduleState.vaccination.entries.filter((e) => e.status === 'missed').length;
-        if (moduleState.vaccination.entries.length === 0) {
+        const selfEntries = moduleState.vaccination.entries.filter(
+          (e) => e.personId === 'self' || (user?.id && e.personId === user.id)
+        );
+        const depEntries = moduleState.vaccination.entries.filter(
+          (e) => e.personId !== 'self' && (!user?.id || e.personId !== user.id)
+        );
+        if (selfEntries.length === 0 && depEntries.length === 0) {
           return {
             status: language === 'bn' ? 'কোনো টিকা রেকর্ড নেই' : 'No vaccine records yet',
             nextAction: language === 'bn' ? 'সেটআপ করুন' : 'Set up schedule',
           };
         }
+        const selfUpcoming = selfEntries.filter((e) => e.status === 'upcoming').length;
+        const selfMissed = selfEntries.filter((e) => e.status === 'missed').length;
+        const depSuffix =
+          depEntries.length > 0
+            ? language === 'bn'
+              ? ` · নির্ভরশীল: ${formatDigits(depEntries.length, language)}টি`
+              : ` · Dependents: ${depEntries.length}`
+            : '';
         return {
           status:
             language === 'bn'
-              ? `${formatDigits(upcoming, language)}টি আসন্ন · ${formatDigits(missed, language)}টি মিসড`
-              : `${upcoming} upcoming · ${missed} missed`,
+              ? `নিজের: ${formatDigits(selfUpcoming, language)}টি আসন্ন · ${formatDigits(selfMissed, language)}টি মিসড${depSuffix}`
+              : `Self: ${selfUpcoming} upcoming · ${selfMissed} missed${depSuffix}`,
           nextAction: language === 'bn' ? 'টিকার তালিকা দেখুন' : 'View vaccines',
         };
       }
@@ -507,27 +614,53 @@ export function DashboardPage() {
         onClose={() => setConfirmDeleteId(null)}
         title={language === 'bn' ? 'ইতিহাস মুছে ফেলার নিশ্চিতকরণ' : 'Confirm history deletion'}
       >
-        {confirmDeleteId && (
-          <div className="space-y-4">
-            <p className="text-sm text-[#102A26]">
-              {language === 'bn'
-                ? `আপনি কি নিশ্চিতভাবে "${pickText(MODULE_META[confirmDeleteId].title, language)}" মডিউলের সব সংরক্ষিত তথ্য মুছে ফেলতে চান?`
-                : `Are you sure you want to permanently delete all saved records inside "${pickText(MODULE_META[confirmDeleteId].title, language)}"?`}
-            </p>
-            <div className="flex gap-2">
-              <Button variant="secondary" fullWidth onClick={() => setConfirmDeleteId(null)}>
-                {t('cancel', language)}
-              </Button>
-              <Button
-                variant="danger"
-                fullWidth
-                onClick={() => handleDeleteModuleHistory(confirmDeleteId)}
-              >
-                {t('delete', language)}
-              </Button>
+        {confirmDeleteId && (() => {
+          const depIds = new Set(dependents.map((d) => d.id));
+          const linkedVacCount = moduleState.vaccination.entries.filter((e) => depIds.has(e.personId)).length;
+          const linkedChildCount = moduleState.child.profiles.filter(
+            (c) => Boolean(c.linkedDependentId && depIds.has(c.linkedDependentId))
+          ).length;
+          const linkedReportCount = reports.filter((r) => depIds.has(r.personId)).length;
+          const linkedShareCount = shareSessions.filter(
+            (s) => depIds.has(s.personId) && s.status === 'active'
+          ).length;
+
+          return (
+            <div className="space-y-4">
+              <p className="text-sm text-[#102A26]">
+                {language === 'bn'
+                  ? `আপনি কি নিশ্চিতভাবে "${pickText(MODULE_META[confirmDeleteId].title, language)}" মডিউলের সব সংরক্ষিত তথ্য মুছে ফেলতে চান?`
+                  : `Are you sure you want to permanently delete all saved records inside "${pickText(MODULE_META[confirmDeleteId].title, language)}"?`}
+              </p>
+              {confirmDeleteId === 'MOD-07' && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950 space-y-1">
+                  <div className="font-bold">
+                    {language === 'bn'
+                      ? 'নির্ভরশীল সদস্যদের সংযুক্ত তথ্যও পরিষ্কার হবে (আপনার নিজের তথ্য অক্ষত থাকবে):'
+                      : 'Linked dependent records will also be cleaned up (your own personal records remain untouched):'}
+                  </div>
+                  <div>
+                    {language === 'bn'
+                      ? `নির্ভরশীল: ${formatDigits(dependents.length, language)} · টিকা: ${formatDigits(linkedVacCount, language)} · শিশু প্রোফাইল: ${formatDigits(linkedChildCount, language)} · প্রতিবেদন: ${formatDigits(linkedReportCount, language)} · সক্রিয় শেয়ার: ${formatDigits(linkedShareCount, language)}`
+                      : `Dependents: ${dependents.length} · Vaccines: ${linkedVacCount} · Linked children: ${linkedChildCount} · Reports: ${linkedReportCount} · Active shares: ${linkedShareCount}`}
+                  </div>
+                </div>
+              )}
+              <div className="flex gap-2">
+                <Button variant="secondary" fullWidth onClick={() => setConfirmDeleteId(null)}>
+                  {t('cancel', language)}
+                </Button>
+                <Button
+                  variant="danger"
+                  fullWidth
+                  onClick={() => void handleDeleteModuleHistory(confirmDeleteId)}
+                >
+                  {t('delete', language)}
+                </Button>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </BottomSheet>
     </div>
   );

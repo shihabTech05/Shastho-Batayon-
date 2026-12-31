@@ -24,8 +24,11 @@ import {
 import { useApp } from '../../context/AppContext';
 import { isValidRealDateIso, localTodayIso } from '../../lib/dates';
 import {
+  formatLocalizedAuthorizedNote,
   formatLocalizedDocumentType,
+  formatLocalizedSharedSummaryText,
   getAuthorizedSharedSummary,
+  getPersonReminderSetting,
 } from '../../lib/domainLogic';
 import { formatDate, formatDigits, formatRelationship, pickText, t } from '../../lib/i18n';
 import {
@@ -252,6 +255,10 @@ export function FamilyModuleView() {
               sharedSummary:
                 status === 'accepted'
                   ? inv.sharedSummary || {
+                      basicNote: {
+                        bn: 'মৌলিক স্বাস্থ্য প্রোফাইল দেখার অনুমতি রয়েছে (টিকা ও প্রতিবেদন নয়)।',
+                        en: 'Basic health profile sharing authorized (vaccines and medical reports excluded).',
+                      },
                       vaccineUpcoming: language === 'bn' ? 'পরবর্তী টিকা: জানু ২০২৭ (নমুনা)' : 'Next vaccine: Jan 2027 (sample)',
                       latestReportTitle: language === 'bn' ? 'রক্তের নমুনা প্রতিবেদন' : 'Sample blood report',
                       remindersActive: 1,
@@ -343,7 +350,7 @@ export function FamilyModuleView() {
                     <h3 className="mt-0.5 text-base font-bold text-[#102A26]">{dep.name}</h3>
                     <p className="mt-0.5 text-xs text-[#4A635E]">
                       {language === 'bn' ? 'জন্ম:' : 'DOB:'} {formatDate(dep.dob, language)} ·{' '}
-                      {dep.authorizedNote}
+                      {formatLocalizedAuthorizedNote(dep.authorizedNote, language)}
                     </p>
                   </div>
                   <div className="mt-3 border-t border-[#EDF2F0] pt-2.5 text-xs font-semibold text-[#075C4A]">
@@ -386,6 +393,9 @@ export function FamilyModuleView() {
                         {language === 'bn' ? 'প্রাপকের অনুমোদিত পরিসর:' : 'Recipient-granted scopes:'}{' '}
                         {inv.scopes.map(scopeLabel).join(', ') || '—'}
                       </div>
+                      {summary?.basicNote && (
+                        <div className="text-[#4A635E]">{pickText(summary.basicNote, language)}</div>
+                      )}
                       {summary?.remindersActive !== undefined && (
                         <div className="text-[#4A635E]">
                           {language === 'bn'
@@ -394,11 +404,14 @@ export function FamilyModuleView() {
                         </div>
                       )}
                       {summary?.vaccineUpcoming && (
-                        <div className="text-[#4A635E]">{summary.vaccineUpcoming}</div>
+                        <div className="text-[#4A635E]">
+                          {formatLocalizedSharedSummaryText(summary.vaccineUpcoming, language)}
+                        </div>
                       )}
                       {summary?.latestReportTitle && (
                         <div className="text-[#4A635E]">
-                          {language === 'bn' ? 'সর্বশেষ প্রতিবেদন:' : 'Latest report:'} {summary.latestReportTitle}
+                          {language === 'bn' ? 'সর্বশেষ প্রতিবেদন:' : 'Latest report:'}{' '}
+                          {formatLocalizedSharedSummaryText(summary.latestReportTitle, language)}
                         </div>
                       )}
                       {inv.respondedByFixture && (
@@ -605,13 +618,7 @@ export function FamilyModuleView() {
               ? moduleState.child.profiles.find((p) => p.linkedDependentId === selectedDep.id) || null
               : null;
           const remKey = `MOD-01:${selectedDep.id}`;
-          const depReminder = moduleState.personReminders?.[remKey] || {
-            enabled: true,
-            frequency: 'event' as const,
-            discreet: true,
-            language,
-            dismissedIds: [] as string[],
-          };
+          const depReminder = getPersonReminderSetting(moduleState, 'MOD-01', selectedDep.id, language);
 
           return (
             <div className="space-y-4 text-sm">
@@ -666,22 +673,50 @@ export function FamilyModuleView() {
                             variant={entry.status === 'completed' ? 'secondary' : 'soft'}
                             onClick={() => {
                               const today = localTodayIso();
-                              setModuleState((prev) => ({
-                                ...prev,
-                                vaccination: {
-                                  ...prev.vaccination,
-                                  lastUpdated: today,
-                                  entries: prev.vaccination.entries.map((e) =>
-                                    e.id === entry.id
-                                      ? {
-                                          ...e,
-                                          status: e.status === 'completed' ? 'upcoming' : 'completed',
-                                          completedDate: e.status === 'completed' ? undefined : today,
-                                        }
-                                      : e
-                                  ),
-                                },
-                              }));
+                              const togglingToDone = entry.status !== 'completed';
+                              let stoppedReminder = false;
+                              setModuleState((prev) => {
+                                const nextEntries = prev.vaccination.entries.map((e) =>
+                                  e.id === entry.id
+                                    ? {
+                                        ...e,
+                                        status: e.status === 'completed' ? ('upcoming' as const) : ('completed' as const),
+                                        completedDate: e.status === 'completed' ? undefined : today,
+                                      }
+                                    : e
+                                );
+                                const personAfter = nextEntries.filter((e) => e.personId === selectedDep.id);
+                                const allDone =
+                                  togglingToDone &&
+                                  personAfter.length > 0 &&
+                                  personAfter.every((e) => e.status === 'completed');
+                                const curRem = getPersonReminderSetting(prev, 'MOD-01', selectedDep.id, language);
+                                if (allDone && curRem.enabled) {
+                                  stoppedReminder = true;
+                                }
+                                return {
+                                  ...prev,
+                                  personReminders: allDone
+                                    ? {
+                                        ...(prev.personReminders || {}),
+                                        [remKey]: { ...curRem, enabled: false },
+                                      }
+                                    : prev.personReminders,
+                                  vaccination: {
+                                    ...prev.vaccination,
+                                    lastUpdated: today,
+                                    entries: nextEntries,
+                                  },
+                                };
+                              });
+                              if (stoppedReminder) {
+                                showToast(
+                                  language === 'bn'
+                                    ? `${selectedDep.name}-এর সব টিকা সম্পন্ন — রিমাইন্ডার স্বয়ংক্রিয়ভাবে বন্ধ হয়েছে`
+                                    : `All vaccinations completed for ${selectedDep.name} — reminders stopped automatically`,
+                                  'info'
+                                );
+                              }
                             }}
                           >
                             <Check className="h-3.5 w-3.5" />

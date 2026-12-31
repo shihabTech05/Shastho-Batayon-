@@ -181,6 +181,122 @@ const ALLOWED_REPORT_MIMES = new Set([
   'image/webp',
 ]);
 
+function decodeLatin1(bytes: Uint8Array): string {
+  // Decode 1:1 byte-to-code-unit so string indices match exact PDF byte offsets
+  let out = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    out += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return out;
+}
+
+/**
+ * REC-01: Validates real PDF structural integrity (header, startxref byte offset,
+ * valid xref table/stream with real object offsets, trailer /Root & /Size,
+ * /Catalog -> /Pages -> /Page object graph) so forged marker-only text is rejected.
+ */
+export function isStructurallyValidPdf(bytes: Uint8Array): boolean {
+  if (bytes.byteLength < 120) return false;
+  const text = decodeLatin1(bytes);
+
+  // 1. Valid PDF header
+  if (!/^%PDF-(1\.[0-7]|2\.0)[\r\n]/.test(text)) return false;
+
+  // 2. Valid startxref + %%EOF near end of file
+  const tail = text.slice(Math.max(0, text.length - 1024));
+  const eofMatch = tail.match(/startxref[\r\n\s]+(\d+)[\r\n\s]+%%EOF/);
+  if (!eofMatch) return false;
+
+  const xrefOffset = Number.parseInt(eofMatch[1], 10);
+  if (!Number.isFinite(xrefOffset) || xrefOffset <= 8 || xrefOffset >= text.length - 10) {
+    return false;
+  }
+
+  // 3. Validate xref table or XRef stream at the exact startxref byte offset
+  const fromXref = text.slice(xrefOffset);
+  let rootObjNum: number | null = null;
+
+  if (/^xref[\r\n]/.test(fromXref)) {
+    const trailerIdx = fromXref.indexOf('trailer');
+    if (trailerIdx < 10) return false;
+
+    const xrefSection = fromXref.slice(0, trailerIdx);
+    const entryMatches = [...xrefSection.matchAll(/(\d{10})\s+(\d{5})\s+([fn])/g)];
+    if (entryMatches.length < 3) return false;
+
+    let validInUseCount = 0;
+    for (const m of entryMatches) {
+      if (m[3] === 'n') {
+        const objOffset = Number.parseInt(m[1], 10);
+        if (objOffset <= 8 || objOffset >= xrefOffset) return false;
+        const sliceAtObj = text.slice(objOffset, objOffset + 32);
+        if (!/^\d+\s+\d+\s+obj\b/.test(sliceAtObj)) return false;
+        validInUseCount += 1;
+      }
+    }
+    if (validInUseCount < 3) return false;
+
+    const trailerSection = fromXref.slice(trailerIdx);
+    const trailerDictMatch = trailerSection.match(/trailer[\r\n\s]*<<([\s\S]*?)>>/);
+    if (!trailerDictMatch) return false;
+    const trailerDict = trailerDictMatch[1];
+    const rootMatch = trailerDict.match(/\/Root\s+(\d+)\s+\d+\s+R/);
+    const sizeMatch = trailerDict.match(/\/Size\s+(\d+)/);
+    if (!rootMatch || !sizeMatch) return false;
+    if (Number.parseInt(sizeMatch[1], 10) < 3) return false;
+    rootObjNum = Number.parseInt(rootMatch[1], 10);
+  } else if (/^\d+\s+\d+\s+obj\b/.test(fromXref)) {
+    // PDF 1.5+ cross-reference stream
+    const xrefObjEnd = fromXref.indexOf('endobj');
+    if (xrefObjEnd < 20) return false;
+    const xrefObjBody = fromXref.slice(0, xrefObjEnd);
+    if (!/\/Type\s*\/XRef\b/.test(xrefObjBody)) return false;
+    const rootMatch = xrefObjBody.match(/\/Root\s+(\d+)\s+\d+\s+R/);
+    const sizeMatch = xrefObjBody.match(/\/Size\s+(\d+)/);
+    if (!rootMatch || !sizeMatch) return false;
+    if (Number.parseInt(sizeMatch[1], 10) < 3) return false;
+    rootObjNum = Number.parseInt(rootMatch[1], 10);
+  } else {
+    return false;
+  }
+
+  if (rootObjNum === null) return false;
+
+  // 4. Verify indirect object graph: /Catalog -> /Pages -> /Page
+  const objects = new Map<number, string>();
+  const objRegex = /(?:^|[\r\n])(\d+)\s+(\d+)\s+obj\b([\s\S]*?)endobj/g;
+  for (const match of text.matchAll(objRegex)) {
+    const objNum = Number.parseInt(match[1], 10);
+    objects.set(objNum, match[3]);
+  }
+
+  const rootBody = objects.get(rootObjNum);
+  if (!rootBody || !/\/Type\s*\/Catalog\b/.test(rootBody)) return false;
+  const pagesRefMatch = rootBody.match(/\/Pages\s+(\d+)\s+\d+\s+R/);
+  if (!pagesRefMatch) return false;
+
+  const pagesObjNum = Number.parseInt(pagesRefMatch[1], 10);
+  const pagesBody = objects.get(pagesObjNum);
+  if (
+    !pagesBody ||
+    !/\/Type\s*\/Pages\b/.test(pagesBody) ||
+    !/\/Kids\s*\[[^\]]*\d+\s+\d+\s+R/.test(pagesBody) ||
+    !/\/Count\s+[1-9]\d*/.test(pagesBody)
+  ) {
+    return false;
+  }
+
+  let hasPageObj = false;
+  for (const body of objects.values()) {
+    if (/\/Type\s*\/Page(?![a-zA-Z])/.test(body)) {
+      hasPageObj = true;
+      break;
+    }
+  }
+  return hasPageObj;
+}
+
 /**
  * REC-01: Validates real binary signatures & structure for PDFs and images (not just file.type).
  */
@@ -211,23 +327,7 @@ export async function validateReportFileBytes(
   }
 
   if (mimeType === 'application/pdf') {
-    // Must start with %PDF- and contain minimal valid PDF structure (endobj, xref/startxref, %%EOF)
-    if (
-      bytes.byteLength < 64 ||
-      bytes[0] !== 0x25 || // %
-      bytes[1] !== 0x50 || // P
-      bytes[2] !== 0x44 || // D
-      bytes[3] !== 0x46 || // F
-      bytes[4] !== 0x2d    // -
-    ) {
-      return { valid: false, reason: 'corrupt_pdf' };
-    }
-    const text = new TextDecoder('latin1').decode(bytes);
-    if (
-      !text.includes('%%EOF') ||
-      !text.includes('endobj') ||
-      (!text.includes('xref') && !text.includes('startxref'))
-    ) {
+    if (!isStructurallyValidPdf(bytes)) {
       return { valid: false, reason: 'corrupt_pdf' };
     }
     return { valid: true };

@@ -90,8 +90,11 @@ export const geminiJiggashaClient: JiggashaChatAdapter = {
         };
       } | null;
 
-      if (!response.ok || !data || !data.ok || !data.reply) {
+      if (!response.ok || !data || !data.ok) {
         return { ok: false, code: data?.code || 'UPSTREAM_ERROR' };
+      }
+      if (!data.reply || typeof data.reply.answer !== 'string' || data.reply.answer.trim().length === 0) {
+        return { ok: false, code: 'MALFORMED_REPLY' };
       }
 
       const { reply } = data;

@@ -22,7 +22,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { DAILY_HEALTH_TIPS, MODULE_META } from '../../data/fixtures';
 import { isValidRealDateIso, localTodayIso } from '../../lib/dates';
-import { computePregnancyProgress, estimateNextPeriodDate } from '../../lib/domainLogic';
+import { computePregnancyProgress, estimateNextPeriodDate, getPersonReminderSetting } from '../../lib/domainLogic';
 import { formatDate, formatDigits, formatRelationship, pickText, t } from '../../lib/i18n';
 import { isValidDobIso, isValidMeasurementValue } from '../../lib/validation';
 import type { ModuleId, ReminderSetting } from '../../types';
@@ -59,9 +59,7 @@ export function ModuleDetailView() {
       : dependents.find((d) => d.id === selectedVacPersonId)?.name || selectedVacPersonId;
 
   const personReminderKey = moduleId === 'MOD-01' ? `MOD-01:${selectedVacPersonId}` : null;
-  const reminder =
-    (personReminderKey && moduleState.personReminders?.[personReminderKey]) ||
-    moduleState.reminders[moduleId];
+  const reminder = getPersonReminderSetting(moduleState, moduleId, selectedVacPersonId, language);
 
   const [newVacName, setNewVacName] = useState('');
   const [newVacDate, setNewVacDate] = useState('');
@@ -97,7 +95,7 @@ export function ModuleDetailView() {
   const updateReminder = (patch: Partial<ReminderSetting>) => {
     setModuleState((prev) => {
       if (personReminderKey) {
-        const base = prev.personReminders?.[personReminderKey] || prev.reminders[moduleId];
+        const base = getPersonReminderSetting(prev, moduleId, selectedVacPersonId, language);
         return {
           ...prev,
           personReminders: {
@@ -244,22 +242,62 @@ export function ModuleDetailView() {
                           size="sm"
                           onClick={() => {
                             const today = localTodayIso();
-                            setModuleState((prev) => ({
-                              ...prev,
-                              vaccination: {
-                                ...prev.vaccination,
-                                lastUpdated: today,
-                                entries: prev.vaccination.entries.map((e) =>
-                                  e.id === entry.id
+                            const togglingToDone = entry.status !== 'completed';
+                            let stoppedReminder = false;
+                            setModuleState((prev) => {
+                              const nextEntries = prev.vaccination.entries.map((e) =>
+                                e.id === entry.id
+                                  ? {
+                                      ...e,
+                                      status: e.status === 'completed' ? ('upcoming' as const) : ('completed' as const),
+                                      completedDate: e.status === 'completed' ? undefined : today,
+                                    }
+                                  : e
+                              );
+                              const personAfter = nextEntries.filter((e) =>
+                                selectedVacPersonId === 'self'
+                                  ? e.personId === 'self' || (user?.id && e.personId === user.id)
+                                  : e.personId === selectedVacPersonId
+                              );
+                              const allDone =
+                                togglingToDone &&
+                                personAfter.length > 0 &&
+                                personAfter.every((e) => e.status === 'completed');
+                              const curRem = getPersonReminderSetting(prev, 'MOD-01', selectedVacPersonId, language);
+                              if (allDone && curRem.enabled) {
+                                stoppedReminder = true;
+                              }
+                              const nextPersonReminders = {
+                                ...(prev.personReminders || {}),
+                                ...(allDone && personReminderKey
+                                  ? { [personReminderKey]: { ...curRem, enabled: false } }
+                                  : {}),
+                              };
+                              return {
+                                ...prev,
+                                personReminders: nextPersonReminders,
+                                reminders:
+                                  allDone && selectedVacPersonId === 'self'
                                     ? {
-                                        ...e,
-                                        status: e.status === 'completed' ? 'upcoming' : 'completed',
-                                        completedDate: e.status === 'completed' ? undefined : today,
+                                        ...prev.reminders,
+                                        'MOD-01': { ...prev.reminders['MOD-01'], enabled: false },
                                       }
-                                    : e
-                                ),
-                              },
-                            }));
+                                    : prev.reminders,
+                                vaccination: {
+                                  ...prev.vaccination,
+                                  lastUpdated: today,
+                                  entries: nextEntries,
+                                },
+                              };
+                            });
+                            if (stoppedReminder) {
+                              showToast(
+                                language === 'bn'
+                                  ? `${selectedVacPersonName}-এর সব টিকা সম্পন্ন — রিমাইন্ডার স্বয়ংক্রিয়ভাবে বন্ধ হয়েছে`
+                                  : `All vaccinations completed for ${selectedVacPersonName} — reminders stopped automatically`,
+                                'info'
+                              );
+                            }
                             markQueue('টিকা রেকর্ড হালনাগাদ', 'Vaccination record updated');
                           }}
                         >

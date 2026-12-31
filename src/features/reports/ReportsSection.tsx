@@ -50,6 +50,7 @@ export function ReportsSection() {
     setReports,
     setShareSessions,
     removeSyncItemsByEntity,
+    getOwnerEpoch,
     isOffline,
     queueSyncChange,
     showToast,
@@ -213,9 +214,16 @@ export function ReportsSection() {
     setUploadError('');
     const ownerAtStart = activeOwnerRef.current;
     const epochAtStart = asyncEpochRef.current;
+    const ownerEpochAtStart = getOwnerEpoch();
 
     const validation = await validateReportFileBytes(file, file.type, MAX_REPORT_SIZE_BYTES);
-    if (activeOwnerRef.current !== ownerAtStart || asyncEpochRef.current !== epochAtStart) return;
+    if (
+      activeOwnerRef.current !== ownerAtStart ||
+      asyncEpochRef.current !== epochAtStart ||
+      getOwnerEpoch() !== ownerEpochAtStart
+    ) {
+      return;
+    }
 
     if (!validation.valid) {
       const errorMessages: Record<typeof validation.reason, { bn: string; en: string }> = {
@@ -248,7 +256,13 @@ export function ReportsSection() {
     const id = `rep-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
     const blobKey = buildBlobKey(ownerAtStart, id);
     const savedBlob = await saveOriginalBlob(blobKey, file);
-    if (activeOwnerRef.current !== ownerAtStart || asyncEpochRef.current !== epochAtStart) return;
+    if (
+      activeOwnerRef.current !== ownerAtStart ||
+      asyncEpochRef.current !== epochAtStart ||
+      getOwnerEpoch() !== ownerEpochAtStart
+    ) {
+      return;
+    }
 
     if (!savedBlob) {
       setUploadError(
@@ -261,7 +275,13 @@ export function ReportsSection() {
 
     // REC-02: Verify sample fixture identity ONLY by exact byte-for-byte match — never filename or substring!
     const verifiedSampleKey = await detectVerifiedSampleKeyFromBlob(file);
-    if (activeOwnerRef.current !== ownerAtStart || asyncEpochRef.current !== epochAtStart) return;
+    if (
+      activeOwnerRef.current !== ownerAtStart ||
+      asyncEpochRef.current !== epochAtStart ||
+      getOwnerEpoch() !== ownerEpochAtStart
+    ) {
+      return;
+    }
 
     // Offline upload: retain original blob, mark pending upload, NO extraction while offline
     if (isOffline) {
@@ -321,7 +341,13 @@ export function ReportsSection() {
     setReports((prev) => [processingReport, ...prev]);
 
     const timerId = window.setTimeout(() => {
-      if (activeOwnerRef.current !== ownerAtStart || asyncEpochRef.current !== epochAtStart) return;
+      if (
+        activeOwnerRef.current !== ownerAtStart ||
+        asyncEpochRef.current !== epochAtStart ||
+        getOwnerEpoch() !== ownerEpochAtStart
+      ) {
+        return;
+      }
       const result = extractReportFixture(verifiedSampleKey);
       const completed: MedicalReport = {
         ...processingReport,
@@ -415,12 +441,19 @@ export function ReportsSection() {
   const executeReprocess = async (report: MedicalReport) => {
     const ownerAtStart = activeOwnerRef.current;
     const epochAtStart = asyncEpochRef.current;
+    const ownerEpochAtStart = getOwnerEpoch();
     setConfirmReprocessReport(null);
 
     const blob = report.hasOriginalBlob
       ? await getOriginalBlob(buildBlobKey(report.ownerId || ownerAtStart, report.id))
       : null;
-    if (activeOwnerRef.current !== ownerAtStart || asyncEpochRef.current !== epochAtStart) return;
+    if (
+      activeOwnerRef.current !== ownerAtStart ||
+      asyncEpochRef.current !== epochAtStart ||
+      getOwnerEpoch() !== ownerEpochAtStart
+    ) {
+      return;
+    }
 
     // If original blob was expected but missing in IndexedDB, report honest missing-original state!
     if (report.hasOriginalBlob && !blob) {
@@ -445,7 +478,13 @@ export function ReportsSection() {
     }
 
     const verifiedKey = await detectVerifiedSampleKeyFromBlob(blob);
-    if (activeOwnerRef.current !== ownerAtStart || asyncEpochRef.current !== epochAtStart) return;
+    if (
+      activeOwnerRef.current !== ownerAtStart ||
+      asyncEpochRef.current !== epochAtStart ||
+      getOwnerEpoch() !== ownerEpochAtStart
+    ) {
+      return;
+    }
 
     const result = extractReportFixture(verifiedKey);
     const updated: MedicalReport = {
@@ -479,6 +518,8 @@ export function ReportsSection() {
   const handleDeleteReportConfirmed = async () => {
     if (!confirmDeleteId) return;
     const ownerAtStart = activeOwnerRef.current;
+    const epochAtStart = asyncEpochRef.current;
+    const ownerEpochAtStart = getOwnerEpoch();
     const target = reports.find((r) => r.id === confirmDeleteId);
     if (!target) {
       setConfirmDeleteId(null);
@@ -486,7 +527,13 @@ export function ReportsSection() {
     }
     if (target.hasOriginalBlob) {
       const removed = await deleteOriginalBlob(buildBlobKey(target.ownerId || ownerAtStart, target.id));
-      if (activeOwnerRef.current !== ownerAtStart) return;
+      if (
+        activeOwnerRef.current !== ownerAtStart ||
+        asyncEpochRef.current !== epochAtStart ||
+        getOwnerEpoch() !== ownerEpochAtStart
+      ) {
+        return;
+      }
       if (!removed) {
         showToast(
           language === 'bn'
@@ -499,13 +546,38 @@ export function ReportsSection() {
       }
     }
     setReports((prev) => prev.filter((r) => r.id !== target.id));
-    // Reconcile pending sync queue and active share sessions referencing this deleted report
+    // REC-06: Reconcile sync queue and automatically revoke active share sessions exposing this deleted report
     removeSyncItemsByEntity(target.id);
+    const nowIso = new Date().toISOString();
     setShareSessions((prev) =>
-      prev.map((s) => ({
-        ...s,
-        reportIds: s.reportIds.filter((rid) => rid !== target.id),
-      }))
+      prev.map((s) => {
+        const referencesReport =
+          s.reportIds.includes(target.id) || (s.scope === 'full_history' && s.personId === target.personId);
+        if (s.status === 'active' && referencesReport) {
+          return {
+            ...s,
+            status: 'revoked',
+            reportIds: s.reportIds.filter((rid) => rid !== target.id),
+            audit: [
+              ...s.audit,
+              {
+                id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+                sessionId: s.id,
+                timestamp: nowIso,
+                action: 'revoked',
+                detail: {
+                  bn: 'সংশ্লিষ্ট চিকিৎসা প্রতিবেদন মুছে ফেলায় শেয়ার সেশন স্বয়ংক্রিয়ভাবে বাতিল হয়েছে',
+                  en: 'Share session automatically revoked after a shared report was deleted',
+                },
+              },
+            ],
+          };
+        }
+        return {
+          ...s,
+          reportIds: s.reportIds.filter((rid) => rid !== target.id),
+        };
+      })
     );
     setConfirmDeleteId(null);
     setSelectedReport(null);

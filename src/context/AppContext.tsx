@@ -9,8 +9,10 @@ import {
   createInitialModuleState,
 } from '../data/fixtures';
 import {
+  applyConflictResolution,
   enqueueDeduplicatedSync,
   extractReportFixture,
+  normalizeStrandedConversations,
   normalizeStrandedSyncQueue,
 } from '../lib/domainLogic';
 import { detectVerifiedSampleKeyFromBlob } from '../lib/sampleFiles';
@@ -135,8 +137,9 @@ function loadOwnerSnapshot(profile: UserProfile, isNewRegistration = false): Own
   const key = ownerStorageKey(profile.id, 'data');
   const saved = readStorage<OwnerPrivateSnapshot | null>(key, null);
   if (!saved || !saved.moduleState) return fallback;
-  // OFF-02 & REC-03: Recover stranded 'syncing' queue items and interrupted 'processing' reports on reload
+  // OFF-02, REC-03 & CHAT-03: Recover stranded 'syncing' queue items, interrupted 'processing' reports, and stranded 'ai_responding' chats on reload
   const recoveredQueue = normalizeStrandedSyncQueue(saved.syncQueue || []);
+  const normalizedChats = normalizeStrandedConversations(saved.conversations || []).conversations;
   const recoveredReports = (saved.reports || []).map((r) =>
     r.status === 'processing'
       ? {
@@ -153,6 +156,7 @@ function loadOwnerSnapshot(profile: UserProfile, isNewRegistration = false): Own
     ...fallback,
     ...saved,
     moduleState: saved.moduleState,
+    conversations: normalizedChats,
     reports: recoveredReports,
     syncQueue: recoveredQueue,
   };
@@ -250,6 +254,7 @@ interface AppContextValue {
   changeUserMobile: (newMobile: string) => { ok: boolean; reason?: 'duplicate' | 'invalid' };
   deleteCurrentAccount: () => Promise<boolean>;
   clearAccountOfflineData: () => Promise<boolean>;
+  getOwnerEpoch: () => number;
   storageWarning: boolean;
   needsModuleOnboarding: boolean;
   setNeedsModuleOnboarding: (v: boolean) => void;
@@ -408,8 +413,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  // Track ownerId to prevent writing an empty snapshot during logout transition
+  // Track ownerId and monotonic owner epoch to prevent stale async completions across account switches
   const activeOwnerIdRef = useRef<string | null>(user?.id || null);
+  const ownerEpochRef = useRef(0);
+  const syncRunTokenRef = useRef(0);
+  const getOwnerEpoch = useCallback(() => ownerEpochRef.current, []);
 
   // Persist global UI preferences
   useEffect(() => {
@@ -612,16 +620,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const queueSyncChange = useCallback(
     (item: Omit<SyncQueueItem, 'id' | 'createdAt' | 'status' | 'retryCount' | 'ownerId'>) => {
       const ownerId = activeOwnerIdRef.current || undefined;
-      const next: SyncQueueItem = {
-        ...item,
-        ownerId,
-        id: `sq-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-        createdAt: new Date().toISOString(),
-        revision: (item.revision ?? 1),
-        status: 'pending',
-        retryCount: 0,
-      };
-      setSyncQueue((prev) => enqueueDeduplicatedSync(prev, next));
+      setSyncQueue((prev) => {
+        const prevMax = prev.reduce((max, q) => {
+          if (
+            q.ownerId === ownerId &&
+            q.entityType === item.entityType &&
+            q.entityId === item.entityId &&
+            q.personId === item.personId
+          ) {
+            return Math.max(max, q.revision ?? 1);
+          }
+          return max;
+        }, 0);
+        const next: SyncQueueItem = {
+          ...item,
+          ownerId,
+          id: `sq-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          createdAt: new Date().toISOString(),
+          baseRevision: item.baseRevision ?? prevMax,
+          revision: item.revision ?? prevMax + 1,
+          status: 'pending',
+          retryCount: 0,
+        };
+        return enqueueDeduplicatedSync(prev, next);
+      });
     },
     []
   );
@@ -656,29 +678,42 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     syncInFlightRef.current = true;
     const epochAtStart = ++syncEpochRef.current;
+    const ownerEpochAtStart = ownerEpochRef.current;
+    const runToken = ++syncRunTokenRef.current;
     const processingIds = new Set(pendingItems.map((i) => i.id));
     setSyncQueue((prev) =>
       prev.map((q) => (processingIds.has(q.id) ? { ...q, status: 'syncing' } : q))
     );
 
     const ownerAtStart = activeOwnerIdRef.current;
+    const reportIdsToCheck = new Set<string>([
+      ...pendingReports.map((r) => r.id),
+      ...pendingItems.filter((q) => q.entityType === 'report').map((q) => q.entityId),
+    ]);
 
     window.setTimeout(async () => {
+      const isStale = () =>
+        ownerEpochRef.current !== ownerEpochAtStart ||
+        activeOwnerIdRef.current !== ownerAtStart ||
+        syncEpochRef.current !== epochAtStart;
+
       try {
-        if (activeOwnerIdRef.current !== ownerAtStart || syncEpochRef.current !== epochAtStart) return;
+        if (isStale()) return;
 
         const failedEntityIds = new Set<string>();
+        let succeededReportCount = 0;
 
-        // Resume queued offline reports using exact verified sample bytes only
-        if (pendingReports.length > 0 && ownerAtStart) {
+        // OFF-02/OFF-04/UX-03: Always re-verify original blobs for queued AND failed retried report items
+        if (reportIdsToCheck.size > 0 && ownerAtStart) {
           const updatedMap = new Map<string, Partial<MedicalReport>>();
-          for (const rep of pendingReports) {
+          for (const rid of reportIdsToCheck) {
+            const rep = reports.find((r) => r.id === rid);
+            if (!rep) continue;
             const blob = rep.hasOriginalBlob
-              ? await getOriginalBlob(buildBlobKey(ownerAtStart, rep.id))
+              ? await getOriginalBlob(buildBlobKey(rep.ownerId || ownerAtStart, rep.id))
               : null;
-            if (activeOwnerIdRef.current !== ownerAtStart || syncEpochRef.current !== epochAtStart) {
-              return;
-            }
+            if (isStale()) return;
+
             if (rep.hasOriginalBlob && !blob) {
               failedEntityIds.add(rep.id);
               updatedMap.set(rep.id, {
@@ -692,24 +727,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               });
               continue;
             }
-            const verifiedKey = await detectVerifiedSampleKeyFromBlob(blob);
-            if (activeOwnerIdRef.current !== ownerAtStart || syncEpochRef.current !== epochAtStart) {
-              return;
+
+            if (rep.status === 'queued' || rep.status === 'failed') {
+              const verifiedKey = await detectVerifiedSampleKeyFromBlob(blob);
+              if (isStale()) return;
+              const extracted = extractReportFixture(verifiedKey);
+              updatedMap.set(rep.id, {
+                offlinePending: false,
+                status: extracted.status,
+                documentType: extracted.documentType,
+                provider: extracted.provider,
+                extractionSource: extracted.extractionSource,
+                extractedFields: extracted.fields,
+                uncertaintyNote: extracted.uncertaintyNote,
+                sampleFixtureKey: verifiedKey || 'unknown',
+                storageError: false,
+              });
+              succeededReportCount += 1;
             }
-            const extracted = extractReportFixture(verifiedKey);
-            updatedMap.set(rep.id, {
-              offlinePending: false,
-              status: extracted.status,
-              documentType: extracted.documentType,
-              provider: extracted.provider,
-              extractionSource: extracted.extractionSource,
-              extractedFields: extracted.fields,
-              uncertaintyNote: extracted.uncertaintyNote,
-              sampleFixtureKey: verifiedKey || 'unknown',
-              storageError: false,
-            });
           }
-          if (activeOwnerIdRef.current === ownerAtStart && syncEpochRef.current === epochAtStart) {
+          if (!isStale() && updatedMap.size > 0) {
             setReports((prev) =>
               prev.map((r) => {
                 const patch = updatedMap.get(r.id);
@@ -719,11 +756,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
-        if (activeOwnerIdRef.current !== ownerAtStart || syncEpochRef.current !== epochAtStart) return;
+        if (isStale()) return;
 
-        const now = new Date().toISOString();
-        setLastSyncedAt(now);
-        // Remove succeeded operation IDs; retain conflicts & items whose original blob failed
+        const succeededQueueCount = pendingItems.filter((q) => !failedEntityIds.has(q.entityId)).length;
+        const totalSucceeded = succeededQueueCount + succeededReportCount;
+
+        // Only advance lastSyncedAt when at least one change actually succeeded
+        if (totalSucceeded > 0) {
+          setLastSyncedAt(new Date().toISOString());
+        }
+
+        // Remove succeeded operation IDs; retain conflicts & items whose original blob is still missing
         setSyncQueue((prev) =>
           prev.flatMap((q) => {
             if (!processingIds.has(q.id)) return [q];
@@ -734,24 +777,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             return [];
           })
         );
-        const total = pendingItems.length + pendingReports.length;
+
         if (failedEntityIds.size > 0) {
           showToast(
             language === 'bn'
-              ? `${failedEntityIds.size}টি ফাইলের মূল সংযুক্তি পাওয়া যায়নি — ব্যর্থ হিসেবে চিহ্নিত হয়েছে`
-              : `${failedEntityIds.size} file(s) missing original attachment — marked failed`,
+              ? `${failedEntityIds.size}টি ফাইলের মূল সংযুক্তি পাওয়া যায়নি — ব্যর্থ হিসেবে চিহ্নিত আছে`
+              : `${failedEntityIds.size} file(s) missing original attachment — kept as failed`,
             'error'
           );
         } else {
           showToast(
             language === 'bn'
-              ? `${total}টি অপেক্ষমাণ পরিবর্তন প্রক্রিয়া সম্পন্ন হয়েছে (সিমুলেটেড)`
-              : `Processed ${total} pending change(s) (simulated)`,
+              ? `${totalSucceeded}টি অপেক্ষমাণ পরিবর্তন প্রক্রিয়া সম্পন্ন হয়েছে (সিমুলেটেড)`
+              : `Processed ${totalSucceeded} pending change(s) (simulated)`,
             'success'
           );
         }
       } finally {
-        syncInFlightRef.current = false;
+        if (syncRunTokenRef.current === runToken) {
+          syncInFlightRef.current = false;
+        }
       }
     }, 500);
   }, [isOffline, language, reports, showToast, syncQueue]);
@@ -794,23 +839,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const resolveConflict = useCallback(
     (id: string, resolution: 'keep_local' | 'accept_remote') => {
       const item = syncQueue.find((q) => q.id === id);
-      if (item && item.entityType === 'profile' && item.fieldKey === 'address') {
-        const chosen = resolution === 'keep_local' ? item.localValue : item.remoteValue;
-        if (chosen) {
-          setUser((prev) => {
-            if (!prev) return prev;
-            const updated = { ...prev, address: chosen };
-            setLocalUsers((users) => [updated, ...users.filter((u) => u.id !== updated.id)]);
-            return updated;
-          });
-        }
+      const result = item ? applyConflictResolution(item, resolution, { user, moduleState }) : null;
+      if (!item || !result || !result.applied) {
+        showToast(
+          language === 'bn'
+            ? 'এই দ্বন্দ্বের তথ্য স্বয়ংক্রিয়ভাবে প্রয়োগযোগ্য নয় — নিরাপদ রাখতে তালিকায় রাখা হয়েছে'
+            : 'This conflict payload is unsupported and was kept in the queue without discarding data',
+          'warning'
+        );
+        return;
+      }
+
+      if (result.userPatch) {
+        setUser((prev) => {
+          if (!prev) return prev;
+          const updated = { ...prev, ...result.userPatch };
+          setLocalUsers((users) => [updated, ...users.filter((u) => u.id !== updated.id)]);
+          return updated;
+        });
+      }
+      if (result.moduleState) {
+        setModuleState(result.moduleState);
       }
       setSyncQueue((prev) => prev.filter((q) => q.id !== id));
       setLastSyncedAt(new Date().toISOString());
       showToast(
         resolution === 'keep_local'
           ? language === 'bn'
-            ? 'স্থানীয় তথ্য রাখা হয়েছে এবং প্রোফাইলে প্রয়োগ করা হয়েছে'
+            ? 'স্থানীয় তথ্য রাখা হয়েছে এবং প্রয়োগ করা হয়েছে'
             : 'Local version kept and applied'
           : language === 'bn'
           ? 'পূর্ববর্তী সার্ভার তথ্য প্রয়োগ করা হয়েছে'
@@ -818,7 +874,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         'success'
       );
     },
-    [language, showToast, syncQueue]
+    [language, moduleState, showToast, syncQueue, user]
   );
 
   const simulateConflictDemo = useCallback(() => {
@@ -832,6 +888,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         entityType: 'profile',
         entityId: user?.id || 'self',
         fieldKey: 'address',
+        baseRevision: 1,
         revision: 2,
         summary: {
           bn: 'ঠিকানা পরিবর্তনে দ্বন্দ্ব শনাক্ত হয়েছে',
@@ -842,6 +899,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         retryCount: 1,
         localValue: localAddr,
         remoteValue: remoteAddr,
+        localPayload: { address: localAddr },
+        remotePayload: { address: remoteAddr },
       },
       ...prev,
     ]);
@@ -853,7 +912,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const loginUser = useCallback(
     (profile: UserProfile, isNewRegistration = false) => {
-      // Cancel any in-flight sync from a prior owner and load isolated owner snapshot
+      // Cancel any in-flight sync from a prior owner and advance owner epoch
+      ownerEpochRef.current += 1;
       syncEpochRef.current += 1;
       syncInFlightRef.current = false;
       const snap = loadOwnerSnapshot(profile, isNewRegistration);
@@ -944,7 +1004,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       });
     }
 
-    // Cancel any in-flight sync and clear active session WITHOUT deleting saved records or original blobs
+    // Cancel any in-flight sync, advance owner epoch, and clear active session WITHOUT deleting saved records or original blobs
+    ownerEpochRef.current += 1;
     syncEpochRef.current += 1;
     syncInFlightRef.current = false;
     activeOwnerIdRef.current = null;
@@ -1000,13 +1061,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const deleteCurrentAccount = useCallback(async (): Promise<boolean> => {
     if (!user) return false;
+    const ownerEpochAtStart = ownerEpochRef.current;
+    const ownerId = user.id;
     syncEpochRef.current += 1;
     syncInFlightRef.current = false;
-    const ownerId = user.id;
     const blobsCleared = await deleteOwnerOriginalBlobs(ownerId);
     if (!blobsCleared) {
       return false;
     }
+    if (ownerEpochRef.current !== ownerEpochAtStart || activeOwnerIdRef.current !== ownerId) {
+      return false;
+    }
+    ownerEpochRef.current += 1;
     clearOwnerStorage(ownerId);
     setLocalUsers((prev) => prev.filter((u) => u.id !== ownerId));
     activeOwnerIdRef.current = null;
@@ -1029,13 +1095,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const clearAccountOfflineData = useCallback(async (): Promise<boolean> => {
     if (!user) return false;
+    const ownerEpochAtStart = ownerEpochRef.current;
+    const ownerId = user.id;
     syncEpochRef.current += 1;
     syncInFlightRef.current = false;
-    const ownerId = user.id;
     const blobsCleared = await deleteOwnerOriginalBlobs(ownerId);
     if (!blobsCleared) {
       return false;
     }
+    if (ownerEpochRef.current !== ownerEpochAtStart || activeOwnerIdRef.current !== ownerId) {
+      return false;
+    }
+    ownerEpochRef.current += 1;
     clearOwnerStorage(ownerId);
     const fresh = buildOwnerInitialSnapshot(user, true);
     setModuleState(fresh.moduleState);
@@ -1100,6 +1171,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       changeUserMobile,
       deleteCurrentAccount,
       clearAccountOfflineData,
+      getOwnerEpoch,
       storageWarning,
       needsModuleOnboarding,
       setNeedsModuleOnboarding,
@@ -1142,6 +1214,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       dependents,
       dismissToast,
       feedCachedAt,
+      getOwnerEpoch,
       goBack,
       invitations,
       isOffline,

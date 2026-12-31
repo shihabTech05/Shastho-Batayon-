@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -30,9 +30,34 @@ import {
   getJiggashaErrorMessage,
   type JiggashaClientErrorCode,
 } from '../../lib/jiggashaClient';
-import { detectUrgentHealthSignal } from '../../lib/domainLogic';
+import { detectUrgentHealthSignal, normalizeStrandedConversations } from '../../lib/domainLogic';
 import { jiggashaSimulationAdapter } from '../../lib/mockServices';
 import type { ChatConversation, ChatLifecycleState, ChatMessage } from '../../types';
+
+function draftStorageKey(ownerId: string | null): string {
+  return `sb_jiggasha_draft_${(ownerId || 'guest').replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+}
+
+function readSavedDraft(ownerId: string | null): string {
+  try {
+    return window.sessionStorage.getItem(draftStorageKey(ownerId)) || '';
+  } catch {
+    return '';
+  }
+}
+
+function writeSavedDraft(ownerId: string | null, value: string): void {
+  try {
+    const key = draftStorageKey(ownerId);
+    if (value) {
+      window.sessionStorage.setItem(key, value);
+    } else {
+      window.sessionStorage.removeItem(key);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export function JiggashaPage() {
   const {
@@ -48,7 +73,7 @@ export function JiggashaPage() {
     showToast,
   } = useApp();
 
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(() => readSavedDraft(user?.id || null));
   const [historyOpen, setHistoryOpen] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
   const [aiConsentGiven, setAiConsentGiven] = useState(false);
@@ -87,7 +112,7 @@ export function JiggashaPage() {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [activeConv?.messages.length, isSending]);
 
-  const cancelPendingAsync = (opts?: { restoreDraft?: boolean; rollbackTurn?: boolean }) => {
+  const cancelPendingAsync = (opts?: { restoreDraft?: boolean; rollbackTurn?: boolean; persistDraftOnUnmount?: boolean }) => {
     sessionEpochRef.current += 1;
     if (abortRef.current) {
       abortRef.current.abort();
@@ -107,23 +132,46 @@ export function JiggashaPage() {
               ? {
                   ...c,
                   lifecycle: pending.prevLifecycle,
-                  messages: c.messages.filter((m) => m.id !== pending.userMsgId),
+                  messages: c.messages.filter((m) => m.id !== pending.userMsgId && !m.pending),
                 }
               : c
           )
         );
       }
+      if (opts?.persistDraftOnUnmount) {
+        writeSavedDraft(pending.ownerId, pending.draft);
+      }
       if (opts?.restoreDraft) {
         setInput(pending.draft);
+        writeSavedDraft(pending.ownerId, pending.draft);
       }
     }
   };
 
-  // Abort pending requests/timers on unmount
+  // Persist current draft per owner so navigating away and returning preserves typed text
+  useEffect(() => {
+    writeSavedDraft(activeOwnerRef.current, input);
+  }, [input]);
+
+  // Recover any stranded ai_responding / queued / assigned conversations on mount (e.g. after reload)
+  useEffect(() => {
+    const normalized = normalizeStrandedConversations(conversations);
+    if (normalized.changed) {
+      setConversations(normalized.conversations);
+      if (normalized.recoveredDraft && !input.trim()) {
+        setInput(normalized.recoveredDraft);
+        writeSavedDraft(activeOwnerRef.current, normalized.recoveredDraft);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Abort pending requests/timers AND roll back uncommitted turns on unmount (route-away)
   useEffect(() => {
     return () => {
-      cancelPendingAsync({ rollbackTurn: false });
+      cancelPendingAsync({ rollbackTurn: true, restoreDraft: false, persistDraftOnUnmount: true });
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Abort pending async work if signed-in account changes or signs out
@@ -134,8 +182,8 @@ export function JiggashaPage() {
       cancelPendingAsync({ rollbackTurn: false });
       setLastError(null);
       setUrgentSafetyPrompt(null);
-      setInput('');
       activeOwnerRef.current = curr;
+      setInput(readSavedDraft(curr));
     }
   }, [user?.id]);
 
@@ -221,10 +269,11 @@ export function JiggashaPage() {
       sender: 'user',
       text,
       timestamp: new Date().toISOString(),
+      pending: true,
     };
 
     const existingTurns = conv.messages
-      .filter((m) => m.sender === 'user' || m.sender === 'ai')
+      .filter((m) => (m.sender === 'user' || m.sender === 'ai') && typeof m.text === 'string' && m.text.trim().length > 0)
       .slice(-9)
       .map((m) => ({
         role: m.sender === 'user' ? ('user' as const) : ('assistant' as const),
@@ -276,6 +325,7 @@ export function JiggashaPage() {
     if (!result.ok) {
       // Restore draft so user never loses their typed question; never invent fake AI output!
       setInput(text);
+      writeSavedDraft(ownerAtStart, text);
       setLastError({ code: result.code, draft: text });
       setConversations((prev) =>
         prev.map((c) =>
@@ -283,7 +333,7 @@ export function JiggashaPage() {
             ? {
                 ...c,
                 lifecycle: prevLifecycle,
-                messages: c.messages.filter((m) => m.id !== userMsg.id),
+                messages: c.messages.filter((m) => m.id !== userMsg.id && !m.pending),
               }
             : c
         )
@@ -291,6 +341,7 @@ export function JiggashaPage() {
       return;
     }
 
+    writeSavedDraft(ownerAtStart, '');
     setConversations((prev) =>
       prev.map((c) =>
         c.id === conv.id
@@ -298,14 +349,19 @@ export function JiggashaPage() {
               ...c,
               lifecycle: 'response_received',
               updatedAt: result.message.timestamp,
-              messages: [...c.messages, result.message],
+              messages: [
+                ...c.messages.map((m) => (m.id === userMsg.id ? { ...m, pending: false } : m)),
+                result.message,
+              ],
             }
           : c
       )
     );
   };
 
-  const handleStopSending = () => {
+  const handleStopSending = (e?: MouseEvent<HTMLButtonElement>) => {
+    e?.preventDefault();
+    e?.stopPropagation();
     const draftRestore = pendingTurnRef.current?.draft || lastError?.draft || activeConv?.lastQuestion || '';
     cancelPendingAsync({ restoreDraft: true, rollbackTurn: true });
     setLastError({ code: 'ABORTED', draft: draftRestore });
@@ -319,8 +375,13 @@ export function JiggashaPage() {
       );
       return;
     }
+    // Abort any pre-existing in-flight AI request or timers before starting human handoff
+    if (isSending || abortRef.current || timerRefs.current.length > 0) {
+      cancelPendingAsync({ restoreDraft: false, rollbackTurn: true });
+    }
     const conv = ensureConversation(
       activeConv?.lastQuestion ||
+        lastError?.draft ||
         (language === 'bn' ? 'প্রতিনিধির সহায়তা প্রয়োজন' : 'Request human support')
     );
     setConsentOpen(false);
@@ -779,7 +840,7 @@ export function JiggashaPage() {
           e.preventDefault();
           void sendMessage();
         }}
-        className="sticky bottom-[66px] z-20 rounded-2xl border border-[#DCE6E3] bg-white p-3 shadow-sm md:static space-y-2.5"
+        className="sticky bottom-[66px] z-20 min-w-0 max-w-full rounded-2xl border border-[#DCE6E3] bg-white p-3 shadow-sm md:static space-y-2.5"
       >
         {isOffline ? (
           <div className="flex items-center justify-between gap-2 px-1 py-1 text-xs text-amber-950">
@@ -799,40 +860,45 @@ export function JiggashaPage() {
                 onChange={(e) => setAiConsentGiven(e.target.checked)}
                 className="mt-0.5 h-4 w-4 shrink-0 accent-[#087F65]"
               />
-              <span>
+              <span className="min-w-0 break-words">
                 {language === 'bn'
                   ? 'আমার লেখা প্রশ্নটি Gemini AI সেবায় পাঠাতে সম্মতি দিচ্ছি। ব্যক্তিগত নাম, ফোন, NID বা রিপোর্ট লিখবেন না।'
                   : 'I consent to sending my question to the Gemini AI service. Do not enter name, phone, NID, or private reports.'}
               </span>
             </label>
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 w-full items-center gap-2">
               <input
                 type="text"
+                size={1}
                 value={input}
                 maxLength={800}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={t('jiggashaPlaceholder', language)}
                 aria-label={t('jiggashaPlaceholder', language)}
-                className="min-h-[48px] flex-1 rounded-xl border border-[#CBD9D5] bg-[#F6F8F7] px-3.5 text-[15px] text-[#102A26] placeholder:text-[#6B827D] focus:border-[#087F65] focus:bg-white"
+                className="min-h-[48px] min-w-0 w-full flex-1 rounded-xl border border-[#CBD9D5] bg-[#F6F8F7] px-3 text-[15px] text-[#102A26] placeholder:text-[#6B827D] focus:border-[#087F65] focus:bg-white"
               />
               {isSending ? (
                 <Button
+                  key="jiggasha-cancel"
                   type="button"
                   variant="danger"
                   onClick={handleStopSending}
                   aria-label={t('cancel', language)}
+                  className="shrink-0 whitespace-nowrap px-3 sm:px-4"
                 >
-                  <Square className="h-4 w-4" />
-                  <span className="hidden sm:inline">{t('cancel', language)}</span>
+                  <Square className="h-4 w-4 shrink-0" />
+                  <span>{t('cancel', language)}</span>
                 </Button>
               ) : (
                 <Button
+                  key="jiggasha-submit"
                   type="submit"
                   disabled={!input.trim()}
                   aria-label={t('send', language)}
+                  className="shrink-0 whitespace-nowrap px-3 sm:px-4"
                 >
-                  <Send className="h-4.5 w-4.5" />
-                  <span className="hidden sm:inline">{t('send', language)}</span>
+                  <Send className="h-4.5 w-4.5 shrink-0" />
+                  <span>{t('send', language)}</span>
                 </Button>
               )}
             </div>

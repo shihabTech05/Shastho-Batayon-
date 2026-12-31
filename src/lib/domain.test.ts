@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MAX_SHARE_CODE_ATTEMPTS,
+  applyConflictResolution,
   computePregnancyProgress,
   computeSchematicDistanceKm,
   detectUrgentHealthSignal,
@@ -9,16 +10,20 @@ import {
   estimateNextPeriodDate,
   extractReportFixture,
   filterDirectoryItems,
+  formatLocalizedAuthorizedNote,
   formatLocalizedDocumentType,
   formatLocalizedProvider,
+  formatLocalizedSharedSummaryText,
   getApplicableModuleIds,
   getAuthorizedSharedSummary,
+  getPersonReminderSetting,
   isModuleApplicableForUser,
+  normalizeStrandedConversations,
   normalizeStrandedSyncQueue,
   searchFeedItems,
   validateShareCodeAttempt,
 } from './domainLogic';
-import { DIRECTORY_ITEMS, INITIAL_FEED_ITEMS } from '../data/fixtures';
+import { DIRECTORY_ITEMS, INITIAL_FEED_ITEMS, createInitialModuleState } from '../data/fixtures';
 import { findLocationCoords } from '../data/locations';
 import { isValidRealDateIso, localTodayIso } from './dates';
 import { authAdapter } from './mockServices';
@@ -35,7 +40,7 @@ import {
   normalizeBdMobile,
   normalizeOtp,
 } from './validation';
-import type { FamilyInvitation, ShareSession } from '../types';
+import type { ChatConversation, FamilyInvitation, ShareSession, SyncQueueItem, UserProfile } from '../types';
 
 test('BD mobile and Bengali digit validation', () => {
   assert.equal(normalizeBdMobile('+88 ০১৭০০-০০০০০১'), '01700000001');
@@ -261,11 +266,13 @@ test('CHAT-04: Pre-network urgent health red-flag detector catches BN and EN eme
   assert.equal(detectUrgentHealthSignal('সরকারি টিকাদান কেন্দ্র কোথায়?'), false);
 });
 
-test('REC-01 & REC-02: Exact sample bytes pass; marker-only or malformed PDF/image blobs are rejected', async () => {
-  const realCbc = createSampleReportFile('cbc').blob;
-  assert.equal(await detectVerifiedSampleKeyFromBlob(realCbc), 'cbc');
-  const cbcValidation = await validateReportFileBytes(realCbc, 'application/pdf', 10 * 1024 * 1024);
-  assert.equal(cbcValidation.valid, true);
+test('REC-01 & REC-02: Exact sample bytes pass; forged PDF stubs and malformed blobs are rejected', async () => {
+  for (const key of ['cbc', 'sugar', 'prescription'] as const) {
+    const sampleBlob = createSampleReportFile(key).blob;
+    assert.equal(await detectVerifiedSampleKeyFromBlob(sampleBlob), key);
+    const sampleValidation = await validateReportFileBytes(sampleBlob, 'application/pdf', 10 * 1024 * 1024);
+    assert.equal(sampleValidation.valid, true, `Sample ${key} PDF should pass structural validation`);
+  }
 
   // Marker-only fake text masquerading as PDF must fail BOTH validation and sample detection
   const markerOnly = new Blob(['%SB_SAMPLE_FIXTURE:cbc%'], { type: 'application/pdf' });
@@ -273,11 +280,29 @@ test('REC-01 & REC-02: Exact sample bytes pass; marker-only or malformed PDF/ima
   const badPdfValidation = await validateReportFileBytes(markerOnly, 'application/pdf', 10 * 1024 * 1024);
   assert.equal(badPdfValidation.valid, false);
 
-  // Structurally valid PDF that is NOT an exact known sample passes validation but extracts nothing
-  const customPdf = new Blob(
+  // Forged minimal text containing %PDF/endobj/xref/startxref/%%EOF without valid xref/Pages/Page MUST fail REC-01
+  const forgedStubPdf = new Blob(
     ['%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\nxref\n0 1\nstartxref\n0\n%%EOF\n%SB_SAMPLE_FIXTURE:cbc%'],
     { type: 'application/pdf' }
   );
+  assert.equal((await validateReportFileBytes(forgedStubPdf, 'application/pdf', 10 * 1024 * 1024)).valid, false);
+  assert.equal(await detectVerifiedSampleKeyFromBlob(forgedStubPdf), undefined);
+
+  // Genuinely valid minimal 3-object PDF (Catalog -> Pages -> Page with real xref offsets) passes validation but extracts nothing
+  const header = '%PDF-1.4\n';
+  const obj1 = '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n';
+  const obj2 = '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n';
+  const obj3 = '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>\nendobj\n';
+  const off1 = header.length;
+  const off2 = off1 + obj1.length;
+  const off3 = off2 + obj2.length;
+  const xrefOff = off3 + obj3.length;
+  const pad = (n: number) => String(n).padStart(10, '0');
+  const validCustomPdfStr =
+    `${header}${obj1}${obj2}${obj3}` +
+    `xref\n0 4\n0000000000 65535 f \n${pad(off1)} 00000 n \n${pad(off2)} 00000 n \n${pad(off3)} 00000 n \n` +
+    `trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n${xrefOff}\n%%EOF\n`;
+  const customPdf = new Blob([validCustomPdfStr], { type: 'application/pdf' });
   assert.equal((await validateReportFileBytes(customPdf, 'application/pdf', 10 * 1024 * 1024)).valid, true);
   assert.equal(await detectVerifiedSampleKeyFromBlob(customPdf), undefined);
 
@@ -326,13 +351,19 @@ test('FAM-03: getAuthorizedSharedSummary strictly enforces recipient-granted sco
     },
   };
   const basicOnly = getAuthorizedSharedSummary(baseInv);
-  assert.equal(basicOnly?.vaccineUpcoming, 'Next vaccine: Jan 2027');
+  assert.ok(basicOnly?.basicNote);
+  assert.equal(basicOnly?.vaccineUpcoming, undefined);
   assert.equal(basicOnly?.remindersActive, undefined);
   assert.equal(basicOnly?.latestReportTitle, undefined);
 
   const remindersOnly = getAuthorizedSharedSummary({ ...baseInv, scopes: ['view_reminders'] });
   assert.equal(remindersOnly?.remindersActive, 2);
-  assert.equal(remindersOnly?.vaccineUpcoming, undefined);
+  assert.equal(remindersOnly?.vaccineUpcoming, 'Next vaccine: Jan 2027');
+  assert.equal(remindersOnly?.latestReportTitle, undefined);
+
+  const reportsOnly = getAuthorizedSharedSummary({ ...baseInv, scopes: ['view_reports'] });
+  assert.equal(reportsOnly?.latestReportTitle, 'Blood report');
+  assert.equal(reportsOnly?.vaccineUpcoming, undefined);
 
   const pending = getAuthorizedSharedSummary({ ...baseInv, status: 'pending' });
   assert.equal(pending, null);
@@ -365,3 +396,148 @@ test('SRCH-03, OFF-02 & LANG-02: Division-only coords return null, stranded sync
     'উপজেলা স্বাস্থ্য কমপ্লেক্স বহির্বিভাগ (নমুনা)'
   );
 });
+
+test('CHAT-03: normalizeStrandedConversations clears ai_responding, strips pending user turn, and restores draft', () => {
+  const stranded: ChatConversation[] = [
+    {
+      id: 'chat-1',
+      title: 'Draft question',
+      createdAt: '2026-12-30T09:59:00Z',
+      updatedAt: '2026-12-30T10:00:00Z',
+      lifecycle: 'ai_responding',
+      consentToShareContext: false,
+      isGuest: true,
+      messages: [
+        {
+          id: 'm1',
+          sender: 'user',
+          text: 'Old question',
+          timestamp: '2026-12-30T09:59:00Z',
+        },
+        {
+          id: 'm2',
+          sender: 'ai',
+          text: 'Old answer',
+          timestamp: '2026-12-30T09:59:05Z',
+        },
+        {
+          id: 'm3',
+          sender: 'user',
+          text: 'Interrupted follow-up',
+          timestamp: '2026-12-30T10:00:00Z',
+          pending: true,
+        },
+      ],
+    },
+  ];
+
+  const { conversations, recoveredDraft } = normalizeStrandedConversations(stranded);
+  assert.equal(recoveredDraft, 'Interrupted follow-up');
+  assert.equal(conversations[0].lifecycle, 'response_received');
+  assert.equal(conversations[0].messages.length, 2);
+  assert.equal(conversations[0].messages.some((m) => m.pending), false);
+});
+
+test('NOT-02: getPersonReminderSetting keeps dependent reminders independent from self reminders', () => {
+  const ms = createInitialModuleState('female');
+  ms.reminders['MOD-01'].enabled = true;
+  const selfRem = getPersonReminderSetting(ms, 'MOD-01', 'self', 'en');
+  assert.equal(selfRem.enabled, true);
+
+  // Unconfigured dependent must NOT inherit self enabled=true
+  const depRem = getPersonReminderSetting(ms, 'MOD-01', 'dep-child-1', 'en');
+  assert.equal(depRem.enabled, false);
+  assert.equal(depRem.discreet, true);
+});
+
+test('OFF-03: applyConflictResolution reconciles supported profile/module fields and keeps unsupported conflicts', () => {
+  const ms = createInitialModuleState('female');
+  const user: UserProfile = {
+    id: 'u1',
+    mobile: '01700000001',
+    name: 'Rahima',
+    dob: '1994-05-14',
+    sex: 'female',
+    divisionId: 'dhaka',
+    districtId: 'dhaka_d',
+    upazilaId: 'savar',
+    address: 'Old Address',
+    consentTerms: true,
+    consentRecords: true,
+    consentTips: true,
+    createdAt: '2026-12-30T00:00:00Z',
+  };
+
+  const addrConflict: SyncQueueItem = {
+    id: 'c1',
+    entityType: 'profile',
+    entityId: 'u1',
+    fieldKey: 'address',
+    baseRevision: 1,
+    revision: 2,
+    summary: { bn: 'ঠিকানা', en: 'Address' },
+    createdAt: '2026-12-30T00:00:00Z',
+    status: 'conflict',
+    retryCount: 1,
+    localValue: 'Local St',
+    remoteValue: 'Remote Rd',
+  };
+  const addrRes = applyConflictResolution(addrConflict, 'accept_remote', { user, moduleState: ms });
+  assert.equal(addrRes.applied, true);
+  if (addrRes.applied) assert.equal(addrRes.userPatch?.address, 'Remote Rd');
+
+  const eddConflict: SyncQueueItem = {
+    id: 'c2',
+    entityType: 'module',
+    entityId: 'MOD-04',
+    fieldKey: 'pregnancy.edd',
+    baseRevision: 1,
+    revision: 2,
+    summary: { bn: 'তারিখ', en: 'EDD' },
+    createdAt: '2026-12-30T00:00:00Z',
+    status: 'conflict',
+    retryCount: 1,
+    localValue: '2027-07-01',
+    remoteValue: '2027-07-15',
+  };
+  const eddRes = applyConflictResolution(eddConflict, 'keep_local', { user, moduleState: ms });
+  assert.equal(eddRes.applied, true);
+  if (eddRes.applied) assert.equal(eddRes.moduleState?.pregnancy.edd, '2027-07-01');
+
+  const unsupportedConflict: SyncQueueItem = {
+    id: 'c3',
+    entityType: 'report',
+    entityId: 'rep-1',
+    summary: { bn: 'অসমর্থিত', en: 'Unsupported' },
+    createdAt: '2026-12-30T00:00:00Z',
+    status: 'conflict',
+    retryCount: 1,
+    localValue: 'A',
+    remoteValue: 'B',
+  };
+  const unsupRes = applyConflictResolution(unsupportedConflict, 'keep_local', { user, moduleState: ms });
+  assert.equal(unsupRes.applied, false);
+});
+
+test('LANG-02: formatLocalizedAuthorizedNote and formatLocalizedSharedSummaryText translate fixtures while preserving user text', () => {
+  assert.equal(
+    formatLocalizedAuthorizedNote('অভিভাবক কর্তৃক পরিচালিত প্রোফাইল (নমুনা)', 'en'),
+    'Caregiver-managed dependent profile (sample)'
+  );
+  assert.equal(
+    formatLocalizedAuthorizedNote('Parent / legal guardian (sample)', 'bn'),
+    'অভিভাবক / আইনি দায়িত্বপ্রাপ্ত (নমুনা)'
+  );
+  assert.equal(formatLocalizedAuthorizedNote('Custom caregiver note #42', 'bn'), 'Custom caregiver note #42');
+
+  assert.equal(
+    formatLocalizedSharedSummaryText('পরবর্তী টিকা: জানু ২০২৭ (নমুনা)', 'en'),
+    'Next vaccine: Jan 2027 (sample)'
+  );
+  assert.equal(
+    formatLocalizedSharedSummaryText('Sample blood report', 'bn'),
+    'রক্তের নমুনা প্রতিবেদন'
+  );
+  assert.equal(formatLocalizedSharedSummaryText('My custom checkup 2026', 'bn'), 'My custom checkup 2026');
+});
+

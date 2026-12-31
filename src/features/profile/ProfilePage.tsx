@@ -50,6 +50,7 @@ export function ProfilePage() {
     setOfflineSimulated,
     lastSyncedAt,
     syncQueue,
+    removeSyncItemsByEntity,
     runSyncNow,
     resolveConflict,
     simulateConflictDemo,
@@ -334,18 +335,49 @@ export function ProfilePage() {
             )}
 
             {pendingCount > 0 && (
-              <div className="divide-y divide-[#EDF2F0] rounded-xl border border-[#DCE6E3]">
+              <div className="divide-y divide-[#EDF2F0] rounded-xl border border-[#DCE6E3] overflow-hidden">
                 {syncQueue
                   .filter((q) => q.status === 'pending' || q.status === 'failed')
-                  .map((q) => (
-                    <div key={q.id} className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
-                      <span className="inline-flex items-center gap-1.5 font-medium text-[#102A26]">
-                        <WifiOff className="h-3.5 w-3.5 text-amber-700" />
-                        {pickText(q.summary, language)}
-                      </span>
-                      <span className="text-[#4A635E]">{formatTime(q.createdAt, language)}</span>
-                    </div>
-                  ))}
+                  .map((q) => {
+                    const isFailed = q.status === 'failed';
+                    return (
+                      <div
+                        key={q.id}
+                        className={`flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs ${
+                          isFailed ? 'bg-red-50/80 text-red-950' : 'bg-white text-[#102A26]'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <span className="inline-flex items-center gap-1.5 font-medium">
+                            <WifiOff className={`h-3.5 w-3.5 shrink-0 ${isFailed ? 'text-red-700' : 'text-amber-700'}`} />
+                            <span>{pickText(q.summary, language)}</span>
+                          </span>
+                          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                            <span className={`font-bold ${isFailed ? 'text-red-700' : 'text-amber-800'}`}>
+                              {isFailed
+                                ? language === 'bn'
+                                  ? `ব্যর্থ (চেষ্টা: ${formatDigits(q.retryCount, language)})`
+                                  : `Failed (retries: ${q.retryCount})`
+                                : language === 'bn'
+                                ? 'অপেক্ষমাণ'
+                                : 'Pending'}
+                            </span>
+                            <span className="text-[#4A635E]">{formatTime(q.createdAt, language)}</span>
+                          </div>
+                        </div>
+                        {isFailed && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeSyncItemsByEntity(q.entityId)}
+                            className="text-red-700 hover:bg-red-100"
+                          >
+                            {language === 'bn' ? 'ব্যর্থ আইটেম সরান' : 'Dismiss failed item'}
+                          </Button>
+                        )}
+                      </div>
+                    );
+                  })}
               </div>
             )}
           </Card>

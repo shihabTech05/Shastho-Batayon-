@@ -248,11 +248,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
 
-      {/* Toast Region — positioned bottom-left to never obscure headings or the 16263 button */}
+      {/* Toast Region — positioned top-right below header with pointer-events-none wrapper so it never intercepts composer/bottom controls */}
       {toasts.length > 0 && (
         <div
           aria-live="polite"
-          className="fixed bottom-[136px] left-3 right-3 z-40 flex max-w-sm flex-col gap-2 md:bottom-6 md:left-6 md:right-auto md:w-auto"
+          className="pointer-events-none fixed top-[66px] left-3 right-3 z-40 flex max-w-sm flex-col gap-2 sm:left-auto sm:right-6 md:top-[74px]"
         >
           {toasts.map((toast) => {
             const style = {
@@ -264,14 +264,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             return (
               <div
                 key={toast.id}
-                className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-medium shadow-lg animate-sheet-up ${style}`}
+                className={`pointer-events-auto flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-medium shadow-lg animate-sheet-up ${style}`}
               >
-                <span>{toast.text}</span>
+                <span className="min-w-0 break-words">{toast.text}</span>
                 <button
                   type="button"
                   onClick={() => dismissToast(toast.id)}
                   aria-label={language === 'bn' ? 'বার্তা বন্ধ করুন' : 'Dismiss message'}
-                  className="shrink-0 opacity-80 hover:opacity-100 cursor-pointer"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg opacity-80 hover:opacity-100 cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>

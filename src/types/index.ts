@@ -239,6 +239,7 @@ export interface FamilyInvitation {
   updatedAt: string;
   respondedByFixture?: string;
   sharedSummary?: {
+    basicNote?: LocalizedText;
     vaccineUpcoming: string;
     latestReportTitle: string;
     remindersActive: number;
@@ -350,6 +351,7 @@ export interface ChatMessage {
   sourceLink?: { label: LocalizedText; route: MainTab; searchCategory?: SearchCategory };
   isEmergency?: boolean;
   canEscalate?: boolean;
+  pending?: boolean;
 }
 
 export interface ChatConversation {
@@ -371,13 +373,17 @@ export interface SyncQueueItem {
   entityType: 'profile' | 'module' | 'report' | 'family';
   entityId: string;
   revision?: number;
-  fieldKey?: 'address' | 'name' | 'other';
+  baseRevision?: number;
+  fieldKey?: 'address' | 'name' | 'bloodGroup' | 'pregnancy.edd' | 'delivery.edd' | 'delivery.preferredFacility' | 'period.cycleLength' | 'other';
   summary: LocalizedText;
   createdAt: string;
   status: 'pending' | 'syncing' | 'failed' | 'conflict' | 'synced';
   retryCount: number;
   localValue?: string;
   remoteValue?: string;
+  payload?: Record<string, unknown>;
+  localPayload?: Record<string, unknown>;
+  remotePayload?: Record<string, unknown>;
 }
 
 export interface ToastMessage {
