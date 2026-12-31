@@ -373,8 +373,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-current={active ? 'page' : undefined}
                   className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
-                      ? 'bg-[#1F1F1F] text-white'
-                      : 'text-[#52555A] hover:bg-[#EDEBEF] hover:text-[#1F1F1F]'
+                      ? 'bg-[#E4EFF7] text-[#064E7B] ring-1 ring-[#B9CFE2]/70'
+                      : 'text-[#52555A] hover:bg-[#F5F4F7] hover:text-[#1F1F1F]'
                   }`}
                 >
                   <Icon className="h-4 w-4" strokeWidth={2.2} />
@@ -408,7 +408,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-label={t('navProfile', language)}
                   className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                     isAnyProfileRoute
-                      ? 'bg-[#1F1F1F] text-white'
+                      ? 'bg-[#043B5E] text-white ring-2 ring-[#B9CFE2]'
                       : 'bg-[#064E7B] text-white hover:bg-[#043B5E]'
                   }`}
                 >
@@ -560,7 +560,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               data-testid="compact-login-icon"
               onClick={() => openAuthModal('login')}
               aria-label={t('login', language)}
-              className="fixed top-3 right-3 sm:right-6 z-30 inline-flex h-11 items-center gap-1.5 rounded-full bg-[#1F1F1F] px-3.5 text-xs font-bold text-white shadow-[0_6px_18px_rgba(31,31,31,0.28)] hover:bg-[#333333] active:scale-95 transition-all cursor-pointer animate-fade-in"
+              className="fixed top-3 right-3 sm:right-6 z-30 inline-flex h-11 items-center gap-1.5 rounded-full bg-[#064E7B] px-3.5 text-xs font-bold text-white shadow-[0_6px_18px_rgba(6,78,123,0.28)] hover:bg-[#043B5E] active:scale-95 transition-all cursor-pointer animate-fade-in"
             >
               <LogIn className="h-4 w-4" strokeWidth={2.3} />
               <span>{t('login', language)}</span>
@@ -614,19 +614,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={() => navigateTab(tab.id)}
                 aria-current={active ? 'page' : undefined}
                 className={`flex h-full min-h-[48px] flex-col items-center justify-center gap-0.5 px-1 transition-colors cursor-pointer ${
-                  active ? 'text-[#1F1F1F]' : 'text-[#666A70]'
+                  active ? 'text-[#064E7B]' : 'text-[#52555A]'
                 }`}
               >
                 <span
                   className={`inline-flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
-                    active ? 'bg-[#1F1F1F] text-white' : 'bg-transparent'
+                    active ? 'bg-[#E4EFF7] text-[#064E7B] ring-1 ring-[#B9CFE2]/70' : 'bg-transparent'
                   }`}
                 >
                   <Icon className="h-4.5 w-4.5" strokeWidth={active ? 2.4 : 2} />
                 </span>
                 <span
                   className={`text-[11px] leading-tight truncate max-w-full ${
-                    active ? 'font-bold text-[#1F1F1F]' : 'font-medium'
+                    active ? 'font-bold text-[#064E7B]' : 'font-medium'
                   }`}
                 >
                   {tab.label}

@@ -5,12 +5,13 @@ import bdNationalPortalImg from '../../assets/images/bd_national_portal_17987066
 import bdUrgentAlertImg from '../../assets/images/bd_urgent_alert_1798706642488.jpg';
 import bdVaccinationDriveImg from '../../assets/images/bd_vaccination_drive_1798706642062.jpg';
 import bdWelcomeServicesImg from '../../assets/images/bd_welcome_services_1798706639881.jpg';
+import telehealthSplashHeroImg from '../../assets/images/telehealth_splash_hero_1798714760022.jpg';
 import type { FeedItem, ModuleId } from '../../types';
 
 export const ART_ASSETS = {
-  splashHeroCare: bdNationalPortalImg,
+  splashHeroCare: telehealthSplashHeroImg,
   langWelcomeBd: bdWelcomeServicesImg,
-  authTrustShield: bdDigitalRecordsImg,
+  authTrustShield: telehealthSplashHeroImg,
   dashBannerWellness: bdWelcomeServicesImg,
   modMaternalChild: bdDigitalRecordsImg,
   modVaccineCare: bdVaccinationDriveImg,
