@@ -4,6 +4,12 @@ export type MainTab = 'dashboard' | 'feed' | 'search' | 'jiggasha';
 export type AppRoute =
   | MainTab
   | 'profile'
+  | 'profile_info'
+  | 'profile_reports'
+  | 'profile_share'
+  | 'profile_sync'
+  | 'profile_privacy'
+  | 'profile_helpline'
   | 'module_detail'
   | 'family'
   | 'doctor_view';

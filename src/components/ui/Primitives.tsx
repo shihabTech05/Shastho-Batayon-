@@ -20,24 +20,24 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    'inline-flex items-center justify-center gap-2 font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0 cursor-pointer';
+    'inline-flex items-center justify-center gap-2 font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap cursor-pointer';
   const sizes = {
     sm: 'min-h-[44px] px-3.5 text-sm',
     md: 'min-h-[48px] px-4.5 text-[15px]',
     lg: 'min-h-[52px] px-6 text-base',
   }[size];
   const variants = {
-    primary: 'bg-[#087F65] text-white hover:bg-[#075C4A] active:bg-[#064C3D]',
-    secondary: 'bg-white text-[#102A26] border border-[#CBD9D5] hover:bg-[#EEF4F2]',
-    soft: 'bg-[#E6F4F0] text-[#075C4A] hover:bg-[#D4ECE5]',
-    ghost: 'bg-transparent text-[#075C4A] hover:bg-[#E6F4F0]/70',
-    danger: 'bg-[#DC2626] text-white hover:bg-[#B91C1C]',
+    primary: 'bg-[#066A54] text-white hover:bg-[#044E3E] active:bg-[#033C30]',
+    secondary: 'bg-white text-[#0B1F1C] border border-[#B9CBC5] hover:bg-[#EDF4F1]',
+    soft: 'bg-[#E3F3EE] text-[#044E3E] border border-[#B9E2CE] hover:bg-[#D1ECE3]',
+    ghost: 'bg-transparent text-[#044E3E] hover:bg-[#E3F3EE]',
+    danger: 'bg-[#B91C1C] text-white hover:bg-[#991B1B]',
   }[variant];
 
   return (
     <button
       type={type}
-      className={`${base} ${sizes} ${variants} ${fullWidth ? 'w-full' : ''} ${className}`}
+      className={`${base} ${sizes} ${variants} ${fullWidth ? 'w-full min-w-0 shrink' : 'shrink-0'} ${className}`}
       {...props}
     />
   );
@@ -51,7 +51,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <div className={`rounded-2xl border border-[#DCE6E3] bg-white shadow-[0_1px_2px_rgba(16,42,38,0.04)] ${className}`}>
+    <div className={`rounded-2xl border border-[#C7D5D0] bg-white shadow-[0_1px_2px_rgba(11,31,28,0.05)] ${className}`}>
       {children}
     </div>
   );
@@ -74,23 +74,23 @@ export function Input({
   return (
     <div className="space-y-1.5">
       {label && (
-        <label htmlFor={inputId} className="block text-sm font-semibold text-[#102A26]">
+        <label htmlFor={inputId} className="block text-sm font-semibold text-[#0B1F1C]">
           {label}
         </label>
       )}
       <input
         id={inputId}
-        className={`w-full min-h-[48px] rounded-xl border bg-white px-3.5 text-[15px] text-[#102A26] placeholder:text-[#6B827D] transition-colors ${
-          error ? 'border-[#DC2626] bg-red-50/40' : 'border-[#CBD9D5] focus:border-[#087F65]'
+        className={`w-full min-h-[48px] rounded-xl border bg-white px-3.5 text-[15px] text-[#0B1F1C] placeholder:text-[#556B66] transition-colors ${
+          error ? 'border-[#B91C1C] bg-red-50/40' : 'border-[#B9CBC5] focus:border-[#066A54]'
         } ${className}`}
         {...props}
       />
       {error && (
-        <p role="alert" className="text-sm font-medium text-[#B91C1C]">
+        <p role="alert" className="text-sm font-semibold text-[#991B1B]">
           {error}
         </p>
       )}
-      {!error && hint && <p className="text-xs text-[#4A635E]">{hint}</p>}
+      {!error && hint && <p className="text-xs font-medium text-[#314A45]">{hint}</p>}
     </div>
   );
 }
@@ -110,18 +110,18 @@ export function Textarea({
   return (
     <div className="space-y-1.5">
       {label && (
-        <label htmlFor={inputId} className="block text-sm font-semibold text-[#102A26]">
+        <label htmlFor={inputId} className="block text-sm font-semibold text-[#0B1F1C]">
           {label}
         </label>
       )}
       <textarea
         id={inputId}
-        className={`w-full min-h-[88px] rounded-xl border bg-white p-3.5 text-[15px] text-[#102A26] placeholder:text-[#6B827D] ${
-          error ? 'border-[#DC2626]' : 'border-[#CBD9D5] focus:border-[#087F65]'
+        className={`w-full min-h-[88px] rounded-xl border bg-white p-3.5 text-[15px] text-[#0B1F1C] placeholder:text-[#556B66] ${
+          error ? 'border-[#B91C1C]' : 'border-[#B9CBC5] focus:border-[#066A54]'
         } ${className}`}
         {...props}
       />
-      {error && <p role="alert" className="text-sm font-medium text-[#B91C1C]">{error}</p>}
+      {error && <p role="alert" className="text-sm font-semibold text-[#991B1B]">{error}</p>}
     </div>
   );
 }
@@ -148,7 +148,7 @@ export function Select({
   return (
     <div className="space-y-1.5">
       {label && (
-        <label htmlFor={selectId} className="block text-sm font-semibold text-[#102A26]">
+        <label htmlFor={selectId} className="block text-sm font-semibold text-[#0B1F1C]">
           {label}
         </label>
       )}
@@ -157,7 +157,7 @@ export function Select({
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className={`w-full min-h-[48px] rounded-xl border border-[#CBD9D5] bg-white px-3 text-[15px] text-[#102A26] disabled:bg-[#F1F5F3] disabled:text-[#6B827D] ${className}`}
+        className={`w-full min-h-[48px] rounded-xl border border-[#B9CBC5] bg-white px-3 text-[15px] text-[#0B1F1C] disabled:bg-[#EEF2F0] disabled:text-[#4A625D] ${className}`}
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
@@ -487,23 +487,34 @@ export function PageHeader({
   action?: React.ReactNode;
 }) {
   const backLabel = isBnDocument() ? 'পেছনে যান' : 'Back';
+  if (onBack) {
+    return (
+      <div className="sticky top-0 z-20 -mx-3 mb-4 border-b border-[#C7D5D0] bg-white px-3 py-3 shadow-[0_1px_2px_rgba(11,31,28,0.04)] sm:-mx-6 sm:px-6 md:rounded-2xl md:border md:mx-0 md:px-4">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label={backLabel}
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C7D5D0] bg-[#F4F7F6] text-[#0B1F1C] transition-colors hover:bg-[#E3F3EE] hover:text-[#044E3E] cursor-pointer"
+            >
+              <ArrowLeft className="h-5 w-5" strokeWidth={2.2} />
+            </button>
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-bold text-[#0B1F1C] sm:text-xl">{title}</h1>
+              {subtitle && <p className="truncate text-xs font-medium text-[#314A45]">{subtitle}</p>}
+            </div>
+          </div>
+          {action && <div className="shrink-0">{action}</div>}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="mb-5 flex items-start justify-between gap-2.5">
-      <div className="flex min-w-0 flex-1 items-start gap-2.5">
-        {onBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label={backLabel}
-            className="mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DCE6E3] bg-white text-[#102A26] hover:bg-[#EEF4F2] cursor-pointer"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-        )}
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold text-[#102A26] sm:text-2xl text-balance">{title}</h1>
-          {subtitle && <p className="mt-0.5 text-sm text-[#4A635E]">{subtitle}</p>}
-        </div>
+      <div className="min-w-0">
+        <h1 className="text-xl font-bold text-[#0B1F1C] sm:text-2xl text-balance">{title}</h1>
+        {subtitle && <p className="mt-0.5 text-sm font-medium text-[#314A45]">{subtitle}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </div>

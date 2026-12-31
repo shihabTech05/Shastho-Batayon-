@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand: #087F65;
-  --color-brand-dark: #075C4A;
-  --color-brand-soft: #E6F4F0;
+  --color-brand: #066A54;
+  --color-brand-dark: #044E3E;
+  --color-brand-soft: #E3F3EE;
   --color-surface: #FFFFFF;
-  --color-canvas: #F6F8F7;
-  --color-ink: #102A26;
-  --color-ink-muted: #4A635E;
-  --color-line: #DCE6E3;
-  --color-accent-blue: #2563EB;
-  --color-accent-amber: #F59E0B;
-  --color-accent-pink: #DB2777;
-  --color-accent-red: #DC2626;
-  --color-accent-purple: #7C3AED;
+  --color-canvas: #F4F7F6;
+  --color-ink: #0B1F1C;
+  --color-ink-muted: #314A45;
+  --color-line: #C7D5D0;
+  --color-accent-blue: #1D4ED8;
+  --color-accent-amber: #B45309;
+  --color-accent-pink: #BE185D;
+  --color-accent-red: #B91C1C;
+  --color-accent-purple: #6D28D9;
   --font-bn: "Noto Sans Bengali", "SolaimanLipi", "Siyam Rupali", "Kohinoor Bangla", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-en: "Poppins", "Noto Sans Bengali", "Kohinoor Bangla", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -45,9 +45,9 @@
     line-height: 1.5;
   }
 
-  /* Accessible focus ring for keyboard & screen-reader users */
+  /* High-contrast accessible focus ring for keyboard & screen-reader users */
   :focus-visible {
-    outline: 2.5px solid #087F65;
+    outline: 3px solid #066A54;
     outline-offset: 2px;
   }
 
@@ -87,12 +87,27 @@
   }
 }
 
+@keyframes page-in {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
 .animate-sheet-up {
   animation: sheet-up 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .animate-fade-in {
   animation: fade-in 0.16s ease-out;
+}
+
+.animate-page-in {
+  animation: page-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .no-scrollbar {
@@ -105,7 +120,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-sheet-up,
-  .animate-fade-in {
+  .animate-fade-in,
+  .animate-page-in {
     animation: none;
   }
   html {

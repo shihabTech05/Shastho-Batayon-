@@ -8,6 +8,7 @@ import { AppShell } from './components/layout/AppShell';
 import { LoadingState } from './components/ui/Primitives';
 import { AppProvider, useApp } from './context/AppContext';
 import { AuthModal } from './features/auth/AuthModal';
+import { OnboardingSplash } from './features/auth/OnboardingSplash';
 import { HealthFeedPage } from './features/feed/HealthFeedPage';
 import { t } from './lib/i18n';
 
@@ -26,6 +27,24 @@ const ModuleDetailView = lazy(() =>
 const ProfilePage = lazy(() =>
   import('./features/profile/ProfilePage').then((m) => ({ default: m.ProfilePage }))
 );
+const ProfileInfoPage = lazy(() =>
+  import('./features/profile/ProfilePage').then((m) => ({ default: m.ProfileInfoPage }))
+);
+const ProfileReportsPage = lazy(() =>
+  import('./features/profile/ProfilePage').then((m) => ({ default: m.ProfileReportsPage }))
+);
+const ProfileSharePage = lazy(() =>
+  import('./features/profile/ProfilePage').then((m) => ({ default: m.ProfileSharePage }))
+);
+const ProfileSyncPage = lazy(() =>
+  import('./features/profile/ProfilePage').then((m) => ({ default: m.ProfileSyncPage }))
+);
+const ProfilePrivacyPage = lazy(() =>
+  import('./features/profile/ProfilePage').then((m) => ({ default: m.ProfilePrivacyPage }))
+);
+const ProfileHelplinePage = lazy(() =>
+  import('./features/profile/ProfilePage').then((m) => ({ default: m.ProfileHelplinePage }))
+);
 const SearchPage = lazy(() =>
   import('./features/search/SearchPage').then((m) => ({ default: m.SearchPage }))
 );
@@ -34,7 +53,17 @@ const DoctorViewerPage = lazy(() =>
 );
 
 function AppRoutes() {
-  const { route, user, language } = useApp();
+  const { route, user, language, onboardingComplete, authModalOpen } = useApp();
+
+  // First-launch splash & language selection (always skippable to public site)
+  if (!onboardingComplete && !user && !authModalOpen) {
+    return (
+      <>
+        <OnboardingSplash />
+        <AuthModal />
+      </>
+    );
+  }
 
   const renderScreen = () => {
     switch (route) {
@@ -48,6 +77,18 @@ function AppRoutes() {
         return <JiggashaPage />;
       case 'profile':
         return user ? <ProfilePage /> : <HealthFeedPage />;
+      case 'profile_info':
+        return user ? <ProfileInfoPage /> : <HealthFeedPage />;
+      case 'profile_reports':
+        return user ? <ProfileReportsPage /> : <HealthFeedPage />;
+      case 'profile_share':
+        return user ? <ProfileSharePage /> : <HealthFeedPage />;
+      case 'profile_sync':
+        return user ? <ProfileSyncPage /> : <HealthFeedPage />;
+      case 'profile_privacy':
+        return user ? <ProfilePrivacyPage /> : <HealthFeedPage />;
+      case 'profile_helpline':
+        return user ? <ProfileHelplinePage /> : <HealthFeedPage />;
       case 'module_detail':
         return user ? <ModuleDetailView /> : <HealthFeedPage />;
       case 'family':

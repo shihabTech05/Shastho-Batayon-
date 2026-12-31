@@ -1,18 +1,28 @@
 import { useMemo, useState } from 'react';
 import {
+  Ambulance,
   ArrowDown,
-  ArrowRight,
   ArrowUp,
+  Bell,
+  BellOff,
+  Building2,
   CheckCircle2,
+  ChevronRight,
+  Pill,
   Settings2,
+  Stethoscope,
   Trash2,
 } from 'lucide-react';
 import { ModuleIcon } from '../../components/ui/Icons';
-import { DashboardCareIllustration } from '../../components/ui/Illustrations';
+import {
+  ART_ASSETS,
+  MODULE_BENTO_STYLES,
+  ModulePastelIllustration,
+  ProgressRing,
+} from '../../components/ui/PastelArtwork';
 import {
   BottomSheet,
   Button,
-  Card,
   EmptyState,
   ToggleSwitch,
 } from '../../components/ui/Primitives';
@@ -26,7 +36,7 @@ import {
 } from '../../lib/domainLogic';
 import { formatDate, formatDigits, pickText, t } from '../../lib/i18n';
 import { buildBlobKey, deleteOriginalBlob } from '../../lib/storage';
-import type { ModuleId } from '../../types';
+import type { ModuleId, SearchCategory } from '../../types';
 
 export function DashboardPage() {
   const {
@@ -35,6 +45,8 @@ export function DashboardPage() {
     moduleState,
     setModuleState,
     openModule,
+    openSearchWith,
+    navigateTo,
     dependents,
     setDependents,
     invitations,
@@ -69,6 +81,104 @@ export function DashboardPage() {
   }, [applicableIds, moduleState.moduleOrder]);
 
   const visibleEnabled = orderedIds.filter((id) => moduleState.enabledModules.includes(id));
+
+  const firstName = (user?.name || '').trim().split(/\s+/)[0] || (language === 'bn' ? 'বন্ধু' : 'there');
+  const avatarInitial = (firstName[0] || 'S').toUpperCase();
+
+  // Honest real-data snapshot for the top wellness banner
+  const careSnapshot = useMemo(() => {
+    const selfVacEntries = moduleState.vaccination.entries.filter(
+      (e) => e.personId === 'self' || (user?.id && e.personId === user.id)
+    );
+    const completedVac = selfVacEntries.filter((e) => e.status === 'completed').length;
+    const totalVac = selfVacEntries.length;
+    const upcomingVac = selfVacEntries.filter((e) => e.status === 'upcoming').length;
+    const missedVac = selfVacEntries.filter((e) => e.status === 'missed').length;
+
+    const checklistTotal = moduleState.delivery.checklist.length;
+    const checklistDone = moduleState.delivery.checklist.filter((c) => c.done).length;
+    const pregProg = moduleState.setupDone['MOD-04']
+      ? computePregnancyProgress(moduleState.pregnancy.edd)
+      : null;
+
+    const configuredCount = visibleEnabled.filter((id) => Boolean(moduleState.setupDone[id])).length;
+
+    // Pick the single most meaningful real ratio for the banner ring
+    if (visibleEnabled.includes('MOD-01') && totalVac > 0) {
+      const pct = Math.round((completedVac / totalVac) * 100);
+      return {
+        eyebrow: language === 'bn' ? 'আজকের যত্ন চিত্র' : "Today's Care Snapshot",
+        headline:
+          language === 'bn'
+            ? `${formatDigits(completedVac, language)}/${formatDigits(totalVac, language)} টিকা সম্পন্ন`
+            : `${completedVac}/${totalVac} vaccines done`,
+        subline:
+          missedVac > 0
+            ? language === 'bn'
+              ? `${formatDigits(missedVac, language)}টি মিসড · ${formatDigits(upcomingVac, language)}টি আসন্ন`
+              : `${missedVac} missed · ${upcomingVac} upcoming`
+            : upcomingVac > 0
+            ? language === 'bn'
+              ? `${formatDigits(upcomingVac, language)}টি আসন্ন · ${formatDigits(visibleEnabled.length, language)}টি মডিউল চালু`
+              : `${upcomingVac} upcoming · ${visibleEnabled.length} modules active`
+            : language === 'bn'
+            ? `${formatDigits(visibleEnabled.length, language)}টি মডিউল চালু আছে`
+            : `${visibleEnabled.length} modules active`,
+        percent: pct,
+        ringLabel: `${formatDigits(pct, language)}%`,
+      };
+    }
+
+    if (visibleEnabled.includes('MOD-05') && moduleState.setupDone['MOD-05'] && checklistTotal > 0) {
+      const pct = Math.round((checklistDone / checklistTotal) * 100);
+      return {
+        eyebrow: language === 'bn' ? 'প্রসব প্রস্তুতি' : 'Delivery Readiness',
+        headline:
+          language === 'bn'
+            ? `${formatDigits(checklistDone, language)}/${formatDigits(checklistTotal, language)} প্রস্তুতি সম্পন্ন`
+            : `${checklistDone}/${checklistTotal} items ready`,
+        subline: pregProg
+          ? language === 'bn'
+            ? `গর্ভাবস্থার সপ্তাহ ${formatDigits(pregProg.weeks, language)} · ${formatDigits(visibleEnabled.length, language)}টি মডিউল চালু`
+            : `Week ${pregProg.weeks} of pregnancy · ${visibleEnabled.length} modules active`
+          : language === 'bn'
+          ? `${formatDigits(visibleEnabled.length, language)}টি মডিউল চালু আছে`
+          : `${visibleEnabled.length} modules active`,
+        percent: pct,
+        ringLabel: `${formatDigits(pct, language)}%`,
+      };
+    }
+
+    const ratio =
+      visibleEnabled.length > 0 ? Math.round((configuredCount / visibleEnabled.length) * 100) : 0;
+    return {
+      eyebrow: language === 'bn' ? 'আপনার স্বাস্থ্য পাতা' : 'Your Care Plan',
+      headline:
+        language === 'bn'
+          ? `${formatDigits(configuredCount, language)}/${formatDigits(visibleEnabled.length, language)} মডিউল প্রস্তুত`
+          : `${configuredCount}/${visibleEnabled.length} modules set up`,
+      subline:
+        language === 'bn'
+          ? reports.length > 0
+            ? `${formatDigits(reports.length, language)}টি রিপোর্ট সংরক্ষিত · ${formatDigits(dependents.length, language)}জন পরিবার সদস্য`
+            : 'কার্ডে ট্যাপ করে তথ্য দেখুন বা হালনাগাদ করুন'
+          : reports.length > 0
+          ? `${reports.length} report(s) saved · ${dependents.length} family member(s)`
+          : 'Tap any care card to view or update',
+      percent: ratio,
+      ringLabel: `${formatDigits(ratio, language)}%`,
+    };
+  }, [
+    dependents.length,
+    language,
+    moduleState.delivery.checklist,
+    moduleState.pregnancy.edd,
+    moduleState.setupDone,
+    moduleState.vaccination.entries,
+    reports.length,
+    user?.id,
+    visibleEnabled,
+  ]);
 
   const toggleModule = (id: ModuleId, enabled: boolean) => {
     const alreadySetup = Boolean(moduleState.setupDone[id]);
@@ -152,7 +262,6 @@ export function DashboardPage() {
           if (getOwnerEpoch() !== epochAtStart) return;
           if (!removed) {
             if (removedBlobReportIds.size > 0) {
-              // Honest partial cleanup: remove metadata only for reports whose original blob is already deleted
               setReports((prev) => prev.filter((r) => !removedBlobReportIds.has(r.id)));
               removedBlobReportIds.forEach((rid) => removeSyncItemsByEntity(rid));
               showToast(
@@ -233,7 +342,6 @@ export function DashboardPage() {
         next.child = { selectedChildId: null, profiles: [] };
       }
       if (id === 'MOD-07' && depIds.size > 0) {
-        // Remove dependent-linked records cleanly while preserving all self records untouched
         next.vaccination = {
           ...prev.vaccination,
           targetPersonId: depIds.has(prev.vaccination.targetPersonId) ? 'self' : prev.vaccination.targetPersonId,
@@ -311,7 +419,9 @@ export function DashboardPage() {
     );
   };
 
-  const getModuleSummary = (id: ModuleId): { status: string; nextAction: string } => {
+  const getModuleCardData = (
+    id: ModuleId
+  ): { metric: string; detail: string; progress?: { percent: number; label: string } } => {
     const isSetup = Boolean(moduleState.setupDone[id]);
     switch (id) {
       case 'MOD-01': {
@@ -323,24 +433,35 @@ export function DashboardPage() {
         );
         if (selfEntries.length === 0 && depEntries.length === 0) {
           return {
-            status: language === 'bn' ? 'কোনো টিকা রেকর্ড নেই' : 'No vaccine records yet',
-            nextAction: language === 'bn' ? 'সেটআপ করুন' : 'Set up schedule',
+            metric: language === 'bn' ? 'শুরু করুন' : 'Get started',
+            detail: language === 'bn' ? 'টিকা তালিকা যোগ করুন' : 'Set up schedule',
           };
         }
-        const selfUpcoming = selfEntries.filter((e) => e.status === 'upcoming').length;
-        const selfMissed = selfEntries.filter((e) => e.status === 'missed').length;
-        const depSuffix =
-          depEntries.length > 0
-            ? language === 'bn'
-              ? ` · নির্ভরশীল: ${formatDigits(depEntries.length, language)}টি`
-              : ` · Dependents: ${depEntries.length}`
-            : '';
+        const completed = selfEntries.filter((e) => e.status === 'completed').length;
+        const upcoming = selfEntries.filter((e) => e.status === 'upcoming').length;
+        const missed = selfEntries.filter((e) => e.status === 'missed').length;
+        const pct = selfEntries.length > 0 ? Math.round((completed / selfEntries.length) * 100) : 0;
         return {
-          status:
+          metric:
             language === 'bn'
-              ? `নিজের: ${formatDigits(selfUpcoming, language)}টি আসন্ন · ${formatDigits(selfMissed, language)}টি মিসড${depSuffix}`
-              : `Self: ${selfUpcoming} upcoming · ${selfMissed} missed${depSuffix}`,
-          nextAction: language === 'bn' ? 'টিকার তালিকা দেখুন' : 'View vaccines',
+              ? `${formatDigits(upcoming, language)}টি আসন্ন`
+              : `${upcoming} upcoming`,
+          detail:
+            missed > 0
+              ? language === 'bn'
+                ? `${formatDigits(missed, language)}টি মিসড`
+                : `${missed} missed`
+              : depEntries.length > 0
+              ? language === 'bn'
+                ? `নির্ভরশীল: ${formatDigits(depEntries.length, language)}টি`
+                : `${depEntries.length} dependent`
+              : language === 'bn'
+              ? `${formatDigits(completed, language)}/${formatDigits(selfEntries.length, language)} সম্পন্ন`
+              : `${completed}/${selfEntries.length} done`,
+          progress:
+            selfEntries.length > 0
+              ? { percent: pct, label: `${formatDigits(pct, language)}%` }
+              : undefined,
         };
       }
       case 'MOD-02': {
@@ -349,134 +470,239 @@ export function DashboardPage() {
           moduleState.period.cycleLength
         );
         return {
-          status: est
-            ? language === 'bn'
-              ? `সম্ভাব্য পরবর্তী: ${formatDate(est, language)}`
-              : `Est. next: ${formatDate(est, language)}`
+          metric: est
+            ? formatDate(est, language)
             : language === 'bn'
-            ? 'তথ্য যোগ করুন'
-            : 'Add cycle start date',
-          nextAction: language === 'bn' ? 'ক্যালেন্ডার ও লগ' : 'Open cycle log',
+            ? 'তারিখ দিন'
+            : 'Add date',
+          detail: est
+            ? language === 'bn'
+              ? 'সম্ভাব্য পরবর্তী তারিখ'
+              : 'Est. next cycle'
+            : language === 'bn'
+            ? 'চক্র শুরু করুন'
+            : 'Track cycle',
         };
       }
       case 'MOD-03':
         return {
-          status: !isSetup && moduleState.tips.interests.length === 0
+          metric:
+            !isSetup && moduleState.tips.interests.length === 0
+              ? language === 'bn'
+                ? 'বিষয় বেছে নিন'
+                : 'Pick topics'
+              : language === 'bn'
+              ? `${formatDigits(moduleState.tips.interests.length, language)}টি বিষয়`
+              : `${moduleState.tips.interests.length} topic(s)`,
+          detail: moduleState.tips.paused
             ? language === 'bn'
-              ? 'বিষয় নির্বাচন করুন'
-              : 'Setup needed'
-            : moduleState.tips.paused
-            ? language === 'bn'
-              ? 'টিপস রিমাইন্ডার বিরতিতে'
-              : 'Reminders paused'
+              ? 'টিপস বিরতিতে'
+              : 'Tips paused'
             : language === 'bn'
-            ? `${formatDigits(moduleState.tips.interests.length, language)}টি বিষয়ে টিপস চালু`
-            : `${moduleState.tips.interests.length} topic(s) active`,
-          nextAction: language === 'bn' ? 'আজকের টিপস পড়ুন' : 'Read daily tips',
+            ? 'দৈনিক টিপস চালু'
+            : 'Daily tips active',
         };
       case 'MOD-04': {
         const prog = computePregnancyProgress(moduleState.pregnancy.edd);
+        const pct = prog ? Math.min(100, Math.round((prog.weeks / 40) * 100)) : 0;
         return {
-          status:
+          metric:
             isSetup && prog
               ? language === 'bn'
-                ? `সপ্তাহ ${formatDigits(prog.weeks, language)} · ট্রাইমেস্টার ${formatDigits(prog.trimester, language)}`
-                : `Week ${prog.weeks} · Trimester ${prog.trimester}`
+                ? `সপ্তাহ ${formatDigits(prog.weeks, language)}`
+                : `Week ${prog.weeks}`
               : language === 'bn'
-              ? 'সম্ভাব্য তারিখ দিন'
-              : 'Setup needed',
-          nextAction: language === 'bn' ? 'চেকআপ ও তথ্য' : 'View milestones',
+              ? 'তারিখ দিন'
+              : 'Set due date',
+          detail:
+            isSetup && prog
+              ? language === 'bn'
+                ? `ট্রাইমেস্টার ${formatDigits(prog.trimester, language)}`
+                : `Trimester ${prog.trimester}`
+              : language === 'bn'
+              ? 'চেকআপ ও যত্ন'
+              : 'Checkups & care',
+          progress:
+            isSetup && prog
+              ? { percent: pct, label: `${formatDigits(prog.weeks, language)}` }
+              : undefined,
         };
       }
       case 'MOD-05': {
-        const prog = computePregnancyProgress(moduleState.delivery.edd);
         const done = moduleState.delivery.checklist.filter((c) => c.done).length;
+        const total = moduleState.delivery.checklist.length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        const prog = computePregnancyProgress(moduleState.delivery.edd);
         return {
-          status: moduleState.delivery.deliveredDate
+          metric: moduleState.delivery.deliveredDate
             ? language === 'bn'
-              ? 'সন্তান জন্মের তারিখ সংরক্ষিত'
-              : 'Delivery recorded'
-            : isSetup && prog
-            ? language === 'bn'
-              ? `আনুমানিক ${formatDigits(prog.daysRemaining, language)} দিন বাকি · ${formatDigits(done, language)}/${formatDigits(moduleState.delivery.checklist.length, language)} প্রস্তুত`
-              : `~${prog.daysRemaining} days left · ${done}/${moduleState.delivery.checklist.length} ready`
+              ? 'সম্পন্ন হয়েছে'
+              : 'Recorded'
             : language === 'bn'
-            ? 'প্রস্তুতি তালিকা সেটআপ করুন'
-            : 'Setup needed',
-          nextAction: language === 'bn' ? 'প্রস্তুতি দেখুন' : 'Open checklist',
+            ? `${formatDigits(done, language)}/${formatDigits(total, language)} প্রস্তুত`
+            : `${done}/${total} ready`,
+          detail:
+            isSetup && prog && !moduleState.delivery.deliveredDate
+              ? language === 'bn'
+                ? `~${formatDigits(prog.daysRemaining, language)} দিন বাকি`
+                : `~${prog.daysRemaining} days left`
+              : language === 'bn'
+              ? 'প্রস্তুতি তালিকা'
+              : 'Checklist',
+          progress: { percent: pct, label: `${formatDigits(pct, language)}%` },
         };
       }
       case 'MOD-06': {
         const count = moduleState.child.profiles.length;
         return {
-          status:
+          metric:
             count > 0
               ? language === 'bn'
-                ? `${formatDigits(count, language)}টি শিশুর প্রোফাইল`
-                : `${count} child profile(s)`
+                ? `${formatDigits(count, language)}টি শিশু`
+                : `${count} child`
               : language === 'bn'
-              ? 'শিশুর প্রোফাইল যোগ করুন'
-              : 'Add child profile',
-          nextAction: language === 'bn' ? 'বৃদ্ধি ও যত্ন' : 'Open tracker',
+              ? 'যোগ করুন'
+              : 'Add child',
+          detail: language === 'bn' ? 'বৃদ্ধি ও যত্ন' : 'Growth & care',
         };
       }
       case 'MOD-07': {
         return {
-          status:
-            dependents.length === 0 && invitations.length === 0
+          metric:
+            dependents.length > 0
               ? language === 'bn'
-                ? 'সদস্য যোগ বা আমন্ত্রণ জানান'
-                : 'Add member or invite'
+                ? `${formatDigits(dependents.length, language)}জন সদস্য`
+                : `${dependents.length} member(s)`
               : language === 'bn'
-              ? `${formatDigits(dependents.length, language)}জন নির্ভরশীল · ${formatDigits(invitations.length, language)}টি আমন্ত্রণ`
-              : `${dependents.length} dependent(s) · ${invitations.length} invite(s)`,
-          nextAction: language === 'bn' ? 'সদস্যদের দেখুন' : 'Manage family',
+              ? 'যোগ করুন'
+              : 'Add member',
+          detail:
+            invitations.length > 0
+              ? language === 'bn'
+                ? `${formatDigits(invitations.length, language)}টি আমন্ত্রণ`
+                : `${invitations.length} invite(s)`
+              : language === 'bn'
+              ? 'পরিবার ও নির্ভরশীল'
+              : 'Family care',
         };
       }
     }
   };
 
+  const quickCareItems: {
+    category: SearchCategory;
+    label: string;
+    bg: string;
+    iconColor: string;
+    Icon: typeof Building2;
+  }[] = [
+    {
+      category: 'hospital',
+      label: language === 'bn' ? 'হাসপাতাল' : 'Hospital',
+      bg: 'bg-[#EFF6FF] hover:bg-[#E0EEFF]',
+      iconColor: 'text-[#1D4ED8]',
+      Icon: Building2,
+    },
+    {
+      category: 'doctor',
+      label: language === 'bn' ? 'ডাক্তার' : 'Doctor',
+      bg: 'bg-[#ECFDF5] hover:bg-[#D9F7E9]',
+      iconColor: 'text-[#047857]',
+      Icon: Stethoscope,
+    },
+    {
+      category: 'pharmacy',
+      label: language === 'bn' ? 'ওষুধ' : 'Medicine',
+      bg: 'bg-[#FFFBEB] hover:bg-[#FEF1C4]',
+      iconColor: 'text-[#B45309]',
+      Icon: Pill,
+    },
+    {
+      category: 'ambulance',
+      label: language === 'bn' ? 'অ্যাম্বুলেন্স' : 'Ambulance',
+      bg: 'bg-[#FFF1F2] hover:bg-[#FFE2E5]',
+      iconColor: 'text-[#BE123C]',
+      Icon: Ambulance,
+    },
+  ];
+
   return (
-    <div className="space-y-5">
-      {/* Welcoming Deep-Teal Hero Card */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#087F65] via-[#076D56] to-[#054E3E] px-5 py-5 text-white shadow-sm sm:px-6 sm:py-6">
-        <div className="pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full bg-white/10" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-12 left-6 h-32 w-32 rounded-full bg-[#F59E0B]/15" aria-hidden="true" />
-
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 flex-1 space-y-2">
-            <p className="text-xs font-semibold text-teal-100">
-              {t('dashboardTitle', language)}
-            </p>
-            <h1 className="text-2xl font-bold leading-snug tracking-tight sm:text-[26px]">
-              {language === 'bn' ? 'স্বাগতম,' : 'Welcome,'} {user?.name || ''}
+    <div className="space-y-5 animate-page-in">
+      {/* Personal Greeting Row */}
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => navigateTo('profile')}
+          className="flex min-w-0 items-center gap-3 text-left cursor-pointer group"
+        >
+          <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#066A54] to-[#044E3E] text-lg font-bold text-white shadow-sm">
+            {avatarInitial}
+          </span>
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-bold tracking-tight text-[#0B1F1C] sm:text-2xl">
+              {language === 'bn' ? `হ্যালো, ${firstName}!` : `Hi, ${firstName}!`}
             </h1>
-            <p className="max-w-md text-xs leading-relaxed text-teal-50/90 sm:text-sm">
-              {language === 'bn'
-                ? `${formatDigits(visibleEnabled.length, language)}টি মডিউল চালু আছে — ট্যাপ করে তথ্য দেখুন বা হালনাগাদ করুন।`
-                : `${visibleEnabled.length} active module(s) — tap any card to review or update.`}
+            <p className="truncate text-xs font-medium text-[#314A45] sm:text-sm">
+              {user?.address || (language === 'bn' ? 'আপনার ব্যক্তিগত স্বাস্থ্য ড্যাশবোর্ড' : 'Your personal health dashboard')}
             </p>
-            <div className="pt-1">
-              <button
-                type="button"
-                onClick={() => setManageOpen(true)}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-[#075C4A] shadow-sm transition-colors hover:bg-teal-50 cursor-pointer"
-              >
-                <Settings2 className="h-4 w-4" />
-                <span>{t('manageModules', language)}</span>
-              </button>
-            </div>
           </div>
+        </button>
 
-          <div className="hidden shrink-0 sm:block">
-            <DashboardCareIllustration className="h-28 w-36" />
+        <button
+          type="button"
+          onClick={() => setManageOpen(true)}
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-2xl border border-[#B9E2CE] bg-[#E3F3EE] px-3.5 text-sm font-bold text-[#044E3E] transition-colors hover:bg-[#D1ECE3] cursor-pointer"
+        >
+          <Settings2 className="h-4 w-4" />
+          <span>{language === 'bn' ? 'মডিউল' : 'Manage'}</span>
+        </button>
+      </div>
+
+      {/* Featured Soft-Sage Wellness Banner (Real Care Snapshot + Watercolor Art) */}
+      <section className="relative overflow-hidden rounded-[28px] border border-[#B9E2CE] bg-gradient-to-r from-[#E4F5EC] via-[#ECF8F1] to-[#E6F4EC] p-5 sm:p-6">
+        <div
+          className="pointer-events-none absolute inset-y-0 right-0 w-1/2 sm:w-2/5"
+          aria-hidden="true"
+        >
+          <img
+            src={ART_ASSETS.dashBannerWellness}
+            alt=""
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover object-right opacity-75 mix-blend-multiply"
+          />
+          <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#ECF8F1] to-transparent" />
+        </div>
+
+        <div className="relative z-10 flex max-w-[70%] flex-col space-y-2 sm:max-w-[60%]">
+          <p className="text-xs font-bold text-[#044E3E]">{careSnapshot.eyebrow}</p>
+          <h2 className="text-xl font-bold leading-tight text-[#0B1F1C] sm:text-2xl">
+            {careSnapshot.headline}
+          </h2>
+          <p className="text-xs font-medium text-[#27403B] sm:text-sm">{careSnapshot.subline}</p>
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <ProgressRing
+              percent={careSnapshot.percent}
+              size={46}
+              stroke={5}
+              color="#066A54"
+              track="#B9DEC9"
+              label={careSnapshot.ringLabel}
+            />
+            <button
+              type="button"
+              onClick={() => setManageOpen(true)}
+              className="inline-flex min-h-[40px] items-center gap-1 text-sm font-bold text-[#044E3E] hover:underline cursor-pointer"
+            >
+              <span>{language === 'bn' ? 'পছন্দ পরিবর্তন' : 'Customize cards'}</span>
+              <ChevronRight className="h-4 w-4" />
+            </button>
           </div>
         </div>
       </section>
 
       {/* First-time registration module picker banner (DASH-01) */}
       {needsModuleOnboarding && (
-        <Card className="border-[#087F65]/40 bg-[#E6F4F0]/60 p-4 sm:p-5">
+        <div className="rounded-3xl bg-[#E6F4F0] p-4 sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-base font-bold text-[#075C4A]">
@@ -486,7 +712,7 @@ export function DashboardPage() {
                 {t('noModulesDesc', language)}
               </p>
             </div>
-            <div className="flex gap-2 shrink-0">
+            <div className="flex shrink-0 gap-2">
               <Button size="sm" onClick={() => setManageOpen(true)}>
                 {t('manageModules', language)}
               </Button>
@@ -499,10 +725,10 @@ export function DashboardPage() {
               </Button>
             </div>
           </div>
-        </Card>
+        </div>
       )}
 
-      {/* Enabled Modules Grid */}
+      {/* Pastel Bento Module Grid (2 columns mobile, 3 columns desktop) */}
       {visibleEnabled.length === 0 ? (
         <EmptyState
           title={t('noModulesTitle', language)}
@@ -515,56 +741,118 @@ export function DashboardPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleEnabled.map((id) => {
-            const meta = MODULE_META[id];
-            const summary = getModuleSummary(id);
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => openModule(id)}
-                className="flex h-full flex-col justify-between rounded-2xl border border-[#DCE6E3] bg-white p-5 text-left transition-all hover:border-[#087F65]/60 hover:bg-[#FAFDFC] cursor-pointer"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <ModuleIcon moduleId={id} size="md" />
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                        getPersonReminderSetting(moduleState, id, 'self', language).enabled
-                          ? 'bg-[#E6F4F0] text-[#075C4A]'
-                          : 'bg-[#F1F5F4] text-[#4A635E]'
-                      }`}
-                    >
-                      {getPersonReminderSetting(moduleState, id, 'self', language).enabled
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold text-[#0B1F1C]">
+              {language === 'bn' ? 'আমার স্বাস্থ্য মডিউল' : 'My Care Modules'}
+            </h2>
+            <span className="text-xs font-semibold text-[#314A45]">
+              {language === 'bn'
+                ? `${formatDigits(visibleEnabled.length, language)}টি চালু`
+                : `${visibleEnabled.length} active`}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+            {visibleEnabled.map((id) => {
+              const meta = MODULE_META[id];
+              const style = MODULE_BENTO_STYLES[id];
+              const data = getModuleCardData(id);
+              const reminderOn = getPersonReminderSetting(moduleState, id, 'self', language).enabled;
+
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => openModule(id)}
+                  className={`group flex h-full flex-col justify-between rounded-[24px] border p-4 text-left transition-all active:scale-[0.99] sm:p-5 cursor-pointer ${style.bg} ${style.hoverBg} ${style.border}`}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <ModulePastelIllustration
+                        moduleId={id}
+                        className="h-14 w-14 shrink-0 sm:h-16 sm:w-16"
+                      />
+                      {data.progress ? (
+                        <ProgressRing
+                          percent={data.progress.percent}
+                          size={40}
+                          stroke={4.5}
+                          color={style.ringColor}
+                          track={style.ringTrack}
+                          label={data.progress.label}
+                        />
+                      ) : (
+                        <span
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/80 bg-white/90 text-[#314A45]"
+                          title={
+                            reminderOn
+                              ? language === 'bn'
+                                ? 'রিমাইন্ডার চালু'
+                                : 'Reminders on'
+                              : language === 'bn'
+                              ? 'রিমাইন্ডার বন্ধ'
+                              : 'Paused'
+                          }
+                        >
+                          {reminderOn ? (
+                            <Bell className={`h-4 w-4 ${style.accentText}`} />
+                          ) : (
+                            <BellOff className="h-4 w-4 opacity-70" />
+                          )}
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="mt-3.5 text-[15px] font-bold leading-snug text-[#0B1F1C] sm:text-base">
+                      {pickText(meta.title, language)}
+                    </h3>
+                    <p className={`mt-1 text-sm font-bold leading-snug tabular-nums ${style.accentText}`}>
+                      {data.metric}
+                    </p>
+                    <p className="mt-0.5 text-xs font-medium text-[#314A45]">{data.detail}</p>
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between text-[11px] font-bold text-[#314A45]">
+                    <span className="truncate">
+                      {reminderOn
                         ? language === 'bn'
                           ? 'রিমাইন্ডার চালু'
-                          : 'Reminders on'
+                          : 'Alerts on'
                         : language === 'bn'
-                        ? 'বন্ধ'
+                        ? 'বিরতি'
                         : 'Paused'}
                     </span>
+                    <ChevronRight className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${style.accentText}`} />
                   </div>
-                  <h2 className="mt-3.5 text-lg font-bold text-[#102A26] leading-snug">
-                    {pickText(meta.title, language)}
-                  </h2>
-                  <p className="mt-1 text-sm font-medium text-[#075C4A]">
-                    {summary.status}
-                  </p>
-                  <p className="mt-1 text-xs text-[#4A635E]">
-                    {pickText(meta.desc, language)}
-                  </p>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-[#EDF2F0] pt-3 text-sm font-semibold text-[#075C4A]">
-                  <span>{summary.nextAction}</span>
-                  <ArrowRight className="h-4 w-4" />
-                </div>
-              </button>
-            );
-          })}
-        </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
       )}
+
+      {/* Quick Care Row (routes to real SearchPage categories) */}
+      <section className="space-y-3">
+        <h2 className="text-base font-bold text-[#0B1F1C]">
+          {language === 'bn' ? 'দ্রুত স্বাস্থ্যসেবা খুঁজুন' : 'Quick Care Lookup'}
+        </h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {quickCareItems.map(({ category, label, bg, iconColor, Icon }) => (
+            <button
+              key={category}
+              type="button"
+              onClick={() => openSearchWith(category)}
+              className={`flex min-h-[68px] items-center gap-3 rounded-2xl border border-[#C7D5D0] p-3.5 text-left transition-colors cursor-pointer ${bg}`}
+            >
+              <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-xs ${iconColor}`}>
+                <Icon className="h-5 w-5" strokeWidth={2.2} />
+              </span>
+              <span className="min-w-0 truncate text-sm font-bold text-[#0B1F1C]">{label}</span>
+            </button>
+          ))}
+        </div>
+      </section>
 
       {/* Personalization Sheet: Enable / Disable / Reorder / Delete History (DASH-02, DASH-05) */}
       <BottomSheet
@@ -607,10 +895,10 @@ export function DashboardPage() {
               const meta = MODULE_META[id];
               const enabled = moduleState.enabledModules.includes(id);
               return (
-                <div key={id} className="p-3.5 space-y-2">
+                <div key={id} className="space-y-2 p-3.5">
                   <div className="flex items-start gap-3">
                     <ModuleIcon moduleId={id} size="sm" />
-                    <div className="flex-1 min-w-0">
+                    <div className="min-w-0 flex-1">
                       <ToggleSwitch
                         checked={enabled}
                         onChange={(v) => toggleModule(id, v)}
@@ -686,41 +974,44 @@ export function DashboardPage() {
           ) : undefined
         }
       >
-        {confirmDeleteId && (() => {
-          const depIds = new Set(dependents.map((d) => d.id));
-          const linkedVacCount = moduleState.vaccination.entries.filter((e) => depIds.has(e.personId)).length;
-          const linkedChildCount = moduleState.child.profiles.filter(
-            (c) => Boolean(c.linkedDependentId && depIds.has(c.linkedDependentId))
-          ).length;
-          const linkedReportCount = reports.filter((r) => depIds.has(r.personId)).length;
-          const linkedShareCount = shareSessions.filter(
-            (s) => depIds.has(s.personId) && s.status === 'active'
-          ).length;
+        {confirmDeleteId &&
+          (() => {
+            const depIds = new Set(dependents.map((d) => d.id));
+            const linkedVacCount = moduleState.vaccination.entries.filter((e) =>
+              depIds.has(e.personId)
+            ).length;
+            const linkedChildCount = moduleState.child.profiles.filter((c) =>
+              Boolean(c.linkedDependentId && depIds.has(c.linkedDependentId))
+            ).length;
+            const linkedReportCount = reports.filter((r) => depIds.has(r.personId)).length;
+            const linkedShareCount = shareSessions.filter(
+              (s) => depIds.has(s.personId) && s.status === 'active'
+            ).length;
 
-          return (
-            <div className="space-y-4">
-              <p className="text-sm text-[#102A26]">
-                {language === 'bn'
-                  ? `আপনি কি নিশ্চিতভাবে "${pickText(MODULE_META[confirmDeleteId].title, language)}" মডিউলের সব সংরক্ষিত তথ্য মুছে ফেলতে চান?`
-                  : `Are you sure you want to permanently delete all saved records inside "${pickText(MODULE_META[confirmDeleteId].title, language)}"?`}
-              </p>
-              {confirmDeleteId === 'MOD-07' && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950 space-y-1">
-                  <div className="font-bold">
-                    {language === 'bn'
-                      ? 'নির্ভরশীল সদস্যদের সংযুক্ত তথ্যও পরিষ্কার হবে (আপনার নিজের তথ্য অক্ষত থাকবে):'
-                      : 'Linked dependent records will also be cleaned up (your own personal records remain untouched):'}
+            return (
+              <div className="space-y-4">
+                <p className="text-sm text-[#102A26]">
+                  {language === 'bn'
+                    ? `আপনি কি নিশ্চিতভাবে "${pickText(MODULE_META[confirmDeleteId].title, language)}" মডিউলের সব সংরক্ষিত তথ্য মুছে ফেলতে চান?`
+                    : `Are you sure you want to permanently delete all saved records inside "${pickText(MODULE_META[confirmDeleteId].title, language)}"?`}
+                </p>
+                {confirmDeleteId === 'MOD-07' && (
+                  <div className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+                    <div className="font-bold">
+                      {language === 'bn'
+                        ? 'নির্ভরশীল সদস্যদের সংযুক্ত তথ্যও পরিষ্কার হবে (আপনার নিজের তথ্য অক্ষত থাকবে):'
+                        : 'Linked dependent records will also be cleaned up (your own personal records remain untouched):'}
+                    </div>
+                    <div>
+                      {language === 'bn'
+                        ? `নির্ভরশীল: ${formatDigits(dependents.length, language)} · টিকা: ${formatDigits(linkedVacCount, language)} · শিশু প্রোফাইল: ${formatDigits(linkedChildCount, language)} · প্রতিবেদন: ${formatDigits(linkedReportCount, language)} · সক্রিয় শেয়ার: ${formatDigits(linkedShareCount, language)}`
+                        : `Dependents: ${dependents.length} · Vaccines: ${linkedVacCount} · Linked children: ${linkedChildCount} · Reports: ${linkedReportCount} · Active shares: ${linkedShareCount}`}
+                    </div>
                   </div>
-                  <div>
-                    {language === 'bn'
-                      ? `নির্ভরশীল: ${formatDigits(dependents.length, language)} · টিকা: ${formatDigits(linkedVacCount, language)} · শিশু প্রোফাইল: ${formatDigits(linkedChildCount, language)} · প্রতিবেদন: ${formatDigits(linkedReportCount, language)} · সক্রিয় শেয়ার: ${formatDigits(linkedShareCount, language)}`
-                      : `Dependents: ${dependents.length} · Vaccines: ${linkedVacCount} · Linked children: ${linkedChildCount} · Reports: ${linkedReportCount} · Active shares: ${linkedShareCount}`}
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        })()}
+                )}
+              </div>
+            );
+          })()}
       </BottomSheet>
     </div>
   );

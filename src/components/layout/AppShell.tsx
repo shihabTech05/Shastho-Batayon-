@@ -54,11 +54,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ];
 
   const isChatRoute = route === 'jiggasha';
+  const isProfileHub = route === 'profile';
+  const isProfileChild =
+    route === 'profile_info' ||
+    route === 'profile_reports' ||
+    route === 'profile_share' ||
+    route === 'profile_sync' ||
+    route === 'profile_privacy' ||
+    route === 'profile_helpline';
+  const isChildRoute =
+    isProfileChild ||
+    route === 'module_detail' ||
+    route === 'family' ||
+    route === 'doctor_view';
+  const isAnyProfileRoute = isProfileHub || isProfileChild;
+  const hideMobileHeader = isChatRoute || isProfileHub || isChildRoute;
+  const hideMobileBottomNav = isChatRoute || isChildRoute;
 
   return (
-    <div className={`bg-[#F6F8F7] text-[#102A26] flex flex-col ${isChatRoute ? 'h-[100dvh] overflow-hidden md:h-auto md:min-h-screen md:overflow-visible' : 'min-h-screen'}`}>
-      {/* Compact Sticky Top App Bar (hidden on mobile during chat so Jiggasha shows ← Jiggasha bar) */}
-      <header className={`sticky top-0 z-30 border-b border-[#DCE6E3] bg-white/95 backdrop-blur-md pt-safe ${isChatRoute ? 'hidden md:block' : ''}`}>
+    <div className={`bg-[#F4F7F6] text-[#0B1F1C] flex flex-col ${isChatRoute ? 'h-[100dvh] overflow-hidden md:h-auto md:min-h-screen md:overflow-visible' : 'min-h-screen'}`}>
+      {/* Compact Sticky Top App Bar (hidden on mobile during chat, profile hub, or child routes) */}
+      <header className={`sticky top-0 z-30 border-b border-[#C7D5D0] bg-white pt-safe ${hideMobileHeader ? 'hidden md:block' : ''}`}>
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-3 sm:px-6">
           {/* Zone 1: Neutral Symbol + Wordmark */}
           <button
@@ -79,7 +95,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="hidden md:flex items-center gap-1"
           >
             {tabs.map((tab) => {
-              const active = activeTab === tab.id && route !== 'profile' && route !== 'doctor_view';
+              const active = activeTab === tab.id && !isAnyProfileRoute && route !== 'doctor_view';
               const Icon = tab.Icon;
               return (
                 <button
@@ -118,7 +134,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={() => navigateTo('profile')}
                 aria-label={t('navProfile', language)}
                 className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                  route === 'profile'
+                  isAnyProfileRoute
                     ? 'bg-[#075C4A] text-white'
                     : 'bg-[#087F65] text-white hover:bg-[#075C4A]'
                 }`}
@@ -178,15 +194,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className={
           isChatRoute
             ? 'mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col overflow-hidden p-0 md:px-6 md:pt-4 md:pb-6'
+            : isChildRoute
+            ? 'mx-auto w-full max-w-6xl flex-1 px-3 sm:px-6 pt-0 pb-12 md:pt-5'
             : 'mx-auto w-full max-w-6xl flex-1 px-3 sm:px-6 pt-4 pb-32 md:pb-24'
         }
       >
         {children}
       </main>
 
-      {/* CALL-01: Global Floating one-tap tel:16263 handoff + separate compact IVR/copy trigger (non-chat routes; chat places these neatly in its top bar) */}
-      {!isChatRoute && (
-        <div className="fixed right-3 bottom-[74px] sm:right-6 md:bottom-6 z-30 flex items-center gap-1.5">
+      {/* CALL-01: Global rule — floating 16263 handoff ONLY on main tab pages (never on chat, profile hub, or child pages) */}
+      {!isChatRoute && !isChildRoute && !isProfileHub && (
+        <div
+          className="fixed right-3 bottom-[74px] sm:right-6 md:bottom-6 z-30 flex items-center gap-1.5"
+        >
           <button
             type="button"
             onClick={openCallModal}
@@ -196,14 +216,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 : '16263 IVR guide and copy number'
             }
             title={language === 'bn' ? 'আইভিআর মেনু ও নম্বর কপি' : 'IVR guide & copy'}
-            className="inline-flex h-[48px] w-[48px] items-center justify-center rounded-full border border-[#CBD9D5] bg-white text-[#075C4A] shadow-[0_6px_16px_rgba(16,42,38,0.14)] hover:bg-[#E6F4F0] active:scale-[0.97] transition-transform cursor-pointer"
+            className="inline-flex h-[48px] w-[48px] items-center justify-center rounded-full border border-[#B9CBC5] bg-white text-[#044E3E] shadow-[0_6px_16px_rgba(11,31,28,0.16)] hover:bg-[#E3F3EE] active:scale-[0.97] transition-transform cursor-pointer"
           >
             <Info className="h-5 w-5" strokeWidth={2.2} />
           </button>
           <a
             href="tel:16263"
             aria-label={t('call16263Aria', language)}
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#DC2626] px-4 text-white shadow-[0_6px_18px_rgba(220,38,38,0.32)] hover:bg-[#B91C1C] active:scale-[0.97] transition-transform cursor-pointer"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#B91C1C] px-4 text-white shadow-[0_6px_18px_rgba(185,28,28,0.34)] hover:bg-[#991B1B] active:scale-[0.97] transition-transform cursor-pointer"
           >
             <Phone className="h-4.5 w-4.5 shrink-0" strokeWidth={2.4} />
             <span className="text-sm font-bold tabular-nums whitespace-nowrap">
@@ -213,14 +233,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Fixed Mobile Bottom Tab Bar (exact spec: 3 guest tabs, 4 registered tabs; hidden on full-screen chat) */}
+      {/* Fixed Mobile Bottom Tab Bar (exact spec: 3 guest tabs, 4 registered tabs; hidden on chat & child routes) */}
       <nav
         aria-label={language === 'bn' ? 'মোবাইল নিচের নেভিগেশন' : 'Mobile bottom navigation'}
-        className={`fixed bottom-0 left-0 right-0 z-30 border-t border-[#DCE6E3] bg-white/95 backdrop-blur-md pb-safe md:hidden ${isChatRoute ? 'hidden' : ''}`}
+        className={`fixed bottom-0 left-0 right-0 z-30 border-t border-[#DCE6E3] bg-white/95 backdrop-blur-md pb-safe md:hidden ${hideMobileBottomNav ? 'hidden' : ''}`}
       >
         <div className={`grid h-15 items-center ${tabs.length === 4 ? 'grid-cols-4' : 'grid-cols-3'}`}>
           {tabs.map((tab) => {
-            const active = activeTab === tab.id && route !== 'profile' && route !== 'doctor_view';
+            const active = activeTab === tab.id && !isAnyProfileRoute && route !== 'doctor_view';
             const Icon = tab.Icon;
             return (
               <button

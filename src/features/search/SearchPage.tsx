@@ -232,7 +232,7 @@ export function SearchPage() {
             }
             placeholder={t('searchPlaceholder', language)}
             aria-label={t('searchPlaceholder', language)}
-            className="min-h-[50px] w-full rounded-xl border border-[#CBD9D5] bg-white pl-11 pr-10 text-[15px] text-[#102A26] placeholder:text-[#6B827D] focus:border-[#087F65]"
+            className="min-h-[50px] w-full rounded-xl border border-[#B9CBC5] bg-white pl-11 pr-10 text-[15px] text-[#0B1F1C] placeholder:text-[#556B66] focus:border-[#066A54]"
           />
           {searchState.query && (
             <button

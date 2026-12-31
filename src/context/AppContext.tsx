@@ -93,6 +93,7 @@ const GLOBAL_KEYS = {
   search: 'sb_search_v2',
   offlineSim: 'sb_offline_sim_v2',
   feedCache: 'sb_feed_cache_v2',
+  onboardingDone: 'sb_onboarding_done_v1',
 };
 
 function initAuthoritativeLocalUsers(): UserProfile[] {
@@ -215,6 +216,12 @@ function parseRouteFromHash(hash: string, signedIn: boolean): {
   if (clean === 'jiggasha') return { route: 'jiggasha', moduleId: null, doctorSessionId: null };
   if (signedIn && clean === 'dashboard') return { route: 'dashboard', moduleId: null, doctorSessionId: null };
   if (signedIn && clean === 'profile') return { route: 'profile', moduleId: null, doctorSessionId: null };
+  if (signedIn && clean === 'profile/info') return { route: 'profile_info', moduleId: null, doctorSessionId: null };
+  if (signedIn && clean === 'profile/reports') return { route: 'profile_reports', moduleId: null, doctorSessionId: null };
+  if (signedIn && clean === 'profile/share') return { route: 'profile_share', moduleId: null, doctorSessionId: null };
+  if (signedIn && clean === 'profile/sync') return { route: 'profile_sync', moduleId: null, doctorSessionId: null };
+  if (signedIn && clean === 'profile/privacy') return { route: 'profile_privacy', moduleId: null, doctorSessionId: null };
+  if (signedIn && clean === 'profile/helpline') return { route: 'profile_helpline', moduleId: null, doctorSessionId: null };
   if (signedIn && clean === 'family') return { route: 'family', moduleId: 'MOD-07', doctorSessionId: null };
   return { route: signedIn ? 'dashboard' : 'feed', moduleId: null, doctorSessionId: null };
 }
@@ -224,6 +231,12 @@ function routeToHash(route: AppRoute, moduleId: ModuleId | null, doctorSessionId
   if (route === 'module_detail' && moduleId) return `#/module/${moduleId}`;
   if (route === 'family') return '#/family';
   if (route === 'profile') return '#/profile';
+  if (route === 'profile_info') return '#/profile/info';
+  if (route === 'profile_reports') return '#/profile/reports';
+  if (route === 'profile_share') return '#/profile/share';
+  if (route === 'profile_sync') return '#/profile/sync';
+  if (route === 'profile_privacy') return '#/profile/privacy';
+  if (route === 'profile_helpline') return '#/profile/helpline';
   return `#/${route}`;
 }
 
@@ -249,6 +262,8 @@ interface AppContextValue {
   authModalMode: 'login' | 'register';
   openAuthModal: (mode?: 'login' | 'register') => void;
   closeAuthModal: () => void;
+  onboardingComplete: boolean;
+  completeOnboarding: (openAuthMode?: 'login' | 'register') => void;
   callModalOpen: boolean;
   openCallModal: () => void;
   closeCallModal: () => void;
@@ -277,7 +292,7 @@ interface AppContextValue {
 
   user: UserProfile | null;
   localUsers: UserProfile[];
-  loginUser: (profile: UserProfile, isNewRegistration?: boolean) => void;
+  loginUser: (profile: UserProfile, isNewRegistration?: boolean, initialEnabledModules?: ModuleId[]) => void;
   updateUserProfile: (patch: Partial<UserProfile>) => void;
   logoutUser: () => void;
   changeUserMobile: (newMobile: string) => { ok: boolean; reason?: 'duplicate' | 'invalid' };
@@ -327,6 +342,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(() =>
     readStorage<UserProfile | null>(GLOBAL_KEYS.user, null)
   );
+  const [onboardingComplete, setOnboardingComplete] = useState<boolean>(() => {
+    if (readStorage<UserProfile | null>(GLOBAL_KEYS.user, null)) return true;
+    if (readStorage<boolean>(GLOBAL_KEYS.onboardingDone, false)) return true;
+    if (typeof window !== 'undefined') {
+      const h = window.location.hash.replace(/^#\/?/, '').trim();
+      if (h.length > 0 && h !== 'feed' && h !== 'dashboard') return true;
+    }
+    return false;
+  });
   const [localUsers, setLocalUsers] = useState<UserProfile[]>(() => initAuthoritativeLocalUsers());
 
   const initialParsed = useMemo(
@@ -520,6 +544,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Sync URL hash for refresh & browser Back/Forward
   const skipHashPushRef = useRef(false);
   useEffect(() => {
+    if (!onboardingComplete && !user) return;
     if (skipHashPushRef.current) {
       skipHashPushRef.current = false;
       return;
@@ -528,7 +553,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (window.location.hash !== nextHash) {
       window.history.pushState({ route, activeModuleId, activeDoctorSessionId }, '', nextHash);
     }
-  }, [activeDoctorSessionId, activeModuleId, route]);
+  }, [activeDoctorSessionId, activeModuleId, onboardingComplete, route, user]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -631,10 +656,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const openAuthModal = useCallback((mode: 'login' | 'register' = 'login') => {
+    setOnboardingComplete(true);
+    writeStorage(GLOBAL_KEYS.onboardingDone, true);
     setAuthModalMode(mode);
     setAuthModalOpen(true);
   }, []);
   const closeAuthModal = useCallback(() => setAuthModalOpen(false), []);
+
+  const completeOnboarding = useCallback((openAuthMode?: 'login' | 'register') => {
+    setOnboardingComplete(true);
+    writeStorage(GLOBAL_KEYS.onboardingDone, true);
+    if (openAuthMode) {
+      setAuthModalMode(openAuthMode);
+      setAuthModalOpen(true);
+    } else {
+      setRouteStack(['feed']);
+    }
+  }, []);
 
   const openCallModal = useCallback(() => setCallModalOpen(true), []);
   const closeCallModal = useCallback(() => setCallModalOpen(false), []);
@@ -969,15 +1007,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [language, showToast, user?.address, user?.id]);
 
   const loginUser = useCallback(
-    (profile: UserProfile, isNewRegistration = false) => {
+    (profile: UserProfile, isNewRegistration = false, initialEnabledModules?: ModuleId[]) => {
       // Cancel any in-flight sync from a prior owner and advance owner epoch
       ownerEpochRef.current += 1;
       syncEpochRef.current += 1;
       syncInFlightRef.current = false;
       const snap = loadOwnerSnapshot(profile, isNewRegistration);
+      if (isNewRegistration && initialEnabledModules) {
+        snap.moduleState = {
+          ...snap.moduleState,
+          enabledModules:
+            profile.sex === 'male'
+              ? initialEnabledModules.filter((id) => id !== 'MOD-02')
+              : initialEnabledModules,
+        };
+        snap.needsModuleOnboarding = false;
+      }
       activeOwnerIdRef.current = profile.id;
       entityRevisionsRef.current = { ...(snap.entityRevisions || {}) };
 
+      setOnboardingComplete(true);
+      writeStorage(GLOBAL_KEYS.onboardingDone, true);
       setUser(profile);
       setLocalUsers((prev) => [profile, ...prev.filter((u) => u.id !== profile.id && u.mobile !== profile.mobile)]);
       if (profile.divisionId) {
@@ -1221,6 +1271,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       authModalMode,
       openAuthModal,
       closeAuthModal,
+      onboardingComplete,
+      completeOnboarding,
       callModalOpen,
       openCallModal,
       closeCallModal,
@@ -1289,6 +1341,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       clearAccountOfflineData,
       closeAuthModal,
       closeCallModal,
+      completeOnboarding,
       conversations,
       deleteCurrentAccount,
       dependents,
@@ -1310,6 +1363,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       navigateTo,
       needsModuleOnboarding,
       offlineSimulated,
+      onboardingComplete,
       openAuthModal,
       openCallModal,
       openDoctorView,
