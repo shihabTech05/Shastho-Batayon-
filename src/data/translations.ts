@@ -1,5 +1,5 @@
 export const TRANSLATIONS = {
-  appName: { bn: 'স্বাস্থ্য বাতায়ন', en: 'Shastho Batayon' },
+  appName: { bn: 'স্বাস্থ্য বাতায়ন ১৬২৬৩', en: 'Shastho Batayon 16263' },
   appTagline: {
     bn: 'বাংলাদেশের সবার জন্য সহজ ও বিশ্বস্ত স্বাস্থ্যসেবা',
     en: 'Simple, trusted healthcare for everyone in Bangladesh',

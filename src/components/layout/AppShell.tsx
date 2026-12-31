@@ -348,11 +348,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={openSplash}
             data-testid="brand-splash-trigger"
-            className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer rounded-xl py-1"
+            className="flex min-w-0 items-center gap-2 text-left whitespace-nowrap cursor-pointer rounded-xl py-1 sm:gap-2.5 sm:shrink-0"
             aria-label={t('appName', language)}
           >
-            <BrandSymbol className="h-11 w-11 sm:h-12 sm:w-12 shrink-0" />
-            <span className="text-[17px] sm:text-xl font-extrabold tracking-tight text-[#064E7B]">
+            <BrandSymbol className="h-10 w-10 sm:h-12 sm:w-12 shrink-0" />
+            <span className="truncate text-[15px] sm:text-xl font-extrabold tracking-tight text-[#064E7B]">
               {t('appName', language)}
             </span>
           </button>

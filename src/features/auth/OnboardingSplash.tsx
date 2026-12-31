@@ -183,11 +183,11 @@ export function OnboardingSplash() {
           <div className="mx-auto mb-2.5 inline-flex h-22 w-22 items-center justify-center rounded-full bg-white p-1.5 shadow-[0_8px_24px_rgba(6,78,123,0.16)] ring-2 ring-[#E4EFF7] sm:h-24 sm:w-24">
             <BrandSymbol className="h-20 w-20 sm:h-[86px] sm:w-[86px]" />
           </div>
-          <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-[#064E7B] sm:text-[32px]">
-            {language === 'bn' ? 'স্বাস্থ্য বাতায়ন' : 'Shastho Batayon'}
+          <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-[#064E7B] sm:text-[30px]">
+            {language === 'bn' ? 'স্বাস্থ্য বাতায়ন ১৬২৬৩' : 'Shastho Batayon 16263'}
           </h1>
           <p className="mt-0.5 text-[11px] font-bold tracking-[0.16em] text-[#064E7B]/85 uppercase sm:text-xs">
-            {language === 'bn' ? 'জাতীয় টেলিহেলথ পোর্টাল · SHASTHO BATAYON' : 'NATIONAL TELEHEALTH PORTAL · স্বাস্থ্য বাতায়ন'}
+            {language === 'bn' ? 'জাতীয় টেলিহেলথ পোর্টাল · SHASTHO BATAYON 16263' : 'NATIONAL TELEHEALTH PORTAL · স্বাস্থ্য বাতায়ন ১৬২৬৩'}
           </p>
 
           <div className="mx-auto my-2.5 h-px w-14 bg-[#DDD8DF]" aria-hidden="true" />
