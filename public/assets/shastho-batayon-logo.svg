@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="স্বাস্থ্য বাতায়ন ১৬২৬৩ - ডাক্তারের সেবা, ২৪ ঘণ্টা">
+  <defs>
+    <path id="sb-ribbon-arc" d="M 28 164 A 104 104 0 0 0 212 164" />
+  </defs>
+
+  <!-- Main cream circular dial -->
+  <circle cx="120" cy="112" r="82" fill="#FCFBE3" />
+
+  <!-- Top-left doctor head & stethoscope outline blending with circle -->
+  <path
+    d="M 46 140 C 31 128 24 108 32 88 C 38 74 48 64 56 58"
+    fill="none"
+    stroke="#122B49"
+    stroke-width="3.6"
+    stroke-linecap="round"
+  />
+  <!-- Headset arc + earcups -->
+  <path
+    d="M 52 72 C 52 46 78 36 93 52 C 97 58 98 67 96 74"
+    fill="none"
+    stroke="#122B49"
+    stroke-width="4"
+    stroke-linecap="round"
+  />
+  <ellipse cx="51" cy="74" rx="4" ry="8" fill="#525B63" transform="rotate(-8 51 74)" />
+  <ellipse cx="96" cy="74" rx="3.5" ry="7.5" fill="#525B63" transform="rotate(8 96 74)" />
+  <!-- Jawline + neck + stethoscope tube -->
+  <path
+    d="M 56 76 C 60 92 73 99 84 94 C 91 91 94 84 95 79"
+    fill="none"
+    stroke="#122B49"
+    stroke-width="2.6"
+    stroke-linecap="round"
+  />
+  <path
+    d="M 65 95 C 66 105 62 112 58 118 C 56 122 61 130 67 132"
+    fill="none"
+    stroke="#636C72"
+    stroke-width="3"
+    stroke-linecap="round"
+  />
+  <path
+    d="M 88 94 C 94 103 95 113 89 121"
+    fill="none"
+    stroke="#636C72"
+    stroke-width="3"
+    stroke-linecap="round"
+  />
+  <circle cx="67" cy="133" r="5" fill="#EB5E1B" />
+  <path
+    d="M 67 138 C 70 154 90 154 94 134 C 96 124 85 118 77 125"
+    fill="none"
+    stroke="#122B49"
+    stroke-width="1.8"
+    stroke-linecap="round"
+  />
+
+  <!-- Orange outer clock arc (top-right through bottom-left) -->
+  <path
+    d="M 156 44 A 84 84 0 1 1 56 154"
+    fill="none"
+    stroke="#EB5E1B"
+    stroke-width="5.5"
+    stroke-linecap="round"
+  />
+
+  <!-- Clock ticks -->
+  <line x1="164" y1="68" x2="156" y2="76" stroke="#064E7B" stroke-width="4.5" stroke-linecap="round" />
+  <line x1="194" y1="112" x2="181" y2="112" stroke="#064E7B" stroke-width="4.5" stroke-linecap="round" />
+  <line x1="172" y1="160" x2="162" y2="152" stroke="#064E7B" stroke-width="4.5" stroke-linecap="round" />
+  <line x1="120" y1="186" x2="120" y2="173" stroke="#064E7B" stroke-width="4.5" stroke-linecap="round" />
+  <line x1="72" y1="162" x2="80" y2="153" stroke="#064E7B" stroke-width="4.5" stroke-linecap="round" />
+
+  <!-- Tilted 16263 keypad phone at top right -->
+  <g transform="translate(154 44) rotate(32)">
+    <rect x="-18" y="-32" width="36" height="62" rx="8" fill="#FCFBE3" stroke="#182B49" stroke-width="2.6" />
+    <rect x="-13" y="-26" width="26" height="16" rx="2.5" fill="#E3E5E6" stroke="#9AA3A8" stroke-width="0.9" />
+    <text x="0" y="-14" text-anchor="middle" font-family="sans-serif" font-size="8.5" font-weight="800" fill="#0B1F1C">16263</text>
+    <!-- Green & red call buttons -->
+    <rect x="-12" y="-7" width="10" height="5" rx="1.5" fill="#4BAE4F" />
+    <rect x="2" y="-7" width="10" height="5" rx="1.5" fill="#DC2626" />
+    <!-- Keypad dots -->
+    <circle cx="-8" cy="3" r="2.2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="0.8" />
+    <circle cx="0" cy="3" r="2.2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="0.8" />
+    <circle cx="8" cy="3" r="2.2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="0.8" />
+    <circle cx="-8" cy="10" r="2.2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="0.8" />
+    <circle cx="0" cy="10" r="2.2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="0.8" />
+    <circle cx="8" cy="10" r="2.2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="0.8" />
+    <circle cx="-8" cy="17" r="2.2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="0.8" />
+    <circle cx="0" cy="17" r="2.2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="0.8" />
+    <circle cx="8" cy="17" r="2.2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="0.8" />
+    <circle cx="-8" cy="24" r="2.2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="0.8" />
+    <circle cx="0" cy="24" r="2.2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="0.8" />
+    <circle cx="8" cy="24" r="2.2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="0.8" />
+  </g>
+
+  <!-- Center Wordmark: স্বাস্থ্য বাতায়ন ১৬২৬৩ -->
+  <text
+    x="146"
+    y="112"
+    text-anchor="end"
+    font-family="'Noto Sans Bengali', 'Hind Siliguri', sans-serif"
+    font-size="23"
+    font-weight="800"
+    fill="#064E7B"
+  >স্বাস্থ্য</text>
+  <text
+    x="146"
+    y="138"
+    text-anchor="end"
+    font-family="'Noto Sans Bengali', 'Hind Siliguri', sans-serif"
+    font-size="23"
+    font-weight="800"
+    fill="#064E7B"
+  >বাতায়ন</text>
+  <text
+    x="120"
+    y="163"
+    text-anchor="middle"
+    font-family="'Noto Sans Bengali', 'Hind Siliguri', sans-serif"
+    font-size="22"
+    font-weight="900"
+    fill="#EB5E1B"
+  >১৬২৬৩</text>
+
+  <!-- Curved Bottom Orange Banner -->
+  <path
+    d="M 18 158 A 112 112 0 0 0 222 158 L 204 147 A 92 92 0 0 1 36 147 Z"
+    fill="#EB5E1B"
+  />
+  <text
+    font-family="'Noto Sans Bengali', 'Hind Siliguri', sans-serif"
+    font-size="14.5"
+    font-weight="800"
+    fill="#FFFFFF"
+    letter-spacing="0.4"
+  >
+    <textPath href="#sb-ribbon-arc" startOffset="50%" text-anchor="middle">
+      ডাক্তারের সেবা, ২৪ ঘণ্টা
+    </textPath>
+  </text>
+</svg>

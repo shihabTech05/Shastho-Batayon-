@@ -38,8 +38,8 @@ export interface JiggashaStructuredReply {
 
 const MAX_TURNS = 10;
 const MAX_MESSAGE_LEN = 800;
-const DEFAULT_CHAT_MODEL = 'gemini-4-hydrogen';
-const REQUEST_TIMEOUT_MS = 30000;
+const DEFAULT_CHAT_MODEL = 'gemini-3.5-flash-lite';
+const REQUEST_TIMEOUT_MS = 25000;
 
 const ALLOWED_ROUTES = new Set(['feed', 'search']);
 const ALLOWED_CATEGORIES = new Set(['hospital', 'doctor', 'pharmacy', 'ambulance']);
@@ -225,7 +225,7 @@ export function classifyGeminiError(err: unknown): {
   const name = String(obj.name || '').toLowerCase();
 
   if (name === 'aborterror' || msg.includes('timeout') || msg.includes('timed out') || msg.includes('aborted')) {
-    return { status: 504, code: 'TIMEOUT', retryable: true };
+    return { status: 504, code: 'TIMEOUT', retryable: false };
   }
   if (statusNum === 401 || statusNum === 403 || msg.includes('api key') || msg.includes('unauthenticated') || msg.includes('permission denied')) {
     return { status: 502, code: 'AUTH_ERROR', retryable: false };
@@ -267,7 +267,7 @@ export async function generateJiggashaReply(
     return { ok: false, status: 503, code: 'MISSING_KEY' };
   }
 
-  const model = process.env.GEMINI_CHAT_MODEL?.trim() || DEFAULT_CHAT_MODEL;
+  const configuredModel = process.env.GEMINI_CHAT_MODEL?.trim() || DEFAULT_CHAT_MODEL;
   const ai = new GoogleGenAI({
     apiKey,
     httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
@@ -275,25 +275,29 @@ export async function generateJiggashaReply(
 
   const input = buildInputTranscript(payload);
 
-  const attemptCall = async (): Promise<string | undefined> => {
+  const attemptCall = async (targetModel: string, timeoutMs: number): Promise<string | undefined> => {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(new Error('timeout')), REQUEST_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(new Error('timeout')), timeoutMs);
     try {
       const interaction = await Promise.race([
-        ai.interactions.create({
-          model,
-          input,
-          system_instruction: SYSTEM_INSTRUCTION,
-          store: false,
-          generation_config: {
-            thinking_level: 'low',
+        ai.interactions.create(
+          {
+            model: targetModel,
+            input,
+            system_instruction: SYSTEM_INSTRUCTION,
+            store: false,
+            generation_config: {
+              thinking_level: 'minimal',
+              max_output_tokens: 500,
+            },
+            response_format: {
+              type: 'text',
+              mime_type: 'application/json',
+              schema: RESPONSE_SCHEMA,
+            },
           },
-          response_format: {
-            type: 'text',
-            mime_type: 'application/json',
-            schema: RESPONSE_SCHEMA,
-          },
-        }),
+          { signal: controller.signal }
+        ),
         new Promise<never>((_, reject) => {
           controller.signal.addEventListener('abort', () => reject(new Error('Request timeout')));
         }),
@@ -307,18 +311,19 @@ export async function generateJiggashaReply(
   let lastErr: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const rawText = await attemptCall();
+      const rawText = await attemptCall(configuredModel, REQUEST_TIMEOUT_MS);
       const parsed = parseJiggashaStructuredReply(rawText, payload.language);
       if (!parsed.ok) {
         return { ok: false, status: 502, code: parsed.code };
       }
-      return { ok: true, reply: parsed.reply, model };
+      return { ok: true, reply: parsed.reply, model: configuredModel };
     } catch (err) {
       lastErr = err;
       const classified = classifyGeminiError(err);
       if (!classified.retryable || attempt === 1) {
         return { ok: false, status: classified.status, code: classified.code };
       }
+      await new Promise((r) => setTimeout(r, 400));
     }
   }
 

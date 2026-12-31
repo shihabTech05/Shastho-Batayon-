@@ -23,6 +23,7 @@ import {
   User,
   WifiOff,
 } from 'lucide-react';
+import { BrandSymbol } from '../../components/ui/Icons';
 import {
   BottomSheet,
   Button,
@@ -234,7 +235,7 @@ export function ProfilePage() {
     }
   };
 
-  const menuRows: {
+  const bentoTiles: {
     id: string;
     title: string;
     value?: string;
@@ -243,12 +244,31 @@ export function ProfilePage() {
     iconColor: string;
     Icon: typeof User;
     onClick: () => void;
-    danger?: boolean;
   }[] = [
+    {
+      id: 'language',
+      title: language === 'bn' ? 'ভাষা' : 'Language',
+      value: language === 'bn' ? 'বাংলা → EN' : 'EN → বাংলা',
+      bg: 'bg-[#E6F6F9] hover:bg-[#D4EEF3]',
+      border: 'border-[#B6DEE6]',
+      iconColor: 'text-[#155E75]',
+      Icon: Globe,
+      onClick: toggleLanguage,
+    },
+    {
+      id: 'textSize',
+      title: t('textSizeLabel', language),
+      value: textScale === 'large' ? t('largeText', language) : t('normalText', language),
+      bg: 'bg-[#F1EDFE] hover:bg-[#E7E0FD]',
+      border: 'border-[#D7CCF9]',
+      iconColor: 'text-[#5B21B6]',
+      Icon: Type,
+      onClick: () => setTextScale(textScale === 'normal' ? 'large' : 'normal'),
+    },
     {
       id: 'info',
       title: t('personalInfo', language),
-      value: user?.bloodGroup || undefined,
+      value: user?.bloodGroup || (language === 'bn' ? 'তথ্য দেখুন' : 'Edit'),
       bg: 'bg-[#E6F6EE] hover:bg-[#D5EFE2]',
       border: 'border-[#B9E2CE]',
       iconColor: 'text-[#065F46]',
@@ -261,9 +281,11 @@ export function ProfilePage() {
       value:
         reports.length > 0
           ? language === 'bn'
-            ? `${formatDigits(reports.length, language)}টি`
-            : `${reports.length}`
-          : undefined,
+            ? `${formatDigits(reports.length, language)}টি নথি`
+            : `${reports.length} saved`
+          : language === 'bn'
+          ? 'যোগ করুন'
+          : 'Add',
       bg: 'bg-[#EAF2FE] hover:bg-[#DCE9FD]',
       border: 'border-[#C5D9FA]',
       iconColor: 'text-[#1E40AF]',
@@ -272,16 +294,18 @@ export function ProfilePage() {
     },
     {
       id: 'share',
-      title: t('qrShare', language),
+      title: language === 'bn' ? 'ডাক্তার শেয়ার' : 'Doctor Share',
       value:
         activeShareCount > 0
           ? language === 'bn'
             ? `${formatDigits(activeShareCount, language)}টি চালু`
             : `${activeShareCount} active`
-          : undefined,
-      bg: 'bg-[#F1EDFE] hover:bg-[#E7E0FD]',
-      border: 'border-[#D7CCF9]',
-      iconColor: 'text-[#5B21B6]',
+          : language === 'bn'
+          ? 'পিন ও QR'
+          : 'PIN & QR',
+      bg: 'bg-[#FCEEF4] hover:bg-[#F9E0EB]',
+      border: 'border-[#F0C6D9]',
+      iconColor: 'text-[#9D174D]',
       Icon: QrCode,
       onClick: () => navigateTo('profile_share'),
     },
@@ -305,6 +329,7 @@ export function ProfilePage() {
     {
       id: 'privacy',
       title: language === 'bn' ? 'গোপনীয়তা ও নিরাপত্তা' : 'Privacy & Security',
+      value: language === 'bn' ? 'নম্বর ও অ্যাকাউন্ট' : 'Account',
       bg: 'bg-[#EEF0FB] hover:bg-[#E1E5F8]',
       border: 'border-[#C8CEEE]',
       iconColor: 'text-[#3730A3]',
@@ -313,36 +338,26 @@ export function ProfilePage() {
     },
     {
       id: 'helpline',
-      title: language === 'bn' ? '১৬২৬৩ হেল্পলাইন ও আইভিআর' : '16263 Helpline & IVR',
-      value: language === 'bn' ? '১৬২৬৩' : '16263',
+      title: language === 'bn' ? '১৬২৬৩ হেল্পলাইন' : '16263 Helpline',
+      value: language === 'bn' ? 'আইভিআর গাইড' : 'IVR guide',
       bg: 'bg-[#ECF6E5] hover:bg-[#DEEFD3]',
       border: 'border-[#C2DDA8]',
       iconColor: 'text-[#365314]',
       Icon: Headphones,
       onClick: () => navigateTo('profile_helpline'),
     },
-    {
-      id: 'logout',
-      title: t('logout', language),
-      bg: 'bg-[#FEECE7] hover:bg-[#FDDFD6]',
-      border: 'border-[#F4C4B6]',
-      iconColor: 'text-[#9A3412]',
-      Icon: LogOut,
-      onClick: () => setConfirmLogout(true),
-      danger: true,
-    },
   ];
 
   return (
-    <div className="space-y-4 animate-page-in">
-      {/* Full-bleed Deep-Teal Profile Banner */}
-      <section className="relative -mx-3 -mt-4 overflow-hidden rounded-b-[32px] bg-gradient-to-br from-[#066A54] via-[#055846] to-[#033C30] px-5 pt-4 pb-7 text-white shadow-sm sm:mx-0 sm:mt-0 sm:rounded-[32px] sm:pt-6">
+    <div className="space-y-3.5 animate-page-in">
+      {/* Compact Deep-Teal Profile Hero */}
+      <section className="relative -mx-3 -mt-4 overflow-hidden rounded-b-[28px] bg-gradient-to-br from-[#066A54] via-[#055846] to-[#033C30] px-4 pt-3.5 pb-5 text-white shadow-sm sm:mx-0 sm:mt-0 sm:rounded-[28px] sm:px-6 sm:pt-5">
         <div
-          className="pointer-events-none absolute -top-12 -right-10 h-44 w-44 rounded-full bg-white/10"
+          className="pointer-events-none absolute -top-12 -right-10 h-40 w-40 rounded-full bg-white/10"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute -bottom-14 -left-10 h-36 w-36 rounded-full bg-[#34D399]/15"
+          className="pointer-events-none absolute -bottom-14 -left-10 h-32 w-32 rounded-full bg-[#34D399]/15"
           aria-hidden="true"
         />
 
@@ -359,7 +374,7 @@ export function ProfilePage() {
           <button
             type="button"
             onClick={() => setShareProfileOpen(true)}
-            aria-label={language === 'bn' ? 'প্রোফাইল শেয়ার কিউআর' : 'Share profile QR'}
+            aria-label={language === 'bn' ? 'প্রোফাইল কার্ড শেয়ার' : 'Share profile card'}
             title={language === 'bn' ? 'প্রোফাইল শেয়ার' : 'Share profile'}
             className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-white/20 text-white backdrop-blur-sm transition-colors hover:bg-white/30 cursor-pointer"
           >
@@ -367,13 +382,13 @@ export function ProfilePage() {
           </button>
         </div>
 
-        <div className="relative mt-3 flex flex-col items-center text-center">
-          <div className="relative inline-flex">
+        <div className="relative mt-2 flex items-center gap-3.5 sm:justify-center sm:text-left">
+          <div className="relative inline-flex shrink-0">
             <button
               type="button"
               onClick={() => setPhotoSheetOpen(true)}
               aria-label={language === 'bn' ? 'প্রোফাইল ছবি পরিবর্তন করুন' : 'Change profile photo'}
-              className="group relative inline-flex h-22 w-22 items-center justify-center overflow-hidden rounded-full border-4 border-white/40 bg-white/15 text-3xl font-bold text-white shadow-md backdrop-blur-sm transition-transform hover:scale-[1.03] cursor-pointer"
+              className="group relative inline-flex h-18 w-18 items-center justify-center overflow-hidden rounded-full border-3 border-white/45 bg-white/15 text-2xl font-bold text-white shadow-md backdrop-blur-sm transition-transform hover:scale-[1.03] cursor-pointer"
             >
               {user?.avatarDataUrl ? (
                 <img
@@ -389,115 +404,73 @@ export function ProfilePage() {
               type="button"
               onClick={() => setPhotoSheetOpen(true)}
               aria-label={language === 'bn' ? 'ছবি পরিবর্তন করুন' : 'Edit photo'}
-              className="absolute -right-0.5 -bottom-0.5 inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#055846] bg-white text-[#044E3E] shadow-sm transition-transform hover:scale-105 cursor-pointer"
-            >
-              <Camera className="h-4 w-4" />
-            </button>
-          </div>
-          <h1 className="mt-3 text-xl font-bold tracking-tight sm:text-2xl">
-            {user?.name || ''}
-          </h1>
-          <p className="mt-0.5 text-sm font-semibold text-emerald-50 tabular-nums">
-            {user?.mobile || ''}
-          </p>
-          <div className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-50">
-            <BadgeCheck className="h-4 w-4" />
-            <span>
-              {language === 'bn' ? 'যাচাইকৃত ডেমো অ্যাকাউন্ট' : 'Verified demo account'}
-            </span>
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPhotoSheetOpen(true)}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 text-xs font-bold text-white backdrop-blur-sm transition-colors hover:bg-white/25 cursor-pointer"
+              className="absolute -right-0.5 -bottom-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#055846] bg-white text-[#044E3E] shadow-sm transition-transform hover:scale-105 cursor-pointer"
             >
               <Camera className="h-3.5 w-3.5" />
-              <span>{language === 'bn' ? 'ছবি পরিবর্তন' : 'Change photo'}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setShareProfileOpen(true)}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-bold text-[#044E3E] shadow-xs transition-colors hover:bg-emerald-50 cursor-pointer"
-            >
-              <QrCode className="h-3.5 w-3.5" />
-              <span>{language === 'bn' ? 'প্রোফাইল শেয়ার (QR)' : 'Share Profile (QR)'}</span>
-            </button>
+          </div>
+
+          <div className="min-w-0 flex-1 sm:flex-initial">
+            <h1 className="truncate text-lg font-bold tracking-tight sm:text-xl">
+              {user?.name || ''}
+            </h1>
+            <p className="text-xs font-semibold text-emerald-50 tabular-nums sm:text-sm">
+              {user?.mobile || ''}
+            </p>
+            <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-100">
+              <BadgeCheck className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                {language === 'bn' ? 'যাচাইকৃত ডেমো অ্যাকাউন্ট' : 'Verified demo account'}
+              </span>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Row 1: 2-Column Compact Pastel Preferences Row */}
-      <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          onClick={toggleLanguage}
-          className="flex min-h-[96px] flex-col justify-between rounded-[22px] border border-[#B6DEE6] bg-[#E6F6F9] p-4 text-left transition-colors hover:bg-[#D4EEF3] cursor-pointer"
-        >
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-[#155E75] shadow-xs">
-            <Globe className="h-5 w-5" />
-          </span>
-          <div className="mt-2">
-            <div className="text-xs font-semibold text-[#314A45]">
-              {language === 'bn' ? 'ভাষা' : 'Language'}
-            </div>
-            <div className="text-[15px] font-bold text-[#0B1F1C]">
-              {language === 'bn' ? 'বাংলা → EN' : 'English → বাংলা'}
-            </div>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setTextScale(textScale === 'normal' ? 'large' : 'normal')}
-          className="flex min-h-[96px] flex-col justify-between rounded-[22px] border border-[#D7CCF9] bg-[#F1EDFE] p-4 text-left transition-colors hover:bg-[#E7E0FD] cursor-pointer"
-        >
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-[#5B21B6] shadow-xs">
-            <Type className="h-5 w-5" />
-          </span>
-          <div className="mt-2">
-            <div className="text-xs font-semibold text-[#314A45]">
-              {t('textSizeLabel', language)}
-            </div>
-            <div className="text-[15px] font-bold text-[#0B1F1C]">
-              {textScale === 'large' ? t('largeText', language) : t('normalText', language)}
-            </div>
-          </div>
-        </button>
-      </div>
-
-      {/* Stacked Soft-Pastel Bento Row Cards */}
-      <div className="space-y-2.5">
-        {menuRows.map(({ id, title, value, bg, border, iconColor, Icon, onClick, danger }) => (
+      {/* Clean Pastel Bento Grid — All profile items + Logout immediately accessible */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
+        {bentoTiles.map(({ id, title, value, bg, border, iconColor, Icon, onClick }) => (
           <button
             key={id}
             type="button"
             onClick={onClick}
-            className={`flex min-h-[64px] w-full items-center gap-3.5 rounded-[22px] border px-4 py-3 text-left transition-colors cursor-pointer ${bg} ${border}`}
+            className={`group flex min-h-[84px] flex-col justify-between rounded-[20px] border p-3.5 text-left transition-all active:scale-[0.98] cursor-pointer ${bg} ${border}`}
           >
-            <span
-              className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white shadow-xs ${iconColor}`}
-            >
-              <Icon className="h-5 w-5" strokeWidth={2.2} />
-            </span>
-            <span
-              className={`min-w-0 flex-1 truncate text-[15px] font-bold ${
-                danger ? 'text-[#9A3412]' : 'text-[#0B1F1C]'
-              }`}
-            >
-              {title}
-            </span>
-            {value && (
-              <span className="shrink-0 text-xs font-bold text-[#314A45] tabular-nums">
-                {value}
+            <div className="flex items-start justify-between gap-2">
+              <span
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white shadow-2xs ${iconColor}`}
+              >
+                <Icon className="h-4.5 w-4.5" strokeWidth={2.2} />
               </span>
-            )}
-            <ChevronRight
-              className={`h-5 w-5 shrink-0 ${danger ? 'text-[#9A3412]' : 'text-[#314A45]'}`}
-            />
+              <ChevronRight className="h-4 w-4 text-[#4A635E]/70 transition-transform group-hover:translate-x-0.5" />
+            </div>
+            <div className="mt-2 min-w-0">
+              <div className="truncate text-[13.5px] font-bold leading-tight text-[#0B1F1C]">
+                {title}
+              </div>
+              {value && (
+                <div className="mt-0.5 truncate text-[11px] font-semibold text-[#314A45] tabular-nums">
+                  {value}
+                </div>
+              )}
+            </div>
           </button>
         ))}
+
+        {/* Full-span Compact Logout Bento Tile */}
+        <button
+          type="button"
+          onClick={() => setConfirmLogout(true)}
+          className="col-span-2 flex min-h-[54px] items-center justify-between gap-3 rounded-[20px] border border-[#F4C4B6] bg-[#FEECE7] px-4 py-2.5 text-left transition-colors hover:bg-[#FDDFD6] cursor-pointer sm:col-span-3 md:col-span-4"
+        >
+          <div className="flex items-center gap-3">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#9A3412] shadow-2xs">
+              <LogOut className="h-4.5 w-4.5" strokeWidth={2.2} />
+            </span>
+            <span className="text-[14.5px] font-bold text-[#9A3412]">{t('logout', language)}</span>
+          </div>
+          <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#9A3412]" />
+        </button>
       </div>
 
       {/* Profile Picture Editor Sheet */}
@@ -1486,10 +1459,8 @@ export function ProfileHelplinePage() {
 
       <div className="mx-auto max-w-xl space-y-4">
         <div className="space-y-4 rounded-3xl border border-[#C2DDA8] bg-[#ECF6E5] p-5">
-          <div className="flex items-start gap-3">
-            <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-[#365314] shadow-xs">
-              <Headphones className="h-6 w-6" />
-            </span>
+          <div className="flex items-center gap-3.5">
+            <BrandSymbol className="h-14 w-14 shrink-0" />
             <div>
               <h2 className="text-lg font-bold text-[#0B1F1C] tabular-nums">
                 {language === 'bn' ? 'স্বাস্থ্য বাতায়ন ১৬২৬৩' : 'Shastho Batayon 16263'}

@@ -18,21 +18,22 @@ import {
 import type { FeedCategory, ModuleId, SearchCategory } from '../../types';
 
 /**
- * Neutral original health symbol (no invented official government seal).
+ * Uploaded Shastho Batayon 16263 official emblem.
  */
-export function BrandSymbol({ className = 'h-8 w-8' }: { className?: string }) {
+export function BrandSymbol({
+  className = 'h-9 w-9',
+  alt = '',
+}: {
+  className?: string;
+  alt?: string;
+}) {
   return (
-    <svg
-      viewBox="0 0 40 40"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      <rect width="40" height="40" rx="12" fill="#087F65" />
-      <rect x="16.5" y="9" width="7" height="22" rx="2.5" fill="#FFFFFF" />
-      <rect x="9" y="16.5" width="22" height="7" rx="2.5" fill="#FFFFFF" />
-      <circle cx="29.5" cy="10.5" r="3" fill="#FBBF24" />
-    </svg>
+    <img
+      src="/assets/shastho-batayon-logo.svg"
+      alt={alt}
+      aria-hidden={alt ? undefined : true}
+      className={`inline-block shrink-0 object-contain drop-shadow-[0_1px_2px_rgba(11,31,28,0.12)] ${className}`}
+    />
   );
 }
 

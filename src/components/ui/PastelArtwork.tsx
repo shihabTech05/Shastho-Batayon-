@@ -5,7 +5,7 @@ import bdNationalPortalImg from '../../assets/images/bd_national_portal_17987066
 import bdUrgentAlertImg from '../../assets/images/bd_urgent_alert_1798706642488.jpg';
 import bdVaccinationDriveImg from '../../assets/images/bd_vaccination_drive_1798706642062.jpg';
 import bdWelcomeServicesImg from '../../assets/images/bd_welcome_services_1798706639881.jpg';
-import type { ModuleId } from '../../types';
+import type { FeedItem, ModuleId } from '../../types';
 
 export const ART_ASSETS = {
   splashHeroCare: bdNationalPortalImg,
@@ -19,6 +19,76 @@ export const ART_ASSETS = {
   vaccinationDrive: bdVaccinationDriveImg,
   nationalPortal: bdNationalPortalImg,
 } as const;
+
+export function getFeedItemVisual(item: Pick<FeedItem, 'id' | 'category' | 'urgent'>): {
+  image: string;
+  imageClass: string;
+  cardTint: string;
+  badgeClass: string;
+} {
+  if (item.urgent) {
+    return {
+      image: ART_ASSETS.urgentAlert,
+      imageClass: 'object-center',
+      cardTint: 'bg-[#FEF2F2] border-[#FECACA]',
+      badgeClass: 'text-[#B91C1C]',
+    };
+  }
+  if (item.id === 'feed-3') {
+    return {
+      image: ART_ASSETS.modMaternalChild,
+      imageClass: 'object-center',
+      cardTint: 'bg-[#F1EDFE] border-[#D7CCF9]',
+      badgeClass: 'text-[#5B21B6]',
+    };
+  }
+  if (item.id === 'feed-6') {
+    return {
+      image: ART_ASSETS.nationalPortal,
+      imageClass: 'object-center',
+      cardTint: 'bg-[#EFF6FF] border-[#BFDBFE]',
+      badgeClass: 'text-[#0369A1]',
+    };
+  }
+  switch (item.category) {
+    case 'vaccination':
+      return {
+        image: ART_ASSETS.vaccinationDrive,
+        imageClass: 'object-right-top',
+        cardTint: 'bg-[#EAF2FE] border-[#C5D9FA]',
+        badgeClass: 'text-[#1D4ED8]',
+      };
+    case 'guideline':
+      return {
+        image: ART_ASSETS.dashBannerWellness,
+        imageClass: 'object-center',
+        cardTint: 'bg-[#E6F6EE] border-[#B9E2CE]',
+        badgeClass: 'text-[#065F46]',
+      };
+    case 'campaign':
+      return {
+        image: ART_ASSETS.authTrustShield,
+        imageClass: 'object-center',
+        cardTint: 'bg-[#FCEEF4] border-[#F0C6D9]',
+        badgeClass: 'text-[#9D174D]',
+      };
+    case 'notice':
+      return {
+        image: ART_ASSETS.urgentAlert,
+        imageClass: 'object-center',
+        cardTint: 'bg-[#FDF4E2] border-[#EBD198]',
+        badgeClass: 'text-[#92400E]',
+      };
+    case 'news':
+    default:
+      return {
+        image: ART_ASSETS.breakingNews,
+        imageClass: 'object-center',
+        cardTint: 'bg-[#FFF3EE] border-[#F4CFC1]',
+        badgeClass: 'text-[#9A3412]',
+      };
+  }
+}
 
 export const MODULE_BENTO_STYLES: Record<
   ModuleId,

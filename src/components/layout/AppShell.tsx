@@ -828,7 +828,10 @@ function CallCenterModal() {
       }
     >
       <div className="space-y-4">
-        <p className="text-sm font-medium text-[#314A45]">{t('callModalDesc', language)}</p>
+        <div className="flex items-center gap-3.5 rounded-2xl border border-[#DCE6E3] bg-[#F4FAF8] p-3">
+          <BrandSymbol className="h-14 w-14 shrink-0" />
+          <p className="text-sm font-medium text-[#314A45]">{t('callModalDesc', language)}</p>
+        </div>
         {copyFailed && (
           <div className="rounded-xl border border-[#EBD198] bg-[#FDF4E2] p-3 text-xs text-[#78350F]">
             <p className="font-semibold">

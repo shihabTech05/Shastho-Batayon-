@@ -8,7 +8,6 @@ import {
   Clock,
   Headphones,
   History,
-  Info,
   MessageSquarePlus,
   Phone,
   RefreshCw,
@@ -71,7 +70,6 @@ export function JiggashaPage() {
     activeConversationId,
     setActiveConversationId,
     openSearchWith,
-    openCallModal,
     navigateTab,
     showToast,
   } = useApp();
@@ -496,20 +494,20 @@ export function JiggashaPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col bg-[#F1F6F4] md:h-[calc(100dvh-104px)] md:overflow-hidden md:rounded-3xl md:border md:border-[#DCE6E3] md:shadow-sm">
-      {/* Native Chat Top Bar: ← Jiggasha */}
-      <header className="flex shrink-0 items-center justify-between gap-1.5 border-b border-[#DCE6E3] bg-white px-2 py-2.5 pt-safe sm:gap-2 sm:px-4">
-        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+      {/* Lean Native Chat Top Bar: ← Jiggasha (no top-right call/info/chat clutter) */}
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[#DCE6E3] bg-white px-2.5 py-2 pt-safe sm:px-4">
+        <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
             onClick={handleChatBack}
             aria-label={language === 'bn' ? 'পেছনে যান' : 'Back'}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#102A26] transition-colors hover:bg-[#E6F4F0] cursor-pointer sm:h-10 sm:w-10"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#102A26] transition-colors hover:bg-[#E6F4F0] cursor-pointer"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
 
-          <span className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#087F65] text-white sm:h-9 sm:w-9">
-            <Bot className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+          <span className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#087F65] text-white">
+            <Bot className="h-4.5 w-4.5" />
             <span
               aria-hidden="true"
               className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white ${
@@ -519,64 +517,21 @@ export function JiggashaPage() {
           </span>
 
           <div className="min-w-0">
-            <h1 className="truncate text-[15px] font-bold leading-tight text-[#102A26] sm:text-[16px]">
+            <h1 className="truncate text-[15px] font-bold leading-tight text-[#102A26]">
               {t('jiggashaTitle', language)}
             </h1>
             <p className="truncate text-[11px] font-medium leading-tight text-[#075C4A]">
-              {activeConv ? (
-                lifecycleLabel(activeConv.lifecycle)
-              ) : isOffline ? (
-                language === 'bn' ? 'অফলাইন' : 'Offline'
-              ) : (
-                <>
-                  <span>{language === 'bn' ? 'অনলাইন' : 'Online'}</span>
-                  <span className="hidden sm:inline">
-                    {language === 'bn' ? ' · সাধারণ স্বাস্থ্য তথ্য' : ' · General health info'}
-                  </span>
-                </>
-              )}
+              {activeConv
+                ? lifecycleLabel(activeConv.lifecycle)
+                : isOffline
+                ? language === 'bn'
+                  ? 'অফলাইন'
+                  : 'Offline'
+                : language === 'bn'
+                ? 'অনলাইন · জিজ্ঞাসা এআই'
+                : 'Online · Jiggasha AI'}
             </p>
           </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-          {user && (
-            <button
-              type="button"
-              onClick={() => setHistoryOpen(true)}
-              aria-label={t('chatHistory', language)}
-              title={t('chatHistory', language)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#4A635E] hover:bg-[#E6F4F0] hover:text-[#075C4A] cursor-pointer sm:h-10 sm:w-10"
-            >
-              <History className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={handleNewChat}
-            aria-label={t('newChat', language)}
-            title={t('newChat', language)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#4A635E] hover:bg-[#E6F4F0] hover:text-[#075C4A] cursor-pointer sm:h-10 sm:w-10"
-          >
-            <MessageSquarePlus className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
-          </button>
-          <button
-            type="button"
-            onClick={openCallModal}
-            aria-label={language === 'bn' ? '১৬২৬৩ তথ্য' : '16263 info'}
-            title={language === 'bn' ? '১৬২৬৩ তথ্য' : '16263 info'}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#075C4A] hover:bg-[#E6F4F0] cursor-pointer sm:h-10 sm:w-10"
-          >
-            <Info className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
-          </button>
-          <a
-            href="tel:16263"
-            aria-label={t('call16263Aria', language)}
-            className="ml-0.5 inline-flex h-9 items-center gap-1 rounded-full bg-[#DC2626] px-2.5 text-xs font-bold tabular-nums text-white hover:bg-[#B91C1C] sm:h-10"
-          >
-            <Phone className="h-3.5 w-3.5 shrink-0" />
-            <span className="hidden min-[360px]:inline">{language === 'bn' ? '১৬২৬৩' : '16263'}</span>
-          </a>
         </div>
       </header>
 
@@ -626,7 +581,7 @@ export function JiggashaPage() {
 
         {/* Active Conversation Status Row */}
         {activeConv && activeConv.messages.length > 0 && (
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-white/80 px-3 py-1.5 text-[11px] text-[#4A635E] ring-1 ring-[#DCE6E3]">
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-white/85 px-3 py-1.5 text-[11px] text-[#4A635E] ring-1 ring-[#DCE6E3]">
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#075C4A]">
               {activeConv.lifecycle === 'queued' || activeConv.lifecycle === 'ai_responding' ? (
                 <Clock className="h-3.5 w-3.5 animate-pulse" />
@@ -650,6 +605,14 @@ export function JiggashaPage() {
                   {t('retry', language)}
                 </button>
               )}
+              <button
+                type="button"
+                onClick={handleNewChat}
+                className="inline-flex items-center gap-1 font-semibold text-[#075C4A] hover:text-[#044E3E] cursor-pointer"
+              >
+                <MessageSquarePlus className="h-3 w-3" />
+                <span>{t('newChat', language)}</span>
+              </button>
               {activeConv.lifecycle !== 'closed' && (
                 <button
                   type="button"
@@ -663,12 +626,12 @@ export function JiggashaPage() {
           </div>
         )}
 
-        {/* Empty Welcome View */}
+        {/* Lean Empty Welcome View */}
         {!activeConv || activeConv.messages.length === 0 ? (
-          <div className="mx-auto flex max-w-md flex-col items-center py-6 text-center space-y-4">
-            <JiggashaWelcomeIllustration className="h-28 w-32" />
-            <div className="space-y-1">
-              <h2 className="text-lg font-bold text-[#102A26]">
+          <div className="mx-auto flex max-w-md flex-col items-center py-3 text-center space-y-3">
+            <JiggashaWelcomeIllustration className="h-22 w-26" />
+            <div className="space-y-0.5">
+              <h2 className="text-base font-bold text-[#102A26] sm:text-lg">
                 {language === 'bn' ? 'স্বাস্থ্য বিষয়ে প্রশ্ন করুন' : 'Ask anything about health services'}
               </h2>
               <p className="text-xs leading-relaxed text-[#4A635E]">
@@ -678,7 +641,7 @@ export function JiggashaPage() {
               </p>
             </div>
 
-            <div className="grid w-full grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
+            <div className="grid w-full grid-cols-1 gap-1.5 pt-0.5 sm:grid-cols-2">
               {quickPrompts.map((prompt) => (
                 <button
                   key={prompt}
@@ -695,23 +658,35 @@ export function JiggashaPage() {
                     }
                     void sendMessage(prompt);
                   }}
-                  className="min-h-[46px] rounded-2xl bg-white px-3.5 py-2.5 text-left text-[13px] font-medium text-[#102A26] shadow-[0_1px_2px_rgba(16,42,38,0.05)] ring-1 ring-[#DCE6E3] transition-colors hover:bg-[#E6F4F0]/55 hover:ring-[#087F65]/40 cursor-pointer"
+                  className="min-h-[42px] rounded-2xl bg-white px-3.5 py-2 text-left text-[13px] font-medium text-[#102A26] shadow-[0_1px_2px_rgba(16,42,38,0.05)] ring-1 ring-[#DCE6E3] transition-colors hover:bg-[#E6F4F0]/55 hover:ring-[#087F65]/40 cursor-pointer"
                 >
                   {prompt}
                 </button>
               ))}
             </div>
 
-            {!isOffline && (
-              <button
-                type="button"
-                onClick={() => setConsentOpen(true)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-[#075C4A] ring-1 ring-[#CBD9D5] hover:bg-[#E6F4F0] cursor-pointer"
-              >
-                <Headphones className="h-3.5 w-3.5" />
-                <span>{t('talkToHuman', language)}</span>
-              </button>
-            )}
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5">
+              {!isOffline && (
+                <button
+                  type="button"
+                  onClick={() => setConsentOpen(true)}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-semibold text-[#075C4A] ring-1 ring-[#CBD9D5] hover:bg-[#E6F4F0] cursor-pointer"
+                >
+                  <Headphones className="h-3.5 w-3.5" />
+                  <span>{t('talkToHuman', language)}</span>
+                </button>
+              )}
+              {user && conversations.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setHistoryOpen(true)}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-semibold text-[#314A45] ring-1 ring-[#CBD9D5] hover:bg-[#E6F4F0] cursor-pointer"
+                >
+                  <History className="h-3.5 w-3.5" />
+                  <span>{t('chatHistory', language)}</span>
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <div className="space-y-3">

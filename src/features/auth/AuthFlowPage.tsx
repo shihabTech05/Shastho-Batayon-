@@ -14,7 +14,7 @@ import {
   Users,
   WifiOff,
 } from 'lucide-react';
-import { ModuleIcon } from '../../components/ui/Icons';
+import { BrandSymbol, ModuleIcon } from '../../components/ui/Icons';
 import { ART_ASSETS } from '../../components/ui/PastelArtwork';
 import { Button, Input, Select } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
@@ -725,15 +725,18 @@ export function AuthFlowPage() {
               </div>
 
               <div className="space-y-4 px-6 pt-2 pb-4">
-                <div>
-                  <h1 className="text-2xl font-extrabold tracking-tight text-[#044E3E]">
-                    {language === 'bn' ? 'স্বাস্থ্য বাতায়নে স্বাগতম' : 'Welcome to Shastho Batayon'}
-                  </h1>
-                  <p className="mt-1 text-sm font-medium text-[#314A45]">
-                    {language === 'bn'
-                      ? 'আপনার ব্যক্তিগত স্বাস্থ্য তথ্য ও রিপোর্ট সংরক্ষণ করতে লগইন করুন।'
-                      : 'Log in to save your health reminders, reports, and family care.'}
-                  </p>
+                <div className="flex items-start gap-3">
+                  <BrandSymbol className="h-12 w-12 shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <h1 className="text-2xl font-extrabold tracking-tight text-[#044E3E]">
+                      {language === 'bn' ? 'স্বাস্থ্য বাতায়নে স্বাগতম' : 'Welcome to Shastho Batayon'}
+                    </h1>
+                    <p className="mt-1 text-sm font-medium text-[#314A45]">
+                      {language === 'bn'
+                        ? 'আপনার ব্যক্তিগত স্বাস্থ্য তথ্য ও রিপোর্ট সংরক্ষণ করতে লগইন করুন।'
+                        : 'Log in to save your health reminders, reports, and family care.'}
+                    </p>
+                  </div>
                 </div>
 
                 {isOffline && (

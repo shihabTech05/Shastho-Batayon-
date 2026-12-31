@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Globe } from 'lucide-react';
+import { BrandSymbol } from '../../components/ui/Icons';
 import { ART_ASSETS } from '../../components/ui/PastelArtwork';
 import { useApp } from '../../context/AppContext';
 import { t } from '../../lib/i18n';
@@ -157,15 +158,18 @@ export function OnboardingSplash() {
         </div>
 
         {/* Wordmark & encouraging copy */}
-        <div className="relative z-10 -mt-7 px-6 text-center">
-          <h1 className="text-[32px] font-extrabold leading-tight tracking-tight text-[#075C4A] sm:text-[36px]">
+        <div className="relative z-10 -mt-10 px-6 text-center">
+          <div className="mx-auto mb-2 inline-flex h-16 w-16 items-center justify-center rounded-full bg-white p-1 shadow-[0_6px_18px_rgba(7,92,74,0.16)] ring-1 ring-[#DCE8E4]">
+            <BrandSymbol className="h-14 w-14" />
+          </div>
+          <h1 className="text-[30px] font-extrabold leading-tight tracking-tight text-[#075C4A] sm:text-[34px]">
             {language === 'bn' ? 'স্বাস্থ্য বাতায়ন' : 'Shastho Batayon'}
           </h1>
           <p className="mt-0.5 text-[11px] font-bold tracking-[0.16em] text-[#0D9488] uppercase sm:text-xs">
             {language === 'bn' ? 'জাতীয় স্বাস্থ্য পোর্টাল · SHASTHO BATAYON' : 'NATIONAL HEALTH PORTAL · স্বাস্থ্য বাতায়ন'}
           </p>
 
-          <div className="mx-auto my-2.5 h-px w-12 bg-[#BBDAD2]" aria-hidden="true" />
+          <div className="mx-auto my-2 h-px w-12 bg-[#BBDAD2]" aria-hidden="true" />
 
           <p className="text-sm font-bold text-[#075C4A]">
             {language === 'bn' ? 'সহজ · নির্ভরযোগ্য · সবার জন্য' : 'Simple · Trusted · For Everyone'}
