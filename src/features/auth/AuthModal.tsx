@@ -1,5 +1,16 @@
-import { useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, Phone, ShieldCheck, WifiOff } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronDown,
+  Globe,
+  Phone,
+  ShieldCheck,
+  UserCheck,
+  UserPlus,
+  WifiOff,
+} from 'lucide-react';
+import { AuthWelcomeBadge } from '../../components/ui/Illustrations';
 import { Button, Input, Modal, Select } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
 import { DEMO_OTP } from '../../data/fixtures';
@@ -32,15 +43,141 @@ const BLANK_FORM = {
   consentTips: false,
 };
 
+/**
+ * Reusable segmented digit input inspired by the eReturn TIN box pattern.
+ * Supports single-digit typing, auto-advance, backspace, arrow keys, and paste.
+ */
+function SegmentedDigitInput({
+  length,
+  value,
+  onChange,
+  ariaLabelPrefix,
+  onFocusAny,
+  inputIdPrefix,
+  autoFocusFirst = false,
+  hasError = false,
+}: {
+  length: number;
+  value: string;
+  onChange: (next: string) => void;
+  ariaLabelPrefix: string;
+  onFocusAny?: () => void;
+  inputIdPrefix: string;
+  autoFocusFirst?: boolean;
+  hasError?: boolean;
+}) {
+  const refs = useRef<(HTMLInputElement | null)[]>([]);
+  const digits = Array.from({ length }, (_, idx) => value[idx] || '');
+
+  useEffect(() => {
+    if (autoFocusFirst) {
+      window.setTimeout(() => refs.current[0]?.focus(), 30);
+    }
+  }, [autoFocusFirst]);
+
+  const setCharAt = (index: number, char: string) => {
+    const arr = Array.from({ length }, (_, i) => value[i] || '');
+    arr[index] = char;
+    onChange(arr.join(''));
+  };
+
+  const handleChange = (index: number, raw: string) => {
+    const cleaned = raw.replace(/\D/g, '');
+    if (!cleaned) {
+      setCharAt(index, '');
+      return;
+    }
+    if (cleaned.length > 1) {
+      const merged = cleaned.slice(0, length);
+      onChange(merged);
+      const nextFocus = Math.min(length - 1, merged.length - 1);
+      refs.current[nextFocus]?.focus();
+      return;
+    }
+    setCharAt(index, cleaned);
+    if (index < length - 1) {
+      refs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !digits[index] && index > 0) {
+      e.preventDefault();
+      setCharAt(index - 1, '');
+      refs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowLeft' && index > 0) {
+      e.preventDefault();
+      refs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && index < length - 1) {
+      e.preventDefault();
+      refs.current[index + 1]?.focus();
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '');
+    if (!pasted) return;
+    e.preventDefault();
+    const sliced = pasted.slice(0, length);
+    onChange(sliced);
+    const nextIdx = Math.min(length - 1, sliced.length);
+    refs.current[nextIdx]?.focus();
+  };
+
+  return (
+    <div
+      className={
+        length === 11
+          ? 'grid w-full grid-cols-11 gap-1 sm:gap-1.5'
+          : 'grid w-full grid-cols-6 gap-2 sm:gap-2.5'
+      }
+      onPaste={handlePaste}
+    >
+      {digits.map((digit, idx) => (
+        <input
+          key={idx}
+          ref={(el) => {
+            refs.current[idx] = el;
+          }}
+          id={idx === 0 ? `${inputIdPrefix}-0` : `${inputIdPrefix}-${idx}`}
+          type="text"
+          inputMode="numeric"
+          autoComplete={idx === 0 && length === 6 ? 'one-time-code' : 'off'}
+          maxLength={length}
+          value={digit}
+          aria-label={`${ariaLabelPrefix} ${idx + 1}`}
+          onFocus={() => onFocusAny?.()}
+          onClick={() => onFocusAny?.()}
+          onChange={(e) => handleChange(idx, e.target.value)}
+          onKeyDown={(e) => handleKeyDown(idx, e)}
+          className={`w-full rounded-lg border text-center font-bold tabular-nums text-[#102A26] transition-all outline-none ${
+            length === 11
+              ? 'h-11 text-[15px] sm:h-12 sm:text-base'
+              : 'h-13 text-xl sm:h-14 sm:text-2xl'
+          } ${
+            hasError
+              ? 'border-[#DC2626] bg-red-50/40'
+              : digit
+              ? 'border-[#087F65] bg-[#E6F4F0]/45'
+              : 'border-[#CBD9D5] bg-white focus:border-[#087F65] focus:ring-2 focus:ring-[#087F65]/20'
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
 export function AuthModal() {
   const {
     authModalOpen,
     authModalMode,
     closeAuthModal,
     language,
+    toggleLanguage,
     isOffline,
     localUsers,
     loginUser,
+    openCallModal,
     showToast,
   } = useApp();
 
@@ -54,6 +191,9 @@ export function AuthModal() {
   const [expirySeconds, setExpirySeconds] = useState(0);
   const [matchStatus, setMatchStatus] = useState<'matched' | 'ambiguous' | 'no_match' | null>(null);
   const [form, setForm] = useState(BLANK_FORM);
+  const [demoDropdownOpen, setDemoDropdownOpen] = useState(false);
+
+  const dropdownWrapRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (authModalOpen) {
@@ -65,8 +205,30 @@ export function AuthModal() {
       setExpirySeconds(0);
       setMatchStatus(null);
       setResendTimer(0);
+      setDemoDropdownOpen(false);
     }
   }, [authModalMode, authModalOpen]);
+
+  useEffect(() => {
+    if (!demoDropdownOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (dropdownWrapRef.current && !dropdownWrapRef.current.contains(e.target as Node)) {
+        setDemoDropdownOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setDemoDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [demoDropdownOpen]);
 
   useEffect(() => {
     if (resendTimer <= 0) return;
@@ -85,6 +247,39 @@ export function AuthModal() {
     return () => window.clearInterval(id);
   }, [activeChallenge, step]);
 
+  const demoFixtures = [
+    {
+      num: '01700000001',
+      title: language === 'bn' ? 'রহিমা খাতুন' : 'Rahima Khatun',
+      meta: language === 'bn' ? 'নিবন্ধিত · নারী' : 'Registered · Female',
+      tone: 'bg-teal-50 text-[#075C4A]',
+    },
+    {
+      num: '01700000004',
+      title: language === 'bn' ? 'করিম মিয়া' : 'Karim Mia',
+      meta: language === 'bn' ? 'নিবন্ধিত · পুরুষ' : 'Registered · Male',
+      tone: 'bg-blue-50 text-blue-700',
+    },
+    {
+      num: '01700000005',
+      title: language === 'bn' ? 'পূর্বের কলার' : 'Prior caller',
+      meta: language === 'bn' ? 'তথ্য মিলবে (নতুন অ্যাকাউন্ট)' : 'Matched fixture (new)',
+      tone: 'bg-emerald-50 text-emerald-700',
+    },
+    {
+      num: '01700000002',
+      title: language === 'bn' ? 'একাধিক মিল' : 'Ambiguous match',
+      meta: language === 'bn' ? 'নিরাপদ ম্যানুয়াল ফর্ম' : 'Safe manual entry',
+      tone: 'bg-amber-50 text-amber-800',
+    },
+    {
+      num: '01700000003',
+      title: language === 'bn' ? 'কোনো মিল নেই' : 'No match',
+      meta: language === 'bn' ? 'সম্পূর্ণ ফাঁকা ফর্ম' : 'Blank manual form',
+      tone: 'bg-slate-100 text-slate-700',
+    },
+  ];
+
   const selectedDiv = BANGLADESH_DIVISIONS.find((d) => d.id === form.divisionId);
   const selectedDist = selectedDiv?.districts.find((d) => d.id === form.districtId);
 
@@ -93,11 +288,12 @@ export function AuthModal() {
     if (!res.ok) {
       setError(
         language === 'bn'
-          ? 'সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর লিখুন (যেমন 01700000001)।'
-          : 'Enter a valid 11-digit Bangladesh mobile number (e.g. 01700000001).'
+          ? 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন 01700000001)।'
+          : 'Enter a valid 11-digit mobile number (e.g. 01700000001).'
       );
       return;
     }
+    setDemoDropdownOpen(false);
     setMobile(res.challenge.mobile);
     setActiveChallenge(res.challenge);
     setOtp('');
@@ -107,22 +303,22 @@ export function AuthModal() {
     showToast(
       language === 'bn'
         ? isResend
-          ? `নতুন ডেমো ওটিপি: ${DEMO_OTP} (পূর্বেরটি বাতিল)`
+          ? `নতুন ডেমো ওটিপি: ${DEMO_OTP}`
           : `ডেমো ওটিপি: ${DEMO_OTP}`
         : isResend
-        ? `Resent demo OTP: ${DEMO_OTP} (previous invalidated)`
+        ? `Resent demo OTP: ${DEMO_OTP}`
         : `Demo OTP: ${DEMO_OTP}`,
       'info'
     );
   };
 
-  const handleRequestOtp = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleRequestOtp = (e?: React.FormEvent) => {
+    e?.preventDefault();
     setError('');
     if (isOffline) {
       setError(
         language === 'bn'
-          ? 'অফলাইনে ওটিপি পাঠানো যাবে না। ইন্টারনেট চালু করুন।'
+          ? 'অফলাইনে ওটিপি পাঠানো যায় না। ইন্টারনেট চালু করুন।'
           : 'OTP requires an active internet connection.'
       );
       return;
@@ -130,8 +326,8 @@ export function AuthModal() {
     issueChallenge(mobile, false);
   };
 
-  const handleVerifyOtp = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleVerifyOtp = (e?: React.FormEvent) => {
+    e?.preventDefault();
     setError('');
     if (isOffline) {
       setError(
@@ -147,14 +343,14 @@ export function AuthModal() {
       if (res.error === 'expired') {
         setError(
           language === 'bn'
-            ? 'ওটিপি-র মেয়াদ শেষ হয়ে গেছে। নতুন ওটিপি পাঠান।'
+            ? 'ওটিপি-র মেয়াদ শেষ হয়েছে। নতুন ওটিপি পাঠান।'
             : 'OTP has expired. Please request a new code.'
         );
       } else {
         setError(
           language === 'bn'
-            ? `ওটিপি মিলেনি। ডেমো কোড ${DEMO_OTP} ব্যবহার করুন।`
-            : `Incorrect OTP. Use demo code ${DEMO_OTP}.`
+            ? `ওটিপি মিলেনি। ডেমো কোড ${DEMO_OTP} দিন।`
+            : `Incorrect OTP. Enter demo code ${DEMO_OTP}.`
         );
       }
       return;
@@ -162,12 +358,11 @@ export function AuthModal() {
 
     const existing = authAdapter.findRegisteredAccount(mobile, localUsers);
     if (existing) {
-      // Both login & duplicate registration route directly to existing account (AUTH-01/02)
       if (mode === 'register') {
         showToast(
           language === 'bn'
-            ? 'এই নম্বরটি আগে থেকেই নিবন্ধিত — আপনার অ্যাকাউন্টে প্রবেশ করানো হলো।'
-            : 'This number is already registered — signed into your existing account.',
+            ? 'এই নম্বরটি আগে থেকেই নিবন্ধিত — লগইন করা হলো।'
+            : 'Already registered — signed into your account.',
           'info'
         );
       }
@@ -179,8 +374,8 @@ export function AuthModal() {
       setMode('register');
       showToast(
         language === 'bn'
-          ? 'নম্বরটি নিবন্ধিত নয় — নতুন অ্যাকাউন্ট শুরু করা হলো'
-          : 'Number not registered — continuing to account creation',
+          ? 'নতুন নম্বর — অ্যাকাউন্ট তৈরি শুরু হলো।'
+          : 'New number — continuing to account creation.',
         'info'
       );
     }
@@ -190,14 +385,11 @@ export function AuthModal() {
   const handlePriorCallerChoice = (calledBefore: boolean) => {
     setError('');
     if (!calledBefore) {
-      // AUTH-04: Branch No => genuinely blank fields and unchecked consents
       setMatchStatus(null);
       setForm({ ...BLANK_FORM });
       setStep('details');
       return;
     }
-
-    // AUTH-03: Branch Yes => deterministic fixture lookup; consents remain unchecked!
     const lookup = authAdapter.lookupPriorCaller(mobile);
     setMatchStatus(lookup.status);
     if (lookup.status === 'matched') {
@@ -210,21 +402,19 @@ export function AuthModal() {
         upazilaId: lookup.profile.upazilaId || '',
         address: lookup.profile.address || '',
         bloodGroup: lookup.profile.bloodGroup || '',
-        // Always require explicit user consent even when matched
         consentTerms: false,
         consentRecords: false,
         consentTips: false,
       });
       setStep('details');
     } else {
-      // Ambiguous or no match => genuinely blank manual form
       setForm({ ...BLANK_FORM });
       setStep('match_notice');
     }
   };
 
-  const handleDetailsNext = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleDetailsNext = (e?: React.FormEvent) => {
+    e?.preventDefault();
     setError('');
     if (!form.name.trim()) {
       setError(language === 'bn' ? 'পূর্ণ নাম লিখুন।' : 'Please enter full name.');
@@ -233,16 +423,16 @@ export function AuthModal() {
     if (!isValidDobIso(form.dob)) {
       setError(
         language === 'bn'
-          ? 'সঠিক জন্মতারিখ দিন (ভবিষ্যতের তারিখ গ্রহণযোগ্য নয়)।'
-          : 'Enter a valid date of birth (future dates are not allowed).'
+          ? 'সঠিক জন্মতারিখ দিন (ভবিষ্যতের তারিখ নয়)।'
+          : 'Enter a valid date of birth (not in the future).'
       );
       return;
     }
     if (!form.sex) {
       setError(
         language === 'bn'
-          ? 'মডিউল প্রযোজ্যতার জন্য লিঙ্গ নির্বাচন করুন।'
-          : 'Please select sex for module applicability.'
+          ? 'মডিউল প্রযোজ্যতার জন্য লিঙ্গ বেছে নিন।'
+          : 'Select sex for module applicability.'
       );
       return;
     }
@@ -250,15 +440,15 @@ export function AuthModal() {
       setError(
         language === 'bn'
           ? 'বিভাগ, জেলা ও উপজেলা নির্বাচন করুন।'
-          : 'Please select division, district, and upazila.'
+          : 'Select division, district, and upazila.'
       );
       return;
     }
     if (!form.consentTerms || !form.consentRecords) {
       setError(
         language === 'bn'
-          ? 'অ্যাকাউন্টের শর্তাবলি ও স্বাস্থ্য রেকর্ড সংরক্ষণ সম্মতি দিন।'
-          : 'Please accept account terms and health record handling consent.'
+          ? 'প্রয়োজনীয় দুটি সম্মতি বক্স টিক দিন।'
+          : 'Please accept the required consent checkboxes.'
       );
       return;
     }
@@ -308,157 +498,353 @@ export function AuthModal() {
       ? language === 'bn' ? 'অন্যান্য' : 'Other'
       : '—';
 
+  const handleStepBack = () => {
+    setError('');
+    setDemoDropdownOpen(false);
+    if (step === 'mobile') {
+      closeAuthModal();
+    } else if (step === 'otp') {
+      setStep('mobile');
+    } else if (step === 'prior_caller') {
+      setStep('otp');
+    } else if (step === 'match_notice' || step === 'details') {
+      setStep('prior_caller');
+    } else if (step === 'review') {
+      setStep('details');
+    }
+  };
+
+  const headerTitle =
+    mode === 'login'
+      ? language === 'bn'
+        ? 'স্বাস্থ্য বাতায়নে লগইন'
+        : 'Sign in to Shastho Batayon'
+      : language === 'bn'
+      ? 'নতুন অ্যাকাউন্ট খুলুন'
+      : 'Create your account';
+
+  const sheetFooter =
+    step === 'mobile' ? (
+      <div className="space-y-3">
+        <Button
+          type="button"
+          fullWidth
+          size="lg"
+          disabled={isOffline}
+          onClick={() => handleRequestOtp()}
+        >
+          {t('requestOtp', language)}
+        </Button>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A635E]">
+          <button
+            type="button"
+            onClick={() => {
+              setMode(mode === 'login' ? 'register' : 'login');
+              setError('');
+            }}
+            className="cursor-pointer font-medium hover:text-[#102A26]"
+          >
+            {mode === 'login' ? (
+              <>
+                {language === 'bn' ? 'অ্যাকাউন্ট নেই? ' : "Don't have an account? "}
+                <strong className="text-[#075C4A] underline-offset-2 hover:underline">
+                  {t('register', language)}
+                </strong>
+              </>
+            ) : (
+              <>
+                {language === 'bn' ? 'আগেই অ্যাকাউন্ট আছে? ' : 'Already registered? '}
+                <strong className="text-[#075C4A] underline-offset-2 hover:underline">
+                  {t('login', language)}
+                </strong>
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={openCallModal}
+            className="cursor-pointer font-semibold text-[#4A635E] hover:text-[#075C4A]"
+          >
+            {language === 'bn' ? 'সহায়তা প্রয়োজন?' : 'Need help?'}
+          </button>
+        </div>
+      </div>
+    ) : step === 'otp' ? (
+      <div className="space-y-3">
+        <Button
+          type="button"
+          fullWidth
+          size="lg"
+          disabled={isOffline || expirySeconds <= 0}
+          onClick={() => handleVerifyOtp()}
+        >
+          {t('verifyOtp', language)}
+        </Button>
+        <div className="flex items-center justify-between text-xs text-[#4A635E]">
+          <button
+            type="button"
+            onClick={() => {
+              setError('');
+              setStep('mobile');
+            }}
+            className="cursor-pointer font-semibold hover:text-[#075C4A]"
+          >
+            {language === 'bn' ? 'নম্বর পরিবর্তন করুন' : 'Change mobile number'}
+          </button>
+          <button
+            type="button"
+            disabled={resendTimer > 0 || isOffline}
+            onClick={() => issueChallenge(mobile, true)}
+            className="cursor-pointer font-semibold text-[#075C4A] disabled:text-[#86A09A]"
+          >
+            {resendTimer > 0
+              ? `${t('resendOtp', language)} (${formatDigits(resendTimer, language)}s)`
+              : t('resendOtp', language)}
+          </button>
+        </div>
+      </div>
+    ) : step === 'details' ? (
+      <div className="flex gap-2.5">
+        <Button variant="secondary" onClick={() => setStep('prior_caller')} className="shrink-0">
+          {t('back', language)}
+        </Button>
+        <Button fullWidth onClick={() => handleDetailsNext()}>
+          {t('next', language)}
+        </Button>
+      </div>
+    ) : step === 'review' ? (
+      <div className="flex gap-2.5">
+        <Button variant="secondary" onClick={() => setStep('details')} className="shrink-0">
+          {t('back', language)}
+        </Button>
+        <Button fullWidth onClick={handleCreateAccount}>
+          {language === 'bn' ? 'অ্যাকাউন্ট তৈরি ও প্রবেশ' : 'Create account & enter'}
+        </Button>
+      </div>
+    ) : undefined;
+
   return (
     <Modal
       open={authModalOpen}
       onClose={closeAuthModal}
-      title={mode === 'login' ? t('loginTitle', language) : t('registerTitle', language)}
+      onBack={handleStepBack}
+      title={headerTitle}
       maxWidth="max-w-lg"
+      headerAction={
+        <button
+          type="button"
+          onClick={toggleLanguage}
+          aria-label={language === 'bn' ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন'}
+          className="inline-flex h-10 items-center gap-1 rounded-xl border border-[#DCE6E3] bg-[#F8FBFA] px-2.5 text-xs font-semibold text-[#102A26] hover:bg-[#E6F4F0] cursor-pointer"
+        >
+          <Globe className="h-3.5 w-3.5 text-[#087F65]" />
+          <span>{language === 'bn' ? 'EN' : 'বাংলা'}</span>
+        </button>
+      }
+      footer={sheetFooter}
     >
-      <div className="space-y-4">
+      <div className="space-y-5">
         {isOffline && (
-          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
-            <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+          <div className="flex items-center gap-2.5 rounded-xl bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 border border-amber-200">
+            <WifiOff className="h-4 w-4 shrink-0 text-amber-700" />
             <span>
               {language === 'bn'
-                ? 'অফলাইন অবস্থায় লগইন, ওটিপি বা নতুন অ্যাকাউন্ট তৈরি করা যায় না।'
-                : 'Login, OTP verification, and registration are unavailable while offline.'}
+                ? 'অফলাইনে লগইন বা ওটিপি যাচাই করা যায় না।'
+                : 'Login and OTP require an internet connection.'}
             </span>
           </div>
         )}
 
         {step === 'mobile' && (
-          <div className="flex gap-2 rounded-xl bg-[#EEF4F2] p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('login');
-                setError('');
-              }}
-              className={`min-h-[42px] flex-1 rounded-lg text-sm font-semibold cursor-pointer ${
-                mode === 'login' ? 'bg-white text-[#075C4A] shadow-sm' : 'text-[#4A635E]'
-              }`}
-            >
-              {t('login', language)}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('register');
-                setError('');
-              }}
-              className={`min-h-[42px] flex-1 rounded-lg text-sm font-semibold cursor-pointer ${
-                mode === 'register' ? 'bg-white text-[#075C4A] shadow-sm' : 'text-[#4A635E]'
-              }`}
-            >
-              {t('register', language)}
-            </button>
-          </div>
-        )}
-
-        {step === 'mobile' && (
-          <form onSubmit={handleRequestOtp} className="space-y-4">
-            <Input
-              id="auth-mobile"
-              label={t('mobileLabel', language)}
-              type="tel"
-              inputMode="tel"
-              placeholder="01700000001"
-              value={mobile}
-              onChange={(e) => setMobile(e.target.value)}
-              error={error}
-            />
-
-            <div className="rounded-xl border border-[#DCE6E3] bg-[#F8FBFA] p-3 text-xs text-[#4A635E] space-y-1.5">
-              <div className="font-bold text-[#102A26]">
-                {language === 'bn' ? 'দ্রুত ডেমো নম্বর (ট্যাপ করুন):' : 'Quick demo fixtures (tap to fill):'}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { num: '01700000001', label: language === 'bn' ? 'নিবন্ধিত (রহিমা)' : 'Registered (F)' },
-                  { num: '01700000004', label: language === 'bn' ? 'নিবন্ধিত (করিম)' : 'Registered (M)' },
-                  { num: '01700000005', label: language === 'bn' ? 'পূর্বের কলার (মিল)' : 'Prior caller (Match)' },
-                  { num: '01700000002', label: language === 'bn' ? 'একাধিক মিল' : 'Ambiguous' },
-                  { num: '01700000003', label: language === 'bn' ? 'মিল নেই' : 'No match' },
-                ].map((fx) => (
-                  <button
-                    key={fx.num}
-                    type="button"
-                    onClick={() => setMobile(fx.num)}
-                    className="rounded-lg border border-[#CBD9D5] bg-white px-2.5 py-1.5 font-medium text-[#102A26] hover:bg-[#E6F4F0] cursor-pointer tabular-nums"
-                  >
-                    {fx.num} · {fx.label}
-                  </button>
-                ))}
+          <form onSubmit={handleRequestOtp} className="space-y-5">
+            <div className="flex items-center gap-3.5">
+              <AuthWelcomeBadge className="h-13 w-13 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[#102A26]">
+                  {mode === 'login'
+                    ? language === 'bn'
+                      ? 'আপনার ১১ সংখ্যার মোবাইল নম্বর দিন'
+                      : 'Enter your 11-digit mobile number'
+                    : language === 'bn'
+                    ? 'মোবাইল নম্বর যাচাই করে শুরু করুন'
+                    : 'Verify your mobile number to begin'}
+                </p>
+                <p className="text-xs text-[#4A635E]">
+                  {language === 'bn'
+                    ? 'বক্সে ট্যাপ করলে ডেমো নম্বর তালিকা দেখা যাবে।'
+                    : 'Tap any digit box to pick a quick demo number.'}
+                </p>
               </div>
             </div>
 
-            <Button type="submit" fullWidth disabled={isOffline}>
-              <Phone className="h-4.5 w-4.5" />
-              <span>{t('requestOtp', language)}</span>
-            </Button>
+            {/* Segmented Account Type Toggle */}
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#EEF4F2] p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('login');
+                  setError('');
+                }}
+                className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                  mode === 'login' ? 'bg-white text-[#075C4A] shadow-sm' : 'text-[#4A635E]'
+                }`}
+              >
+                <UserCheck className="h-4 w-4" />
+                <span>{t('login', language)}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('register');
+                  setError('');
+                }}
+                className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                  mode === 'register' ? 'bg-white text-[#075C4A] shadow-sm' : 'text-[#4A635E]'
+                }`}
+              >
+                <UserPlus className="h-4 w-4" />
+                <span>{t('register', language)}</span>
+              </button>
+            </div>
+
+            {/* 11-box segmented mobile input with anchored demo dropdown */}
+            <div ref={dropdownWrapRef} className="relative space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="auth-mobile-0"
+                  className="text-sm font-semibold text-[#102A26]"
+                >
+                  {t('mobileLabel', language)}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setDemoDropdownOpen((o) => !o)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#075C4A] hover:underline cursor-pointer"
+                >
+                  <span>{language === 'bn' ? 'ডেমো নম্বর' : 'Demo numbers'}</span>
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${demoDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
+              </div>
+
+              <SegmentedDigitInput
+                length={11}
+                value={mobile}
+                onChange={(next) => {
+                  setMobile(next);
+                  setError('');
+                }}
+                ariaLabelPrefix={language === 'bn' ? 'মোবাইল নম্বর অঙ্ক' : 'Mobile digit'}
+                inputIdPrefix="auth-mobile"
+                hasError={Boolean(error)}
+                onFocusAny={() => setDemoDropdownOpen(true)}
+              />
+
+              {/* Quick Demo Numbers Dropdown — appears on click/focus */}
+              {demoDropdownOpen && (
+                <div
+                  role="listbox"
+                  aria-label={language === 'bn' ? 'দ্রুত ডেমো নম্বর তালিকা' : 'Quick demo numbers'}
+                  className="z-20 mt-1.5 overflow-hidden rounded-2xl border border-[#CBD9D5] bg-white shadow-lg"
+                >
+                  <div className="border-b border-[#EDF2F0] bg-[#F8FBFA] px-3.5 py-2 text-[11px] font-bold uppercase tracking-wide text-[#4A635E]">
+                    {language === 'bn' ? 'যেকোনো নম্বরে ট্যাপ করুন' : 'Tap a demo number to fill'}
+                  </div>
+                  <div className="divide-y divide-[#F1F5F3]">
+                    {demoFixtures.map((fx) => (
+                      <button
+                        key={fx.num}
+                        type="button"
+                        role="option"
+                        aria-selected={mobile === fx.num}
+                        onClick={() => {
+                          setMobile(fx.num);
+                          setError('');
+                          setDemoDropdownOpen(false);
+                        }}
+                        className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[#E6F4F0]/60 cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-sm font-bold tabular-nums text-[#102A26]">
+                            {fx.num}
+                          </div>
+                          <div className="text-xs text-[#4A635E] truncate">{fx.title}</div>
+                        </div>
+                        <span className={`shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold ${fx.tone}`}>
+                          {fx.meta}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {error && (
+                <p role="alert" className="text-sm font-medium text-[#B91C1C]">
+                  {error}
+                </p>
+              )}
+            </div>
+
+            {/* Keep a subtle sr-only submit button for Enter key inside input */}
+            <button type="submit" className="sr-only">
+              {t('requestOtp', language)}
+            </button>
           </form>
         )}
 
         {step === 'otp' && (
-          <form onSubmit={handleVerifyOtp} className="space-y-4">
-            <div className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-xs text-[#075C4A] space-y-1">
-              <p className="font-bold">{t('demoOtpNote', language)}</p>
-              <p className="tabular-nums">
-                {language === 'bn' ? 'নম্বর:' : 'Mobile:'} {mobile} ·{' '}
-                {expirySeconds > 0
-                  ? language === 'bn'
-                    ? `মেয়াদ: ${formatCountdown(expirySeconds)}`
-                    : `Expires in ${formatCountdown(expirySeconds)}`
-                  : language === 'bn'
-                  ? 'মেয়াদ শেষ'
-                  : 'Expired'}
-              </p>
+          <form onSubmit={handleVerifyOtp} className="space-y-5">
+            <div className="flex items-start gap-3 rounded-2xl bg-[#E6F4F0]/75 px-4 py-3 text-sm text-[#075C4A]">
+              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#087F65]" />
+              <div className="min-w-0 space-y-0.5">
+                <p className="font-bold">{t('demoOtpNote', language)}</p>
+                <p className="text-xs tabular-nums text-[#075C4A]/90">
+                  {mobile} ·{' '}
+                  {expirySeconds > 0
+                    ? language === 'bn'
+                      ? `মেয়াদ ${formatCountdown(expirySeconds)}`
+                      : `Expires in ${formatCountdown(expirySeconds)}`
+                    : language === 'bn'
+                    ? 'মেয়াদ শেষ'
+                    : 'Expired'}
+                </p>
+              </div>
             </div>
-            <Input
-              id="auth-otp"
-              label={t('otpLabel', language)}
-              inputMode="numeric"
-              maxLength={6}
-              placeholder="123456"
-              value={otp}
-              onChange={(e) => setOtp(normalizeOtp(e.target.value))}
-              error={error}
-              className="text-center text-xl font-bold tracking-[0.35em] tabular-nums"
-            />
-            <div className="flex items-center justify-between text-xs">
-              <button
-                type="button"
-                onClick={() => {
+
+            <div className="space-y-2.5">
+              <label htmlFor="auth-otp-0" className="block text-sm font-semibold text-[#102A26]">
+                {t('otpLabel', language)}
+              </label>
+              <SegmentedDigitInput
+                length={6}
+                value={otp}
+                onChange={(next) => {
+                  setOtp(normalizeOtp(next));
                   setError('');
-                  setStep('mobile');
                 }}
-                className="font-semibold text-[#4A635E] hover:text-[#102A26] cursor-pointer"
-              >
-                {t('back', language)}
-              </button>
-              <button
-                type="button"
-                disabled={resendTimer > 0 || isOffline}
-                onClick={() => issueChallenge(mobile, true)}
-                className="font-semibold text-[#075C4A] disabled:text-[#7E9690] cursor-pointer"
-              >
-                {resendTimer > 0
-                  ? `${t('resendOtp', language)} (${formatDigits(resendTimer, language)}s)`
-                  : t('resendOtp', language)}
-              </button>
+                ariaLabelPrefix={language === 'bn' ? 'ওটিপি অঙ্ক' : 'OTP digit'}
+                inputIdPrefix="auth-otp"
+                autoFocusFirst
+                hasError={Boolean(error)}
+              />
+              {error && (
+                <p role="alert" className="text-sm font-medium text-[#B91C1C]">
+                  {error}
+                </p>
+              )}
             </div>
-            <Button type="submit" fullWidth disabled={isOffline || expirySeconds <= 0}>
+
+            <button type="submit" className="sr-only">
               {t('verifyOtp', language)}
-            </Button>
+            </button>
           </form>
         )}
 
         {step === 'prior_caller' && (
-          <div className="space-y-4">
-            <div className="flex items-start gap-3">
-              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-700">
-                <Phone className="h-5.5 w-5.5" />
+          <div className="space-y-5 py-1">
+            <div className="flex items-start gap-3.5">
+              <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-700">
+                <Phone className="h-6 w-6" />
               </span>
               <div>
                 <h3 className="text-base font-bold text-[#102A26]">
@@ -466,17 +852,17 @@ export function AuthModal() {
                 </h3>
                 <p className="mt-1 text-sm text-[#4A635E]">
                   {language === 'bn'
-                    ? 'হ্যাঁ হলে ডেমো রেকর্ড থেকে আপনার তথ্য যাচাইয়ের জন্য বসানো হবে; না হলে সম্পূর্ণ ফাঁকা ফর্ম পাবেন।'
-                    : 'Choosing Yes checks our sample prior-caller fixture to pre-fill fields. Choosing No starts a completely blank form.'}
+                    ? 'হ্যাঁ হলে নমুনা রেকর্ড থেকে তথ্য বসানো হবে; না হলে ফাঁকা ফর্ম পাবেন।'
+                    : 'Yes checks sample caller records to pre-fill. No opens a blank form.'}
                 </p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <Button onClick={() => handlePriorCallerChoice(true)}>
+              <Button size="lg" onClick={() => handlePriorCallerChoice(true)}>
                 {t('yes', language)} — {language === 'bn' ? 'তথ্য খুঁজুন' : 'Match info'}
               </Button>
-              <Button variant="secondary" onClick={() => handlePriorCallerChoice(false)}>
+              <Button size="lg" variant="secondary" onClick={() => handlePriorCallerChoice(false)}>
                 {t('no', language)} — {language === 'bn' ? 'ফাঁকা ফর্ম' : 'Blank form'}
               </Button>
             </div>
@@ -485,7 +871,7 @@ export function AuthModal() {
 
         {step === 'match_notice' && (
           <div className="space-y-4">
-            <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+            <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
               <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
               <div>
                 <div className="font-bold">
@@ -499,17 +885,17 @@ export function AuthModal() {
                 </div>
                 <p className="mt-1 text-xs">
                   {language === 'bn'
-                    ? 'নিরাপত্তার স্বার্থে অন্য কারও তথ্য দেখানো হয়নি। অনুগ্রহ করে নিজে তথ্য পূরণ করুন।'
-                    : 'To protect privacy, no unverified record is displayed. Please continue safely with manual entry.'}
+                    ? 'নিরাপত্তার স্বার্থে অন্য কারও তথ্য দেখানো হয়নি। নিজে তথ্য পূরণ করুন।'
+                    : 'For privacy, no unverified record is shown. Continue with manual entry.'}
                 </p>
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2.5">
               <Button variant="secondary" onClick={() => setStep('prior_caller')}>
                 {t('back', language)}
               </Button>
               <Button fullWidth onClick={() => setStep('details')}>
-                {language === 'bn' ? 'নিজে তথ্য পূরণ করুন' : 'Continue to manual entry'}
+                {language === 'bn' ? 'নিজে তথ্য পূরণ করুন' : 'Continue manually'}
               </Button>
             </div>
           </div>
@@ -522,8 +908,8 @@ export function AuthModal() {
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-[#087F65]" />
                 <span>
                   {language === 'bn'
-                    ? 'নমুনা পূর্ববর্তী কলারের তথ্য বসানো হয়েছে — যাচাই করে নিচে সম্মতি দিন।'
-                    : 'Sample prior-caller details pre-filled — please review and explicitly check consents below.'}
+                    ? 'নমুনা তথ্য বসানো হয়েছে — যাচাই করে নিচে সম্মতি দিন।'
+                    : 'Sample details pre-filled — review and check consents below.'}
                 </span>
               </div>
             )}
@@ -552,7 +938,7 @@ export function AuthModal() {
               />
               <Select
                 id="reg-sex"
-                label={language === 'bn' ? 'লিঙ্গ (মডিউল প্রযোজ্যতা) *' : 'Sex (module relevance) *'}
+                label={language === 'bn' ? 'লিঙ্গ *' : 'Sex *'}
                 value={form.sex}
                 onChange={(v) => setForm((f) => ({ ...f, sex: v as '' | UserProfile['sex'] }))}
                 options={[
@@ -569,14 +955,9 @@ export function AuthModal() {
                 id="reg-div"
                 label={language === 'bn' ? 'বিভাগ *' : 'Division *'}
                 value={form.divisionId}
-                onChange={(divisionId) => {
-                  setForm((f) => ({
-                    ...f,
-                    divisionId,
-                    districtId: '',
-                    upazilaId: '',
-                  }));
-                }}
+                onChange={(divisionId) =>
+                  setForm((f) => ({ ...f, divisionId, districtId: '', upazilaId: '' }))
+                }
                 options={[
                   { value: '', label: language === 'bn' ? 'নির্বাচন...' : 'Select...' },
                   ...BANGLADESH_DIVISIONS.map((d) => ({ value: d.id, label: pickText(d.name, language) })),
@@ -587,9 +968,7 @@ export function AuthModal() {
                 label={language === 'bn' ? 'জেলা *' : 'District *'}
                 value={form.districtId}
                 disabled={!form.divisionId}
-                onChange={(districtId) => {
-                  setForm((f) => ({ ...f, districtId, upazilaId: '' }));
-                }}
+                onChange={(districtId) => setForm((f) => ({ ...f, districtId, upazilaId: '' }))}
                 options={[
                   { value: '', label: language === 'bn' ? 'নির্বাচন...' : 'Select...' },
                   ...(selectedDiv?.districts || []).map((d) => ({
@@ -636,8 +1015,8 @@ export function AuthModal() {
               />
             </div>
 
-            <div className="space-y-2 rounded-xl border border-[#DCE6E3] bg-[#F8FBFA] p-3 text-xs">
-              <label className="flex items-start gap-2 cursor-pointer">
+            <div className="space-y-2.5 rounded-2xl border border-[#DCE6E3] bg-[#F8FBFA] p-3.5 text-xs">
+              <label className="flex items-start gap-2.5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={form.consentTerms}
@@ -646,11 +1025,11 @@ export function AuthModal() {
                 />
                 <span>
                   {language === 'bn'
-                    ? 'আমি প্রোটোটাইপ অ্যাকাউন্ট শর্তাবলি মেনে নিচ্ছি। (বাধ্যতামূলক)'
-                    : 'I accept the prototype account terms. (Required)'}
+                    ? 'আমি প্রোটোটাইপ অ্যাকাউন্ট শর্তাবলি মেনে নিচ্ছি। *'
+                    : 'I accept the prototype account terms. *'}
                 </span>
               </label>
-              <label className="flex items-start gap-2 cursor-pointer">
+              <label className="flex items-start gap-2.5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={form.consentRecords}
@@ -659,11 +1038,11 @@ export function AuthModal() {
                 />
                 <span>
                   {language === 'bn'
-                    ? 'এই ব্রাউজারে নমুনা স্বাস্থ্য তথ্য সংরক্ষণে সম্মতি দিচ্ছি। (বাধ্যতামূলক)'
-                    : 'I consent to storing sample health records locally in this browser. (Required)'}
+                    ? 'এই ব্রাউজারে নমুনা স্বাস্থ্য তথ্য সংরক্ষণে সম্মতি দিচ্ছি। *'
+                    : 'I consent to storing sample health records locally. *'}
                 </span>
               </label>
-              <label className="flex items-start gap-2 cursor-pointer">
+              <label className="flex items-start gap-2.5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={form.consentTips}
@@ -673,7 +1052,7 @@ export function AuthModal() {
                 <span>
                   {language === 'bn'
                     ? 'দৈনিক স্বাস্থ্য টিপস পেতে চাই (ঐচ্ছিক)'
-                    : 'Receive optional preventive health tips (Optional)'}
+                    : 'Receive optional daily health tips'}
                 </span>
               </label>
             </div>
@@ -683,15 +1062,9 @@ export function AuthModal() {
                 {error}
               </p>
             )}
-
-            <div className="flex gap-2">
-              <Button variant="secondary" onClick={() => setStep('prior_caller')}>
-                {t('back', language)}
-              </Button>
-              <Button type="submit" fullWidth>
-                {t('next', language)}
-              </Button>
-            </div>
+            <button type="submit" className="sr-only">
+              {t('next', language)}
+            </button>
           </form>
         )}
 
@@ -701,36 +1074,28 @@ export function AuthModal() {
               <ShieldCheck className="h-5 w-5" />
               <span>
                 {language === 'bn'
-                  ? 'তথ্যগুলো যাচাই করে অ্যাকাউন্ট তৈরি করুন'
-                  : 'Review details and create your account'}
+                  ? 'তথ্য যাচাই করে নিশ্চিত করুন'
+                  : 'Review your details'}
               </span>
             </div>
-            <dl className="grid grid-cols-2 gap-3 rounded-xl border border-[#DCE6E3] bg-[#F8FBFA] p-4 text-sm">
+            <dl className="grid grid-cols-2 gap-3.5 rounded-2xl border border-[#DCE6E3] bg-[#F8FBFA] p-4 text-sm">
               <div>
                 <dt className="text-xs text-[#4A635E]">{language === 'bn' ? 'নাম' : 'Name'}</dt>
-                <dd className="font-bold">{form.name}</dd>
+                <dd className="font-bold text-[#102A26]">{form.name}</dd>
               </div>
               <div>
                 <dt className="text-xs text-[#4A635E]">{t('mobileLabel', language)}</dt>
-                <dd className="font-bold tabular-nums">{mobile}</dd>
+                <dd className="font-bold tabular-nums text-[#102A26]">{mobile}</dd>
               </div>
               <div>
                 <dt className="text-xs text-[#4A635E]">{language === 'bn' ? 'জন্মতারিখ' : 'DOB'}</dt>
-                <dd className="font-semibold tabular-nums">{form.dob}</dd>
+                <dd className="font-semibold tabular-nums text-[#102A26]">{form.dob}</dd>
               </div>
               <div>
                 <dt className="text-xs text-[#4A635E]">{language === 'bn' ? 'লিঙ্গ' : 'Sex'}</dt>
-                <dd className="font-semibold">{sexLabel(form.sex)}</dd>
+                <dd className="font-semibold text-[#102A26]">{sexLabel(form.sex)}</dd>
               </div>
             </dl>
-            <div className="flex gap-2">
-              <Button variant="secondary" onClick={() => setStep('details')}>
-                {t('back', language)}
-              </Button>
-              <Button fullWidth onClick={handleCreateAccount}>
-                {language === 'bn' ? 'অ্যাকাউন্ট তৈরি ও প্রবেশ করুন' : 'Create account & enter'}
-              </Button>
-            </div>
           </div>
         )}
       </div>

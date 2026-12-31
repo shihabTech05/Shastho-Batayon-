@@ -216,26 +216,51 @@ export function isStructurallyValidPdf(bytes: Uint8Array): boolean {
   // 3. Validate xref table or XRef stream at the exact startxref byte offset
   const fromXref = text.slice(xrefOffset);
   let rootObjNum: number | null = null;
+  let parsedTraditionalXref = false;
+  const inUseXrefObjNums = new Set<number>();
 
   if (/^xref[\r\n]/.test(fromXref)) {
     const trailerIdx = fromXref.indexOf('trailer');
     if (trailerIdx < 10) return false;
 
     const xrefSection = fromXref.slice(0, trailerIdx);
-    const entryMatches = [...xrefSection.matchAll(/(\d{10})\s+(\d{5})\s+([fn])/g)];
-    if (entryMatches.length < 3) return false;
-
+    const lines = xrefSection.split(/\r?\n/).slice(1); // skip 'xref' line
+    let currentObjNum: number | null = null;
+    let remainingInSub = 0;
     let validInUseCount = 0;
-    for (const m of entryMatches) {
-      if (m[3] === 'n') {
-        const objOffset = Number.parseInt(m[1], 10);
+    let parsedEntries = 0;
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      const subMatch = line.match(/^(\d+)\s+(\d+)$/);
+      if (subMatch && remainingInSub === 0) {
+        currentObjNum = Number.parseInt(subMatch[1], 10);
+        remainingInSub = Number.parseInt(subMatch[2], 10);
+        continue;
+      }
+      const entryMatch = line.match(/^(\d{10})\s+(\d{5})\s+([fn])$/);
+      if (!entryMatch || currentObjNum === null || remainingInSub <= 0) {
+        return false;
+      }
+      if (entryMatch[3] === 'n') {
+        const objOffset = Number.parseInt(entryMatch[1], 10);
         if (objOffset <= 8 || objOffset >= xrefOffset) return false;
         const sliceAtObj = text.slice(objOffset, objOffset + 32);
-        if (!/^\d+\s+\d+\s+obj\b/.test(sliceAtObj)) return false;
+        const headerMatch = sliceAtObj.match(/^(\d+)\s+\d+\s+obj\b/);
+        if (!headerMatch) return false;
+        const actualObjNum = Number.parseInt(headerMatch[1], 10);
+        if (actualObjNum !== currentObjNum) return false;
+        inUseXrefObjNums.add(currentObjNum);
         validInUseCount += 1;
       }
+      currentObjNum += 1;
+      remainingInSub -= 1;
+      parsedEntries += 1;
     }
-    if (validInUseCount < 3) return false;
+
+    if (parsedEntries < 3 || validInUseCount < 3 || remainingInSub !== 0) return false;
+    parsedTraditionalXref = true;
 
     const trailerSection = fromXref.slice(trailerIdx);
     const trailerDictMatch = trailerSection.match(/trailer[\r\n\s]*<<([\s\S]*?)>>/);
@@ -263,7 +288,7 @@ export function isStructurallyValidPdf(bytes: Uint8Array): boolean {
 
   if (rootObjNum === null) return false;
 
-  // 4. Verify indirect object graph: /Catalog -> /Pages -> /Page
+  // 4. Verify indirect object graph recursively: /Catalog -> /Pages -> /Kids -> /Page
   const objects = new Map<number, string>();
   const objRegex = /(?:^|[\r\n])(\d+)\s+(\d+)\s+obj\b([\s\S]*?)endobj/g;
   for (const match of text.matchAll(objRegex)) {
@@ -271,30 +296,55 @@ export function isStructurallyValidPdf(bytes: Uint8Array): boolean {
     objects.set(objNum, match[3]);
   }
 
+  if (parsedTraditionalXref && !inUseXrefObjNums.has(rootObjNum)) return false;
   const rootBody = objects.get(rootObjNum);
   if (!rootBody || !/\/Type\s*\/Catalog\b/.test(rootBody)) return false;
   const pagesRefMatch = rootBody.match(/\/Pages\s+(\d+)\s+\d+\s+R/);
   if (!pagesRefMatch) return false;
 
   const pagesObjNum = Number.parseInt(pagesRefMatch[1], 10);
-  const pagesBody = objects.get(pagesObjNum);
-  if (
-    !pagesBody ||
-    !/\/Type\s*\/Pages\b/.test(pagesBody) ||
-    !/\/Kids\s*\[[^\]]*\d+\s+\d+\s+R/.test(pagesBody) ||
-    !/\/Count\s+[1-9]\d*/.test(pagesBody)
-  ) {
-    return false;
-  }
+  const visited = new Set<number>();
 
-  let hasPageObj = false;
-  for (const body of objects.values()) {
-    if (/\/Type\s*\/Page(?![a-zA-Z])/.test(body)) {
-      hasPageObj = true;
-      break;
+  const validatePageNode = (nodeObjNum: number, expectPagesRoot: boolean): number => {
+    if (visited.has(nodeObjNum)) return -1;
+    visited.add(nodeObjNum);
+    if (parsedTraditionalXref && !inUseXrefObjNums.has(nodeObjNum)) return -1;
+    const body = objects.get(nodeObjNum);
+    if (!body) return -1;
+
+    if (/\/Type\s*\/Pages\b/.test(body)) {
+      const kidsMatch = body.match(/\/Kids\s*\[([^\]]*)\]/);
+      const countMatch = body.match(/\/Count\s+(\d+)/);
+      if (!kidsMatch || !countMatch) return -1;
+      const declaredCount = Number.parseInt(countMatch[1], 10);
+      if (declaredCount < 1) return -1;
+
+      const kidRefs = [...kidsMatch[1].matchAll(/(\d+)\s+\d+\s+R/g)].map((m) =>
+        Number.parseInt(m[1], 10)
+      );
+      if (kidRefs.length === 0) return -1;
+      // Ensure /Kids array contains only valid indirect references (no stray garbage tokens)
+      const stripped = kidsMatch[1].replace(/\d+\s+\d+\s+R/g, '').trim();
+      if (stripped.length > 0) return -1;
+
+      let totalPages = 0;
+      for (const kidNum of kidRefs) {
+        const sub = validatePageNode(kidNum, false);
+        if (sub <= 0) return -1;
+        totalPages += sub;
+      }
+      return totalPages;
     }
-  }
-  return hasPageObj;
+
+    if (!expectPagesRoot && /\/Type\s*\/Page(?![a-zA-Z])/.test(body)) {
+      return 1;
+    }
+
+    return -1;
+  };
+
+  const pageCount = validatePageNode(pagesObjNum, true);
+  return pageCount > 0;
 }
 
 /**
@@ -334,8 +384,8 @@ export async function validateReportFileBytes(
   }
 
   if (mimeType === 'image/png') {
-    const isPng =
-      bytes.byteLength >= 33 &&
+    const hasPngSig =
+      bytes.byteLength >= 45 &&
       bytes[0] === 0x89 &&
       bytes[1] === 0x50 &&
       bytes[2] === 0x4e &&
@@ -344,7 +394,51 @@ export async function validateReportFileBytes(
       bytes[5] === 0x0a &&
       bytes[6] === 0x1a &&
       bytes[7] === 0x0a;
-    if (!isPng) return { valid: false, reason: 'corrupt_image' };
+    if (!hasPngSig) return { valid: false, reason: 'corrupt_image' };
+
+    // Walk PNG binary chunks strictly: must start with IHDR (dims > 0), include non-empty IDAT, end with IEND (len 0)
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let offset = 8;
+    let sawIhdr = false;
+    let sawIdat = false;
+    let sawIend = false;
+    let chunkIndex = 0;
+
+    while (offset < bytes.byteLength) {
+      if (offset + 12 > bytes.byteLength) return { valid: false, reason: 'corrupt_image' };
+      const length = view.getUint32(offset, false);
+      const chunkEnd = offset + 12 + length;
+      if (chunkEnd > bytes.byteLength) return { valid: false, reason: 'corrupt_image' };
+      const type = String.fromCharCode(
+        bytes[offset + 4],
+        bytes[offset + 5],
+        bytes[offset + 6],
+        bytes[offset + 7]
+      );
+
+      if (chunkIndex === 0) {
+        if (type !== 'IHDR' || length !== 13) return { valid: false, reason: 'corrupt_image' };
+        const width = view.getUint32(offset + 8, false);
+        const height = view.getUint32(offset + 12, false);
+        if (width === 0 || height === 0) return { valid: false, reason: 'corrupt_image' };
+        sawIhdr = true;
+      } else if (type === 'IDAT') {
+        if (length > 0) sawIdat = true;
+      } else if (type === 'IEND') {
+        if (length !== 0 || chunkEnd !== bytes.byteLength) {
+          return { valid: false, reason: 'corrupt_image' };
+        }
+        sawIend = true;
+      }
+
+      offset = chunkEnd;
+      chunkIndex += 1;
+      if (sawIend) break;
+    }
+
+    if (!sawIhdr || !sawIdat || !sawIend) {
+      return { valid: false, reason: 'corrupt_image' };
+    }
   } else if (mimeType === 'image/jpeg') {
     const isJpeg =
       bytes.byteLength >= 16 &&

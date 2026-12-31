@@ -5,6 +5,7 @@ import {
   applyConflictResolution,
   computePregnancyProgress,
   computeSchematicDistanceKm,
+  countUniqueSucceededSyncOps,
   detectUrgentHealthSignal,
   enqueueDeduplicatedSync,
   estimateNextPeriodDate,
@@ -20,6 +21,7 @@ import {
   isModuleApplicableForUser,
   normalizeStrandedConversations,
   normalizeStrandedSyncQueue,
+  removeSyncQueueItemsForPerson,
   searchFeedItems,
   validateShareCodeAttempt,
 } from './domainLogic';
@@ -540,4 +542,115 @@ test('LANG-02: formatLocalizedAuthorizedNote and formatLocalizedSharedSummaryTex
   );
   assert.equal(formatLocalizedSharedSummaryText('My custom checkup 2026', 'bn'), 'My custom checkup 2026');
 });
+
+test('REC-01: rejects broken /Kids PDF with valid xref offsets and stray /Type /Page object', async () => {
+  const header = '%PDF-1.4\n';
+  const obj1 = '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n';
+  const obj2 = '2 0 obj\n<< /Type /Pages /Kids [9 0 R] /Count 1 >>\nendobj\n';
+  const obj3 = '3 0 obj\n<< /Type /Page /Parent 2 0 R >>\nendobj\n';
+  const off1 = header.length;
+  const off2 = off1 + obj1.length;
+  const off3 = off2 + obj2.length;
+  const xrefOff = off3 + obj3.length;
+  const pad = (n: number) => String(n).padStart(10, '0');
+  const xref =
+    `xref\n0 4\n0000000000 65535 f \n${pad(off1)} 00000 n \n${pad(off2)} 00000 n \n${pad(off3)} 00000 n \n` +
+    `trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n${xrefOff}\n%%EOF\n`;
+  const pdf = header + obj1 + obj2 + obj3 + xref;
+  const res = await validateReportFileBytes(new Blob([pdf], { type: 'application/pdf' }), 'application/pdf', 5 * 1024 * 1024);
+  assert.deepEqual(res, { valid: false, reason: 'corrupt_pdf' });
+});
+
+test('REC-01: rejects 40-byte magic-only PNG and accepts valid 1x1 PNG with IHDR/IDAT/IEND chunks', async () => {
+  const forged = new Uint8Array(40);
+  forged.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+  const forgedRes = await validateReportFileBytes(new Blob([forged], { type: 'image/png' }), 'image/png', 5 * 1024 * 1024);
+  assert.deepEqual(forgedRes, { valid: false, reason: 'corrupt_image' });
+
+  const validPng = Uint8Array.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
+    0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xe0, 0xa8, 0x4f, 0xfd,
+    0x0f, 0x00, 0x03, 0x6b, 0x01, 0xec, 0x88, 0xaf, 0xde, 0x82, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45,
+    0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+  ]);
+  const validRes = await validateReportFileBytes(new Blob([validPng], { type: 'image/png' }), 'image/png', 5 * 1024 * 1024);
+  assert.deepEqual(validRes, { valid: true });
+});
+
+test('DASH-05: removeSyncQueueItemsForPerson removes dependent MOD-01 queue rows while preserving self', () => {
+  const queue: SyncQueueItem[] = [
+    {
+      id: 'q1',
+      entityType: 'module',
+      entityId: 'MOD-01',
+      personId: 'dep-1',
+      summary: { bn: 'নির্ভরশীল টিকা', en: 'Dep vaccine' },
+      createdAt: '2026-12-30T00:00:00Z',
+      status: 'pending',
+      retryCount: 0,
+    },
+    {
+      id: 'q2',
+      entityType: 'module',
+      entityId: 'MOD-01',
+      personId: 'self',
+      summary: { bn: 'নিজের টিকা', en: 'Self vaccine' },
+      createdAt: '2026-12-30T00:00:00Z',
+      status: 'pending',
+      retryCount: 0,
+    },
+    {
+      id: 'q3',
+      entityType: 'family',
+      entityId: 'dep-1',
+      summary: { bn: 'নির্ভরশীল তথ্য', en: 'Dep profile' },
+      createdAt: '2026-12-30T00:00:00Z',
+      status: 'pending',
+      retryCount: 0,
+    },
+  ];
+  const remaining = removeSyncQueueItemsForPerson(queue, 'dep-1');
+  assert.deepEqual(remaining.map((q) => q.id), ['q2']);
+});
+
+test('OFF-02 & UX-03: countUniqueSucceededSyncOps deduplicates report queue item and report row', () => {
+  const pending: SyncQueueItem[] = [
+    {
+      id: 'q-rep-1',
+      entityType: 'report',
+      entityId: 'rep-1',
+      summary: { bn: 'রিপোর্ট', en: 'Report' },
+      createdAt: '2026-12-30T00:00:00Z',
+      status: 'pending',
+      retryCount: 0,
+    },
+    {
+      id: 'q-mod-1',
+      entityType: 'module',
+      entityId: 'MOD-01',
+      summary: { bn: 'মডিউল', en: 'Module' },
+      createdAt: '2026-12-30T00:00:00Z',
+      status: 'pending',
+      retryCount: 0,
+    },
+  ];
+  // 1 report (present in both queue & reportIds) + 1 module = 2 unique ops (NOT 3)
+  assert.equal(countUniqueSucceededSyncOps(pending, new Set(['rep-1']), new Set()), 2);
+  // Missing metadata on rep-1 puts it in failedEntityIds -> only q-mod-1 counts as succeeded (1)
+  assert.equal(countUniqueSucceededSyncOps(pending, new Set(), new Set(['rep-1'])), 1);
+});
+
+test('NOT-02: getPersonReminderSetting keeps self and dependent MOD-01 reminder state independent', () => {
+  const ms = createInitialModuleState('female');
+  ms.reminders['MOD-01'] = { enabled: true, frequency: 'weekly', language: 'bn', discreet: true, dismissedIds: [] };
+  ms.personReminders = {
+    'MOD-01:self': { enabled: false, frequency: 'weekly', language: 'bn', discreet: true, dismissedIds: [] },
+    'MOD-01:dep-1': { enabled: true, frequency: 'daily', language: 'en', discreet: true, dismissedIds: [] },
+  };
+  assert.equal(getPersonReminderSetting(ms, 'MOD-01', 'self', 'bn').enabled, false);
+  assert.equal(getPersonReminderSetting(ms, 'MOD-01', 'dep-1', 'en').enabled, true);
+  assert.equal(getPersonReminderSetting(ms, 'MOD-01', 'dep-2', 'en').enabled, false);
+});
+
 

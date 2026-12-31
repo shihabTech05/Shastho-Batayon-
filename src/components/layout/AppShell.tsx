@@ -56,9 +56,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isChatRoute = route === 'jiggasha';
 
   return (
-    <div className="min-h-screen bg-[#F6F8F7] text-[#102A26] flex flex-col">
-      {/* Compact Sticky Top App Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#DCE6E3] bg-white/95 backdrop-blur-md pt-safe">
+    <div className={`bg-[#F6F8F7] text-[#102A26] flex flex-col ${isChatRoute ? 'h-[100dvh] overflow-hidden md:h-auto md:min-h-screen md:overflow-visible' : 'min-h-screen'}`}>
+      {/* Compact Sticky Top App Bar (hidden on mobile during chat so Jiggasha shows ← Jiggasha bar) */}
+      <header className={`sticky top-0 z-30 border-b border-[#DCE6E3] bg-white/95 backdrop-blur-md pt-safe ${isChatRoute ? 'hidden md:block' : ''}`}>
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-3 sm:px-6">
           {/* Zone 1: Neutral Symbol + Wordmark */}
           <button
@@ -144,9 +144,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {isOffline && (
         <div
           role="status"
-          className="border-b border-amber-200 bg-amber-50 px-3 py-2 text-amber-950"
+          className={`border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-amber-950 ${isChatRoute ? 'shrink-0' : ''}`}
         >
-          <div className="mx-auto flex max-w-6xl items-center gap-2.5 text-xs sm:text-sm">
+          <div className="mx-auto flex max-w-6xl items-center gap-2 text-xs sm:text-sm">
             <WifiOff className="h-4 w-4 shrink-0 text-amber-700" />
             <p className="min-w-0 leading-snug">
               <strong className="font-bold">{t('offlineBannerTitle', language)}: </strong>
@@ -160,7 +160,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {storageWarning && (
         <div
           role="alert"
-          className="border-b border-red-200 bg-red-50 px-3 py-2 text-red-950"
+          className={`border-b border-red-200 bg-red-50 px-3 py-2 text-red-950 ${isChatRoute ? 'shrink-0' : ''}`}
         >
           <div className="mx-auto flex max-w-6xl items-center gap-2 text-xs sm:text-sm">
             <Info className="h-4 w-4 shrink-0 text-red-700" />
@@ -175,48 +175,48 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Content Canvas */}
       <main
-        className={`mx-auto w-full max-w-6xl flex-1 px-3 sm:px-6 pt-4 ${
-          isChatRoute ? 'pb-52 md:pb-16' : 'pb-32 md:pb-24'
-        }`}
+        className={
+          isChatRoute
+            ? 'mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col overflow-hidden p-0 md:px-6 md:pt-4 md:pb-6'
+            : 'mx-auto w-full max-w-6xl flex-1 px-3 sm:px-6 pt-4 pb-32 md:pb-24'
+        }
       >
         {children}
       </main>
 
-      {/* CALL-01: Global Floating one-tap tel:16263 handoff + separate compact IVR/copy trigger */}
-      <div
-        className={`fixed right-3 sm:right-6 z-30 flex items-center gap-1.5 ${
-          isChatRoute ? 'bottom-[224px] sm:bottom-[212px] md:bottom-6' : 'bottom-[74px] md:bottom-6'
-        }`}
-      >
-        <button
-          type="button"
-          onClick={openCallModal}
-          aria-label={
-            language === 'bn'
-              ? '১৬২৬৩ আইভিআর নির্দেশিকা ও নম্বর কপি'
-              : '16263 IVR guide and copy number'
-          }
-          title={language === 'bn' ? 'আইভিআর মেনু ও নম্বর কপি' : 'IVR guide & copy'}
-          className="inline-flex h-[48px] w-[48px] items-center justify-center rounded-full border border-[#CBD9D5] bg-white text-[#075C4A] shadow-[0_6px_16px_rgba(16,42,38,0.14)] hover:bg-[#E6F4F0] active:scale-[0.97] transition-transform cursor-pointer"
-        >
-          <Info className="h-5 w-5" strokeWidth={2.2} />
-        </button>
-        <a
-          href="tel:16263"
-          aria-label={t('call16263Aria', language)}
-          className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#DC2626] px-4 text-white shadow-[0_6px_18px_rgba(220,38,38,0.32)] hover:bg-[#B91C1C] active:scale-[0.97] transition-transform cursor-pointer"
-        >
-          <Phone className="h-4.5 w-4.5 shrink-0" strokeWidth={2.4} />
-          <span className="text-sm font-bold tabular-nums whitespace-nowrap">
-            {t('call16263', language)}
-          </span>
-        </a>
-      </div>
+      {/* CALL-01: Global Floating one-tap tel:16263 handoff + separate compact IVR/copy trigger (non-chat routes; chat places these neatly in its top bar) */}
+      {!isChatRoute && (
+        <div className="fixed right-3 bottom-[74px] sm:right-6 md:bottom-6 z-30 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={openCallModal}
+            aria-label={
+              language === 'bn'
+                ? '১৬২৬৩ আইভিআর নির্দেশিকা ও নম্বর কপি'
+                : '16263 IVR guide and copy number'
+            }
+            title={language === 'bn' ? 'আইভিআর মেনু ও নম্বর কপি' : 'IVR guide & copy'}
+            className="inline-flex h-[48px] w-[48px] items-center justify-center rounded-full border border-[#CBD9D5] bg-white text-[#075C4A] shadow-[0_6px_16px_rgba(16,42,38,0.14)] hover:bg-[#E6F4F0] active:scale-[0.97] transition-transform cursor-pointer"
+          >
+            <Info className="h-5 w-5" strokeWidth={2.2} />
+          </button>
+          <a
+            href="tel:16263"
+            aria-label={t('call16263Aria', language)}
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#DC2626] px-4 text-white shadow-[0_6px_18px_rgba(220,38,38,0.32)] hover:bg-[#B91C1C] active:scale-[0.97] transition-transform cursor-pointer"
+          >
+            <Phone className="h-4.5 w-4.5 shrink-0" strokeWidth={2.4} />
+            <span className="text-sm font-bold tabular-nums whitespace-nowrap">
+              {t('call16263', language)}
+            </span>
+          </a>
+        </div>
+      )}
 
-      {/* Fixed Mobile Bottom Tab Bar (exact spec: 3 guest tabs, 4 registered tabs) */}
+      {/* Fixed Mobile Bottom Tab Bar (exact spec: 3 guest tabs, 4 registered tabs; hidden on full-screen chat) */}
       <nav
         aria-label={language === 'bn' ? 'মোবাইল নিচের নেভিগেশন' : 'Mobile bottom navigation'}
-        className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#DCE6E3] bg-white/95 backdrop-blur-md pb-safe md:hidden"
+        className={`fixed bottom-0 left-0 right-0 z-30 border-t border-[#DCE6E3] bg-white/95 backdrop-blur-md pb-safe md:hidden ${isChatRoute ? 'hidden' : ''}`}
       >
         <div className={`grid h-15 items-center ${tabs.length === 4 ? 'grid-cols-4' : 'grid-cols-3'}`}>
           {tabs.map((tab) => {

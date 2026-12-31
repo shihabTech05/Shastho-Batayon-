@@ -251,20 +251,38 @@ export function SegmentedControl<T extends string>({
   );
 }
 
+const SM_MAX_WIDTH: Record<string, string> = {
+  'max-w-sm': 'sm:max-w-sm',
+  'max-w-md': 'sm:max-w-md',
+  'max-w-lg': 'sm:max-w-lg',
+  'max-w-xl': 'sm:max-w-xl',
+  'max-w-2xl': 'sm:max-w-2xl',
+};
+
 export function Modal({
   open,
   onClose,
   title,
+  subtitle,
   children,
   footer,
   maxWidth = 'max-w-lg',
+  onBack,
+  headerAction,
+  hideClose = false,
+  bodyClassName = '',
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  subtitle?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
   maxWidth?: string;
+  onBack?: () => void;
+  headerAction?: React.ReactNode;
+  hideClose?: boolean;
+  bodyClassName?: string;
 }) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -274,6 +292,8 @@ export function Modal({
   useEffect(() => {
     if (!open) return;
     previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
 
     const getFocusable = (): HTMLElement[] => {
       const root = panelRef.current;
@@ -328,6 +348,7 @@ export function Modal({
     return () => {
       window.clearTimeout(focusTimer);
       document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
       const prev = previousFocusRef.current;
       if (prev && typeof prev.focus === 'function' && document.contains(prev)) {
         prev.focus();
@@ -337,10 +358,11 @@ export function Modal({
 
   if (!open) return null;
   const closeLabel = isBnDocument() ? 'বন্ধ করুন' : 'Close';
+  const backLabel = isBnDocument() ? 'পেছনে যান' : 'Back';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#102A26]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4 animate-fade-in"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0B231E]/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4 animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -351,22 +373,59 @@ export function Modal({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`flex max-h-[92vh] w-full ${maxWidth} flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:rounded-2xl animate-sheet-up outline-none`}
+        className={`m-0 flex max-h-[92dvh] w-full max-w-none flex-col overflow-hidden rounded-t-3xl rounded-b-none bg-white shadow-[0_-8px_36px_rgba(11,35,30,0.2)] sm:m-4 sm:max-h-[88vh] ${SM_MAX_WIDTH[maxWidth] || 'sm:max-w-lg'} sm:rounded-2xl sm:shadow-2xl animate-sheet-up outline-none`}
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#DCE6E3] px-5 py-3.5">
-          <h2 className="text-lg font-bold text-[#102A26] truncate">{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={closeLabel}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#4A635E] hover:bg-[#EEF4F2] cursor-pointer"
-          >
-            <X className="h-5 w-5" />
-          </button>
+        {/* Mobile drag handle indicator */}
+        <div className="flex shrink-0 justify-center pt-2.5 pb-1 sm:hidden" aria-hidden="true">
+          <span className="h-1.5 w-11 rounded-full bg-[#CBD9D5]" />
         </div>
-        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+
+        {/* Sticky header */}
+        <div className="flex shrink-0 items-center justify-between gap-2.5 border-b border-[#E3ECE9] px-4 py-3 sm:px-5 sm:py-3.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label={backLabel}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DCE6E3] bg-[#F8FBFA] text-[#102A26] transition-colors hover:bg-[#E6F4F0] cursor-pointer"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </button>
+            )}
+            <div className="min-w-0">
+              <h2 className="truncate text-[17px] font-bold leading-snug text-[#102A26] sm:text-lg">
+                {title}
+              </h2>
+              {subtitle && (
+                <p className="truncate text-xs text-[#4A635E]">{subtitle}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            {headerAction}
+            {!hideClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={closeLabel}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#4A635E] transition-colors hover:bg-[#EEF4F2] cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Scrollable body */}
+        <div className={`flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 ${bodyClassName}`}>
+          {children}
+        </div>
+
+        {/* Sticky edge-to-edge bottom footer */}
         {footer && (
-          <div className="shrink-0 border-t border-[#DCE6E3] bg-[#F8FBFA] px-5 py-3 pb-safe">
+          <div className="w-full shrink-0 border-t border-[#E3ECE9] bg-[#F8FBFA] px-4 pt-3 pb-safe sm:px-5">
             {footer}
           </div>
         )}
@@ -379,15 +438,38 @@ export function BottomSheet({
   open,
   onClose,
   title,
+  subtitle,
   children,
+  footer,
+  onBack,
+  headerAction,
+  hideClose,
+  bodyClassName,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  subtitle?: string;
   children: React.ReactNode;
+  footer?: React.ReactNode;
+  onBack?: () => void;
+  headerAction?: React.ReactNode;
+  hideClose?: boolean;
+  bodyClassName?: string;
 }) {
   return (
-    <Modal open={open} onClose={onClose} title={title} maxWidth="max-w-xl">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={title}
+      subtitle={subtitle}
+      footer={footer}
+      onBack={onBack}
+      headerAction={headerAction}
+      hideClose={hideClose}
+      bodyClassName={bodyClassName}
+      maxWidth="max-w-xl"
+    >
       {children}
     </Modal>
   );
@@ -432,16 +514,22 @@ export function EmptyState({
   title,
   description,
   action,
+  illustration,
 }: {
   title: string;
   description: string;
   action?: React.ReactNode;
+  illustration?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#CBD9D5] bg-white px-6 py-10 text-center">
-      <span className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EEF4F2] text-[#4A635E]">
-        <Inbox className="h-6 w-6" />
-      </span>
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#CBD9D5] bg-white px-6 py-9 text-center">
+      {illustration ? (
+        <div className="mb-3">{illustration}</div>
+      ) : (
+        <span className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EEF4F2] text-[#4A635E]">
+          <Inbox className="h-6 w-6" />
+        </span>
+      )}
       <h3 className="text-base font-bold text-[#102A26]">{title}</h3>
       <p className="mt-1 max-w-sm text-sm text-[#4A635E]">{description}</p>
       {action && <div className="mt-4">{action}</div>}

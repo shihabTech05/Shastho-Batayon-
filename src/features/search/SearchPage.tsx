@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { ServiceIcon } from '../../components/ui/Icons';
+import { SearchCareIllustration } from '../../components/ui/Illustrations';
 import {
   BottomSheet,
   Button,
@@ -315,6 +316,7 @@ export function SearchPage() {
       {/* Results Content */}
       {results.length === 0 ? (
         <EmptyState
+          illustration={<SearchCareIllustration className="h-24 w-28" />}
           title={t('noSearchResults', language)}
           description={
             unfilteredQueryMatches > 0
@@ -479,6 +481,25 @@ export function SearchPage() {
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
         title={language === 'bn' ? 'এলাকা ও সাজানোর নিয়ম' : 'Location & Sorting'}
+        footer={
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              fullWidth
+              onClick={() => {
+                setLocation({ divisionId: '', districtId: '', upazilaId: '' });
+                setLocationOriginMode('none');
+                setSearchState((prev) => ({ ...prev, category: 'all', sortNearest: false }));
+                setFilterOpen(false);
+              }}
+            >
+              {t('reset', language)}
+            </Button>
+            <Button fullWidth onClick={() => setFilterOpen(false)}>
+              {t('confirm', language)}
+            </Button>
+          </div>
+        }
       >
         <div className="space-y-4">
           <Button variant="soft" fullWidth onClick={handleUseLocation}>
@@ -530,23 +551,6 @@ export function SearchPage() {
               ...(selectedDist?.upazilas.map((u) => ({ value: u.id, label: pickText(u.name, language) })) || []),
             ]}
           />
-          <div className="flex gap-2 pt-2">
-            <Button
-              variant="secondary"
-              fullWidth
-              onClick={() => {
-                setLocation({ divisionId: '', districtId: '', upazilaId: '' });
-                setLocationOriginMode('none');
-                setSearchState((prev) => ({ ...prev, category: 'all', sortNearest: false }));
-                setFilterOpen(false);
-              }}
-            >
-              {t('reset', language)}
-            </Button>
-            <Button fullWidth onClick={() => setFilterOpen(false)}>
-              {t('confirm', language)}
-            </Button>
-          </div>
         </div>
       </BottomSheet>
 
@@ -555,6 +559,25 @@ export function SearchPage() {
         open={Boolean(selectedItem)}
         onClose={() => setSearchState((prev) => ({ ...prev, selectedId: null }))}
         title={selectedItem ? pickText(selectedItem.facilityType, language) : ''}
+        footer={
+          selectedItem ? (
+            <div className="space-y-1.5">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <Button onClick={() => handleCallPreview(selectedItem)}>
+                  <Phone className="h-4.5 w-4.5" />
+                  <span>{t('callFacility', language)}</span>
+                </Button>
+                <Button variant="secondary" onClick={() => setDirectionsPreview(selectedItem)}>
+                  <Navigation className="h-4.5 w-4.5" />
+                  <span>{t('viewDirections', language)}</span>
+                </Button>
+              </div>
+              <p className="text-[11px] text-[#4A635E] text-center">
+                {t('sampleDataNotice', language)}
+              </p>
+            </div>
+          ) : undefined
+        }
       >
         {selectedItem && (
           <div className="space-y-4">
@@ -627,19 +650,6 @@ export function SearchPage() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 pt-1">
-              <Button onClick={() => handleCallPreview(selectedItem)}>
-                <Phone className="h-4.5 w-4.5" />
-                <span>{t('callFacility', language)}</span>
-              </Button>
-              <Button variant="secondary" onClick={() => setDirectionsPreview(selectedItem)}>
-                <Navigation className="h-4.5 w-4.5" />
-                <span>{t('viewDirections', language)}</span>
-              </Button>
-            </div>
-            <p className="text-[11px] text-[#4A635E] text-center">
-              {t('sampleDataNotice', language)}
-            </p>
           </div>
         )}
       </BottomSheet>
@@ -649,6 +659,11 @@ export function SearchPage() {
         open={Boolean(directionsPreview)}
         onClose={() => setDirectionsPreview(null)}
         title={t('viewDirections', language)}
+        footer={
+          <Button variant="secondary" fullWidth onClick={() => setDirectionsPreview(null)}>
+            {t('close', language)}
+          </Button>
+        }
       >
         {directionsPreview && (
           <div className="space-y-3 text-sm">
@@ -659,9 +674,6 @@ export function SearchPage() {
                 ? 'এই প্রোটোটাইপে নমুনা স্থানাঙ্ক ব্যবহার করা হয়েছে। তাই প্রকৃত জিপিএস নেভিগেশন চালু করা হয়নি — ভবিষ্যতে অনুমোদিত ডিরেক্টরি যুক্ত হলে সরাসরি পথনির্দেশ পাওয়া যাবে।'
                 : 'This prototype uses synthetic coordinates only. Real turn-by-turn navigation is intentionally disabled until an authorized directory is connected.'}
             </div>
-            <Button variant="secondary" fullWidth onClick={() => setDirectionsPreview(null)}>
-              {t('close', language)}
-            </Button>
           </div>
         )}
       </BottomSheet>
@@ -670,6 +682,11 @@ export function SearchPage() {
         open={Boolean(selectedFeedResult)}
         onClose={() => setSelectedFeedResult(null)}
         title={selectedFeedResult ? pickText(selectedFeedResult.source, language) : ''}
+        footer={
+          <Button variant="secondary" fullWidth onClick={() => setSelectedFeedResult(null)}>
+            {t('close', language)}
+          </Button>
+        }
       >
         {selectedFeedResult && (
           <div className="space-y-3 text-sm">
@@ -680,9 +697,6 @@ export function SearchPage() {
             <p className="leading-relaxed text-[#102A26]">
               {pickText(selectedFeedResult.body, language)}
             </p>
-            <Button variant="secondary" fullWidth onClick={() => setSelectedFeedResult(null)}>
-              {t('close', language)}
-            </Button>
           </div>
         )}
       </BottomSheet>

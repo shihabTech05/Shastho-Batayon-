@@ -740,3 +740,42 @@ export function applyConflictResolution(
   return { applied: false, reason: 'unsupported' };
 }
 
+/**
+ * DASH-05: Remove all sync queue items owned by or targeting a specific personId
+ * (including entityType='module', entityId='MOD-01', personId=depId).
+ */
+export function removeSyncQueueItemsForPerson(
+  queue: SyncQueueItem[],
+  personId: string
+): SyncQueueItem[] {
+  return queue.filter((q) => q.personId !== personId && q.entityId !== personId);
+}
+
+/**
+ * OFF-02 & UX-03: Count unique logical sync operations that succeeded so a single
+ * queued report + report metadata row is counted once instead of twice.
+ */
+export function countUniqueSucceededSyncOps(
+  pendingItems: SyncQueueItem[],
+  succeededReportIds: Iterable<string>,
+  failedEntityIds: Set<string>
+): number {
+  const keys = new Set<string>();
+  for (const rid of succeededReportIds) {
+    if (!failedEntityIds.has(rid)) {
+      keys.add(`report:${rid}`);
+    }
+  }
+  for (const q of pendingItems) {
+    if (q.status === 'conflict') continue;
+    if (failedEntityIds.has(q.entityId)) continue;
+    if (q.entityType === 'report') {
+      keys.add(`report:${q.entityId}`);
+    } else {
+      keys.add(`queue:${q.id}`);
+    }
+  }
+  return keys.size;
+}
+
+

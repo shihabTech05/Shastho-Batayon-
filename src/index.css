@@ -69,8 +69,8 @@
 /* Smooth reduced-motion compliant transitions */
 @keyframes sheet-up {
   from {
-    transform: translateY(20px);
-    opacity: 0;
+    transform: translateY(36px);
+    opacity: 0.65;
   }
   to {
     transform: translateY(0);
@@ -88,11 +88,19 @@
 }
 
 .animate-sheet-up {
-  animation: sheet-up 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: sheet-up 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .animate-fade-in {
   animation: fade-in 0.16s ease-out;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

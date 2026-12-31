@@ -389,21 +389,7 @@ export function ProfilePage() {
         open={confirmLogout}
         onClose={() => setConfirmLogout(false)}
         title={t('logout', language)}
-      >
-        <div className="space-y-4">
-          {pendingCount > 0 ? (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
-              {language === 'bn'
-                ? `${formatDigits(pendingCount, language)}টি পরিবর্তন এখনও সিঙ্ক হয়নি। লগআউট করলে বর্তমান সেশন বন্ধ হবে, তবে আপনার সংরক্ষিত ডেটা ও ফাইল পরবর্তী লগইনের জন্য নিরাপদে আলাদা থাকবে।`
-                : `You have ${pendingCount} pending change(s). Signing out closes the active session while keeping your owner-scoped local data protected for next sign-in.`}
-            </div>
-          ) : (
-            <p className="text-sm text-[#4A635E]">
-              {language === 'bn'
-                ? 'লগআউট করলে আপনি অতিথি স্বাস্থ্য বার্তা পর্দায় ফিরে যাবেন। আপনার ব্যক্তিগত ডেটা অন্য অ্যাকাউন্ট থেকে আলাদা ও সুরক্ষিত থাকবে।'
-                : 'Signing out returns you to the public Health Feed. Your local account data remains isolated and preserved for next sign-in.'}
-            </p>
-          )}
+        footer={
           <div className="flex gap-2">
             <Button variant="secondary" fullWidth onClick={() => setConfirmLogout(false)}>
               {t('cancel', language)}
@@ -419,6 +405,22 @@ export function ProfilePage() {
               {t('logout', language)}
             </Button>
           </div>
+        }
+      >
+        <div className="space-y-4">
+          {pendingCount > 0 ? (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+              {language === 'bn'
+                ? `${formatDigits(pendingCount, language)}টি পরিবর্তন এখনও সিঙ্ক হয়নি। লগআউট করলে বর্তমান সেশন বন্ধ হবে, তবে আপনার সংরক্ষিত ডেটা ও ফাইল পরবর্তী লগইনের জন্য নিরাপদে আলাদা থাকবে।`
+                : `You have ${pendingCount} pending change(s). Signing out closes the active session while keeping your owner-scoped local data protected for next sign-in.`}
+            </div>
+          ) : (
+            <p className="text-sm text-[#4A635E]">
+              {language === 'bn'
+                ? 'লগআউট করলে আপনি অতিথি স্বাস্থ্য বার্তা পর্দায় ফিরে যাবেন। আপনার ব্যক্তিগত ডেটা অন্য অ্যাকাউন্ট থেকে আলাদা ও সুরক্ষিত থাকবে।'
+                : 'Signing out returns you to the public Health Feed. Your local account data remains isolated and preserved for next sign-in.'}
+            </p>
+          )}
         </div>
       </BottomSheet>
 
@@ -427,13 +429,7 @@ export function ProfilePage() {
         open={confirmClearData}
         onClose={() => setConfirmClearData(false)}
         title={language === 'bn' ? 'অফলাইন ডেটা মুছুন' : 'Clear offline data'}
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-[#102A26]">
-            {language === 'bn'
-              ? 'এটি কেবল বর্তমান অ্যাকাউন্টের স্থানীয়ভাবে সংরক্ষিত রিপোর্ট ফাইল, চ্যাট ও ক্যাশ মুছে ফেলবে। আপনি কি নিশ্চিত?'
-              : 'This permanently clears locally stored report originals, chats, and cached data for the current account on this device. Continue?'}
-          </p>
+        footer={
           <div className="flex gap-2">
             <Button variant="secondary" fullWidth onClick={() => setConfirmClearData(false)}>
               {t('cancel', language)}
@@ -459,7 +455,13 @@ export function ProfilePage() {
               {t('delete', language)}
             </Button>
           </div>
-        </div>
+        }
+      >
+        <p className="text-sm text-[#102A26]">
+          {language === 'bn'
+            ? 'এটি কেবল বর্তমান অ্যাকাউন্টের স্থানীয়ভাবে সংরক্ষিত রিপোর্ট ফাইল, চ্যাট ও ক্যাশ মুছে ফেলবে। আপনি কি নিশ্চিত?'
+            : 'This permanently clears locally stored report originals, chats, and cached data for the current account on this device. Continue?'}
+        </p>
       </BottomSheet>
 
       {/* Verified Mobile Number Change Sheet (AUTH-05) */}
@@ -630,13 +632,7 @@ export function ProfilePage() {
         open={confirmDeleteAccount}
         onClose={() => setConfirmDeleteAccount(false)}
         title={language === 'bn' ? 'অ্যাকাউন্ট মুছুন (ডেমো)' : 'Delete Account (Demo)'}
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-[#102A26]">
-            {language === 'bn'
-              ? 'এটি এই ডিভাইস থেকে আপনার ডেমো অ্যাকাউন্ট, ব্যক্তিগত মডিউল, প্রতিবেদন, সংযুক্ত ফাইল এবং চ্যাট ইতিহাস স্থায়ীভাবে মুছে ফেলবে এবং লগআউট করবে। অন্য অ্যাকাউন্টের ডেটা অক্ষত থাকবে।'
-              : 'This permanently deletes your demo account, personal modules, reports, attachments, and chat history from this device and signs you out. Other accounts remain untouched.'}
-          </p>
+        footer={
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Button variant="secondary" fullWidth onClick={() => setConfirmDeleteAccount(false)}>
               {t('cancel', language)}
@@ -667,7 +663,13 @@ export function ProfilePage() {
               {language === 'bn' ? 'স্থায়ীভাবে মুছুন' : 'Delete permanently'}
             </Button>
           </div>
-        </div>
+        }
+      >
+        <p className="text-sm text-[#102A26]">
+          {language === 'bn'
+            ? 'এটি এই ডিভাইস থেকে আপনার ডেমো অ্যাকাউন্ট, ব্যক্তিগত মডিউল, প্রতিবেদন, সংযুক্ত ফাইল এবং চ্যাট ইতিহাস স্থায়ীভাবে মুছে ফেলবে এবং লগআউট করবে। অন্য অ্যাকাউন্টের ডেটা অক্ষত থাকবে।'
+            : 'This permanently deletes your demo account, personal modules, reports, attachments, and chat history from this device and signs you out. Other accounts remain untouched.'}
+        </p>
       </BottomSheet>
     </div>
   );

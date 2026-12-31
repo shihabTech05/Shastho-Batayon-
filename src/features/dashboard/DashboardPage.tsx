@@ -8,12 +8,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import { ModuleIcon } from '../../components/ui/Icons';
+import { DashboardCareIllustration } from '../../components/ui/Illustrations';
 import {
   BottomSheet,
   Button,
   Card,
   EmptyState,
-  PageHeader,
   ToggleSwitch,
 } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
@@ -22,6 +22,7 @@ import {
   computePregnancyProgress,
   estimateNextPeriodDate,
   getApplicableModuleIds,
+  getPersonReminderSetting,
 } from '../../lib/domainLogic';
 import { formatDate, formatDigits, pickText, t } from '../../lib/i18n';
 import { buildBlobKey, deleteOriginalBlob } from '../../lib/storage';
@@ -43,6 +44,7 @@ export function DashboardPage() {
     shareSessions,
     setShareSessions,
     removeSyncItemsByEntity,
+    removeSyncItemsForPerson,
     getOwnerEpoch,
     needsModuleOnboarding,
     setNeedsModuleOnboarding,
@@ -86,6 +88,9 @@ export function DashboardPage() {
       queueSyncChange({
         entityType: 'module',
         entityId: id,
+        fieldKey: 'other',
+        localPayload: { action: 'toggle_module', enabled },
+        localValue: String(enabled),
         summary: {
           bn: `${MODULE_META[id].title.bn} পছন্দ পরিবর্তন`,
           en: `${MODULE_META[id].title.en} preference updated`,
@@ -121,6 +126,9 @@ export function DashboardPage() {
       queueSyncChange({
         entityType: 'module',
         entityId: 'module_order',
+        fieldKey: 'other',
+        localPayload: { action: 'reorder_modules', moduleOrder: list },
+        localValue: list.join(','),
         summary: {
           bn: 'ড্যাশবোর্ড মডিউল ক্রম পরিবর্তন',
           en: 'Dashboard module order updated',
@@ -137,20 +145,34 @@ export function DashboardPage() {
 
     // DASH-05 & OFF-04: Clean up dependent original blobs in IndexedDB before mutating state
     if (id === 'MOD-07' && depReports.length > 0) {
+      const removedBlobReportIds = new Set<string>();
       for (const rep of depReports) {
         if (rep.hasOriginalBlob) {
           const removed = await deleteOriginalBlob(buildBlobKey(rep.ownerId || ownerAtStart, rep.id));
           if (getOwnerEpoch() !== epochAtStart) return;
           if (!removed) {
-            showToast(
-              language === 'bn'
-                ? 'নির্ভরশীলের সংযুক্ত মূল ফাইল মুছতে সমস্যা হয়েছে — কোনো তথ্য মোছা হয়নি।'
-                : 'Could not remove a dependent original attachment from storage — deletion cancelled.',
-              'error'
-            );
+            if (removedBlobReportIds.size > 0) {
+              // Honest partial cleanup: remove metadata only for reports whose original blob is already deleted
+              setReports((prev) => prev.filter((r) => !removedBlobReportIds.has(r.id)));
+              removedBlobReportIds.forEach((rid) => removeSyncItemsByEntity(rid));
+              showToast(
+                language === 'bn'
+                  ? `আংশিক পরিষ্কার হয়েছে: ${formatDigits(removedBlobReportIds.size, language)}টি সংযুক্ত ফাইল ও তথ্য সরানো হয়েছে, তবে একটি ফাইল মুছতে সমস্যা হওয়ায় বাকি তথ্য অক্ষত আছে।`
+                  : `Partial cleanup: ${removedBlobReportIds.size} attachment(s) were removed, while remaining dependent records were kept after a storage error.`,
+                'warning'
+              );
+            } else {
+              showToast(
+                language === 'bn'
+                  ? 'নির্ভরশীলের সংযুক্ত মূল ফাইল মুছতে সমস্যা হয়েছে — কোনো তথ্য মোছা হয়নি।'
+                  : 'Could not remove a dependent original attachment from storage — deletion cancelled.',
+                'error'
+              );
+            }
             setConfirmDeleteId(null);
             return;
           }
+          removedBlobReportIds.add(rep.id);
         }
       }
     }
@@ -241,7 +263,7 @@ export function DashboardPage() {
       setInvitations([]);
       if (depIds.size > 0) {
         setReports((prev) => prev.filter((r) => !depIds.has(r.personId)));
-        depIds.forEach((depId) => removeSyncItemsByEntity(depId));
+        depIds.forEach((depId) => removeSyncItemsForPerson(depId));
         depReports.forEach((r) => removeSyncItemsByEntity(r.id));
         const nowIso = new Date().toISOString();
         setShareSessions((prev) =>
@@ -274,6 +296,8 @@ export function DashboardPage() {
       queueSyncChange({
         entityType: 'module',
         entityId: `${id}_history_clear`,
+        fieldKey: 'other',
+        localPayload: { action: 'history_cleared', moduleId: id, clearedAt: new Date().toISOString() },
         summary: {
           bn: `${MODULE_META[id].title.bn} ইতিহাস মোছা হয়েছে`,
           en: `${MODULE_META[id].title.en} history cleared`,
@@ -414,16 +438,41 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title={`${language === 'bn' ? 'স্বাগতম,' : 'Welcome,'} ${user?.name || ''}`}
-        subtitle={t('dashboardTitle', language)}
-        action={
-          <Button variant="secondary" size="sm" onClick={() => setManageOpen(true)}>
-            <Settings2 className="h-4 w-4" />
-            <span>{t('manageModules', language)}</span>
-          </Button>
-        }
-      />
+      {/* Welcoming Deep-Teal Hero Card */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#087F65] via-[#076D56] to-[#054E3E] px-5 py-5 text-white shadow-sm sm:px-6 sm:py-6">
+        <div className="pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full bg-white/10" aria-hidden="true" />
+        <div className="pointer-events-none absolute -bottom-12 left-6 h-32 w-32 rounded-full bg-[#F59E0B]/15" aria-hidden="true" />
+
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 flex-1 space-y-2">
+            <p className="text-xs font-semibold text-teal-100">
+              {t('dashboardTitle', language)}
+            </p>
+            <h1 className="text-2xl font-bold leading-snug tracking-tight sm:text-[26px]">
+              {language === 'bn' ? 'স্বাগতম,' : 'Welcome,'} {user?.name || ''}
+            </h1>
+            <p className="max-w-md text-xs leading-relaxed text-teal-50/90 sm:text-sm">
+              {language === 'bn'
+                ? `${formatDigits(visibleEnabled.length, language)}টি মডিউল চালু আছে — ট্যাপ করে তথ্য দেখুন বা হালনাগাদ করুন।`
+                : `${visibleEnabled.length} active module(s) — tap any card to review or update.`}
+            </p>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setManageOpen(true)}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-[#075C4A] shadow-sm transition-colors hover:bg-teal-50 cursor-pointer"
+              >
+                <Settings2 className="h-4 w-4" />
+                <span>{t('manageModules', language)}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="hidden shrink-0 sm:block">
+            <DashboardCareIllustration className="h-28 w-36" />
+          </div>
+        </div>
+      </section>
 
       {/* First-time registration module picker banner (DASH-01) */}
       {needsModuleOnboarding && (
@@ -480,8 +529,14 @@ export function DashboardPage() {
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <ModuleIcon moduleId={id} size="md" />
-                    <span className="text-xs font-semibold text-[#4A635E]">
-                      {moduleState.reminders[id]?.enabled
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        getPersonReminderSetting(moduleState, id, 'self', language).enabled
+                          ? 'bg-[#E6F4F0] text-[#075C4A]'
+                          : 'bg-[#F1F5F4] text-[#4A635E]'
+                      }`}
+                    >
+                      {getPersonReminderSetting(moduleState, id, 'self', language).enabled
                         ? language === 'bn'
                           ? 'রিমাইন্ডার চালু'
                           : 'Reminders on'
@@ -519,6 +574,18 @@ export function DashboardPage() {
           setNeedsModuleOnboarding(false);
         }}
         title={t('manageModules', language)}
+        footer={
+          <Button
+            fullWidth
+            onClick={() => {
+              setManageOpen(false);
+              setNeedsModuleOnboarding(false);
+            }}
+          >
+            <CheckCircle2 className="h-4.5 w-4.5" />
+            <span>{t('confirm', language)}</span>
+          </Button>
+        }
       >
         <div className="space-y-3">
           <p className="text-xs text-[#4A635E]">
@@ -594,17 +661,6 @@ export function DashboardPage() {
               );
             })}
           </div>
-
-          <Button
-            fullWidth
-            onClick={() => {
-              setManageOpen(false);
-              setNeedsModuleOnboarding(false);
-            }}
-          >
-            <CheckCircle2 className="h-4.5 w-4.5" />
-            <span>{t('confirm', language)}</span>
-          </Button>
         </div>
       </BottomSheet>
 
@@ -613,6 +669,22 @@ export function DashboardPage() {
         open={Boolean(confirmDeleteId)}
         onClose={() => setConfirmDeleteId(null)}
         title={language === 'bn' ? 'ইতিহাস মুছে ফেলার নিশ্চিতকরণ' : 'Confirm history deletion'}
+        footer={
+          confirmDeleteId ? (
+            <div className="flex gap-2">
+              <Button variant="secondary" fullWidth onClick={() => setConfirmDeleteId(null)}>
+                {t('cancel', language)}
+              </Button>
+              <Button
+                variant="danger"
+                fullWidth
+                onClick={() => void handleDeleteModuleHistory(confirmDeleteId)}
+              >
+                {t('delete', language)}
+              </Button>
+            </div>
+          ) : undefined
+        }
       >
         {confirmDeleteId && (() => {
           const depIds = new Set(dependents.map((d) => d.id));
@@ -646,18 +718,6 @@ export function DashboardPage() {
                   </div>
                 </div>
               )}
-              <div className="flex gap-2">
-                <Button variant="secondary" fullWidth onClick={() => setConfirmDeleteId(null)}>
-                  {t('cancel', language)}
-                </Button>
-                <Button
-                  variant="danger"
-                  fullWidth
-                  onClick={() => void handleDeleteModuleHistory(confirmDeleteId)}
-                >
-                  {t('delete', language)}
-                </Button>
-              </div>
             </div>
           );
         })()}

@@ -10,10 +10,12 @@ import {
 } from '../data/fixtures';
 import {
   applyConflictResolution,
+  countUniqueSucceededSyncOps,
   enqueueDeduplicatedSync,
   extractReportFixture,
   normalizeStrandedConversations,
   normalizeStrandedSyncQueue,
+  removeSyncQueueItemsForPerson,
 } from '../lib/domainLogic';
 import { detectVerifiedSampleKeyFromBlob } from '../lib/sampleFiles';
 import {
@@ -63,6 +65,21 @@ export interface OwnerPrivateSnapshot {
   syncQueue: SyncQueueItem[];
   lastSyncedAt: string;
   needsModuleOnboarding: boolean;
+  entityRevisions?: Record<string, number>;
+}
+
+function jiggashaDraftKey(ownerId: string | null): string {
+  return `sb_jiggasha_draft_${(ownerId || 'guest').replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+}
+
+function clearOwnerChatDraft(ownerId: string): void {
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      window.sessionStorage.removeItem(jiggashaDraftKey(ownerId));
+    }
+  } catch {
+    // ignore storage errors
+  }
 }
 
 const GLOBAL_KEYS = {
@@ -139,7 +156,17 @@ function loadOwnerSnapshot(profile: UserProfile, isNewRegistration = false): Own
   if (!saved || !saved.moduleState) return fallback;
   // OFF-02, REC-03 & CHAT-03: Recover stranded 'syncing' queue items, interrupted 'processing' reports, and stranded 'ai_responding' chats on reload
   const recoveredQueue = normalizeStrandedSyncQueue(saved.syncQueue || []);
-  const normalizedChats = normalizeStrandedConversations(saved.conversations || []).conversations;
+  const normalizedChatResult = normalizeStrandedConversations(saved.conversations || []);
+  if (normalizedChatResult.recoveredDraft && typeof window !== 'undefined' && window.sessionStorage) {
+    try {
+      const draftKey = jiggashaDraftKey(profile.id);
+      if (!window.sessionStorage.getItem(draftKey)) {
+        window.sessionStorage.setItem(draftKey, normalizedChatResult.recoveredDraft);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
   const recoveredReports = (saved.reports || []).map((r) =>
     r.status === 'processing'
       ? {
@@ -156,9 +183,10 @@ function loadOwnerSnapshot(profile: UserProfile, isNewRegistration = false): Own
     ...fallback,
     ...saved,
     moduleState: saved.moduleState,
-    conversations: normalizedChats,
+    conversations: normalizedChatResult.conversations,
     reports: recoveredReports,
     syncQueue: recoveredQueue,
+    entityRevisions: saved.entityRevisions || {},
   };
 }
 
@@ -233,6 +261,7 @@ interface AppContextValue {
   syncQueue: SyncQueueItem[];
   queueSyncChange: (item: Omit<SyncQueueItem, 'id' | 'createdAt' | 'status' | 'retryCount' | 'ownerId'>) => void;
   removeSyncItemsByEntity: (entityId: string) => void;
+  removeSyncItemsForPerson: (personId: string) => void;
   runSyncNow: () => void;
   resolveConflict: (id: string, resolution: 'keep_local' | 'accept_remote') => void;
   simulateConflictDemo: () => void;
@@ -390,6 +419,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [lastSyncedAt, setLastSyncedAt] = useState<string>(
     () => initialSnap?.lastSyncedAt ?? new Date().toISOString()
   );
+  const entityRevisionsRef = useRef<Record<string, number>>({ ...(initialSnap?.entityRevisions || {}) });
 
   const [feedCachedAt] = useState<string>(() => {
     const existing = readStorage<string | null>(GLOBAL_KEYS.feedCache, null);
@@ -471,6 +501,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       syncQueue,
       lastSyncedAt,
       needsModuleOnboarding,
+      entityRevisions: entityRevisionsRef.current,
     });
     if (!ok) setStorageWarning(true);
   }, [
@@ -620,6 +651,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const queueSyncChange = useCallback(
     (item: Omit<SyncQueueItem, 'id' | 'createdAt' | 'status' | 'retryCount' | 'ownerId'>) => {
       const ownerId = activeOwnerIdRef.current || undefined;
+      const revKey = `${item.entityType}:${item.entityId}:${item.personId || ''}`;
       setSyncQueue((prev) => {
         const prevMax = prev.reduce((max, q) => {
           if (
@@ -631,14 +663,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             return Math.max(max, q.revision ?? 1);
           }
           return max;
-        }, 0);
+        }, entityRevisionsRef.current[revKey] || 0);
+        const nextRev = item.revision ?? prevMax + 1;
+        entityRevisionsRef.current = {
+          ...entityRevisionsRef.current,
+          [revKey]: Math.max(entityRevisionsRef.current[revKey] || 0, nextRev),
+        };
         const next: SyncQueueItem = {
           ...item,
           ownerId,
           id: `sq-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
           createdAt: new Date().toISOString(),
           baseRevision: item.baseRevision ?? prevMax,
-          revision: item.revision ?? prevMax + 1,
+          revision: nextRev,
           status: 'pending',
           retryCount: 0,
         };
@@ -650,6 +687,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const removeSyncItemsByEntity = useCallback((entityId: string) => {
     setSyncQueue((prev) => prev.filter((q) => q.entityId !== entityId));
+  }, []);
+
+  const removeSyncItemsForPerson = useCallback((personId: string) => {
+    setSyncQueue((prev) => removeSyncQueueItemsForPerson(prev, personId));
   }, []);
 
   const syncInFlightRef = useRef(false);
@@ -668,6 +709,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const pendingReports = reports.filter((r) => r.offlinePending && r.status === 'queued');
 
     if (pendingItems.length === 0 && pendingReports.length === 0) {
+      const conflictCount = syncQueue.filter((q) => q.status === 'conflict').length;
+      if (conflictCount > 0) {
+        showToast(
+          language === 'bn'
+            ? `${conflictCount}টি দ্বন্দ্ব (conflict) সমাধান করা বাকি আছে`
+            : `${conflictCount} conflict(s) require resolution before sync completes`,
+          'warning'
+        );
+        return;
+      }
       setLastSyncedAt(new Date().toISOString());
       showToast(
         language === 'bn' ? 'সব তথ্য ইতিমধ্যেই হালনাগাদ আছে' : 'All changes are up to date',
@@ -701,14 +752,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (isStale()) return;
 
         const failedEntityIds = new Set<string>();
-        let succeededReportCount = 0;
+        const succeededReportIds = new Set<string>();
 
         // OFF-02/OFF-04/UX-03: Always re-verify original blobs for queued AND failed retried report items
         if (reportIdsToCheck.size > 0 && ownerAtStart) {
           const updatedMap = new Map<string, Partial<MedicalReport>>();
           for (const rid of reportIdsToCheck) {
             const rep = reports.find((r) => r.id === rid);
-            if (!rep) continue;
+            if (!rep) {
+              // Missing report metadata must fail rather than falsely counting as synced
+              failedEntityIds.add(rid);
+              continue;
+            }
             const blob = rep.hasOriginalBlob
               ? await getOriginalBlob(buildBlobKey(rep.ownerId || ownerAtStart, rep.id))
               : null;
@@ -743,7 +798,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 sampleFixtureKey: verifiedKey || 'unknown',
                 storageError: false,
               });
-              succeededReportCount += 1;
+              succeededReportIds.add(rep.id);
             }
           }
           if (!isStale() && updatedMap.size > 0) {
@@ -758,15 +813,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
         if (isStale()) return;
 
-        const succeededQueueCount = pendingItems.filter((q) => !failedEntityIds.has(q.entityId)).length;
-        const totalSucceeded = succeededQueueCount + succeededReportCount;
+        const totalSucceeded = countUniqueSucceededSyncOps(
+          pendingItems,
+          succeededReportIds,
+          failedEntityIds
+        );
 
         // Only advance lastSyncedAt when at least one change actually succeeded
         if (totalSucceeded > 0) {
           setLastSyncedAt(new Date().toISOString());
         }
 
-        // Remove succeeded operation IDs; retain conflicts & items whose original blob is still missing
+        // Remove succeeded operation IDs; retain conflicts & items whose original blob or metadata is missing
         setSyncQueue((prev) =>
           prev.flatMap((q) => {
             if (!processingIds.has(q.id)) return [q];
@@ -781,8 +839,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (failedEntityIds.size > 0) {
           showToast(
             language === 'bn'
-              ? `${failedEntityIds.size}টি ফাইলের মূল সংযুক্তি পাওয়া যায়নি — ব্যর্থ হিসেবে চিহ্নিত আছে`
-              : `${failedEntityIds.size} file(s) missing original attachment — kept as failed`,
+              ? `${failedEntityIds.size}টি ফাইলের তথ্য বা মূল সংযুক্তি পাওয়া যায়নি — ব্যর্থ হিসেবে চিহ্নিত আছে`
+              : `${failedEntityIds.size} file(s) missing metadata or original attachment — kept as failed`,
             'error'
           );
         } else {
@@ -918,6 +976,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       syncInFlightRef.current = false;
       const snap = loadOwnerSnapshot(profile, isNewRegistration);
       activeOwnerIdRef.current = profile.id;
+      entityRevisionsRef.current = { ...(snap.entityRevisions || {}) };
 
       setUser(profile);
       setLocalUsers((prev) => [profile, ...prev.filter((u) => u.id !== profile.id && u.mobile !== profile.mobile)]);
@@ -977,10 +1036,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return next;
       });
       if (isOffline) {
+        const fieldKey =
+          patch.address !== undefined
+            ? 'address'
+            : patch.name !== undefined
+            ? 'name'
+            : patch.bloodGroup !== undefined
+            ? 'bloodGroup'
+            : undefined;
         queueSyncChange({
           entityType: 'profile',
           entityId: activeOwnerIdRef.current || 'self',
           personId: activeOwnerIdRef.current || undefined,
+          fieldKey,
+          localPayload: { ...patch } as Record<string, unknown>,
+          localValue:
+            fieldKey && patch[fieldKey as keyof UserProfile] !== undefined
+              ? String(patch[fieldKey as keyof UserProfile])
+              : undefined,
           summary: { bn: 'প্রোফাইল তথ্য হালনাগাদ', en: 'Profile details updated' },
         });
       }
@@ -1001,6 +1074,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         syncQueue,
         lastSyncedAt,
         needsModuleOnboarding,
+        entityRevisions: entityRevisionsRef.current,
       });
     }
 
@@ -1009,6 +1083,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     syncEpochRef.current += 1;
     syncInFlightRef.current = false;
     activeOwnerIdRef.current = null;
+    entityRevisionsRef.current = {};
     setUser(null);
     setNeedsModuleOnboarding(false);
     setActiveModuleId(null);
@@ -1074,6 +1149,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     ownerEpochRef.current += 1;
     clearOwnerStorage(ownerId);
+    clearOwnerChatDraft(ownerId);
+    entityRevisionsRef.current = {};
     setLocalUsers((prev) => prev.filter((u) => u.id !== ownerId));
     activeOwnerIdRef.current = null;
     setUser(null);
@@ -1108,6 +1185,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     ownerEpochRef.current += 1;
     clearOwnerStorage(ownerId);
+    clearOwnerChatDraft(ownerId);
+    entityRevisionsRef.current = {};
     const fresh = buildOwnerInitialSnapshot(user, true);
     setModuleState(fresh.moduleState);
     setDependents([]);
@@ -1153,6 +1232,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       syncQueue,
       queueSyncChange,
       removeSyncItemsByEntity,
+      removeSyncItemsForPerson,
       runSyncNow,
       resolveConflict,
       simulateConflictDemo,
@@ -1237,6 +1317,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       openSearchWith,
       queueSyncChange,
       removeSyncItemsByEntity,
+      removeSyncItemsForPerson,
       reports,
       resolveConflict,
       route,

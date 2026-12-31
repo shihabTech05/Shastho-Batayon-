@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   Bot,
   CheckCircle2,
   Clock,
   Headphones,
   History,
+  Info,
   MessageSquarePlus,
   Phone,
   RefreshCw,
@@ -17,11 +19,11 @@ import {
   UserCheck,
   WifiOff,
 } from 'lucide-react';
+import { JiggashaWelcomeIllustration } from '../../components/ui/Illustrations';
 import {
   BottomSheet,
   Button,
   EmptyState,
-  PageHeader,
 } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
 import { formatTime, pickText, t } from '../../lib/i18n';
@@ -69,6 +71,7 @@ export function JiggashaPage() {
     activeConversationId,
     setActiveConversationId,
     openSearchWith,
+    openCallModal,
     navigateTab,
     showToast,
   } = useApp();
@@ -148,8 +151,9 @@ export function JiggashaPage() {
     }
   };
 
-  // Persist current draft per owner so navigating away and returning preserves typed text
+  // Persist current draft per owner (never wipe out an active in-flight pending draft!)
   useEffect(() => {
+    if (pendingTurnRef.current && !input) return;
     writeSavedDraft(activeOwnerRef.current, input);
   }, [input]);
 
@@ -162,6 +166,9 @@ export function JiggashaPage() {
         setInput(normalized.recoveredDraft);
         writeSavedDraft(activeOwnerRef.current, normalized.recoveredDraft);
       }
+    } else if (!input.trim()) {
+      const saved = readSavedDraft(activeOwnerRef.current);
+      if (saved) setInput(saved);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -178,7 +185,6 @@ export function JiggashaPage() {
   useEffect(() => {
     const curr = user?.id || null;
     if (activeOwnerRef.current !== curr) {
-      // Do NOT rollback into the newly switched account's conversation list
       cancelPendingAsync({ rollbackTurn: false });
       setLastError(null);
       setUrgentSafetyPrompt(null);
@@ -189,13 +195,13 @@ export function JiggashaPage() {
 
   const lifecycleLabel = (state: ChatLifecycleState): string => {
     const map: Record<ChatLifecycleState, { bn: string; en: string }> = {
-      new: { bn: 'নতুন আলোচনা', en: 'New conversation' },
-      ai_responding: { bn: 'Gemini উত্তর প্রস্তুত করছে...', en: 'Gemini responding...' },
-      human_requested: { bn: 'প্রতিনিধির সহায়তা চাওয়া হয়েছে (সিমুলেটেড)', en: 'Human help requested (simulated)' },
-      queued: { bn: 'প্রতিনিধির অপেক্ষায় (সিমুলেটেড কিউ)', en: 'Queued for representative (simulated)' },
-      assigned: { bn: 'প্রতিনিধি যুক্ত হয়েছেন (সিমুলেটেড)', en: 'Representative assigned (simulated)' },
-      response_received: { bn: 'উত্তর পাওয়া গেছে', en: 'Response received' },
-      failed_transfer: { bn: 'স্থানান্তর ব্যর্থ — আবার চেষ্টা করুন', en: 'Transfer failed — retry available' },
+      new: { bn: 'অনলাইন · জিজ্ঞাসা এআই', en: 'Online · Jiggasha AI' },
+      ai_responding: { bn: 'উত্তর প্রস্তুত হচ্ছে...', en: 'Typing...' },
+      human_requested: { bn: 'প্রতিনিধি চাওয়া হয়েছে', en: 'Human requested' },
+      queued: { bn: 'অপেক্ষমাণ (সিমুলেটেড)', en: 'In queue (simulated)' },
+      assigned: { bn: 'প্রতিনিধি যুক্ত (সিমুলেটেড)', en: 'Agent joined (simulated)' },
+      response_received: { bn: 'উত্তর পাওয়া গেছে', en: 'Active chat' },
+      failed_transfer: { bn: 'স্থানান্তর ব্যর্থ', en: 'Transfer failed' },
       closed: { bn: 'আলোচনা সমাপ্ত', en: 'Closed' },
     };
     return map[state][language];
@@ -205,15 +211,15 @@ export function JiggashaPage() {
     language === 'bn'
       ? [
           'জ্বর হলে কখন হাসপাতালে যাব?',
-          'শিশুর টিকা কোথায় পাওয়া যায়?',
+          'শিশুর টিকা কোথায় পাব?',
           'বিনামূল্যে ওষুধ কোথায় পাওয়া যায়?',
           'বুক ব্যথা ও শ্বাসকষ্ট হচ্ছে',
         ]
       : [
-          'When should I go to hospital for fever?',
-          'Where can children get routine vaccines?',
-          'Where are free government medicines?',
-          'I have chest pain and breathing trouble',
+          'When to visit hospital for fever?',
+          'Where to get child vaccines?',
+          'Where are free govt medicines?',
+          'Chest pain & breathing trouble',
         ];
 
   const ensureConversation = (firstQuestion: string): ChatConversation => {
@@ -239,7 +245,6 @@ export function JiggashaPage() {
     const text = (rawText ?? input).trim();
     if (!text || isSending) return;
 
-    // CHAT-04: Pre-network urgent red-flag protection — never wait for Gemini/network
     if (detectUrgentHealthSignal(text)) {
       setUrgentSafetyPrompt(text);
     }
@@ -248,8 +253,8 @@ export function JiggashaPage() {
       setLastError(null);
       showToast(
         language === 'bn'
-          ? 'পাঠানোর আগে AI সেবায় প্রশ্ন পাঠানোর সম্মতি টিক দিন।'
-          : 'Please tick the consent box before sending your question to Gemini.',
+          ? 'পাঠানোর আগে সম্মতি বক্সে টিক দিন।'
+          : 'Tick the consent box before sending to Gemini.',
         'warning'
       );
       return;
@@ -290,6 +295,8 @@ export function JiggashaPage() {
       ownerId: ownerAtStart,
     };
 
+    // CHAT-03 / UI-05: Save draft synchronously before clearing composer so a reload mid-request recovers text
+    writeSavedDraft(ownerAtStart, text);
     setInput('');
     setIsSending(true);
     setConversations((prev) =>
@@ -316,14 +323,13 @@ export function JiggashaPage() {
     });
 
     if (epoch !== sessionEpochRef.current || activeOwnerRef.current !== ownerAtStart) {
-      return; // stale response or switched account discarded cleanly
+      return;
     }
     abortRef.current = null;
     pendingTurnRef.current = null;
     setIsSending(false);
 
     if (!result.ok) {
-      // Restore draft so user never loses their typed question; never invent fake AI output!
       setInput(text);
       writeSavedDraft(ownerAtStart, text);
       setLastError({ code: result.code, draft: text });
@@ -375,7 +381,6 @@ export function JiggashaPage() {
       );
       return;
     }
-    // Abort any pre-existing in-flight AI request or timers before starting human handoff
     if (isSending || abortRef.current || timerRefs.current.length > 0) {
       cancelPendingAsync({ restoreDraft: false, rollbackTurn: true });
     }
@@ -391,8 +396,8 @@ export function JiggashaPage() {
       sender: 'system',
       text:
         language === 'bn'
-          ? 'আপনার অনুমতিসহ পূর্ববর্তী প্রশ্নটি একজন নমুনা প্রতিনিধির কাছে পাঠানো হচ্ছে (সিমুলেটেড হ্যান্ডঅফ — আসল কল সেন্টার সংযোগ নয়)।'
-          : 'Transferring context with your consent (simulated demonstration handoff — not a live call-centre operator).',
+          ? 'আপনার অনুমতিসহ পূর্ববর্তী প্রশ্নটি নমুনা প্রতিনিধির কাছে পাঠানো হচ্ছে (সিমুলেটেড)।'
+          : 'Transferring context with your consent (simulated representative handoff).',
       timestamp: new Date().toISOString(),
     };
 
@@ -428,8 +433,8 @@ export function JiggashaPage() {
                       sender: 'system',
                       text:
                         language === 'bn'
-                          ? 'প্রতিনিধির কাছে স্থানান্তর সম্পন্ন হয়নি (সিমুলেটেড)। আবার চেষ্টা করুন অথবা সরাসরি ১৬২৬৩ নম্বরে কল করুন।'
-                          : 'Transfer could not be completed (simulated). Please retry or call 16263 directly.',
+                          ? 'স্থানান্তর সম্পন্ন হয়নি (সিমুলেটেড)। আবার চেষ্টা করুন বা ১৬২৬৩ কল করুন।'
+                          : 'Transfer failed (simulated). Retry or call 16263.',
                       timestamp: new Date().toISOString(),
                     },
                   ],
@@ -473,7 +478,7 @@ export function JiggashaPage() {
       prev.map((c) => (c.id === activeConv.id ? { ...c, lifecycle: 'closed' } : c))
     );
     showToast(
-      language === 'bn' ? 'আলোচনা সমাপ্ত হিসেবে চিহ্নিত হয়েছে' : 'Conversation closed',
+      language === 'bn' ? 'আলোচনা সমাপ্ত' : 'Conversation closed',
       'info'
     );
   };
@@ -484,7 +489,7 @@ export function JiggashaPage() {
       setActiveConversationId(null);
     }
     showToast(
-      language === 'bn' ? 'আলোচনাটি মুছে ফেলা হয়েছে' : 'Conversation deleted',
+      language === 'bn' ? 'আলোচনা মুছে ফেলা হয়েছে' : 'Conversation deleted',
       'info'
     );
   };
@@ -493,206 +498,252 @@ export function JiggashaPage() {
     cancelPendingAsync({ rollbackTurn: true });
     setActiveConversationId(null);
     setInput('');
+    writeSavedDraft(activeOwnerRef.current, '');
     setLastError(null);
     setUrgentSafetyPrompt(null);
   };
 
+  const handleChatBack = () => {
+    navigateTab(user ? 'dashboard' : 'feed');
+  };
+
   return (
-    <div className="space-y-4">
-      <PageHeader
-        title={t('jiggashaTitle', language)}
-        subtitle={t('jiggashaSubtitle', language)}
-        action={
-          <div className="flex items-center gap-2">
-            {user && (
-              <Button variant="secondary" size="sm" onClick={() => setHistoryOpen(true)}>
-                <History className="h-4 w-4" />
-                <span className="hidden sm:inline">{t('chatHistory', language)}</span>
-              </Button>
-            )}
-            <Button variant="soft" size="sm" onClick={handleNewChat}>
-              <MessageSquarePlus className="h-4 w-4" />
-              <span>{t('newChat', language)}</span>
-            </Button>
-          </div>
-        }
-      />
+    <div className="flex h-full min-h-0 flex-1 flex-col bg-[#F1F6F4] md:h-[calc(100dvh-104px)] md:overflow-hidden md:rounded-3xl md:border md:border-[#DCE6E3] md:shadow-sm">
+      {/* Native Chat Top Bar: ← Jiggasha */}
+      <header className="flex shrink-0 items-center justify-between gap-1.5 border-b border-[#DCE6E3] bg-white px-2 py-2.5 pt-safe sm:gap-2 sm:px-4">
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+          <button
+            type="button"
+            onClick={handleChatBack}
+            aria-label={language === 'bn' ? 'পেছনে যান' : 'Back'}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#102A26] transition-colors hover:bg-[#E6F4F0] cursor-pointer sm:h-10 sm:w-10"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
 
-      {/* Pre-network / Offline / Failure Urgent Care Safety Banner (CHAT-04) */}
-      {showUrgentBanner && (
-        <div
-          role="alert"
-          data-testid="jiggasha-urgent-alert"
-          className="rounded-2xl border-2 border-red-400 bg-red-50 p-4 text-red-950 shadow-sm space-y-3"
-        >
-          <div className="flex items-start gap-3">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#DC2626] text-white">
-              <AlertTriangle className="h-5 w-5" />
-            </span>
-            <div className="space-y-1">
-              <h2 className="text-sm font-extrabold text-red-900">
-                {language === 'bn'
-                  ? 'জরুরি সতর্কতা: চ্যাটের উত্তরের জন্য অপেক্ষা করবেন না'
-                  : 'Urgent Safety Notice: Do not wait for chat'}
-              </h2>
-              <p className="text-sm leading-relaxed text-red-950">
-                {language === 'bn'
-                  ? 'বুক ব্যথা, শ্বাসকষ্ট, অজ্ঞান হওয়া, অতিরিক্ত রক্তক্ষরণ, খিঁচুনি বা গুরুতর দুর্ঘটনার মতো জরুরি লক্ষণ থাকলে অবিলম্বে নিকটস্থ সরকারি হাসপাতালের জরুরি বিভাগে যান অথবা সরাসরি ১৬২৬৩ (স্বাস্থ্য বাতায়ন) নম্বরে কল করুন। মনে রাখবেন, ১৬২৬৩ চিকিৎসক পরামর্শ ও অ্যাম্বুলেন্স তথ্য দেয় — সরাসরি অ্যাম্বুলেন্স প্রেরণ করে না।'
-                  : 'If you or someone nearby has chest pain, breathing trouble, unconsciousness, heavy bleeding, seizures, or a serious accident, go immediately to the nearest government hospital emergency department or dial 16263. Note: 16263 provides 24/7 doctor advice and ambulance information; it does not automatically dispatch ambulances.'}
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <a
-              href="tel:16263"
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#DC2626] px-4 text-sm font-bold text-white hover:bg-[#B91C1C]"
-            >
-              <Phone className="h-4 w-4" />
-              <span>{t('call16263', language)}</span>
-            </a>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => openSearchWith('hospital')}
-            >
-              <span>{language === 'bn' ? 'সরকারি হাসপাতাল খুঁজুন' : 'Find Govt Hospital'}</span>
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => openSearchWith('ambulance')}
-            >
-              <span>{language === 'bn' ? 'অ্যাম্বুলেন্স তথ্য' : 'Ambulance Info'}</span>
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* Active Lifecycle Strip (CHAT-03) */}
-      {activeConv && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCE6E3] bg-white px-3.5 py-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-[#075C4A]">
-            {activeConv.lifecycle === 'queued' || activeConv.lifecycle === 'ai_responding' ? (
-              <Clock className="h-3.5 w-3.5 animate-pulse" />
-            ) : activeConv.lifecycle === 'failed_transfer' ? (
-              <AlertTriangle className="h-3.5 w-3.5 text-red-600" />
-            ) : activeConv.lifecycle === 'assigned' ? (
-              <UserCheck className="h-3.5 w-3.5" />
-            ) : (
-              <CheckCircle2 className="h-3.5 w-3.5" />
-            )}
-            <span>{lifecycleLabel(activeConv.lifecycle)}</span>
+          <span className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#087F65] text-white sm:h-9 sm:w-9">
+            <Bot className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+            <span
+              aria-hidden="true"
+              className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white ${
+                isOffline ? 'bg-amber-400' : 'bg-emerald-400'
+              }`}
+            />
           </span>
-          <div className="flex items-center gap-3">
-            {activeConv.lifecycle === 'failed_transfer' && (
-              <button
-                type="button"
-                onClick={() => startEscalation(false)}
-                className="inline-flex items-center gap-1 font-bold text-[#075C4A] underline cursor-pointer"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                {t('retry', language)}
-              </button>
-            )}
-            {activeConv.lifecycle !== 'closed' && (
-              <button
-                type="button"
-                onClick={handleCloseConversation}
-                className="font-semibold text-[#4A635E] hover:text-[#102A26] cursor-pointer"
-              >
-                {language === 'bn' ? 'সমাপ্ত করুন' : 'End chat'}
-              </button>
-            )}
+
+          <div className="min-w-0">
+            <h1 className="truncate text-[15px] font-bold leading-tight text-[#102A26] sm:text-[16px]">
+              {t('jiggashaTitle', language)}
+            </h1>
+            <p className="truncate text-[11px] font-medium leading-tight text-[#075C4A]">
+              {activeConv ? (
+                lifecycleLabel(activeConv.lifecycle)
+              ) : isOffline ? (
+                language === 'bn' ? 'অফলাইন' : 'Offline'
+              ) : (
+                <>
+                  <span>{language === 'bn' ? 'অনলাইন' : 'Online'}</span>
+                  <span className="hidden sm:inline">
+                    {language === 'bn' ? ' · সাধারণ স্বাস্থ্য তথ্য' : ' · General health info'}
+                  </span>
+                </>
+              )}
+            </p>
           </div>
         </div>
-      )}
 
-      {/* Messages Area */}
-      <div className="min-h-[300px] rounded-2xl border border-[#DCE6E3] bg-white p-4 sm:p-5 space-y-4">
-        {!activeConv || activeConv.messages.length === 0 ? (
-          <div className="space-y-5 py-2">
-            <div className="flex items-start gap-3">
-              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-teal-200 bg-teal-50 text-[#087F65]">
-                <Bot className="h-6 w-6" />
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+          {user && (
+            <button
+              type="button"
+              onClick={() => setHistoryOpen(true)}
+              aria-label={t('chatHistory', language)}
+              title={t('chatHistory', language)}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#4A635E] hover:bg-[#E6F4F0] hover:text-[#075C4A] cursor-pointer sm:h-10 sm:w-10"
+            >
+              <History className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleNewChat}
+            aria-label={t('newChat', language)}
+            title={t('newChat', language)}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#4A635E] hover:bg-[#E6F4F0] hover:text-[#075C4A] cursor-pointer sm:h-10 sm:w-10"
+          >
+            <MessageSquarePlus className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={openCallModal}
+            aria-label={language === 'bn' ? '১৬২৬৩ তথ্য' : '16263 info'}
+            title={language === 'bn' ? '১৬২৬৩ তথ্য' : '16263 info'}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#075C4A] hover:bg-[#E6F4F0] cursor-pointer sm:h-10 sm:w-10"
+          >
+            <Info className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+          </button>
+          <a
+            href="tel:16263"
+            aria-label={t('call16263Aria', language)}
+            className="ml-0.5 inline-flex h-9 items-center gap-1 rounded-full bg-[#DC2626] px-2.5 text-xs font-bold tabular-nums text-white hover:bg-[#B91C1C] sm:h-10"
+          >
+            <Phone className="h-3.5 w-3.5 shrink-0" />
+            <span className="hidden min-[360px]:inline">{language === 'bn' ? '১৬২৬৩' : '16263'}</span>
+          </a>
+        </div>
+      </header>
+
+      {/* Scrollable Message Thread */}
+      <div className="flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5 space-y-3">
+        {/* Urgent Red-Flag Safety Card (CHAT-04) */}
+        {showUrgentBanner && (
+          <div
+            role="alert"
+            data-testid="jiggasha-urgent-alert"
+            className="rounded-2xl border border-red-300 bg-red-50 p-3.5 text-red-950 shadow-sm space-y-2.5"
+          >
+            <div className="flex items-start gap-2.5">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#DC2626] text-white">
+                <AlertTriangle className="h-4.5 w-4.5" />
               </span>
-              <div>
-                <h2 className="text-base font-bold text-[#102A26]">
+              <div className="min-w-0 space-y-0.5">
+                <h2 className="text-sm font-bold text-red-900">
                   {language === 'bn'
-                    ? 'স্বাস্থ্যসেবা ও সাধারণ তথ্য জানতে প্রশ্ন করুন'
-                    : 'Ask about health services and general guidance'}
+                    ? 'জরুরি লক্ষণ: চ্যাটের জন্য অপেক্ষা করবেন না'
+                    : 'Urgent care: do not wait for chat'}
                 </h2>
-                <p className="mt-0.5 text-sm text-[#4A635E]">
+                <p className="text-xs leading-relaxed text-red-900">
                   {language === 'bn'
-                    ? 'এটি Gemini AI দ্বারা চালিত সাধারণ তথ্য সহায়তা। রোগ নির্ণয়, ওষুধের মাত্রা বা রিপোর্ট বিশ্লেষণ এখানে করা হয় না।'
-                    : 'Powered by Gemini for general health guidance and service navigation. Not for diagnosis, dosage, or lab interpretation.'}
+                    ? 'বুক ব্যথা, শ্বাসকষ্ট, অজ্ঞান হওয়া বা অতিরিক্ত রক্তক্ষরণে এখনই নিকটস্থ সরকারি হাসপাতালে যান বা ১৬২৬৩ কল করুন।'
+                    : 'For chest pain, breathing trouble, fainting, or heavy bleeding, go to the nearest hospital or dial 16263 now.'}
                 </p>
               </div>
             </div>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href="tel:16263"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#DC2626] px-3.5 text-xs font-bold text-white"
+              >
+                <Phone className="h-3.5 w-3.5" />
+                <span>{t('call16263', language)}</span>
+              </a>
+              <Button size="sm" variant="secondary" onClick={() => openSearchWith('hospital')} className="min-h-[38px] text-xs">
+                {language === 'bn' ? 'হাসপাতাল' : 'Hospitals'}
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => openSearchWith('ambulance')} className="min-h-[38px] text-xs">
+                {language === 'bn' ? 'অ্যাম্বুলেন্স' : 'Ambulance'}
+              </Button>
+            </div>
+          </div>
+        )}
 
-            <div className="space-y-2">
-              <div className="text-xs font-bold text-[#4A635E]">
-                {language === 'bn' ? 'দ্রুত নমুনা প্রশ্ন:' : 'Try a quick question:'}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {quickPrompts.map((prompt) => (
-                  <button
-                    key={prompt}
-                    type="button"
-                    disabled={isSending}
-                    onClick={() => {
-                      if (detectUrgentHealthSignal(prompt)) {
-                        setUrgentSafetyPrompt(prompt);
-                      }
-                      if (isOffline) {
-                        setInput(prompt);
-                        setLastError({ code: 'OFFLINE', draft: prompt });
-                        return;
-                      }
-                      if (!aiConsentGiven) {
-                        setInput(prompt);
-                        showToast(
-                          language === 'bn'
-                            ? 'প্রশ্নটি বক্সে রাখা হয়েছে — পাঠাতে সম্মতি টিক দিন'
-                            : 'Question added — tick consent to send to Gemini',
-                          'info'
-                        );
-                        return;
-                      }
-                      void sendMessage(prompt);
-                    }}
-                    className="min-h-[44px] rounded-xl border border-[#DCE6E3] bg-[#F6F8F7] px-3.5 py-2 text-left text-sm font-medium text-[#102A26] hover:border-[#087F65]/60 hover:bg-[#E6F4F0] disabled:opacity-50 cursor-pointer"
-                  >
-                    {prompt}
-                  </button>
-                ))}
-              </div>
+        {/* Active Conversation Status Row */}
+        {activeConv && activeConv.messages.length > 0 && (
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-white/80 px-3 py-1.5 text-[11px] text-[#4A635E] ring-1 ring-[#DCE6E3]">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#075C4A]">
+              {activeConv.lifecycle === 'queued' || activeConv.lifecycle === 'ai_responding' ? (
+                <Clock className="h-3.5 w-3.5 animate-pulse" />
+              ) : activeConv.lifecycle === 'failed_transfer' ? (
+                <AlertTriangle className="h-3.5 w-3.5 text-red-600" />
+              ) : activeConv.lifecycle === 'assigned' ? (
+                <UserCheck className="h-3.5 w-3.5" />
+              ) : (
+                <CheckCircle2 className="h-3.5 w-3.5" />
+              )}
+              <span>{lifecycleLabel(activeConv.lifecycle)}</span>
+            </span>
+            <div className="flex items-center gap-3">
+              {activeConv.lifecycle === 'failed_transfer' && (
+                <button
+                  type="button"
+                  onClick={() => startEscalation(false)}
+                  className="inline-flex items-center gap-1 font-bold text-[#075C4A] underline cursor-pointer"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  {t('retry', language)}
+                </button>
+              )}
+              {activeConv.lifecycle !== 'closed' && (
+                <button
+                  type="button"
+                  onClick={handleCloseConversation}
+                  className="font-semibold hover:text-[#102A26] cursor-pointer"
+                >
+                  {language === 'bn' ? 'সমাপ্ত' : 'End'}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Empty Welcome View */}
+        {!activeConv || activeConv.messages.length === 0 ? (
+          <div className="mx-auto flex max-w-md flex-col items-center py-6 text-center space-y-4">
+            <JiggashaWelcomeIllustration className="h-28 w-32" />
+            <div className="space-y-1">
+              <h2 className="text-lg font-bold text-[#102A26]">
+                {language === 'bn' ? 'স্বাস্থ্য বিষয়ে প্রশ্ন করুন' : 'Ask anything about health services'}
+              </h2>
+              <p className="text-xs leading-relaxed text-[#4A635E]">
+                {language === 'bn'
+                  ? 'সাধারণ তথ্য ও সেবার খোঁজে সহায়তা করি। রোগ নির্ণয় বা ওষুধের মাত্রা দিই না।'
+                  : 'General guidance & service routing only — not diagnosis or prescriptions.'}
+              </p>
+            </div>
+
+            <div className="grid w-full grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
+              {quickPrompts.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  disabled={isSending}
+                  onClick={() => {
+                    if (detectUrgentHealthSignal(prompt)) {
+                      setUrgentSafetyPrompt(prompt);
+                    }
+                    if (isOffline) {
+                      setInput(prompt);
+                      setLastError({ code: 'OFFLINE', draft: prompt });
+                      return;
+                    }
+                    if (!aiConsentGiven) {
+                      setInput(prompt);
+                      showToast(
+                        language === 'bn'
+                          ? 'পাঠাতে নিচের সম্মতি বক্সে টিক দিন'
+                          : 'Tick consent below to send',
+                        'info'
+                      );
+                      return;
+                    }
+                    void sendMessage(prompt);
+                  }}
+                  className="min-h-[46px] rounded-2xl bg-white px-3.5 py-2.5 text-left text-[13px] font-medium text-[#102A26] shadow-[0_1px_2px_rgba(16,42,38,0.05)] ring-1 ring-[#DCE6E3] transition-colors hover:bg-[#E6F4F0]/55 hover:ring-[#087F65]/40 cursor-pointer"
+                >
+                  {prompt}
+                </button>
+              ))}
             </div>
 
             {!isOffline && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCE6E3] bg-[#F8FBFA] p-3 text-xs text-[#4A635E]">
-                <span className="inline-flex items-center gap-1.5">
-                  <Headphones className="h-4 w-4 text-[#087F65]" />
-                  <span>
-                    {language === 'bn'
-                      ? 'প্রতিনিধি সহায়তা (সিমুলেটেড) চান?'
-                      : 'Want representative help (simulated)?'}
-                  </span>
-                </span>
-                <Button variant="soft" size="sm" onClick={() => setConsentOpen(true)}>
-                  {t('talkToHuman', language)}
-                </Button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setConsentOpen(true)}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-[#075C4A] ring-1 ring-[#CBD9D5] hover:bg-[#E6F4F0] cursor-pointer"
+              >
+                <Headphones className="h-3.5 w-3.5" />
+                <span>{t('talkToHuman', language)}</span>
+              </button>
             )}
           </div>
         ) : (
-          <div className="space-y-3.5">
+          <div className="space-y-3">
             {activeConv.messages.map((msg) => {
               if (msg.sender === 'system') {
                 return (
                   <div
                     key={msg.id}
-                    className="mx-auto max-w-md rounded-xl bg-[#F1F5F3] px-3.5 py-2 text-center text-xs text-[#4A635E]"
+                    className="mx-auto max-w-sm rounded-full bg-[#E3EDE9] px-3.5 py-1.5 text-center text-[11px] font-medium text-[#3A544F]"
                   >
                     {msg.text}
                   </div>
@@ -703,57 +754,65 @@ export function JiggashaPage() {
               return (
                 <div
                   key={msg.id}
-                  className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
+                  className={`flex items-end gap-2 ${isUser ? 'justify-end' : 'justify-start'}`}
                 >
+                  {!isUser && (
+                    <span
+                      aria-hidden="true"
+                      className={`mb-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+                        msg.sender === 'human'
+                          ? 'bg-blue-100 text-blue-700'
+                          : msg.isEmergency
+                          ? 'bg-red-100 text-red-700'
+                          : 'bg-[#087F65] text-white'
+                      }`}
+                    >
+                      {msg.sender === 'human' ? (
+                        <Headphones className="h-3.5 w-3.5" />
+                      ) : msg.isEmergency ? (
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                      ) : (
+                        <Bot className="h-3.5 w-3.5" />
+                      )}
+                    </span>
+                  )}
+
                   <div
-                    className={`max-w-[90%] sm:max-w-[78%] rounded-2xl px-4 py-3 text-[15px] leading-relaxed ${
+                    className={`max-w-[84%] sm:max-w-[74%] rounded-2xl px-3.5 py-2.5 text-[14.5px] leading-relaxed shadow-[0_1px_2px_rgba(16,42,38,0.06)] ${
                       isUser
-                        ? 'bg-[#087F65] text-white rounded-br-sm'
+                        ? 'rounded-br-sm bg-[#087F65] text-white'
                         : msg.isEmergency
-                        ? 'border border-red-300 bg-red-50 text-red-950 rounded-bl-sm'
+                        ? 'rounded-bl-sm border border-red-200 bg-red-50 text-red-950'
                         : msg.sender === 'human'
-                        ? 'border border-blue-200 bg-blue-50 text-blue-950 rounded-bl-sm'
-                        : 'border border-[#DCE6E3] bg-[#F6F8F7] text-[#102A26] rounded-bl-sm'
+                        ? 'rounded-bl-sm border border-blue-200 bg-blue-50 text-blue-950'
+                        : 'rounded-bl-sm bg-white text-[#102A26] ring-1 ring-[#E0EAE7]'
                     }`}
                   >
                     {!isUser && (
-                      <div className="mb-1 flex items-center gap-1.5 text-xs font-bold opacity-85">
-                        {msg.sender === 'human' ? (
-                          <Headphones className="h-3.5 w-3.5 text-blue-700" />
-                        ) : msg.isEmergency ? (
-                          <AlertTriangle className="h-3.5 w-3.5 text-red-700" />
-                        ) : (
-                          <Bot className="h-3.5 w-3.5 text-[#087F65]" />
-                        )}
-                        <span>
-                          {msg.sourceLabel
-                            ? pickText(msg.sourceLabel, language)
-                            : msg.sender === 'human'
-                            ? language === 'bn'
-                              ? 'প্রতিনিধি (সিমুলেটেড)'
-                              : 'Representative (Simulated)'
-                            : 'Gemini Jiggasha'}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-normal">{formatTime(msg.timestamp, language)}</span>
+                      <div className="mb-0.5 text-[11px] font-bold text-[#075C4A]">
+                        {msg.sourceLabel
+                          ? pickText(msg.sourceLabel, language)
+                          : msg.sender === 'human'
+                          ? language === 'bn'
+                            ? 'প্রতিনিধি (সিমুলেটেড)'
+                            : 'Representative (Simulated)'
+                          : 'Jiggasha AI'}
                       </div>
                     )}
                     <p className="whitespace-pre-wrap break-words">{msg.text}</p>
 
                     {msg.isEmergency && (
-                      <div className="mt-3">
-                        <a
-                          href="tel:16263"
-                          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#DC2626] px-4 text-sm font-bold text-white hover:bg-[#B91C1C]"
-                        >
-                          <Phone className="h-4 w-4" />
-                          <span>{t('call16263', language)}</span>
-                        </a>
-                      </div>
+                      <a
+                        href="tel:16263"
+                        className="mt-2 inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#DC2626] px-3.5 text-xs font-bold text-white"
+                      >
+                        <Phone className="h-3.5 w-3.5" />
+                        <span>{t('call16263', language)}</span>
+                      </a>
                     )}
 
                     {msg.sourceLink && (
-                      <div className="mt-2.5 flex flex-wrap gap-2">
+                      <div className="mt-2">
                         <button
                           type="button"
                           onClick={() => {
@@ -763,110 +822,119 @@ export function JiggashaPage() {
                               navigateTab('feed');
                             }
                           }}
-                          className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-white px-3 text-xs font-bold text-[#075C4A] border border-[#CBD9D5] hover:bg-[#E6F4F0] cursor-pointer"
+                          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#E6F4F0] px-2.5 text-xs font-bold text-[#075C4A] hover:bg-[#D4ECE5] cursor-pointer"
                         >
                           <span>{pickText(msg.sourceLink.label, language)}</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
+                          <ArrowRight className="h-3 w-3" />
                         </button>
                       </div>
                     )}
 
-                    {msg.canEscalate && !isOffline && activeConv.lifecycle !== 'queued' && (
-                      <button
-                        type="button"
-                        onClick={() => setConsentOpen(true)}
-                        className="mt-2.5 inline-flex items-center gap-1 text-xs font-bold text-[#075C4A] underline underline-offset-2 cursor-pointer"
-                      >
-                        <Headphones className="h-3.5 w-3.5" />
-                        <span>{t('talkToHuman', language)}</span>
-                      </button>
-                    )}
+                    <div className={`mt-1 flex items-center justify-between gap-2 text-[10px] ${isUser ? 'text-emerald-100' : 'text-[#6B827D]'}`}>
+                      <span>{formatTime(msg.timestamp, language)}</span>
+                      {msg.canEscalate && !isOffline && activeConv.lifecycle !== 'queued' && (
+                        <button
+                          type="button"
+                          onClick={() => setConsentOpen(true)}
+                          className="inline-flex items-center gap-1 font-bold text-[#075C4A] underline cursor-pointer"
+                        >
+                          <Headphones className="h-3 w-3" />
+                          <span>{t('talkToHuman', language)}</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
             })}
+
             {isSending && (
-              <div className="flex items-center gap-2 text-xs font-medium text-[#4A635E]">
-                <Clock className="h-4 w-4 animate-spin text-[#087F65]" />
-                <span>
-                  {language === 'bn'
-                    ? 'Gemini থেকে উত্তর আনা হচ্ছে...'
-                    : 'Waiting for Gemini response...'}
+              <div className="flex items-end gap-2">
+                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#087F65] text-white">
+                  <Bot className="h-3.5 w-3.5" />
                 </span>
+                <div className="inline-flex items-center gap-2 rounded-2xl rounded-bl-sm bg-white px-4 py-2.5 text-xs font-medium text-[#4A635E] ring-1 ring-[#E0EAE7]">
+                  <Clock className="h-3.5 w-3.5 animate-spin text-[#087F65]" />
+                  <span>{language === 'bn' ? 'উত্তর আসছে...' : 'Thinking...'}</span>
+                </div>
               </div>
             )}
-            <div ref={endRef} />
           </div>
         )}
+
+        {/* Honest Error Strip */}
+        {lastError && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 space-y-2"
+          >
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+              <p>{getJiggashaErrorMessage(lastError.code, language)}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {lastError.draft && !isOffline && (
+                <Button size="sm" variant="secondary" onClick={() => void sendMessage(lastError.draft)} className="min-h-[36px] text-xs">
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>{t('retry', language)}</span>
+                </Button>
+              )}
+              {!isOffline && (
+                <Button size="sm" variant="soft" onClick={() => setConsentOpen(true)} className="min-h-[36px] text-xs">
+                  <Headphones className="h-3.5 w-3.5" />
+                  <span>{t('talkToHuman', language)}</span>
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div ref={endRef} />
       </div>
 
-      {/* Honest sanitized Gemini error box — never fakes AI output */}
-      {lastError && (
-        <div
-          role="alert"
-          className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-sm text-amber-950 space-y-2.5"
-        >
-          <div className="flex items-start gap-2">
-            <AlertTriangle className="mt-0.5 h-4.5 w-4.5 shrink-0 text-amber-700" />
-            <p>{getJiggashaErrorMessage(lastError.code, language)}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {lastError.draft && !isOffline && (
-              <Button size="sm" variant="secondary" onClick={() => void sendMessage(lastError.draft)}>
-                <RefreshCw className="h-3.5 w-3.5" />
-                <span>{t('retry', language)}</span>
-              </Button>
-            )}
-            {!isOffline && (
-              <Button size="sm" variant="soft" onClick={() => setConsentOpen(true)}>
-                <Headphones className="h-3.5 w-3.5" />
-                <span>{t('talkToHuman', language)}</span>
-              </Button>
-            )}
-            <a
-              href="tel:16263"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#DC2626] px-3 text-xs font-bold text-white"
-            >
-              <Phone className="h-3.5 w-3.5" />
-              <span>{t('call16263', language)}</span>
-            </a>
-          </div>
-        </div>
-      )}
-
-      {/* Composer + Consent Notice */}
+      {/* Edge-to-Edge Bottom Footer Chat Composer */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void sendMessage();
         }}
-        className="sticky bottom-[66px] z-20 min-w-0 max-w-full rounded-2xl border border-[#DCE6E3] bg-white p-3 shadow-sm md:static space-y-2.5"
+        className="w-full shrink-0 rounded-none border-t border-[#DCE6E3] bg-white px-3 pt-2.5 pb-safe sm:px-4"
       >
         {isOffline ? (
-          <div className="flex items-center justify-between gap-2 px-1 py-1 text-xs text-amber-950">
-            <span className="inline-flex items-center gap-1.5">
+          <div className="flex items-center justify-between gap-2 py-2 text-xs text-amber-950">
+            <span className="inline-flex items-center gap-1.5 min-w-0">
               <WifiOff className="h-4 w-4 shrink-0 text-amber-700" />
-              {language === 'bn'
-                ? 'অফলাইনে নতুন প্রশ্ন পাঠানো যায় না — জরুরি প্রয়োজনে ১৬২৬৩ কল করুন।'
-                : 'Offline — new chat requires internet. Call 16263 for urgent help.'}
+              <span className="truncate">
+                {language === 'bn'
+                  ? 'অফলাইনে নতুন প্রশ্ন পাঠানো যায় না'
+                  : 'Offline — chat needs internet'}
+              </span>
             </span>
+            <a
+              href="tel:16263"
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full bg-[#DC2626] px-3 text-xs font-bold text-white"
+            >
+              <Phone className="h-3.5 w-3.5" />
+              <span>{language === 'bn' ? '১৬২৬৩' : '16263'}</span>
+            </a>
           </div>
         ) : (
-          <>
-            <label className="flex items-start gap-2 text-xs text-[#4A635E] cursor-pointer">
+          <div className="space-y-2">
+            <label className="flex items-start gap-2 text-[11px] leading-snug text-[#4A635E] cursor-pointer">
               <input
                 type="checkbox"
                 checked={aiConsentGiven}
                 onChange={(e) => setAiConsentGiven(e.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-[#087F65]"
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#087F65]"
               />
-              <span className="min-w-0 break-words">
+              <span className="min-w-0">
                 {language === 'bn'
-                  ? 'আমার লেখা প্রশ্নটি Gemini AI সেবায় পাঠাতে সম্মতি দিচ্ছি। ব্যক্তিগত নাম, ফোন, NID বা রিপোর্ট লিখবেন না।'
-                  : 'I consent to sending my question to the Gemini AI service. Do not enter name, phone, NID, or private reports.'}
+                  ? 'Gemini AI-তে প্রশ্ন পাঠাতে সম্মতি (নাম/NID লিখবেন না)।'
+                  : 'Consent to send question to Gemini AI (no name/NID).'}
               </span>
             </label>
-            <div className="flex min-w-0 w-full items-center gap-2">
+
+            <div className="flex w-full min-w-0 items-center gap-2">
               <input
                 type="text"
                 size={1}
@@ -875,7 +943,7 @@ export function JiggashaPage() {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={t('jiggashaPlaceholder', language)}
                 aria-label={t('jiggashaPlaceholder', language)}
-                className="min-h-[48px] min-w-0 w-full flex-1 rounded-xl border border-[#CBD9D5] bg-[#F6F8F7] px-3 text-[15px] text-[#102A26] placeholder:text-[#6B827D] focus:border-[#087F65] focus:bg-white"
+                className="min-h-[46px] min-w-0 flex-1 rounded-full border border-[#CBD9D5] bg-[#F4F8F6] px-4 text-[14.5px] text-[#102A26] placeholder:text-[#6B827D] focus:border-[#087F65] focus:bg-white outline-none"
               />
               {isSending ? (
                 <Button
@@ -884,7 +952,7 @@ export function JiggashaPage() {
                   variant="danger"
                   onClick={handleStopSending}
                   aria-label={t('cancel', language)}
-                  className="shrink-0 whitespace-nowrap px-3 sm:px-4"
+                  className="min-h-[46px] shrink-0 rounded-full whitespace-nowrap px-3.5"
                 >
                   <Square className="h-4 w-4 shrink-0" />
                   <span>{t('cancel', language)}</span>
@@ -895,40 +963,40 @@ export function JiggashaPage() {
                   type="submit"
                   disabled={!input.trim()}
                   aria-label={t('send', language)}
-                  className="shrink-0 whitespace-nowrap px-3 sm:px-4"
+                  className="min-h-[46px] shrink-0 rounded-full whitespace-nowrap px-3.5"
                 >
-                  <Send className="h-4.5 w-4.5 shrink-0" />
-                  <span>{t('send', language)}</span>
+                  <Send className="h-4 w-4 shrink-0" />
+                  <span className="hidden min-[360px]:inline">{t('send', language)}</span>
                 </Button>
               )}
             </div>
-          </>
+          </div>
         )}
       </form>
 
-      <p className="text-xs text-[#4A635E]">
-        {user
-          ? language === 'bn'
-            ? 'নিবন্ধিত অ্যাকাউন্টের আলোচনা এই ব্রাউজারে কেবল আপনার অ্যাকাউন্টের অধীনে সংরক্ষিত থাকে। প্রতিনিধি হ্যান্ডঅফ অংশটি সিমুলেটেড।'
-            : 'Saved locally under your account only. Human operator handoff is simulated for demonstration.'
-          : language === 'bn'
-          ? 'অতিথি আলোচনা কেবল এই সেশনে থাকবে এবং লগআউট/রিফ্রেশে সংরক্ষিত হয় না।'
-          : 'Guest chats remain in active session memory only.'}
-      </p>
-
-      {/* Consent Handoff Sheet (CHAT-02) */}
+      {/* Consent Handoff Bottom Sheet */}
       <BottomSheet
         open={consentOpen}
         onClose={() => setConsentOpen(false)}
         title={t('talkToHuman', language)}
+        footer={
+          <div className="flex gap-2.5">
+            <Button variant="secondary" fullWidth onClick={() => setConsentOpen(false)}>
+              {t('cancel', language)}
+            </Button>
+            <Button fullWidth onClick={() => startEscalation(false)}>
+              {language === 'bn' ? 'অনুমতি দিয়ে পাঠান' : 'Consent & transfer'}
+            </Button>
+          </div>
+        }
       >
         <div className="space-y-4 text-sm">
-          <div className="flex items-start gap-3 rounded-xl border border-teal-200 bg-teal-50 p-3.5">
+          <div className="flex items-start gap-3 rounded-2xl border border-teal-200 bg-teal-50 p-3.5">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#087F65]" />
             <p className="text-[#102A26]">
               {language === 'bn'
-                ? 'আপনার অনুমতিতে সাম্প্রতিক প্রশ্নটি একজন প্রতিনিধির কাছে পাঠানোর ডেমো দেখানো হবে (আসল কল সেন্টার সংযোগ নয়)।'
-                : 'With your consent, your recent question context is passed to a simulated demonstration representative (not a live operator).'}
+                ? 'আপনার অনুমতিতে প্রশ্নটি নমুনা প্রতিনিধির কাছে পাঠানোর ডেমো দেখানো হবে।'
+                : 'Your recent question is shared with a simulated representative.'}
             </p>
           </div>
 
@@ -941,23 +1009,14 @@ export function JiggashaPage() {
             />
             <span>
               {language === 'bn'
-                ? 'ডেমো: স্থানান্তর ব্যর্থতা ও পুনরায় চেষ্টা পরীক্ষা করুন'
-                : 'Demo: simulate transfer failure & retry state'}
+                ? 'ডেমো: স্থানান্তর ব্যর্থতা পরীক্ষা করুন'
+                : 'Demo: simulate transfer failure & retry'}
             </span>
           </label>
-
-          <div className="flex gap-2">
-            <Button variant="secondary" fullWidth onClick={() => setConsentOpen(false)}>
-              {t('cancel', language)}
-            </Button>
-            <Button fullWidth onClick={() => startEscalation(false)}>
-              {language === 'bn' ? 'অনুমতি দিয়ে পাঠান' : 'Consent & transfer'}
-            </Button>
-          </div>
         </div>
       </BottomSheet>
 
-      {/* Registered User Conversation History Sheet (CHAT-05) */}
+      {/* History Bottom Sheet */}
       <BottomSheet
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
@@ -969,7 +1028,7 @@ export function JiggashaPage() {
             description={
               language === 'bn'
                 ? 'নতুন প্রশ্ন করলে এখানে সংরক্ষিত হবে।'
-                : 'Conversations will appear here after you start chatting.'
+                : 'Your chats will appear here.'
             }
           />
         ) : (
@@ -977,7 +1036,7 @@ export function JiggashaPage() {
             {conversations.map((conv) => (
               <div
                 key={conv.id}
-                className={`flex items-center gap-2 rounded-xl border p-3 ${
+                className={`flex items-center gap-2 rounded-2xl border p-3 ${
                   conv.id === activeConversationId
                     ? 'border-[#087F65] bg-[#E6F4F0]/60'
                     : 'border-[#DCE6E3] bg-white'
@@ -993,10 +1052,8 @@ export function JiggashaPage() {
                   className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left cursor-pointer"
                 >
                   <div className="min-w-0">
-                    <div className="font-bold text-sm text-[#102A26] truncate">{conv.title}</div>
-                    <div className="text-xs text-[#4A635E]">
-                      {lifecycleLabel(conv.lifecycle)}
-                    </div>
+                    <div className="truncate text-sm font-bold text-[#102A26]">{conv.title}</div>
+                    <div className="text-xs text-[#4A635E]">{lifecycleLabel(conv.lifecycle)}</div>
                   </div>
                   <ArrowRight className="h-4 w-4 shrink-0 text-[#087F65]" />
                 </button>
@@ -1004,7 +1061,7 @@ export function JiggashaPage() {
                   type="button"
                   onClick={() => handleDeleteConversation(conv.id)}
                   aria-label={t('delete', language)}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-red-700 hover:bg-red-50 cursor-pointer"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-red-700 hover:bg-red-50 cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>

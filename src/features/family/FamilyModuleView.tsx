@@ -1020,6 +1020,32 @@ export function FamilyModuleView() {
         open={Boolean(selectedInv)}
         onClose={() => setSelectedInv(null)}
         title={selectedInv ? `${selectedInv.name} — ${language === 'bn' ? 'অনুমতিসমূহ (শুধু দেখা)' : 'Permissions (Read-Only)'}` : ''}
+        footer={
+          selectedInv ? (() => {
+            const live = invitations.find((i) => i.id === selectedInv.id) || selectedInv;
+            return (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <Button
+                  variant="soft"
+                  fullWidth
+                  onClick={() => {
+                    setSelectedInv(null);
+                    openRecipientSimulator(live);
+                  }}
+                >
+                  {language === 'bn' ? 'প্রাপক দৃশ্য খুলুন (ডেমো)' : 'Open recipient view (demo)'}
+                </Button>
+                <Button
+                  variant="danger"
+                  fullWidth
+                  onClick={() => updateInviteStatus(live.id, 'revoked')}
+                >
+                  {language === 'bn' ? 'অ্যাক্সেস বাতিল করুন' : 'Revoke access'}
+                </Button>
+              </div>
+            );
+          })() : undefined
+        }
       >
         {selectedInv && (() => {
           const live = invitations.find((i) => i.id === selectedInv.id) || selectedInv;
@@ -1048,25 +1074,6 @@ export function FamilyModuleView() {
                   );
                 })}
               </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <Button
-                  variant="soft"
-                  fullWidth
-                  onClick={() => {
-                    setSelectedInv(null);
-                    openRecipientSimulator(live);
-                  }}
-                >
-                  {language === 'bn' ? 'প্রাপক দৃশ্য খুলুন (ডেমো)' : 'Open recipient view (demo)'}
-                </Button>
-                <Button
-                  variant="danger"
-                  fullWidth
-                  onClick={() => updateInviteStatus(live.id, 'revoked')}
-                >
-                  {language === 'bn' ? 'অ্যাক্সেস বাতিল করুন' : 'Revoke access'}
-                </Button>
-              </div>
             </div>
           );
         })()}
@@ -1081,34 +1088,8 @@ export function FamilyModuleView() {
             ? 'সিমুলেটেড প্রাপক দৃশ্য (ডেমো)'
             : 'Simulated Recipient View (Demo)'
         }
-      >
-        {recipientModalInv && (
-          <div className="space-y-4 text-sm">
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
-              {language === 'bn'
-                ? `প্রাপক (${recipientModalInv.name}, ${recipientModalInv.mobile}) হিসেবে আপনি আলাদাভাবে নির্ধারণ করছেন কোন তথ্য শেয়ার হবে। প্রেরক একতরফাভাবে এটি পরিবর্তন করতে পারেন না।`
-                : `Acting as independent recipient (${recipientModalInv.name}, ${recipientModalInv.mobile}), choose which scopes to share or revoke. The inviter cannot modify your permissions.`}
-            </div>
-            <div className="space-y-2">
-              {(['view_basic', 'view_reports', 'view_reminders'] as FamilyPermissionScope[]).map((sc) => (
-                <label
-                  key={sc}
-                  className="flex min-h-[48px] items-center justify-between gap-3 rounded-xl border border-[#DCE6E3] px-3.5 py-2 cursor-pointer"
-                >
-                  <span className="text-sm font-semibold text-[#102A26]">{scopeLabel(sc)}</span>
-                  <input
-                    type="checkbox"
-                    checked={recipientScopes.includes(sc)}
-                    onChange={() =>
-                      setRecipientScopes((prev) =>
-                        prev.includes(sc) ? prev.filter((x) => x !== sc) : [...prev, sc]
-                      )
-                    }
-                    className="h-4.5 w-4.5 accent-[#087F65]"
-                  />
-                </label>
-              ))}
-            </div>
+        footer={
+          recipientModalInv ? (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <Button
                 variant="secondary"
@@ -1148,6 +1129,36 @@ export function FamilyModuleView() {
                     : language === 'bn' ? 'সম্মতিসহ গ্রহণ' : 'Accept with scopes'}
                 </span>
               </Button>
+            </div>
+          ) : undefined
+        }
+      >
+        {recipientModalInv && (
+          <div className="space-y-4 text-sm">
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+              {language === 'bn'
+                ? `প্রাপক (${recipientModalInv.name}, ${recipientModalInv.mobile}) হিসেবে আপনি আলাদাভাবে নির্ধারণ করছেন কোন তথ্য শেয়ার হবে। প্রেরক একতরফাভাবে এটি পরিবর্তন করতে পারেন না।`
+                : `Acting as independent recipient (${recipientModalInv.name}, ${recipientModalInv.mobile}), choose which scopes to share or revoke. The inviter cannot modify your permissions.`}
+            </div>
+            <div className="space-y-2">
+              {(['view_basic', 'view_reports', 'view_reminders'] as FamilyPermissionScope[]).map((sc) => (
+                <label
+                  key={sc}
+                  className="flex min-h-[48px] items-center justify-between gap-3 rounded-xl border border-[#DCE6E3] px-3.5 py-2 cursor-pointer"
+                >
+                  <span className="text-sm font-semibold text-[#102A26]">{scopeLabel(sc)}</span>
+                  <input
+                    type="checkbox"
+                    checked={recipientScopes.includes(sc)}
+                    onChange={() =>
+                      setRecipientScopes((prev) =>
+                        prev.includes(sc) ? prev.filter((x) => x !== sc) : [...prev, sc]
+                      )
+                    }
+                    className="h-4.5 w-4.5 accent-[#087F65]"
+                  />
+                </label>
+              ))}
             </div>
           </div>
         )}

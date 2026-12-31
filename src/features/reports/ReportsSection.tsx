@@ -9,6 +9,7 @@ import {
   Upload,
   WifiOff,
 } from 'lucide-react';
+import { EmptyRecordsIllustration } from '../../components/ui/Illustrations';
 import {
   BottomSheet,
   Button,
@@ -261,6 +262,7 @@ export function ReportsSection() {
       asyncEpochRef.current !== epochAtStart ||
       getOwnerEpoch() !== ownerEpochAtStart
     ) {
+      if (savedBlob) void deleteOriginalBlob(blobKey);
       return;
     }
 
@@ -280,6 +282,7 @@ export function ReportsSection() {
       asyncEpochRef.current !== epochAtStart ||
       getOwnerEpoch() !== ownerEpochAtStart
     ) {
+      if (savedBlob) void deleteOriginalBlob(blobKey);
       return;
     }
 
@@ -408,13 +411,13 @@ export function ReportsSection() {
       blob = null;
     }
     if (!blob) {
-      // Fallback: complete valid 1x1 neutral PNG (67 bytes)
+      // Fallback: complete valid 1x1 teal RGBA PNG (70 bytes, valid CRC32 chunks)
       const pngBytes = Uint8Array.from([
         0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
         0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
-        0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xe8, 0xee, 0xed, 0x07,
-        0x00, 0x03, 0xf2, 0x01, 0xeb, 0x5b, 0x78, 0x28, 0x7a, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e,
-        0x44, 0xae, 0x42, 0x60, 0x82,
+        0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xe0, 0xa8, 0x4f, 0xfd,
+        0x0f, 0x00, 0x03, 0x6b, 0x01, 0xec, 0x88, 0xaf, 0xde, 0x82, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45,
+        0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
       ]);
       blob = new Blob([pngBytes], { type: 'image/png' });
     }
@@ -771,6 +774,7 @@ export function ReportsSection() {
 
       {visibleReports.length === 0 ? (
         <EmptyState
+          illustration={<EmptyRecordsIllustration className="h-24 w-28" />}
           title={language === 'bn' ? 'কোনো প্রতিবেদন পাওয়া যায়নি' : 'No matching reports'}
           description={language === 'bn' ? 'উপরের বাটন থেকে একটি রিপোর্ট আপলোড করুন অথবা ফিল্টার পরিবর্তন করুন।' : 'Upload a document above or adjust filters to view reports.'}
         />
@@ -821,6 +825,31 @@ export function ReportsSection() {
         open={Boolean(selectedReport)}
         onClose={() => setSelectedReport(null)}
         title={selectedReport ? formatLocalizedDocumentType(selectedReport.documentType, language) : ''}
+        footer={
+          selectedReport ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {selectedReport.status === 'queued' && (
+                <Button variant="soft" size="sm" onClick={() => requestReprocess(selectedReport)}>
+                  <RefreshCw className="h-4 w-4" />
+                  <span>{language === 'bn' ? 'এখন বিশ্লেষণ করুন' : 'Process now'}</span>
+                </Button>
+              )}
+              <Button variant="secondary" size="sm" onClick={() => requestReprocess(selectedReport)}>
+                <Eye className="h-4 w-4" />
+                <span>{language === 'bn' ? 'পুনরায় বিশ্লেষণ' : 'Reprocess'}</span>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setConfirmDeleteId(selectedReport.id)}
+                className="text-red-700 hover:bg-red-50 ml-auto"
+              >
+                <Trash2 className="h-4 w-4" />
+                <span>{t('delete', language)}</span>
+              </Button>
+            </div>
+          ) : undefined
+        }
       >
         {selectedReport && (
           <div className="space-y-4">
@@ -1021,27 +1050,6 @@ export function ReportsSection() {
               </div>
             )}
 
-            <div className="flex flex-wrap gap-2 pt-2">
-              {selectedReport.status === 'queued' && (
-                <Button variant="soft" size="sm" onClick={() => requestReprocess(selectedReport)}>
-                  <RefreshCw className="h-4 w-4" />
-                  <span>{language === 'bn' ? 'এখন বিশ্লেষণ করুন' : 'Process now'}</span>
-                </Button>
-              )}
-              <Button variant="secondary" size="sm" onClick={() => requestReprocess(selectedReport)}>
-                <Eye className="h-4 w-4" />
-                <span>{language === 'bn' ? 'পুনরায় বিশ্লেষণ' : 'Reprocess'}</span>
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setConfirmDeleteId(selectedReport.id)}
-                className="text-red-700 hover:bg-red-50 ml-auto"
-              >
-                <Trash2 className="h-4 w-4" />
-                <span>{t('delete', language)}</span>
-              </Button>
-            </div>
           </div>
         )}
       </BottomSheet>
@@ -1051,13 +1059,7 @@ export function ReportsSection() {
         onClose={() => setConfirmReprocessReport(null)}
         title={language === 'bn' ? 'সংশোধিত তথ্য প্রতিস্থাপন করবেন?' : 'Replace manual corrections?'}
         maxWidth="max-w-sm"
-      >
-        <div className="space-y-4 text-sm">
-          <p className="text-[#4A635E]">
-            {language === 'bn'
-              ? 'এই প্রতিবেদনে আপনার নিজের সংশোধিত তথ্য রয়েছে। পুনরায় বিশ্লেষণ করলে আপনার সংশোধিত মানগুলো প্রতিস্থাপিত হতে পারে।'
-              : 'This report contains your manual corrections. Reprocessing will replace your manually edited fields.'}
-          </p>
+        footer={
           <div className="flex gap-2">
             <Button variant="secondary" fullWidth onClick={() => setConfirmReprocessReport(null)}>
               {t('cancel', language)}
@@ -1072,7 +1074,13 @@ export function ReportsSection() {
               {language === 'bn' ? 'হ্যাঁ, পুনরায় বিশ্লেষণ করুন' : 'Yes, reprocess'}
             </Button>
           </div>
-        </div>
+        }
+      >
+        <p className="text-sm text-[#4A635E]">
+          {language === 'bn'
+            ? 'এই প্রতিবেদনে আপনার নিজের সংশোধিত তথ্য রয়েছে। পুনরায় বিশ্লেষণ করলে আপনার সংশোধিত মানগুলো প্রতিস্থাপিত হতে পারে।'
+            : 'This report contains your manual corrections. Reprocessing will replace your manually edited fields.'}
+        </p>
       </Modal>
 
       <Modal
@@ -1080,13 +1088,7 @@ export function ReportsSection() {
         onClose={() => setConfirmDeleteId(null)}
         title={language === 'bn' ? 'প্রতিবেদন মুছে ফেলবেন?' : 'Delete this report?'}
         maxWidth="max-w-sm"
-      >
-        <div className="space-y-4 text-sm">
-          <p className="text-[#4A635E]">
-            {language === 'bn'
-              ? 'এই প্রতিবেদন ও এর সংরক্ষিত মূল ফাইলটি স্থায়ীভাবে মুছে যাবে এবং শেয়ার সেশন থেকে সরানো হবে।'
-              : 'This report and its stored original attachment will be permanently deleted and removed from active share sessions.'}
-          </p>
+        footer={
           <div className="flex gap-2">
             <Button variant="secondary" fullWidth onClick={() => setConfirmDeleteId(null)}>
               {t('cancel', language)}
@@ -1095,7 +1097,13 @@ export function ReportsSection() {
               {t('delete', language)}
             </Button>
           </div>
-        </div>
+        }
+      >
+        <p className="text-sm text-[#4A635E]">
+          {language === 'bn'
+            ? 'এই প্রতিবেদন ও এর সংরক্ষিত মূল ফাইলটি স্থায়ীভাবে মুছে যাবে এবং শেয়ার সেশন থেকে সরানো হবে।'
+            : 'This report and its stored original attachment will be permanently deleted and removed from active share sessions.'}
+        </p>
       </Modal>
     </div>
   );
