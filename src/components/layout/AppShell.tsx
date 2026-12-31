@@ -625,7 +625,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Icon className="h-4.5 w-4.5" strokeWidth={active ? 2.4 : 2} />
                 </span>
                 <span
-                  className={`text-[11px] leading-tight truncate max-w-full ${
+                  className={`text-[11px] leading-[1.45] px-0.5 truncate max-w-full ${
                     active ? 'font-bold text-[#064E7B]' : 'font-medium'
                   }`}
                 >

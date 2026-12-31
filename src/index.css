@@ -18,8 +18,8 @@
   --color-accent-pink: #8E4A5C;
   --color-accent-red: #B43232;
   --color-accent-purple: #5C4B8A;
-  --font-bn: "Noto Sans Bengali", "SolaimanLipi", "Siyam Rupali", "Kohinoor Bangla", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-en: "Poppins", "Noto Sans Bengali", "Kohinoor Bangla", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-bn: "Hind Siliguri", "Noto Sans Bengali", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-en: "Plus Jakarta Sans", "Hind Siliguri", "Noto Sans Bengali", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 @layer base {
@@ -28,6 +28,26 @@
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
     overflow-x: clip;
+  }
+
+  html[lang="bn"] {
+    font-family: var(--font-bn);
+    font-synthesis-weight: none;
+  }
+
+  html[lang="bn"] h1,
+  html[lang="bn"] h2,
+  html[lang="bn"] h3,
+  html[lang="bn"] h4,
+  html[lang="bn"] .font-extrabold {
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  html[lang="bn"] .tracking-tight,
+  html[lang="bn"] .tracking-wide,
+  html[lang="bn"] .tracking-wider {
+    letter-spacing: 0;
   }
 
   html[lang="en"] {

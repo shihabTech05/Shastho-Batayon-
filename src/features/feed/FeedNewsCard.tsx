@@ -69,7 +69,7 @@ export function FeedNewsCard({
           )}
         </div>
 
-        <h3 className="text-[16px] font-extrabold leading-snug tracking-tight text-[#1F1F1F] line-clamp-2 sm:text-[17px]">
+        <h3 className="text-[16px] font-bold leading-[1.45] text-[#1F1F1F] line-clamp-2 sm:text-[17px]">
           {pickText(item.title, language)}
         </h3>
 

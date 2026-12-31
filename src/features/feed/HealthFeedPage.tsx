@@ -167,24 +167,24 @@ export function HealthFeedPage() {
     const slides: SiteBannerSlide[] = [
       {
         id: 'portal',
-        eyebrow: language === 'bn' ? 'স্বাস্থ্য বাতায়ন পোর্টাল' : 'Shastho Batayon Portal',
+        eyebrow: language === 'bn' ? 'স্বাস্থ্য বাতায়ন ১৬২৬৩' : 'Shastho Batayon 16263',
         title: user
           ? language === 'bn'
             ? 'টিকা, রিপোর্ট ও টেলিহেলথ সেবা এক পর্দায়'
             : 'Telehealth, vaccines & reports in one place'
           : language === 'bn'
-          ? 'সংবাদ, টিকা, সতর্কতা ও টেলিহেলথ সেবা একসাথে'
-          : 'News, vaccines, warnings & 24/7 telehealth care',
+          ? '২৪/৭ টেলিহেলথ, টিকা ও স্বাস্থ্যসেবা একসাথে'
+          : '24/7 telehealth, vaccines & care together',
         subtitle: user
           ? language === 'bn'
             ? 'ব্যক্তিগত স্বাস্থ্য মডিউল, পরিবার যত্ন ও কিউআর রিপোর্ট দেখতে ট্যাপ করুন'
-            : 'Tap to manage your health modules, family care & QR records'
+            : 'Manage your health modules, family care & QR records'
           : language === 'bn'
-          ? 'সরকারি হাসপাতাল, টিকা স্মরণিকা, স্বাস্থ্য টিপস ও ১৬২৬৩ সহায়তা — ট্যাপ করুন'
-          : 'Public hospitals, vaccine schedules, tips & 16263 doctor help — tap for details',
+          ? 'সরকারি হাসপাতাল, টিকা স্মরণিকা, স্বাস্থ্য টিপস ও ১৬২৬৩ সহায়তা'
+          : 'Public hospitals, vaccine reminders, health tips & 16263 doctor help',
         image: ART_ASSETS.breakingNews,
-        imageClass: 'object-center',
-        accentGradient: 'bg-gradient-to-br from-[#064E7B] via-[#085A8D] to-[#0E6BA3]',
+        imageClass: 'object-[56%_18%]',
+        accentGradient: 'bg-[#064E7B]',
         onOpen: () => setPortalDetailOpen(true),
       },
     ];
@@ -192,12 +192,12 @@ export function HealthFeedPage() {
     if (urgentItem) {
       slides.push({
         id: 'urgent',
-        eyebrow: language === 'bn' ? 'জরুরি স্বাস্থ্য সতর্কতা' : 'Urgent Health Warning',
+        eyebrow: language === 'bn' ? 'জরুরি সতর্কতা' : 'Health Warning',
         title: pickText(urgentItem.title, language),
         subtitle: pickText(urgentItem.summary, language),
         image: ART_ASSETS.urgentAlert,
-        imageClass: 'object-center',
-        accentGradient: 'bg-gradient-to-br from-[#064E7B] via-[#085483] to-[#0D6296]',
+        imageClass: 'object-[62%_22%]',
+        accentGradient: 'bg-[#064E7B]',
         onOpen: () => setSelectedItem(urgentItem),
       });
     }
@@ -205,12 +205,12 @@ export function HealthFeedPage() {
     if (vaxBannerItem) {
       slides.push({
         id: 'vaccination',
-        eyebrow: language === 'bn' ? 'জাতীয় টিকাদান কর্মসূচি' : 'National Vaccination Info',
+        eyebrow: language === 'bn' ? 'টিকাদান' : 'Vaccination',
         title: pickText(vaxBannerItem.title, language),
         subtitle: pickText(vaxBannerItem.summary, language),
         image: ART_ASSETS.vaccinationDrive,
-        imageClass: 'object-center',
-        accentGradient: 'bg-gradient-to-br from-[#064E7B] via-[#085A8D] to-[#0E6BA3]',
+        imageClass: 'object-[58%_18%]',
+        accentGradient: 'bg-[#064E7B]',
         onOpen: () => setSelectedItem(vaxBannerItem),
       });
     }
@@ -221,16 +221,16 @@ export function HealthFeedPage() {
         eyebrow:
           guidelineBannerItem.category === 'campaign'
             ? language === 'bn'
-              ? 'স্বাস্থ্য ক্যাম্পেইন'
-              : 'Public Campaign'
+              ? 'ক্যাম্পেইন'
+              : 'Campaign'
             : language === 'bn'
-            ? 'দৈনিক স্বাস্থ্য টিপস'
-            : 'Daily Health Tips',
+            ? 'স্বাস্থ্য টিপস'
+            : 'Health Tips',
         title: pickText(guidelineBannerItem.title, language),
         subtitle: pickText(guidelineBannerItem.summary, language),
         image: ART_ASSETS.healthTips,
-        imageClass: 'object-center',
-        accentGradient: 'bg-gradient-to-br from-[#064E7B] via-[#095C8F] to-[#0D6CA6]',
+        imageClass: 'object-[58%_22%]',
+        accentGradient: 'bg-[#064E7B]',
         onOpen: () => setSelectedItem(guidelineBannerItem),
       });
     }
@@ -238,12 +238,12 @@ export function HealthFeedPage() {
     if (breakingNewsItem) {
       slides.push({
         id: 'breaking',
-        eyebrow: language === 'bn' ? 'সর্বশেষ স্বাস্থ্য সংবাদ' : 'Breaking Health News',
+        eyebrow: language === 'bn' ? 'স্বাস্থ্য সংবাদ' : 'Health News',
         title: pickText(breakingNewsItem.title, language),
         subtitle: pickText(breakingNewsItem.summary, language),
         image: ART_ASSETS.breakingNews,
-        imageClass: 'object-center',
-        accentGradient: 'bg-gradient-to-br from-[#064E7B] via-[#095C90] to-[#0E6BA3]',
+        imageClass: 'object-[56%_18%]',
+        accentGradient: 'bg-[#064E7B]',
         onOpen: () => setSelectedItem(breakingNewsItem),
       });
     }
@@ -378,7 +378,7 @@ export function HealthFeedPage() {
             <div className="text-[11px] font-bold text-[#9B2C27]">
               {t('urgentNotice', language)} · {formatDate(urgentItem.date, language)}
             </div>
-            <h2 className="mt-0.5 text-[14.5px] font-bold leading-snug text-[#5C1A17] line-clamp-1 sm:text-base">
+            <h2 className="mt-0.5 block truncate py-0.5 text-[14.5px] font-bold leading-[1.55] text-[#5C1A17] sm:text-base">
               {pickText(urgentItem.title, language)}
             </h2>
           </div>
