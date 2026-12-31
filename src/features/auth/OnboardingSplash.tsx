@@ -5,7 +5,7 @@ import { useApp } from '../../context/AppContext';
 import { t } from '../../lib/i18n';
 
 export function OnboardingSplash() {
-  const { language, setLanguage, toggleLanguage, completeOnboarding } = useApp();
+  const { language, setLanguage, toggleLanguage, completeOnboarding, closeSplash, user } = useApp();
   const [stage, setStage] = useState<'splash' | 'language'>('splash');
 
   if (stage === 'language') {
@@ -105,7 +105,7 @@ export function OnboardingSplash() {
           <div className="space-y-2.5 px-6 pt-3 pb-safe">
             <button
               type="button"
-              onClick={() => completeOnboarding('login')}
+              onClick={() => completeOnboarding(user ? undefined : 'login')}
               className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#087F65] px-6 text-base font-bold text-white shadow-[0_8px_22px_rgba(8,127,101,0.28)] transition-colors hover:bg-[#075C4A] cursor-pointer"
             >
               <span>{language === 'bn' ? 'চালিয়ে যান' : 'Continue'}</span>
@@ -113,10 +113,14 @@ export function OnboardingSplash() {
             </button>
             <button
               type="button"
-              onClick={() => completeOnboarding()}
+              onClick={() => (user ? closeSplash() : completeOnboarding())}
               className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full px-4 text-sm font-semibold text-[#4A635E] transition-colors hover:bg-[#F1F6F4] hover:text-[#075C4A] cursor-pointer"
             >
-              {language === 'bn'
+              {user
+                ? language === 'bn'
+                  ? 'ড্যাশবোর্ডে ফিরুন'
+                  : 'Return to Dashboard'
+                : language === 'bn'
                 ? 'লগইন ছাড়াই পাবলিক পেজে যান'
                 : 'Skip to public site without login'}
             </button>
@@ -187,10 +191,16 @@ export function OnboardingSplash() {
 
           <button
             type="button"
-            onClick={() => completeOnboarding()}
+            onClick={() => (user ? closeSplash() : completeOnboarding())}
             className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full px-4 text-sm font-semibold text-[#4A635E] transition-colors hover:bg-[#F1F6F4] hover:text-[#075C4A] cursor-pointer"
           >
-            {language === 'bn' ? 'এখনই দেখুন (লগইন ছাড়াই)' : 'Skip to public site'}
+            {user
+              ? language === 'bn'
+                ? 'ড্যাশবোর্ডে ফিরুন'
+                : 'Return to Dashboard'
+              : language === 'bn'
+              ? 'এখনই দেখুন (লগইন ছাড়াই)'
+              : 'Skip to public site'}
           </button>
         </div>
       </div>

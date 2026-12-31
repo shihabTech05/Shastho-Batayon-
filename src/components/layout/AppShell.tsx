@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Copy,
   FileText,
+  Globe,
   Info,
   LayoutDashboard,
   LogIn,
@@ -41,6 +42,7 @@ interface AppNotificationItem {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const {
     language,
+    toggleLanguage,
     user,
     activeTab,
     route,
@@ -48,6 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     navigateTo,
     openModule,
     openAuthModal,
+    openSplash,
     openCallModal,
     callModalOpen,
     authModalOpen,
@@ -96,8 +99,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     route === 'family' ||
     route === 'doctor_view';
   const isAnyProfileRoute = isProfileHub || isProfileChild;
+  const isMainNavRoute =
+    route === 'dashboard' || route === 'feed' || route === 'search' || route === 'jiggasha';
   const hideMobileHeader = isChatRoute || isProfileHub || isChildRoute;
-  const hideMobileBottomNav = isChatRoute || isChildRoute;
+  // Secondary menus (Profile hub, profile child pages, module details, family, doctor view) never show bottom nav
+  const hideMobileBottomNav = isChatRoute || !isMainNavRoute;
 
   // Scroll-compact navigation applies to main scrollable tab routes (dashboard, feed, search)
   const enableScrollCompactNav = !isChatRoute && !isChildRoute && !isProfileHub;
@@ -337,10 +343,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         } ${isHeaderHidden ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'}`}
       >
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-3 sm:px-6">
-          {/* Zone 1: Neutral Symbol + Wordmark */}
+          {/* Zone 1: Neutral Symbol + Wordmark — click opens Splash Screen */}
           <button
             type="button"
-            onClick={() => navigateTab(user ? 'dashboard' : 'feed')}
+            onClick={openSplash}
+            data-testid="brand-splash-trigger"
             className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer rounded-xl py-1"
             aria-label={t('appName', language)}
           >
@@ -377,45 +384,68 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          {/* Zone 3: Notification Bell + Profile / Login */}
+          {/* Zone 3: Logged-in => Notification Bell + Profile; Logged-out => Language Switch + Login */}
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setNotificationsOpen(true)}
-              aria-label={language === 'bn' ? 'বিজ্ঞপ্তি দেখুন' : 'Notifications'}
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#C7D5D0] bg-[#F4F7F6] text-[#0B1F1C] hover:bg-[#E3F3EE] hover:text-[#044E3E] whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Bell className="h-4.5 w-4.5" strokeWidth={2.2} />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 inline-flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#066A54] px-1 text-[10px] font-bold text-white tabular-nums ring-2 ring-white">
-                  {formatDigits(unreadCount, language)}
-                </span>
-              )}
-            </button>
-
             {user ? (
-              <button
-                type="button"
-                onClick={() => navigateTo('profile')}
-                aria-label={t('navProfile', language)}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                  isAnyProfileRoute
-                    ? 'bg-[#044E3E] text-white'
-                    : 'bg-[#066A54] text-white hover:bg-[#044E3E]'
-                }`}
-              >
-                <User className="h-4 w-4" />
-                <span className="hidden sm:inline max-w-[110px] truncate">{user.name.split(' ')[0]}</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setNotificationsOpen(true)}
+                  aria-label={language === 'bn' ? 'বিজ্ঞপ্তি দেখুন' : 'Notifications'}
+                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#C7D5D0] bg-[#F4F7F6] text-[#0B1F1C] hover:bg-[#E3F3EE] hover:text-[#044E3E] whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Bell className="h-4.5 w-4.5" strokeWidth={2.2} />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 inline-flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#066A54] px-1 text-[10px] font-bold text-white tabular-nums ring-2 ring-white">
+                      {formatDigits(unreadCount, language)}
+                    </span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigateTo('profile')}
+                  aria-label={t('navProfile', language)}
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    isAnyProfileRoute
+                      ? 'bg-[#044E3E] text-white'
+                      : 'bg-[#066A54] text-white hover:bg-[#044E3E]'
+                  }`}
+                >
+                  {user.avatarDataUrl ? (
+                    <img
+                      src={user.avatarDataUrl}
+                      alt=""
+                      className="h-5 w-5 rounded-full object-cover ring-1 ring-white/50"
+                    />
+                  ) : (
+                    <User className="h-4 w-4" />
+                  )}
+                  <span className="hidden sm:inline max-w-[110px] truncate">{user.name.split(' ')[0]}</span>
+                </button>
+              </>
             ) : (
-              <button
-                type="button"
-                onClick={() => openAuthModal('login')}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#066A54] px-3 text-xs sm:text-sm font-semibold text-white hover:bg-[#044E3E] whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <LogIn className="h-4 w-4" />
-                <span>{t('login', language)}</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={toggleLanguage}
+                  data-testid="header-lang-switch"
+                  aria-label={language === 'bn' ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন'}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#C7D5D0] bg-[#F4F7F6] px-3 text-xs font-bold text-[#0B1F1C] hover:bg-[#E3F3EE] hover:text-[#044E3E] whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Globe className="h-4 w-4 text-[#066A54]" strokeWidth={2.2} />
+                  <span>{language === 'bn' ? 'EN' : 'বাংলা'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('login')}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#066A54] px-3 text-xs sm:text-sm font-semibold text-white hover:bg-[#044E3E] whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <LogIn className="h-4 w-4" />
+                  <span>{t('login', language)}</span>
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -465,6 +495,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             ? 'mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col overflow-hidden p-0 md:px-6 md:pt-4 md:pb-6'
             : isChildRoute
             ? 'mx-auto w-full max-w-6xl flex-1 px-3 sm:px-6 pt-0 pb-12 md:pt-5'
+            : isProfileHub
+            ? 'mx-auto w-full max-w-6xl flex-1 px-3 sm:px-6 pt-4 pb-12 md:pb-16'
             : 'mx-auto w-full max-w-6xl flex-1 px-3 sm:px-6 pt-4 pb-32 md:pb-24'
         }
       >
@@ -503,24 +535,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Scrolled-Down Compact State: Strictly ONLY 3 Floating Icons (Top-Right Bell, Bottom-Left Active Tab Icon, Bottom-Right Brand Call Icon Only) */}
+      {/* Scrolled-Down Compact State: Strictly ONLY 3 Floating Icons (Top-Right Bell/Login, Bottom-Left Active Tab Icon, Bottom-Right Brand Call Icon Only) */}
       {enableScrollCompactNav && navCompact && (
         <>
-          {/* 1. Top-Right Notification Icon */}
-          <button
-            type="button"
-            data-testid="compact-notif-icon"
-            onClick={() => setNotificationsOpen(true)}
-            aria-label={language === 'bn' ? 'বিজ্ঞপ্তি দেখুন' : 'Notifications'}
-            className="fixed top-3 right-3 sm:right-6 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#B9CBC5] bg-white/95 text-[#044E3E] shadow-[0_6px_18px_rgba(11,31,28,0.16)] backdrop-blur-md hover:bg-[#E3F3EE] active:scale-95 transition-all cursor-pointer animate-fade-in"
-          >
-            <Bell className="h-5 w-5" strokeWidth={2.2} />
-            {unreadCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 inline-flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#066A54] px-1 text-[10px] font-bold text-white tabular-nums ring-2 ring-white">
-                {formatDigits(unreadCount, language)}
-              </span>
-            )}
-          </button>
+          {/* 1. Top-Right Notification Icon (logged in) OR Login button (logged out) */}
+          {user ? (
+            <button
+              type="button"
+              data-testid="compact-notif-icon"
+              onClick={() => setNotificationsOpen(true)}
+              aria-label={language === 'bn' ? 'বিজ্ঞপ্তি দেখুন' : 'Notifications'}
+              className="fixed top-3 right-3 sm:right-6 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#B9CBC5] bg-white/95 text-[#044E3E] shadow-[0_6px_18px_rgba(11,31,28,0.16)] backdrop-blur-md hover:bg-[#E3F3EE] active:scale-95 transition-all cursor-pointer animate-fade-in"
+            >
+              <Bell className="h-5 w-5" strokeWidth={2.2} />
+              {unreadCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 inline-flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#066A54] px-1 text-[10px] font-bold text-white tabular-nums ring-2 ring-white">
+                  {formatDigits(unreadCount, language)}
+                </span>
+              )}
+            </button>
+          ) : (
+            <button
+              type="button"
+              data-testid="compact-login-icon"
+              onClick={() => openAuthModal('login')}
+              aria-label={t('login', language)}
+              className="fixed top-3 right-3 sm:right-6 z-30 inline-flex h-11 items-center gap-1.5 rounded-full bg-[#066A54] px-3.5 text-xs font-bold text-white shadow-[0_6px_18px_rgba(6,106,84,0.34)] hover:bg-[#044E3E] active:scale-95 transition-all cursor-pointer animate-fade-in"
+            >
+              <LogIn className="h-4 w-4" strokeWidth={2.3} />
+              <span>{t('login', language)}</span>
+            </button>
+          )}
 
           {/* 2. Bottom-Left Selected / Active Nav Icon (tap to restore full navs) */}
           <button

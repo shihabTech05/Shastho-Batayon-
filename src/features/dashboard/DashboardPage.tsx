@@ -635,8 +635,16 @@ export function DashboardPage() {
           onClick={() => navigateTo('profile')}
           className="flex min-w-0 items-center gap-3 text-left cursor-pointer group"
         >
-          <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#066A54] to-[#044E3E] text-lg font-bold text-white shadow-sm">
-            {avatarInitial}
+          <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#066A54] to-[#044E3E] text-lg font-bold text-white shadow-sm ring-2 ring-[#E3F3EE]">
+            {user?.avatarDataUrl ? (
+              <img
+                src={user.avatarDataUrl}
+                alt={user.name}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              avatarInitial
+            )}
           </span>
           <div className="min-w-0">
             <h1 className="truncate text-xl font-bold tracking-tight text-[#0B1F1C] sm:text-2xl">

@@ -263,6 +263,9 @@ interface AppContextValue {
   openAuthModal: (mode?: 'login' | 'register') => void;
   closeAuthModal: () => void;
   onboardingComplete: boolean;
+  splashOpen: boolean;
+  openSplash: () => void;
+  closeSplash: () => void;
   completeOnboarding: (openAuthMode?: 'login' | 'register') => void;
   callModalOpen: boolean;
   openCallModal: () => void;
@@ -351,6 +354,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     return false;
   });
+  const [splashOpen, setSplashOpen] = useState(false);
   const [localUsers, setLocalUsers] = useState<UserProfile[]>(() => initAuthoritativeLocalUsers());
 
   const initialParsed = useMemo(
@@ -655,7 +659,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [navigateTo]
   );
 
+  const openSplash = useCallback(() => setSplashOpen(true), []);
+  const closeSplash = useCallback(() => setSplashOpen(false), []);
+
   const openAuthModal = useCallback((mode: 'login' | 'register' = 'login') => {
+    setSplashOpen(false);
     setOnboardingComplete(true);
     writeStorage(GLOBAL_KEYS.onboardingDone, true);
     setAuthModalMode(mode);
@@ -663,16 +671,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const closeAuthModal = useCallback(() => setAuthModalOpen(false), []);
 
-  const completeOnboarding = useCallback((openAuthMode?: 'login' | 'register') => {
-    setOnboardingComplete(true);
-    writeStorage(GLOBAL_KEYS.onboardingDone, true);
-    if (openAuthMode) {
-      setAuthModalMode(openAuthMode);
-      setAuthModalOpen(true);
-    } else {
-      setRouteStack(['feed']);
-    }
-  }, []);
+  const completeOnboarding = useCallback(
+    (openAuthMode?: 'login' | 'register') => {
+      setSplashOpen(false);
+      setOnboardingComplete(true);
+      writeStorage(GLOBAL_KEYS.onboardingDone, true);
+      if (openAuthMode && !user) {
+        setAuthModalMode(openAuthMode);
+        setAuthModalOpen(true);
+      } else if (!user) {
+        setRouteStack(['feed']);
+      }
+    },
+    [user]
+  );
 
   const openCallModal = useCallback(() => setCallModalOpen(true), []);
   const closeCallModal = useCallback(() => setCallModalOpen(false), []);
@@ -1272,6 +1284,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       openAuthModal,
       closeAuthModal,
       onboardingComplete,
+      splashOpen,
+      openSplash,
+      closeSplash,
       completeOnboarding,
       callModalOpen,
       openCallModal,
@@ -1341,6 +1356,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       clearAccountOfflineData,
       closeAuthModal,
       closeCallModal,
+      closeSplash,
       completeOnboarding,
       conversations,
       deleteCurrentAccount,
@@ -1369,6 +1385,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       openDoctorView,
       openModule,
       openSearchWith,
+      openSplash,
       queueSyncChange,
       removeSyncItemsByEntity,
       removeSyncItemsForPerson,
@@ -1385,6 +1402,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       shareSessions,
       showToast,
       simulateConflictDemo,
+      splashOpen,
       storageWarning,
       syncQueue,
       textScale,

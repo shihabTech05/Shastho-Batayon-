@@ -53,10 +53,10 @@ const DoctorViewerPage = lazy(() =>
 );
 
 function AppRoutes() {
-  const { route, user, language, onboardingComplete, authModalOpen } = useApp();
+  const { route, user, language, onboardingComplete, splashOpen, authModalOpen } = useApp();
 
-  // First-launch splash & language selection (always skippable to public site)
-  if (!onboardingComplete && !user && !authModalOpen) {
+  // First-launch splash or explicit top-nav logo return to splash screen
+  if ((!onboardingComplete && !user && !authModalOpen) || (splashOpen && !authModalOpen)) {
     return (
       <>
         <OnboardingSplash />

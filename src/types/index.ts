@@ -116,6 +116,7 @@ export interface UserProfile {
   upazilaId: string;
   address?: string;
   bloodGroup?: string;
+  avatarDataUrl?: string;
   consentTerms: boolean;
   consentRecords: boolean;
   consentTips?: boolean;

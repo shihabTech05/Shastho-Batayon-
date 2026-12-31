@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BadgeCheck,
+  Camera,
   Check,
   ChevronRight,
   Copy,
+  Download,
   FileText,
   Globe,
   Headphones,
@@ -13,9 +15,11 @@ import {
   Phone,
   QrCode,
   RefreshCw,
+  Share2,
   ShieldCheck,
   Trash2,
   Type,
+  Upload,
   User,
   WifiOff,
 } from 'lucide-react';
@@ -76,9 +80,52 @@ function ChildPageBar({
   );
 }
 
+function makePresetAvatarDataUrl(bg1: string, bg2: string, glyph: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><circle cx="60" cy="45" r="20" fill="#ffffff" fill-opacity="0.92"/><path d="M24 106c6-21 20-31 36-31s30 10 36 31" fill="#ffffff" fill-opacity="0.92"/><circle cx="90" cy="28" r="11" fill="#ffffff" fill-opacity="0.25"/><text x="90" y="32" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#ffffff">${glyph}</text></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+const PRESET_AVATARS = [
+  { id: 'teal', labelBn: 'সবুজ', labelEn: 'Teal', url: makePresetAvatarDataUrl('#0D9488', '#065F46', '✚') },
+  { id: 'indigo', labelBn: 'নীল', labelEn: 'Blue', url: makePresetAvatarDataUrl('#3B82F6', '#1D4ED8', '♥') },
+  { id: 'plum', labelBn: 'বেগুনি', labelEn: 'Plum', url: makePresetAvatarDataUrl('#8B5CF6', '#5B21B6', '★') },
+  { id: 'amber', labelBn: 'সোনালি', labelEn: 'Amber', url: makePresetAvatarDataUrl('#F59E0B', '#B45309', '✦') },
+];
+
+async function compressAvatarFile(file: File): Promise<string> {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('not_image');
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    throw new Error('too_large');
+  }
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('decode_failed'));
+      el.src = objectUrl;
+    });
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('canvas_unavailable');
+    const minSide = Math.min(img.width, img.height);
+    const sx = Math.max(0, (img.width - minSide) / 2);
+    const sy = Math.max(0, (img.height - minSide) / 2);
+    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+    return canvas.toDataURL('image/jpeg', 0.85);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 /**
  * Profile Hub — High-contrast Pastel Bento Grid layout.
- * Child items open as full pages with a solid white top Back button and NO floating call button.
+ * Secondary hub page with NO mobile bottom nav; child items open as full pages with white top Back bars.
  */
 export function ProfilePage() {
   const {
@@ -93,13 +140,99 @@ export function ProfilePage() {
     navigateTo,
     goBack,
     logoutUser,
+    updateUserProfile,
+    showToast,
   } = useApp();
 
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [photoSheetOpen, setPhotoSheetOpen] = useState(false);
+  const [shareProfileOpen, setShareProfileOpen] = useState(false);
+  const [profileQrUrl, setProfileQrUrl] = useState('');
+  const [copiedProfile, setCopiedProfile] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const pendingCount = syncQueue.filter((q) => q.status === 'pending' || q.status === 'failed').length;
   const activeShareCount = shareSessions.filter((s) => s.status === 'active').length;
   const initial = ((user?.name || 'S').trim()[0] || 'S').toUpperCase();
+
+  const profileSharePayload = user
+    ? JSON.stringify({
+        app: 'ShasthoBatayon',
+        id: user.id,
+        name: user.name,
+        bloodGroup: user.bloodGroup || null,
+        address: user.address || null,
+      })
+    : '';
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!shareProfileOpen || !profileSharePayload) return;
+    import('qrcode')
+      .then((mod) =>
+        mod.default.toDataURL(profileSharePayload, {
+          width: 240,
+          margin: 2,
+          color: { dark: '#0B1F1C', light: '#FFFFFF' },
+        })
+      )
+      .then((url) => {
+        if (!cancelled) setProfileQrUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setProfileQrUrl('');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [profileSharePayload, shareProfileOpen]);
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await compressAvatarFile(file);
+      updateUserProfile({ avatarDataUrl: dataUrl });
+      setPhotoSheetOpen(false);
+      showToast(
+        language === 'bn' ? 'প্রোফাইল ছবি হালনাগাদ হয়েছে' : 'Profile photo updated',
+        'success'
+      );
+    } catch (err) {
+      const code = err instanceof Error ? err.message : '';
+      showToast(
+        code === 'too_large'
+          ? language === 'bn'
+            ? 'ছবিটি ৮ মেগাবাইটের কম হতে হবে'
+            : 'Image must be under 8 MB'
+          : language === 'bn'
+          ? 'সঠিক ছবির ফাইল (PNG/JPG/WebP) বেছে নিন'
+          : 'Please choose a valid image file',
+        'error'
+      );
+    }
+  };
+
+  const handleCopyProfileCard = async () => {
+    if (!user) return;
+    const summaryText = [
+      `${language === 'bn' ? 'নাম' : 'Name'}: ${user.name}`,
+      user.bloodGroup ? `${language === 'bn' ? 'রক্তের গ্রুপ' : 'Blood Group'}: ${user.bloodGroup}` : null,
+      user.address ? `${language === 'bn' ? 'ঠিকানা' : 'Address'}: ${user.address}` : null,
+      `ID: ${user.id}`,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    try {
+      await navigator.clipboard.writeText(summaryText);
+      setCopiedProfile(true);
+      showToast(language === 'bn' ? 'প্রোফাইল তথ্য কপি হয়েছে' : 'Profile summary copied', 'success');
+      window.setTimeout(() => setCopiedProfile(false), 2000);
+    } catch {
+      showToast(language === 'bn' ? 'কপি করা যায়নি' : 'Could not copy summary', 'warning');
+    }
+  };
 
   const menuRows: {
     id: string;
@@ -223,13 +356,44 @@ export function ProfilePage() {
             <ArrowLeft className="h-5 w-5" />
           </button>
           <span className="text-sm font-bold text-white">{t('profileTitle', language)}</span>
-          <span className="h-10 w-10" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={() => setShareProfileOpen(true)}
+            aria-label={language === 'bn' ? 'প্রোফাইল শেয়ার কিউআর' : 'Share profile QR'}
+            title={language === 'bn' ? 'প্রোফাইল শেয়ার' : 'Share profile'}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-white/20 text-white backdrop-blur-sm transition-colors hover:bg-white/30 cursor-pointer"
+          >
+            <Share2 className="h-4.5 w-4.5" />
+          </button>
         </div>
 
         <div className="relative mt-3 flex flex-col items-center text-center">
-          <span className="inline-flex h-20 w-20 items-center justify-center rounded-full border-4 border-white/30 bg-white/15 text-3xl font-bold text-white shadow-md backdrop-blur-sm">
-            {initial}
-          </span>
+          <div className="relative inline-flex">
+            <button
+              type="button"
+              onClick={() => setPhotoSheetOpen(true)}
+              aria-label={language === 'bn' ? 'প্রোফাইল ছবি পরিবর্তন করুন' : 'Change profile photo'}
+              className="group relative inline-flex h-22 w-22 items-center justify-center overflow-hidden rounded-full border-4 border-white/40 bg-white/15 text-3xl font-bold text-white shadow-md backdrop-blur-sm transition-transform hover:scale-[1.03] cursor-pointer"
+            >
+              {user?.avatarDataUrl ? (
+                <img
+                  src={user.avatarDataUrl}
+                  alt={user.name}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                initial
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPhotoSheetOpen(true)}
+              aria-label={language === 'bn' ? 'ছবি পরিবর্তন করুন' : 'Edit photo'}
+              className="absolute -right-0.5 -bottom-0.5 inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#055846] bg-white text-[#044E3E] shadow-sm transition-transform hover:scale-105 cursor-pointer"
+            >
+              <Camera className="h-4 w-4" />
+            </button>
+          </div>
           <h1 className="mt-3 text-xl font-bold tracking-tight sm:text-2xl">
             {user?.name || ''}
           </h1>
@@ -241,6 +405,25 @@ export function ProfilePage() {
             <span>
               {language === 'bn' ? 'যাচাইকৃত ডেমো অ্যাকাউন্ট' : 'Verified demo account'}
             </span>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPhotoSheetOpen(true)}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 text-xs font-bold text-white backdrop-blur-sm transition-colors hover:bg-white/25 cursor-pointer"
+            >
+              <Camera className="h-3.5 w-3.5" />
+              <span>{language === 'bn' ? 'ছবি পরিবর্তন' : 'Change photo'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShareProfileOpen(true)}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-bold text-[#044E3E] shadow-xs transition-colors hover:bg-emerald-50 cursor-pointer"
+            >
+              <QrCode className="h-3.5 w-3.5" />
+              <span>{language === 'bn' ? 'প্রোফাইল শেয়ার (QR)' : 'Share Profile (QR)'}</span>
+            </button>
           </div>
         </div>
       </section>
@@ -317,6 +500,194 @@ export function ProfilePage() {
         ))}
       </div>
 
+      {/* Profile Picture Editor Sheet */}
+      <BottomSheet
+        open={photoSheetOpen}
+        onClose={() => setPhotoSheetOpen(false)}
+        title={language === 'bn' ? 'প্রোফাইল ছবি পরিবর্তন' : 'Change Profile Picture'}
+        footer={
+          <div className={user?.avatarDataUrl ? 'grid grid-cols-2 gap-2.5' : ''}>
+            {user?.avatarDataUrl && (
+              <Button
+                variant="secondary"
+                fullWidth
+                onClick={() => {
+                  updateUserProfile({ avatarDataUrl: undefined });
+                  setPhotoSheetOpen(false);
+                  showToast(
+                    language === 'bn' ? 'প্রোফাইল ছবি সরানো হয়েছে' : 'Profile photo removed',
+                    'info'
+                  );
+                }}
+              >
+                <Trash2 className="h-4 w-4" />
+                <span>{language === 'bn' ? 'ছবি সরান' : 'Remove'}</span>
+              </Button>
+            )}
+            <Button fullWidth onClick={() => setPhotoSheetOpen(false)}>
+              {t('close', language)}
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#DCE6E3] bg-[#F4F7F6] p-4">
+            <span className="inline-flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-[#066A54] text-2xl font-bold text-white shadow-sm">
+              {user?.avatarDataUrl ? (
+                <img src={user.avatarDataUrl} alt={user.name} className="h-full w-full object-cover" />
+              ) : (
+                initial
+              )}
+            </span>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarUpload}
+              className="sr-only"
+              aria-label={language === 'bn' ? 'গ্যালারি থেকে ছবি নির্বাচন' : 'Choose image from device'}
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{language === 'bn' ? 'ডিভাইস থেকে ছবি আপলোড' : 'Upload from device'}</span>
+            </Button>
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-xs font-bold text-[#314A45]">
+              {language === 'bn' ? 'অথবা দ্রুত অ্যাভাটার বেছে নিন' : 'Or pick a quick avatar'}
+            </div>
+            <div className="grid grid-cols-4 gap-2.5">
+              {PRESET_AVATARS.map((preset) => {
+                const selected = user?.avatarDataUrl === preset.url;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      updateUserProfile({ avatarDataUrl: preset.url });
+                      setPhotoSheetOpen(false);
+                      showToast(
+                        language === 'bn' ? 'প্রোফাইল ছবি হালনাগাদ হয়েছে' : 'Profile photo updated',
+                        'success'
+                      );
+                    }}
+                    className={`flex flex-col items-center gap-1.5 rounded-2xl border p-2.5 transition-all cursor-pointer ${
+                      selected
+                        ? 'border-[#066A54] bg-[#E3F3EE]'
+                        : 'border-[#DCE6E3] bg-white hover:border-[#066A54]/50'
+                    }`}
+                  >
+                    <img
+                      src={preset.url}
+                      alt={language === 'bn' ? preset.labelBn : preset.labelEn}
+                      className="h-12 w-12 rounded-full object-cover"
+                    />
+                    <span className="text-[11px] font-bold text-[#0B1F1C]">
+                      {language === 'bn' ? preset.labelBn : preset.labelEn}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </BottomSheet>
+
+      {/* Profile Share QR Modal */}
+      <BottomSheet
+        open={shareProfileOpen}
+        onClose={() => setShareProfileOpen(false)}
+        title={language === 'bn' ? 'প্রোফাইল শেয়ার করুন' : 'Share Profile'}
+        footer={
+          <div className="grid grid-cols-2 gap-2.5">
+            <Button variant="secondary" fullWidth onClick={handleCopyProfileCard}>
+              {copiedProfile ? <Check className="h-4 w-4 text-[#066A54]" /> : <Copy className="h-4 w-4" />}
+              <span>{language === 'bn' ? 'তথ্য কপি' : 'Copy card'}</span>
+            </Button>
+            {profileQrUrl ? (
+              <a
+                href={profileQrUrl}
+                download={`profile-${user?.id || 'card'}-qr.png`}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#066A54] px-3 text-sm font-bold text-white hover:bg-[#044E3E]"
+              >
+                <Download className="h-4 w-4" />
+                <span>{language === 'bn' ? 'QR ডাউনলোড' : 'Save QR'}</span>
+              </a>
+            ) : (
+              <Button fullWidth onClick={() => setShareProfileOpen(false)}>
+                {t('close', language)}
+              </Button>
+            )}
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <div className="flex flex-col items-center rounded-3xl border border-[#B9E2CE] bg-[#F4FAF7] p-5 text-center">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-[#066A54] text-base font-bold text-white">
+                {user?.avatarDataUrl ? (
+                  <img src={user.avatarDataUrl} alt={user.name} className="h-full w-full object-cover" />
+                ) : (
+                  initial
+                )}
+              </span>
+              <div className="text-left">
+                <div className="text-base font-bold text-[#0B1F1C]">{user?.name || ''}</div>
+                <div className="text-xs font-semibold text-[#314A45]">
+                  {user?.bloodGroup
+                    ? `${language === 'bn' ? 'রক্তের গ্রুপ:' : 'Blood:'} ${user.bloodGroup}`
+                    : user?.address || t('appName', language)}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 rounded-2xl border border-[#C7D5D0] bg-white p-3 shadow-xs">
+              {profileQrUrl ? (
+                <img
+                  src={profileQrUrl}
+                  alt={language === 'bn' ? 'প্রোফাইল শেয়ার কিউআর কোড' : 'Profile share QR code'}
+                  className="h-44 w-44"
+                />
+              ) : (
+                <div className="flex h-44 w-44 items-center justify-center text-xs font-medium text-[#314A45]">
+                  {language === 'bn' ? 'কিউআর কোড তৈরি হচ্ছে...' : 'Generating QR...'}
+                </div>
+              )}
+            </div>
+
+            <p className="mt-3 text-xs font-medium leading-relaxed text-[#314A45]">
+              {language === 'bn'
+                ? 'এই কিউআর কোডটি স্ক্যান করে আপনার মৌলিক স্বাস্থ্য প্রোফাইল কার্ড দেখা যাবে (মোবাইল নম্বর ও ব্যক্তিগত রিপোর্ট গোপন থাকে)।'
+                : 'Scan this QR code to share your basic health profile card. Phone number and private medical reports stay hidden.'}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShareProfileOpen(false);
+              navigateTo('profile_share');
+            }}
+            className="flex min-h-[52px] w-full items-center justify-between gap-2 rounded-2xl border border-[#D7CCF9] bg-[#F1EDFE] px-4 py-3 text-left transition-colors hover:bg-[#E7E0FD] cursor-pointer"
+          >
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-[#5B21B6]">
+                {language === 'bn' ? 'ডাক্তারের সাথে চিকিৎসা রিপোর্ট শেয়ার করবেন?' : 'Share medical records with a doctor?'}
+              </div>
+              <div className="text-xs font-medium text-[#314A45]">
+                {language === 'bn' ? '৬ সংখ্যার পিনসহ নিরাপদ কিউআর সেশন খুলুন' : 'Open PIN-protected full history QR sharing'}
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-[#5B21B6]" />
+          </button>
+        </div>
+      </BottomSheet>
+
       {/* Logout Confirmation */}
       <BottomSheet
         open={confirmLogout}
@@ -369,6 +740,7 @@ export function ProfileInfoPage() {
   const [name, setName] = useState(user?.name || '');
   const [address, setAddress] = useState(user?.address || '');
   const [bloodGroup, setBloodGroup] = useState(user?.bloodGroup || '');
+  const infoPhotoRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setName(user?.name || '');
@@ -377,6 +749,27 @@ export function ProfileInfoPage() {
   }, [user?.address, user?.bloodGroup, user?.name]);
 
   if (!user) return null;
+
+  const infoInitial = ((user.name || 'S').trim()[0] || 'S').toUpperCase();
+
+  const handleInfoPhotoPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await compressAvatarFile(file);
+      updateUserProfile({ avatarDataUrl: dataUrl });
+      showToast(
+        language === 'bn' ? 'প্রোফাইল ছবি হালনাগাদ হয়েছে' : 'Profile photo updated',
+        'success'
+      );
+    } catch {
+      showToast(
+        language === 'bn' ? 'সঠিক ছবির ফাইল বেছে নিন' : 'Please choose a valid image file',
+        'error'
+      );
+    }
+  };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -401,6 +794,44 @@ export function ProfileInfoPage() {
       />
 
       <Card className="mx-auto max-w-xl p-5 sm:p-6">
+        <div className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-[#DCE6E3] bg-[#F4F7F6] p-3.5">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#066A54] text-xl font-bold text-white">
+              {user.avatarDataUrl ? (
+                <img src={user.avatarDataUrl} alt={user.name} className="h-full w-full object-cover" />
+              ) : (
+                infoInitial
+              )}
+            </span>
+            <div>
+              <div className="text-sm font-bold text-[#0B1F1C]">
+                {language === 'bn' ? 'প্রোফাইল ছবি' : 'Profile picture'}
+              </div>
+              <div className="text-xs font-medium text-[#314A45]">
+                {language === 'bn' ? 'আপনার নিজের ছবি বা অ্যাভাটার ব্যবহার করুন' : 'Upload a photo or clear it'}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <input
+              ref={infoPhotoRef}
+              type="file"
+              accept="image/*"
+              onChange={handleInfoPhotoPick}
+              className="sr-only"
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => infoPhotoRef.current?.click()}
+            >
+              <Camera className="h-4 w-4" />
+              <span>{language === 'bn' ? 'পরিবর্তন' : 'Change'}</span>
+            </Button>
+          </div>
+        </div>
+
         <form onSubmit={handleSave} className="space-y-4">
           <Input
             label={t('mobileLabel', language)}

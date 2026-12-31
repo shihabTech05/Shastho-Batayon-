@@ -1,71 +1,61 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Ambulance,
   ArrowRight,
   Building2,
   Calendar,
+  ChevronLeft,
   ChevronRight,
   Clock,
   Info,
   LocateFixed,
+  LogIn,
   MapPin,
   MessageCircleHeart,
   Pill,
-  RefreshCw,
   Search,
+  ShieldCheck,
   Stethoscope,
   Syringe,
   WifiOff,
 } from 'lucide-react';
 import { FeedCategoryIcon } from '../../components/ui/Icons';
-import { HeroHealthIllustration } from '../../components/ui/Illustrations';
+import { ART_ASSETS } from '../../components/ui/PastelArtwork';
 import {
   BottomSheet,
   Button,
   EmptyState,
-  ErrorState,
-  LoadingState,
   Select,
 } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
 import { BANGLADESH_DIVISIONS, getLocationLabel } from '../../data/locations';
-import { diffDaysIso, localTodayIso } from '../../lib/dates';
 import { formatDate, isExpiredDate, pickText, t } from '../../lib/i18n';
-import type { FeedCategory, FeedItem, SearchCategory } from '../../types';
+import type { FeedItem, SearchCategory } from '../../types';
 
 export function HealthFeedPage() {
   const {
     language,
+    user,
     location,
     setLocation,
     setLocationOriginMode,
     feedItems,
     openSearchWith,
     navigateTab,
+    openAuthModal,
     isOffline,
     feedCachedAt,
     showToast,
   } = useApp();
 
-  const [category, setCategory] = useState<FeedCategory>('all');
-  const [dateFilter, setDateFilter] = useState<'all' | 'active' | 'recent'>('all');
   const [selectedItem, setSelectedItem] = useState<FeedItem | null>(null);
   const [locationOpen, setLocationOpen] = useState(false);
-  const [feedLoading, setFeedLoading] = useState(false);
-  const [feedError, setFeedError] = useState(false);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [sliderPaused, setSliderPaused] = useState(false);
 
   const selectedDiv = BANGLADESH_DIVISIONS.find((d) => d.id === location.divisionId);
   const selectedDist = selectedDiv?.districts.find((d) => d.id === location.districtId);
-
-  const categoryTabs: { id: FeedCategory; label: string }[] = [
-    { id: 'all', label: t('catAll', language) },
-    { id: 'vaccination', label: t('catVaccination', language) },
-    { id: 'notice', label: t('catNotice', language) },
-    { id: 'guideline', label: t('catGuideline', language) },
-    { id: 'campaign', label: t('catCampaign', language) },
-    { id: 'news', label: t('catNews', language) },
-  ];
 
   const quickServices: {
     id: SearchCategory;
@@ -106,12 +96,6 @@ export function HealthFeedPage() {
 
   const filtered = useMemo(() => {
     return feedItems.filter((item) => {
-      if (category !== 'all' && item.category !== category) return false;
-      if (dateFilter === 'active' && isExpiredDate(item.expiresAt)) return false;
-      if (dateFilter === 'recent') {
-        const days = diffDaysIso(item.date, localTodayIso());
-        if (days === null || days > 14 || days < 0) return false;
-      }
       if (location.divisionId) {
         const isNational = !item.divisionId;
         const divMatch = item.divisionId === location.divisionId;
@@ -121,9 +105,10 @@ export function HealthFeedPage() {
       }
       return true;
     });
-  }, [category, dateFilter, feedItems, location]);
+  }, [feedItems, location]);
 
   const urgentItem = filtered.find((f) => f.urgent && !isExpiredDate(f.expiresAt));
+  const vaxBannerItem = filtered.find((f) => f.category === 'vaccination' && !isExpiredDate(f.expiresAt));
   const listItems = filtered.filter((f) => f.id !== urgentItem?.id);
 
   const relatedItems = useMemo(() => {
@@ -144,16 +129,6 @@ export function HealthFeedPage() {
     );
   };
 
-  const handleRefresh = () => {
-    if (isOffline) {
-      setFeedError(true);
-      return;
-    }
-    setFeedError(false);
-    setFeedLoading(true);
-    window.setTimeout(() => setFeedLoading(false), 380);
-  };
-
   const locationText = getLocationLabel(
     language,
     location.divisionId,
@@ -161,53 +136,277 @@ export function HealthFeedPage() {
     location.upazilaId
   );
 
+  const bannerSlides = useMemo(() => {
+    const slides: {
+      id: string;
+      eyebrow: string;
+      title: string;
+      body: string;
+      image: string;
+      cardBg: string;
+      badgeBg: string;
+      badgeText: string;
+      primaryLabel: string;
+      onPrimary: () => void;
+      secondaryLabel?: string;
+      onSecondary?: () => void;
+    }[] = [
+      {
+        id: 'gateway',
+        eyebrow: locationText,
+        title:
+          language === 'bn'
+            ? 'সরকারি স্বাস্থ্যসেবা ও জরুরি তথ্য'
+            : 'Public Healthcare & Trusted Alerts',
+        body:
+          language === 'bn'
+            ? 'হাসপাতাল, বিশেষজ্ঞ ডাক্তার, ফ্রি ওষুধ ও ২৪/৭ ১৬২৬৩ সহায়তা এক জায়গায়।'
+            : 'Find verified hospitals, doctors, free medicines, and 24/7 16263 helpline in one place.',
+        image: ART_ASSETS.splashHeroCare,
+        cardBg: 'from-[#E3F5EC] via-[#EEF9F3] to-[#DFF3EA] border-[#B5DFCB]',
+        badgeBg: 'bg-white/90 border-[#B5DFCB]',
+        badgeText: 'text-[#044E3E]',
+        primaryLabel: t('navSearch', language),
+        onPrimary: () => openSearchWith('all', ''),
+        secondaryLabel: t('navJiggasha', language),
+        onSecondary: () => navigateTab('jiggasha'),
+      },
+    ];
+
+    if (urgentItem) {
+      slides.push({
+        id: 'urgent',
+        eyebrow: language === 'bn' ? 'জরুরি স্বাস্থ্য সতর্কতা' : 'Urgent Health Alert',
+        title: pickText(urgentItem.title, language),
+        body: pickText(urgentItem.summary, language),
+        image: ART_ASSETS.dashBannerWellness,
+        cardBg: 'from-[#FEF0EE] via-[#FFF6F5] to-[#FDE8E5] border-[#F4C4BE]',
+        badgeBg: 'bg-white/90 border-[#F4C4BE]',
+        badgeText: 'text-[#991B1B]',
+        primaryLabel: language === 'bn' ? 'নির্দেশিকা পড়ুন' : 'Read guide',
+        onPrimary: () => setSelectedItem(urgentItem),
+        secondaryLabel: language === 'bn' ? 'হাসপাতাল খুঁজুন' : 'Find hospital',
+        onSecondary: () => openSearchWith('hospital', ''),
+      });
+    }
+
+    if (vaxBannerItem) {
+      slides.push({
+        id: 'vaccination',
+        eyebrow: language === 'bn' ? 'টিকাদান ও শিশু সুরক্ষা' : 'Immunization & Child Care',
+        title: pickText(vaxBannerItem.title, language),
+        body: pickText(vaxBannerItem.summary, language),
+        image: ART_ASSETS.modVaccineCare,
+        cardBg: 'from-[#EAF2FE] via-[#F2F7FF] to-[#E2EEFD] border-[#C1D7F9]',
+        badgeBg: 'bg-white/90 border-[#C1D7F9]',
+        badgeText: 'text-[#1E40AF]',
+        primaryLabel: language === 'bn' ? 'টিকা সময়সূচি দেখুন' : 'View schedule',
+        onPrimary: () => setSelectedItem(vaxBannerItem),
+        secondaryLabel: language === 'bn' ? 'কেন্দ্র খুঁজুন' : 'Find center',
+        onSecondary: () => openSearchWith('hospital', 'EPI'),
+      });
+    }
+
+    slides.push({
+      id: 'personal',
+      eyebrow:
+        language === 'bn' ? 'ব্যক্তিগত স্বাস্থ্য লকার' : 'Personal Health Locker',
+      title: user
+        ? language === 'bn'
+          ? 'টিকা, রিপোর্ট ও পরিবার যত্ন এক পর্দায়'
+          : 'Vaccines, reports & family care ready'
+        : language === 'bn'
+        ? 'রিপোর্ট ও টিকা স্মরণিকা রাখতে লগইন করুন'
+        : 'Sign in to save reports & vaccine reminders',
+      body: user
+        ? language === 'bn'
+          ? 'আপনার মডিউল, মেডিকেল রিপোর্ট এবং নিরাপদ কিউআর শেয়ারিং ড্যাশবোর্ডে দেখুন।'
+          : 'Review your care modules, medical reports, and PIN-protected QR sharing on your dashboard.'
+        : language === 'bn'
+        ? 'বিনামূল্যে অ্যাকাউন্ট খুলে টিকা, গর্ভাবস্থা, রিপোর্ট ও পরিবারের যত্ন সংরক্ষণ করুন।'
+        : 'Create a free account to track vaccinations, maternal care, reports, and family health.',
+      image: user ? ART_ASSETS.modMaternalChild : ART_ASSETS.authTrustShield,
+      cardBg: 'from-[#F1EDFE] via-[#F7F5FF] to-[#E9E3FD] border-[#D4C8F8]',
+      badgeBg: 'bg-white/90 border-[#D4C8F8]',
+      badgeText: 'text-[#5B21B6]',
+      primaryLabel: user
+        ? language === 'bn'
+          ? 'ড্যাশবোর্ড খুলুন'
+          : 'Open Dashboard'
+        : language === 'bn'
+        ? 'লগইন / অ্যাকাউন্ট'
+        : 'Log in / Sign up',
+      onPrimary: () => (user ? navigateTab('dashboard') : openAuthModal('login')),
+    });
+
+    return slides;
+  }, [language, locationText, navigateTab, openAuthModal, openSearchWith, urgentItem, user, vaxBannerItem]);
+
+  useEffect(() => {
+    if (activeSlide >= bannerSlides.length) {
+      setActiveSlide(0);
+    }
+  }, [activeSlide, bannerSlides.length]);
+
+  useEffect(() => {
+    if (sliderPaused || bannerSlides.length <= 1) return;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    const id = window.setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % bannerSlides.length);
+    }, 6000);
+    return () => window.clearInterval(id);
+  }, [bannerSlides.length, sliderPaused]);
+
+  const currentSlide = bannerSlides[activeSlide] || bannerSlides[0];
+
   return (
     <div className="space-y-5">
-      {/* Airy Rural-Friendly Hero Banner with Flat Illustration */}
-      <section className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#087F65] via-[#087A61] to-[#065C49] px-5 py-5 text-white shadow-[0_8px_24px_rgba(8,127,101,0.18)] sm:px-7 sm:py-6">
-        <div className="relative flex items-center justify-between gap-4">
-          <div className="min-w-0 max-w-lg space-y-2">
-            <button
-              type="button"
-              onClick={() => setLocationOpen(true)}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-white/15 px-3 text-xs font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/25 cursor-pointer"
-            >
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#FDE68A]" />
-              <span className="max-w-[190px] truncate">{locationText}</span>
-            </button>
+      {/* Intelligent Illustrated Feature Banner Slider */}
+      <section
+        aria-label={language === 'bn' ? 'স্বাস্থ্য বাতায়ন ফিচার ব্যানার' : 'Featured health highlights'}
+        onMouseEnter={() => setSliderPaused(true)}
+        onMouseLeave={() => setSliderPaused(false)}
+        onFocus={() => setSliderPaused(true)}
+        onBlur={() => setSliderPaused(false)}
+        className={`relative overflow-hidden rounded-[28px] border bg-gradient-to-br px-5 py-5 shadow-[0_6px_22px_rgba(11,31,28,0.08)] transition-colors duration-300 sm:px-7 sm:py-6 ${currentSlide.cardBg}`}
+      >
+        {/* Mobile-only seamless watercolor corner accent (no hard vertical edge) */}
+        <div
+          className="pointer-events-none absolute -bottom-3 -right-3 h-44 w-44 overflow-hidden sm:hidden [mask-image:radial-gradient(circle_at_75%_75%,black_20%,transparent_75%)]"
+          aria-hidden="true"
+        >
+          <img
+            src={currentSlide.image}
+            alt=""
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover object-top opacity-65"
+          />
+        </div>
 
-            <h1 className="text-[24px] font-bold leading-tight tracking-tight sm:text-3xl text-balance">
-              {t('feedTitle', language)}
-            </h1>
-            <p className="text-[13px] leading-snug text-emerald-50/90 sm:text-sm">
-              {language === 'bn'
-                ? 'টিকা, জরুরি নোটিশ ও সরকারি স্বাস্থ্যসেবা একসাথে'
-                : 'Vaccines, health notices & public services in one place'}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+        <div className="relative z-10 flex flex-col gap-4">
+          {/* Top row: Location selector chip + Prev/Next slide arrows */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => openSearchWith('all', '')}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-[#075C4A] shadow-sm transition-colors hover:bg-emerald-50 cursor-pointer"
+                onClick={() => setLocationOpen(true)}
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#B9CBC5] bg-white/95 px-3 text-xs font-bold text-[#044E3E] shadow-2xs transition-colors hover:bg-[#E3F3EE] cursor-pointer"
               >
-                <Search className="h-4 w-4" />
-                <span>{t('navSearch', language)}</span>
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#066A54]" />
+                <span className="max-w-[165px] truncate">{locationText}</span>
               </button>
-              <button
-                type="button"
-                onClick={() => navigateTab('jiggasha')}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-white/15 px-3.5 text-sm font-semibold text-white ring-1 ring-white/25 transition-colors hover:bg-white/25 cursor-pointer"
+              <span
+                className={`inline-flex min-h-[30px] items-center gap-1 rounded-full border px-2.5 text-[11px] font-bold ${currentSlide.badgeBg} ${currentSlide.badgeText}`}
               >
-                <MessageCircleHeart className="h-4 w-4" />
-                <span>{t('navJiggasha', language)}</span>
-              </button>
+                {currentSlide.id === 'urgent' ? (
+                  <AlertTriangle className="h-3 w-3" />
+                ) : currentSlide.id === 'personal' ? (
+                  <ShieldCheck className="h-3 w-3" />
+                ) : null}
+                <span>{currentSlide.eyebrow}</span>
+              </span>
+            </div>
+
+            {bannerSlides.length > 1 && (
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveSlide((prev) => (prev - 1 + bannerSlides.length) % bannerSlides.length)
+                  }
+                  aria-label={language === 'bn' ? 'আগের ব্যানার' : 'Previous banner'}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#C7D5D0] bg-white/95 text-[#0B1F1C] shadow-2xs hover:bg-white cursor-pointer"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveSlide((prev) => (prev + 1) % bannerSlides.length)}
+                  aria-label={language === 'bn' ? 'পরবর্তী ব্যানার' : 'Next banner'}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#C7D5D0] bg-white/95 text-[#0B1F1C] shadow-2xs hover:bg-white cursor-pointer"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Main row: Copy + CTAs on left, Framed Pastel Illustration Card on sm+ */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+            <div className="min-w-0 flex-1 space-y-2.5">
+              <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-[#0B1F1C] sm:text-[28px] text-balance">
+                {currentSlide.title}
+              </h1>
+              <p className="max-w-xl text-[13px] font-medium leading-relaxed text-[#314A45] sm:text-sm line-clamp-2">
+                {currentSlide.body}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={currentSlide.onPrimary}
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#066A54] px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#044E3E] cursor-pointer"
+                >
+                  {currentSlide.id === 'personal' && !user ? (
+                    <LogIn className="h-4 w-4" />
+                  ) : (
+                    <Search className="h-4 w-4" />
+                  )}
+                  <span>{currentSlide.primaryLabel}</span>
+                </button>
+                {currentSlide.secondaryLabel && currentSlide.onSecondary && (
+                  <button
+                    type="button"
+                    onClick={currentSlide.onSecondary}
+                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#B9CBC5] bg-white/95 px-4 text-sm font-bold text-[#044E3E] transition-colors hover:bg-[#E3F3EE] cursor-pointer"
+                  >
+                    <MessageCircleHeart className="h-4 w-4" />
+                    <span>{currentSlide.secondaryLabel}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="hidden sm:block sm:w-[230px] md:w-[280px] shrink-0 overflow-hidden rounded-[22px] border border-white/90 bg-white/90 p-1.5 shadow-[0_8px_22px_rgba(11,31,28,0.08)]">
+              <img
+                src={currentSlide.image}
+                alt={currentSlide.eyebrow}
+                referrerPolicy="no-referrer"
+                className="h-[156px] md:h-[176px] w-full rounded-[16px] object-cover object-center"
+              />
             </div>
           </div>
 
-          <div className="hidden shrink-0 sm:block">
-            <HeroHealthIllustration className="h-32 w-40 md:h-36 md:w-44" />
-          </div>
+          {/* Interactive Slide Dots */}
+          {bannerSlides.length > 1 && (
+            <div
+              className="flex items-center gap-1.5"
+              role="tablist"
+              aria-label={language === 'bn' ? 'ব্যানার স্লাইডসমূহ' : 'Banner slides'}
+            >
+              {bannerSlides.map((slide, idx) => {
+                const selected = idx === activeSlide;
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    aria-label={`${language === 'bn' ? 'স্লাইড' : 'Slide'} ${idx + 1}`}
+                    onClick={() => setActiveSlide(idx)}
+                    className={`h-2 rounded-full transition-all cursor-pointer ${
+                      selected ? 'w-6 bg-[#066A54]' : 'w-2 bg-[#066A54]/30 hover:bg-[#066A54]/55'
+                    }`}
+                  />
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
 
@@ -254,60 +453,9 @@ export function HealthFeedPage() {
         </button>
       )}
 
-      {/* Clean Filter Strip */}
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div
-          role="tablist"
-          aria-label={language === 'bn' ? 'স্বাস্থ্য বার্তার বিভাগসমূহ' : 'Feed categories'}
-          className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5 -mx-1 px-1"
-        >
-          {categoryTabs.map((tab) => {
-            const active = category === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setCategory(tab.id)}
-                className={`min-h-[38px] rounded-xl px-3.5 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-[#087F65] text-white shadow-sm'
-                    : 'bg-white text-[#4A635E] ring-1 ring-[#E0EAE7] hover:bg-[#EEF4F2]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center justify-between gap-2 shrink-0">
-          <Select
-            id="feed-date-filter"
-            value={dateFilter}
-            onChange={(v) => setDateFilter(v as 'all' | 'active' | 'recent')}
-            options={[
-              { value: 'all', label: language === 'bn' ? 'সব সময়' : 'All dates' },
-              { value: 'active', label: language === 'bn' ? 'শুধু চলমান' : 'Active only' },
-              { value: 'recent', label: language === 'bn' ? 'গত ১৪ দিন' : 'Last 14 days' },
-            ]}
-            className="min-h-[38px] py-1 text-xs sm:text-sm w-auto min-w-[126px]"
-          />
-          <button
-            type="button"
-            onClick={handleRefresh}
-            aria-label={language === 'bn' ? 'হালনাগাদ পরীক্ষা' : 'Refresh feed'}
-            className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl bg-white text-[#075C4A] ring-1 ring-[#E0EAE7] hover:bg-[#E6F4F0] cursor-pointer"
-          >
-            <RefreshCw className={`h-4 w-4 ${feedLoading ? 'animate-spin' : ''}`} />
-          </button>
-        </div>
-      </div>
-
       {/* Minimal Metadata Line */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#5B736E]">
-        {isOffline && <WifiOff className="h-3.5 w-3.5 text-amber-700 shrink-0" />}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-medium text-[#314A45]">
+        {isOffline && <WifiOff className="h-3.5 w-3.5 text-[#92400E] shrink-0" />}
         <span>
           {isOffline
             ? language === 'bn'
@@ -320,34 +468,19 @@ export function HealthFeedPage() {
       </div>
 
       {/* Feed Cards */}
-      {feedLoading ? (
-        <LoadingState label={t('loading', language)} />
-      ) : feedError ? (
-        <ErrorState
-          title={language === 'bn' ? 'নতুন বার্তা আনা যায়নি' : 'Could not refresh'}
-          description={
-            language === 'bn'
-              ? 'ইন্টারনেট চালু করে আবার চেষ্টা করুন।'
-              : 'Check connectivity and try again.'
-          }
-          onRetry={() => setFeedError(false)}
-          retryLabel={t('retry', language)}
-        />
-      ) : filtered.length === 0 ? (
+      {filtered.length === 0 ? (
         <EmptyState
           title={t('noFeedMatches', language)}
           description={
             language === 'bn'
-              ? 'সারা বাংলাদেশের বার্তা দেখতে ফিল্টার বদলান।'
-              : 'Switch filters to view national updates.'
+              ? 'সারা বাংলাদেশের বার্তা দেখতে এলাকা বদলান।'
+              : 'Switch area to view national updates.'
           }
           action={
             <Button
               variant="secondary"
               size="sm"
               onClick={() => {
-                setCategory('all');
-                setDateFilter('all');
                 setLocation({ divisionId: '', districtId: '', upazilaId: '' });
               }}
             >
@@ -427,7 +560,7 @@ export function HealthFeedPage() {
         onClose={() => setLocationOpen(false)}
         title={t('chooseLocation', language)}
         footer={
-          <div className="flex gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5">
             <Button
               variant="secondary"
               onClick={() => {
