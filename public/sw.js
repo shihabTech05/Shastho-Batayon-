@@ -93,6 +93,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Dev preview mode: network-first with cache fallback so online edits stay fresh and offline reload works
+  if (url.pathname === '/@vite/client') return;
   const isDevCacheable =
     /\.(js|mjs|css|ts|tsx|svg|png|webp|jpg|jpeg|woff2|webmanifest)$/i.test(url.pathname) ||
     url.pathname.startsWith('/@') ||

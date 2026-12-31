@@ -485,10 +485,29 @@ export function getAuthorizedSharedSummary(
   } = {};
   let hasAny = false;
   if (inv.scopes.includes('view_basic')) {
-    result.basicNote = inv.sharedSummary.basicNote || {
-      bn: 'মৌলিক স্বাস্থ্য পরিচিতি শেয়ার করার অনুমতি দেওয়া হয়েছে (টিকা বা প্রতিবেদন অন্তর্ভুক্ত নয়)।',
-      en: 'Basic health profile sharing authorized (vaccines and medical reports excluded).',
-    };
+    const hasReminders = inv.scopes.includes('view_reminders');
+    const hasReports = inv.scopes.includes('view_reports');
+    const defaultNote =
+      hasReminders && hasReports
+        ? {
+            bn: 'মৌলিক স্বাস্থ্য পরিচিতি শেয়ার করার অনুমতি দেওয়া হয়েছে।',
+            en: 'Basic health profile sharing authorized.',
+          }
+        : hasReminders
+        ? {
+            bn: 'মৌলিক স্বাস্থ্য পরিচিতি শেয়ার করার অনুমতি দেওয়া হয়েছে (চিকিৎসা প্রতিবেদন অন্তর্ভুক্ত নয়)।',
+            en: 'Basic health profile sharing authorized (medical reports excluded).',
+          }
+        : hasReports
+        ? {
+            bn: 'মৌলিক স্বাস্থ্য পরিচিতি শেয়ার করার অনুমতি দেওয়া হয়েছে (টিকা ও রিমাইন্ডার অন্তর্ভুক্ত নয়)।',
+            en: 'Basic health profile sharing authorized (vaccines and reminders excluded).',
+          }
+        : {
+            bn: 'মৌলিক স্বাস্থ্য পরিচিতি শেয়ার করার অনুমতি দেওয়া হয়েছে (টিকা বা প্রতিবেদন অন্তর্ভুক্ত নয়)।',
+            en: 'Basic health profile sharing authorized (vaccines and medical reports excluded).',
+          };
+    result.basicNote = inv.sharedSummary.basicNote || defaultNote;
     hasAny = true;
   }
   if (inv.scopes.includes('view_reports') && inv.sharedSummary.latestReportTitle) {

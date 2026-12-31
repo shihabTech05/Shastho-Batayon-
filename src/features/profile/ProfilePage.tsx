@@ -110,18 +110,59 @@ export function ProfilePage() {
       />
 
       {/* Profile internal tabs (PROF-01: Reports & QR live inside Profile, no extra bottom tab!) */}
-      <div className="overflow-x-auto pb-1">
-        <SegmentedControl
-          ariaLabel={language === 'bn' ? 'প্রোফাইল বিভাগসমূহ' : 'Profile sections'}
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 'info', label: t('personalInfo', language), icon: <User className="h-4 w-4" /> },
-            { value: 'reports', label: t('medicalReports', language), icon: <FileText className="h-4 w-4" /> },
-            { value: 'share', label: t('qrShare', language), icon: <QrCode className="h-4 w-4" /> },
-            { value: 'sync', label: t('settingsSync', language), icon: <Settings className="h-4 w-4" /> },
-          ]}
-        />
+      <div
+        role="tablist"
+        aria-label={language === 'bn' ? 'প্রোফাইল বিভাগসমূহ' : 'Profile sections'}
+        className="grid grid-cols-4 gap-1 rounded-2xl bg-[#E8F0ED] p-1"
+      >
+        {(
+          [
+            {
+              value: 'info' as ProfileTab,
+              short: language === 'bn' ? 'তথ্য' : 'Info',
+              full: t('personalInfo', language),
+              icon: <User className="h-4 w-4 shrink-0" />,
+            },
+            {
+              value: 'reports' as ProfileTab,
+              short: language === 'bn' ? 'রিপোর্ট' : 'Reports',
+              full: t('medicalReports', language),
+              icon: <FileText className="h-4 w-4 shrink-0" />,
+            },
+            {
+              value: 'share' as ProfileTab,
+              short: language === 'bn' ? 'কিউআর' : 'QR',
+              full: t('qrShare', language),
+              icon: <QrCode className="h-4 w-4 shrink-0" />,
+            },
+            {
+              value: 'sync' as ProfileTab,
+              short: language === 'bn' ? 'সিঙ্ক' : 'Sync',
+              full: t('settingsSync', language),
+              icon: <Settings className="h-4 w-4 shrink-0" />,
+            },
+          ]
+        ).map((item) => {
+          const active = tab === item.value;
+          return (
+            <button
+              key={item.value}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(item.value)}
+              className={`flex min-h-[44px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-xl px-1.5 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold transition-colors cursor-pointer ${
+                active
+                  ? 'bg-white text-[#075C4A] shadow-sm'
+                  : 'text-[#4A635E] hover:text-[#102A26]'
+              }`}
+            >
+              {item.icon}
+              <span className="sm:hidden truncate max-w-full">{item.short}</span>
+              <span className="hidden sm:inline truncate">{item.full}</span>
+            </button>
+          );
+        })}
       </div>
 
       {tab === 'info' && user && (

@@ -354,9 +354,18 @@ test('FAM-03: getAuthorizedSharedSummary strictly enforces recipient-granted sco
   };
   const basicOnly = getAuthorizedSharedSummary(baseInv);
   assert.ok(basicOnly?.basicNote);
+  assert.match(basicOnly!.basicNote!.en, /vaccines and medical reports excluded/i);
   assert.equal(basicOnly?.vaccineUpcoming, undefined);
   assert.equal(basicOnly?.remindersActive, undefined);
   assert.equal(basicOnly?.latestReportTitle, undefined);
+
+  const basicAndReminders = getAuthorizedSharedSummary({
+    ...baseInv,
+    scopes: ['view_basic', 'view_reminders'],
+  });
+  assert.match(basicAndReminders!.basicNote!.en, /medical reports excluded/i);
+  assert.doesNotMatch(basicAndReminders!.basicNote!.en, /vaccines/i);
+  assert.equal(basicAndReminders?.remindersActive, 2);
 
   const remindersOnly = getAuthorizedSharedSummary({ ...baseInv, scopes: ['view_reminders'] });
   assert.equal(remindersOnly?.remindersActive, 2);
