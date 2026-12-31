@@ -666,44 +666,42 @@ export function DashboardPage() {
         </button>
       </div>
 
-      {/* Featured Calm Hudson & Sage Wellness Banner (Real Care Snapshot + Watercolor Art) */}
-      <section className="relative overflow-hidden rounded-[28px] border border-[#E2C8BC] bg-gradient-to-r from-[#F4EAE5] via-[#F7EFEA] to-[#E6ECE5] p-5 sm:p-6">
-        <div
-          className="pointer-events-none absolute inset-y-0 right-0 w-1/2 sm:w-2/5"
-          aria-hidden="true"
-        >
-          <img
-            src={ART_ASSETS.dashBannerWellness}
-            alt=""
-            referrerPolicy="no-referrer"
-            className="h-full w-full object-cover object-right opacity-80 mix-blend-multiply"
-          />
-          <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#F7EFEA] to-transparent" />
-        </div>
+      {/* Featured Calm Telehealth Wellness Banner (Real Care Snapshot + Uncropped 16:9 Telehealth Art) */}
+      <section className="overflow-hidden rounded-[28px] border border-[#DCE6EF] bg-gradient-to-r from-[#F4EAE5] via-[#FAF6F4] to-[#E6ECE5] p-4 sm:p-6">
+        <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+          <div className="flex flex-1 flex-col space-y-2">
+            <p className="text-xs font-bold text-[#064E7B]">{careSnapshot.eyebrow}</p>
+            <h2 className="text-xl font-bold leading-tight text-[#1F1F1F] sm:text-2xl">
+              {careSnapshot.headline}
+            </h2>
+            <p className="text-xs font-medium text-[#52555A] sm:text-sm">{careSnapshot.subline}</p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <ProgressRing
+                percent={careSnapshot.percent}
+                size={46}
+                stroke={5}
+                color="#064E7B"
+                track="#D5C8C1"
+                label={careSnapshot.ringLabel}
+              />
+              <button
+                type="button"
+                onClick={() => setManageOpen(true)}
+                className="inline-flex min-h-[40px] items-center gap-1 text-sm font-bold text-[#1F1F1F] hover:text-[#064E7B] hover:underline cursor-pointer"
+              >
+                <span>{language === 'bn' ? 'পছন্দ পরিবর্তন' : 'Customize cards'}</span>
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
 
-        <div className="relative z-10 flex max-w-[70%] flex-col space-y-2 sm:max-w-[60%]">
-          <p className="text-xs font-bold text-[#064E7B]">{careSnapshot.eyebrow}</p>
-          <h2 className="text-xl font-bold leading-tight text-[#1F1F1F] sm:text-2xl">
-            {careSnapshot.headline}
-          </h2>
-          <p className="text-xs font-medium text-[#52555A] sm:text-sm">{careSnapshot.subline}</p>
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <ProgressRing
-              percent={careSnapshot.percent}
-              size={46}
-              stroke={5}
-              color="#064E7B"
-              track="#D5C8C1"
-              label={careSnapshot.ringLabel}
+          <div className="w-full shrink-0 overflow-hidden rounded-[20px] border border-white/90 bg-white shadow-xs sm:w-[220px] md:w-[260px]">
+            <img
+              src={ART_ASSETS.dashBannerWellness}
+              alt={language === 'bn' ? 'পরিবারের সুস্থতা ও টেলিহেলথ পরামর্শ চিত্র' : 'Family wellness and telehealth care illustration'}
+              referrerPolicy="no-referrer"
+              className="aspect-video w-full object-cover object-center"
             />
-            <button
-              type="button"
-              onClick={() => setManageOpen(true)}
-              className="inline-flex min-h-[40px] items-center gap-1 text-sm font-bold text-[#1F1F1F] hover:text-[#064E7B] hover:underline cursor-pointer"
-            >
-              <span>{language === 'bn' ? 'পছন্দ পরিবর্তন' : 'Customize cards'}</span>
-              <ChevronRight className="h-4 w-4" />
-            </button>
           </div>
         </div>
       </section>

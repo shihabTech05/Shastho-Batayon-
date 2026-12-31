@@ -1,24 +1,23 @@
 import React from 'react';
-import bdBreakingNewsImg from '../../assets/images/bd_breaking_news_1798706640949.jpg';
-import bdDigitalRecordsImg from '../../assets/images/bd_digital_records_1798706641122.jpg';
-import bdNationalPortalImg from '../../assets/images/bd_national_portal_1798706640154.jpg';
-import bdUrgentAlertImg from '../../assets/images/bd_urgent_alert_1798706642488.jpg';
-import bdVaccinationDriveImg from '../../assets/images/bd_vaccination_drive_1798706642062.jpg';
-import bdWelcomeServicesImg from '../../assets/images/bd_welcome_services_1798706639881.jpg';
+import telehealthBannerNewsImg from '../../assets/images/telehealth_banner_news_1798715476210.jpg';
+import telehealthBannerTipsImg from '../../assets/images/telehealth_banner_tips_1798715478325.jpg';
+import telehealthBannerVaccineImg from '../../assets/images/telehealth_banner_vaccine_1798715474567.jpg';
+import telehealthBannerWarningImg from '../../assets/images/telehealth_banner_warning_1798715476426.jpg';
+import telehealthLoginCareImg from '../../assets/images/telehealth_login_care_1798715474472.jpg';
 import telehealthSplashHeroImg from '../../assets/images/telehealth_splash_hero_1798714760022.jpg';
 import type { FeedItem, ModuleId } from '../../types';
 
 export const ART_ASSETS = {
   splashHeroCare: telehealthSplashHeroImg,
-  langWelcomeBd: bdWelcomeServicesImg,
-  authTrustShield: telehealthSplashHeroImg,
-  dashBannerWellness: bdWelcomeServicesImg,
-  modMaternalChild: bdDigitalRecordsImg,
-  modVaccineCare: bdVaccinationDriveImg,
-  breakingNews: bdBreakingNewsImg,
-  urgentAlert: bdUrgentAlertImg,
-  vaccinationDrive: bdVaccinationDriveImg,
-  nationalPortal: bdNationalPortalImg,
+  langWelcomeBd: telehealthBannerTipsImg,
+  authTrustShield: telehealthLoginCareImg,
+  signupTelehealthIntro: telehealthSplashHeroImg,
+  dashBannerWellness: telehealthBannerTipsImg,
+  breakingNews: telehealthBannerNewsImg,
+  urgentAlert: telehealthBannerWarningImg,
+  vaccinationDrive: telehealthBannerVaccineImg,
+  healthTips: telehealthBannerTipsImg,
+  nationalPortal: telehealthSplashHeroImg,
 } as const;
 
 export function getFeedItemVisual(item: Pick<FeedItem, 'id' | 'category' | 'urgent'>): {
@@ -37,31 +36,23 @@ export function getFeedItemVisual(item: Pick<FeedItem, 'id' | 'category' | 'urge
   }
   if (item.id === 'feed-3') {
     return {
-      image: ART_ASSETS.modMaternalChild,
-      imageClass: 'object-center',
-      cardTint: 'bg-[#EBDBD3] border-[#DAC4B9]',
-      badgeClass: 'text-[#6B4639]',
-    };
-  }
-  if (item.id === 'feed-6') {
-    return {
       image: ART_ASSETS.nationalPortal,
       imageClass: 'object-center',
-      cardTint: 'bg-[#E9EFF8] border-[#C9D6EA]',
-      badgeClass: 'text-[#2D4D7C]',
+      cardTint: 'bg-[#E4EFF7] border-[#C4D5E6]',
+      badgeClass: 'text-[#064E7B]',
     };
   }
   switch (item.category) {
     case 'vaccination':
       return {
         image: ART_ASSETS.vaccinationDrive,
-        imageClass: 'object-right-top',
+        imageClass: 'object-center',
         cardTint: 'bg-[#DCE6F5] border-[#B9C7E0]',
         badgeClass: 'text-[#254573]',
       };
     case 'guideline':
       return {
-        image: ART_ASSETS.dashBannerWellness,
+        image: ART_ASSETS.healthTips,
         imageClass: 'object-center',
         cardTint: 'bg-[#E6ECE4] border-[#C8D2C5]',
         badgeClass: 'text-[#424E3B]',
@@ -217,23 +208,30 @@ export function ModulePastelIllustration({
   switch (moduleId) {
     case 'MOD-01':
       return (
-        <img
-          src={ART_ASSETS.modVaccineCare}
-          alt=""
-          aria-hidden="true"
-          referrerPolicy="no-referrer"
-          className={`${className} rounded-2xl object-cover`}
-        />
+        <svg viewBox="0 0 80 80" fill="none" className={className} aria-hidden="true">
+          <rect width="80" height="80" rx="20" fill="#DCE6F5" />
+          <path
+            d="M40 16L58 23.5V38.5C58 50.8 50.3 60.5 40 64C29.7 60.5 22 50.8 22 38.5V23.5L40 16Z"
+            fill="#064E7B"
+          />
+          <path
+            d="M40 22L52 27V38.5C52 47.4 46.8 54.4 40 57.5C33.2 54.4 28 47.4 28 38.5V27L40 22Z"
+            fill="#E4EFF7"
+          />
+          <path d="M40 31V47M32 39H48" stroke="#064E7B" strokeWidth="4.2" strokeLinecap="round" />
+        </svg>
       );
     case 'MOD-04':
       return (
-        <img
-          src={ART_ASSETS.modMaternalChild}
-          alt=""
-          aria-hidden="true"
-          referrerPolicy="no-referrer"
-          className={`${className} rounded-2xl object-cover`}
-        />
+        <svg viewBox="0 0 80 80" fill="none" className={className} aria-hidden="true">
+          <rect width="80" height="80" rx="20" fill="#F2E5DF" />
+          <circle cx="40" cy="40" r="22" fill="#E8CFC5" />
+          <path
+            d="M40 56C40 56 23 45.2 23 33.8C23 28.4 27.2 24 32.3 24C35.5 24 38.3 25.7 40 28.4C41.7 25.7 44.5 24 47.7 24C52.8 24 57 28.4 57 33.8C57 45.2 40 56 40 56Z"
+            fill="#945342"
+          />
+          <circle cx="40" cy="39" r="5" fill="#F8ECE7" />
+        </svg>
       );
     case 'MOD-02':
       return (

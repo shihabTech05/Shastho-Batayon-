@@ -225,13 +225,13 @@ export function HealthFeedPage() {
               ? 'স্বাস্থ্য ক্যাম্পেইন'
               : 'Public Campaign'
             : language === 'bn'
-            ? 'স্বাস্থ্য নির্দেশিকা'
-            : 'Health Guide',
+            ? 'স্বাস্থ্য টিপস ও নির্দেশিকা'
+            : 'Health Tips & Guide',
         title: pickText(guidelineBannerItem.title, language),
         subtitle: pickText(guidelineBannerItem.summary, language),
-        image: ART_ASSETS.dashBannerWellness,
+        image: ART_ASSETS.healthTips,
         imageClass: 'object-center',
-        cardBg: 'from-[#E6ECE5] via-[#F3F6F2] to-[#DCE5DB] border-[#C1CFBF]',
+        cardBg: 'from-[#E6ECE5] via-[#F4F7F3] to-[#DCE5DB] border-[#C1CFBF]',
         eyebrowColor: 'text-[#3F4E37]',
         onOpen: () => setSelectedItem(guidelineBannerItem),
       });
@@ -239,25 +239,25 @@ export function HealthFeedPage() {
 
     slides.push({
       id: 'portal',
-      eyebrow: language === 'bn' ? 'স্বাস্থ্য বাতায়ন পোর্টাল' : 'National Health Portal',
+      eyebrow: language === 'bn' ? 'স্বাস্থ্য বাতায়ন · ২৪/৭ টেলিহেলথ' : 'Shastho Batayon · 24/7 Telehealth',
       title: user
         ? language === 'bn'
-          ? 'টিকা, রিপোর্ট ও পরিবার যত্ন এক পর্দায়'
-          : 'Vaccines, reports & family care ready'
+          ? 'টিকা, রিপোর্ট ও টেলিহেলথ সেবা এক পর্দায়'
+          : 'Telehealth, vaccines & reports in one place'
         : language === 'bn'
-        ? 'সরকারি স্বাস্থ্যসেবা, টিকা ও রিপোর্ট একসাথে'
-        : 'Public health services, vaccines & records',
+        ? 'সংবাদ, টিকা, সতর্কতা ও টেলিহেলথ সেবা একসাথে'
+        : 'News, vaccines, warnings & 24/7 telehealth care',
       subtitle: user
         ? language === 'bn'
-          ? 'সব ব্যক্তিগত মডিউল ও নিরাপদ ডাক্তার শেয়ার দেখতে ট্যাপ করুন'
-          : 'Tap to explore your care modules & QR report sharing'
+          ? 'ব্যক্তিগত স্বাস্থ্য মডিউল, পরিবার যত্ন ও কিউআর রিপোর্ট দেখতে ট্যাপ করুন'
+          : 'Tap to manage your health modules, family care & QR records'
         : language === 'bn'
-        ? 'টিকা স্মরণিকা, ডিজিটাল রিপোর্ট ও ২৪/৭ ১৬২৬৩ সহায়তা সম্পর্কে জানুন'
-        : 'Tap for vaccine tracking, digital records & 24/7 16263 help',
-      image: ART_ASSETS.authTrustShield,
+        ? 'সরকারি হাসপাতাল, টিকা স্মরণিকা, স্বাস্থ্য টিপস ও ১৬২৬৩ সহায়তা — ট্যাপ করুন'
+        : 'Public hospitals, vaccine schedules, tips & 16263 doctor help — tap for details',
+      image: ART_ASSETS.splashHeroCare,
       imageClass: 'object-center',
-      cardBg: 'from-[#EDEAEF] via-[#F7F5F8] to-[#E3DFEA] border-[#D7D1DE]',
-      eyebrowColor: 'text-[#4D3B6E]',
+      cardBg: 'from-[#E4EFF7] via-[#F4F8FC] to-[#DCE9F4] border-[#C2D6E8]',
+      eyebrowColor: 'text-[#064E7B]',
       onOpen: () => setPortalDetailOpen(true),
     });
 
@@ -342,7 +342,7 @@ export function HealthFeedPage() {
         </span>
       </div>
 
-      {/* Compact, Clean, Fully-Clickable Mobile Feature Banner Slider (No Dots, No Buttons) */}
+      {/* Eye-Catchy Whole-Card Clickable Shastho Batayon Telehealth Feature Banner (Uncropped 16:9, Zero Buttons/Indicators) */}
       <button
         type="button"
         data-testid="feed-banner-slider"
@@ -364,41 +364,59 @@ export function HealthFeedPage() {
         onTouchStart={(e) => handleTouchStart(e.touches[0].clientX)}
         onTouchMove={(e) => handleTouchMove(e.touches[0].clientX)}
         onTouchEnd={handleTouchEnd}
-        className={`group relative flex w-full items-center justify-between gap-3.5 overflow-hidden rounded-[24px] border bg-gradient-to-br px-4 py-3.5 text-left shadow-[0_4px_18px_rgba(31,31,31,0.05)] transition-all active:scale-[0.99] select-none touch-pan-y cursor-pointer sm:gap-6 sm:px-6 sm:py-4 ${currentSlide.cardBg}`}
+        className={`group relative flex w-full flex-col overflow-hidden rounded-[26px] border bg-gradient-to-br text-left shadow-[0_8px_26px_rgba(6,78,123,0.09)] transition-all active:scale-[0.99] select-none touch-pan-y cursor-pointer md:flex-row md:items-stretch ${currentSlide.cardBg}`}
       >
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className={`inline-flex items-center gap-1.5 text-[11px] font-extrabold ${currentSlide.eyebrowColor}`}>
-            {currentSlide.id === 'urgent' ? (
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-            ) : currentSlide.id === 'breaking' ? (
-              <Megaphone className="h-3.5 w-3.5 shrink-0" />
-            ) : currentSlide.id === 'vaccination' ? (
-              <Syringe className="h-3.5 w-3.5 shrink-0" />
-            ) : currentSlide.id === 'portal' ? (
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-            ) : (
-              <Building2 className="h-3.5 w-3.5 shrink-0" />
-            )}
-            <span>{currentSlide.eyebrow}</span>
+        <div className="p-2.5 pb-0 md:w-[46%] md:shrink-0 md:p-3 md:pr-0 lg:w-[48%]">
+          <div className="aspect-video w-full overflow-hidden rounded-[18px] border border-white/90 bg-white shadow-xs md:h-full">
+            <img
+              src={currentSlide.image}
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] ${currentSlide.imageClass || 'object-center'}`}
+            />
           </div>
-
-          <h1 className="text-[17px] font-extrabold leading-snug tracking-tight text-[#1F1F1F] line-clamp-2 sm:text-[22px]">
-            {currentSlide.title}
-          </h1>
-
-          <p className="text-[12.5px] font-medium leading-[1.55] text-[#52555A] line-clamp-1 sm:text-sm sm:line-clamp-2">
-            {currentSlide.subtitle}
-          </p>
         </div>
 
-        <div className="h-[84px] w-[96px] shrink-0 overflow-hidden rounded-2xl border border-white/90 bg-white/85 p-1 shadow-xs sm:h-[116px] sm:w-[176px]">
-          <img
-            src={currentSlide.image}
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            className={`h-full w-full rounded-[12px] object-cover transition-transform duration-300 group-hover:scale-[1.03] ${currentSlide.imageClass || 'object-center'}`}
-          />
+        <div className="flex min-w-0 flex-1 flex-col justify-between gap-2.5 px-4 pt-3 pb-4 md:p-6">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className={`inline-flex items-center gap-1.5 text-[11.5px] font-extrabold ${currentSlide.eyebrowColor}`}>
+                {currentSlide.id === 'urgent' ? (
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                ) : currentSlide.id === 'breaking' ? (
+                  <Megaphone className="h-3.5 w-3.5 shrink-0" />
+                ) : currentSlide.id === 'vaccination' ? (
+                  <Syringe className="h-3.5 w-3.5 shrink-0" />
+                ) : currentSlide.id === 'portal' ? (
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                ) : (
+                  <Building2 className="h-3.5 w-3.5 shrink-0" />
+                )}
+                <span>{currentSlide.eyebrow}</span>
+              </div>
+              <span className="text-[10.5px] font-bold tracking-wide text-[#064E7B]/80">
+                {language === 'bn' ? 'টেলিহেলথ · ১৬২৬৩' : 'Telehealth · 16263'}
+              </span>
+            </div>
+
+            <h1 className="text-[18px] font-extrabold leading-snug tracking-tight text-[#1F1F1F] line-clamp-2 sm:text-[22px]">
+              {currentSlide.title}
+            </h1>
+
+            <p className="text-[13px] font-medium leading-[1.55] text-[#52555A] line-clamp-2 sm:text-sm">
+              {currentSlide.subtitle}
+            </p>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 border-t border-[#1F1F1F]/8 pt-2 text-[11px] font-bold text-[#064E7B]">
+            <span className="truncate">
+              {language === 'bn'
+                ? 'সংবাদ · টিকাদান · স্বাস্থ্য সতর্কতা · টিপস'
+                : 'News · Vaccines · Health Warnings · Tips'}
+            </span>
+            <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </div>
         </div>
       </button>
 
@@ -502,15 +520,15 @@ export function HealthFeedPage() {
                     : 'ring-[#E0DDE3] hover:ring-[#064E7B]/45 hover:shadow-md'
                 }`}
               >
-                {/* Generous Illustrated Media Frame */}
-                <div className={`p-2.5 pb-0`}>
-                  <div className={`relative h-44 w-full overflow-hidden rounded-[18px] border sm:h-48 ${visual.cardTint}`}>
+                {/* Uncropped 16:9 Telehealth Illustration Frame */}
+                <div className="p-2.5 pb-0">
+                  <div className={`aspect-video w-full overflow-hidden rounded-[18px] border ${visual.cardTint}`}>
                     <img
                       src={visual.image}
                       alt=""
                       aria-hidden="true"
                       referrerPolicy="no-referrer"
-                      className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${visual.imageClass}`}
+                      className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] ${visual.imageClass}`}
                     />
                   </div>
                 </div>
@@ -676,24 +694,22 @@ export function HealthFeedPage() {
       >
         {selectedItem && selectedVisual && (
           <div className="space-y-4">
-            {/* Illustrated Hero Header */}
-            <div className={`relative h-40 w-full overflow-hidden rounded-[22px] border sm:h-48 ${selectedVisual.cardTint}`}>
+            {/* Uncropped 16:9 Illustrated Hero Header */}
+            <div className={`aspect-video w-full overflow-hidden rounded-[22px] border ${selectedVisual.cardTint}`}>
               <img
                 src={selectedVisual.image}
                 alt={pickText(selectedItem.title, language)}
                 referrerPolicy="no-referrer"
                 className={`h-full w-full object-cover ${selectedVisual.imageClass}`}
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1F1F1F]/75 via-[#1F1F1F]/15 to-transparent" />
-              <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-2 text-white">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-extrabold text-[#1F1F1F] shadow-xs">
-                  <Calendar className="h-3 w-3 text-[#064E7B]" />
-                  <span>{formatDate(selectedItem.date, language)}</span>
-                </span>
-                <span className="rounded-full bg-[#1F1F1F]/75 px-2.5 py-1 text-[11px] font-semibold backdrop-blur-sm">
-                  {pickText(selectedItem.source, language)}
-                </span>
-              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#52555A]">
+              <span className="inline-flex items-center gap-1.5 font-bold text-[#064E7B]">
+                <Calendar className="h-3.5 w-3.5" />
+                <span>{formatDate(selectedItem.date, language)}</span>
+              </span>
+              <span>{pickText(selectedItem.source, language)}</span>
             </div>
 
             {/* Title & Lead */}
@@ -794,7 +810,7 @@ export function HealthFeedPage() {
                           alt=""
                           aria-hidden="true"
                           referrerPolicy="no-referrer"
-                          className="h-11 w-12 shrink-0 rounded-xl object-cover"
+                          className="aspect-video w-20 shrink-0 rounded-xl object-cover"
                         />
                         <span className="min-w-0 flex-1 truncate text-xs font-bold text-[#1F1F1F]">
                           {pickText(rel.title, language)}
@@ -854,24 +870,25 @@ export function HealthFeedPage() {
         }
       >
         <div className="space-y-4">
-          <div className="relative h-40 w-full overflow-hidden rounded-[22px] border border-[#D7D1DE] bg-[#EDEAEF]">
+          <div className="aspect-video w-full overflow-hidden rounded-[22px] border border-[#C2D6E8] bg-[#FAF7F5]">
             <img
-              src={ART_ASSETS.authTrustShield}
-              alt=""
-              aria-hidden="true"
+              src={ART_ASSETS.splashHeroCare}
+              alt={language === 'bn' ? 'স্বাস্থ্য বাতায়ন ১৬২৬৩ টেলিহেলথ সেবা' : 'Shastho Batayon 16263 telehealth care'}
               referrerPolicy="no-referrer"
               className="h-full w-full object-cover object-center"
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1F1F1F]/70 via-transparent to-transparent" />
-            <div className="absolute bottom-3 left-3 flex items-center gap-2.5 text-white">
-              <BrandSymbol className="h-11 w-11 shrink-0" />
-              <div>
-                <div className="text-sm font-extrabold">
-                  {language === 'bn' ? 'স্বাস্থ্য বাতায়ন ১৬২৬৩' : 'Shastho Batayon 16263'}
-                </div>
-                <div className="text-[11px] font-medium text-white/85">
-                  {language === 'bn' ? 'ডাক্তারের সেবা, ২৪ ঘণ্টা' : '24/7 Doctor Guidance'}
-                </div>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-2xl border border-[#DCE6EF] bg-[#E4EFF7]/65 p-3.5">
+            <BrandSymbol className="h-12 w-12 shrink-0" />
+            <div>
+              <div className="text-sm font-extrabold text-[#064E7B]">
+                {language === 'bn' ? 'স্বাস্থ্য বাতায়ন ১৬২৬৩ · টেলিহেলথ' : 'Shastho Batayon 16263 · Telehealth'}
+              </div>
+              <div className="text-xs font-medium text-[#52555A]">
+                {language === 'bn'
+                  ? 'ডাক্তারের পরামর্শ, টিকা স্মরণিকা ও ডিজিটাল রিপোর্ট — ২৪ ঘণ্টা'
+                  : '24/7 Doctor Guidance, Vaccine Tracking & Digital Records'}
               </div>
             </div>
           </div>

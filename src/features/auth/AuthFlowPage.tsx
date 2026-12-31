@@ -693,41 +693,49 @@ export function AuthFlowPage() {
           </div>
         ) : null}
 
-        {/* LOGIN — MOBILE LANDING (Telehealth-matched Illustrated Hero + Prominent Brand Seal) */}
+        {/* LOGIN — MOBILE LANDING (Uncropped 16:9 Telehealth Hero + Clear Brand Seal) */}
         {mode === 'login' && loginStep === 'mobile' && (
           <div className="flex flex-1 flex-col justify-between overflow-y-auto animate-page-in">
             <div>
-              <div className="relative h-40 w-full overflow-hidden bg-gradient-to-b from-[#E4EFF7] to-white sm:h-48">
-                <img
-                  src={ART_ASSETS.authTrustShield}
-                  alt=""
-                  aria-hidden="true"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover object-center"
-                />
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white via-white/90 to-transparent" />
+              {/* Clean Header Row clear of artwork */}
+              <div className="flex items-center justify-between px-4 pt-3.5 pb-2 pt-safe">
                 <button
                   type="button"
                   onClick={closeAuthModal}
                   aria-label={t('back', language)}
-                  className="absolute top-3.5 left-3.5 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[#1F1F1F] shadow-sm backdrop-blur-sm hover:bg-white cursor-pointer"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#F5F4F7] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] cursor-pointer"
                 >
                   <ArrowLeft className="h-5 w-5" />
                 </button>
+                <div className="flex items-center gap-2">
+                  <BrandSymbol className="h-8 w-8" />
+                  <span className="text-xs font-extrabold text-[#064E7B]">
+                    {language === 'bn' ? 'টেলিহেলথ লগইন' : 'Telehealth Login'}
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={toggleLanguage}
-                  className="absolute top-3.5 right-3.5 inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#DDD8DF] bg-white/95 px-3 text-xs font-bold text-[#1F1F1F] shadow-sm backdrop-blur-sm hover:bg-white cursor-pointer"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#DDD8DF] bg-[#F5F4F7] px-3 text-xs font-bold text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] cursor-pointer"
                 >
                   <Globe className="h-3.5 w-3.5 text-[#064E7B]" />
                   <span>{language === 'bn' ? 'EN' : 'বাংলা'}</span>
                 </button>
               </div>
 
-              <div className="relative z-10 -mt-12 px-6 text-center">
-                <div className="mx-auto mb-2.5 inline-flex h-24 w-24 items-center justify-center rounded-full bg-white p-1.5 shadow-[0_10px_28px_rgba(6,78,123,0.18)] ring-2 ring-[#E4EFF7]">
-                  <BrandSymbol className="h-[86px] w-[86px]" />
+              {/* Uncropped 16:9 Telehealth Smartphone & Shield Illustration */}
+              <div className="px-5">
+                <div className="overflow-hidden rounded-[22px] border border-[#DCE6EF] bg-[#FAF7F5] shadow-[0_6px_18px_rgba(6,78,123,0.08)]">
+                  <img
+                    src={ART_ASSETS.authTrustShield}
+                    alt={language === 'bn' ? 'টেলিহেলথ চিকিৎসক ও সুরক্ষিত স্বাস্থ্য নথি' : 'Telehealth doctor and protected health records'}
+                    referrerPolicy="no-referrer"
+                    className="aspect-video w-full object-cover object-center"
+                  />
                 </div>
+              </div>
+
+              <div className="px-6 pt-4 text-center">
                 <h1 className="text-2xl font-extrabold tracking-tight text-[#064E7B] sm:text-[26px]">
                   {language === 'bn' ? 'স্বাস্থ্য বাতায়নে স্বাগতম' : 'Welcome to Shastho Batayon'}
                 </h1>
@@ -739,7 +747,7 @@ export function AuthFlowPage() {
                 <div className="mx-auto mt-3 h-px w-12 bg-[#DDD8DF]" aria-hidden="true" />
               </div>
 
-              <div className="space-y-4 px-6 pt-4 pb-2">
+              <div className="space-y-4 px-6 pt-3 pb-2">
                 {isOffline && (
                   <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5D2AE] bg-[#F6EBD4] px-3.5 py-2.5 text-xs font-semibold text-[#5E4111]">
                     <WifiOff className="h-4 w-4 shrink-0" />
@@ -887,20 +895,30 @@ export function AuthFlowPage() {
 
         {/* CREATE ACCOUNT — STEP 1: INTRO */}
         {mode === 'register' && signupStep === 'intro' && (
-          <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-6 animate-page-in">
-            <div className="space-y-6">
+          <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-5 animate-page-in">
+            <div className="space-y-4">
+              {/* Uncropped 16:9 Telehealth Family Intro Illustration */}
+              <div className="overflow-hidden rounded-[22px] border border-[#DCE6EF] bg-[#FAF7F5] shadow-[0_6px_18px_rgba(6,78,123,0.08)]">
+                <img
+                  src={ART_ASSETS.signupTelehealthIntro}
+                  alt={language === 'bn' ? 'স্বাস্থ্য বাতায়ন টেলিহেলথ ও পরিবার সুরক্ষা চিত্র' : 'Shastho Batayon telehealth and family care'}
+                  referrerPolicy="no-referrer"
+                  className="aspect-video w-full object-cover object-center"
+                />
+              </div>
+
               <div>
-                <h1 className="text-2xl font-extrabold text-[#1F1F1F]">
-                  {language === 'bn' ? 'স্বাস্থ্য বাতায়ন আপনার পাশে' : 'Your health, all in one place'}
+                <h1 className="text-2xl font-extrabold text-[#064E7B]">
+                  {language === 'bn' ? 'স্বাস্থ্য বাতায়ন আপনার পাশে' : 'Your telehealth care, all in one place'}
                 </h1>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#52555A]">
+                <p className="mt-1 text-sm leading-relaxed text-[#52555A]">
                   {language === 'bn'
-                    ? 'ব্যক্তিগত স্বাস্থ্য ট্র্যাকিং, রিপোর্ট সংরক্ষণ ও পরিবারের যত্নের জন্য সহজ অ্যাকাউন্ট।'
-                    : 'A simple, private account for preventive tracking, saved medical reports, and family care.'}
+                    ? '২৪/৭ টেলিহেলথ পরামর্শ, ব্যক্তিগত টিকা ট্র্যাকিং, রিপোর্ট সংরক্ষণ ও পরিবারের যত্নে একটি সহজ অ্যাকাউন্ট।'
+                    : 'A simple, private account for 24/7 telehealth support, preventive tracking, saved medical reports, and family care.'}
                 </p>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {[
                   {
                     bg: 'bg-[#E4ECF7]',
