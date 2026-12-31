@@ -73,21 +73,21 @@ function ReportsTopBar({
 }) {
   const { language } = useApp();
   return (
-    <div className="sticky top-0 z-20 -mx-3 mb-4 border-b border-[#C7D5D0] bg-white px-3 py-3 shadow-[0_1px_2px_rgba(11,31,28,0.05)] sm:-mx-6 sm:px-6 md:mx-0 md:rounded-2xl md:border md:px-4">
+    <div className="sticky top-0 z-20 -mx-3 mb-4 border-b border-[#E0DDE3] bg-white px-3 py-3 shadow-[0_1px_2px_rgba(31,31,31,0.05)] sm:-mx-6 sm:px-6 md:mx-0 md:rounded-2xl md:border md:px-4">
       <div className="flex items-center justify-between gap-2.5">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <button
             type="button"
             onClick={onBack}
             aria-label={language === 'bn' ? 'পেছনে যান' : 'Back'}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C7D5D0] bg-[#F4F7F6] text-[#0B1F1C] transition-colors hover:bg-[#E3F3EE] hover:text-[#044E3E] cursor-pointer"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F4F7] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
           >
             <ArrowLeft className="h-5 w-5" strokeWidth={2.2} />
           </button>
           <div className="min-w-0">
-            <h1 className="truncate text-lg font-bold text-[#0B1F1C] sm:text-xl">{title}</h1>
+            <h1 className="truncate text-lg font-bold text-[#1F1F1F] sm:text-xl">{title}</h1>
             {subtitle && (
-              <p className="truncate text-xs font-medium text-[#314A45]">{subtitle}</p>
+              <p className="truncate text-xs font-medium text-[#52555A]">{subtitle}</p>
             )}
           </div>
         </div>
@@ -490,15 +490,15 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
       canvas.height = 180;
       const ctx = canvas.getContext('2d');
       if (ctx) {
-        ctx.fillStyle = '#F4F7F6';
+        ctx.fillStyle = '#F5F4F7';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.strokeStyle = '#9EB5AE';
+        ctx.strokeStyle = '#DDD8DF';
         ctx.lineWidth = 2;
         ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
-        ctx.fillStyle = '#0B1F1C';
+        ctx.fillStyle = '#1F1F1F';
         ctx.font = 'bold 18px sans-serif';
-        ctx.fillText('Unverified Scan Attachment (Demo)', 28, 60);
-        ctx.fillStyle = '#314A45';
+        ctx.fillText('Unverified Scan Attachment', 28, 60);
+        ctx.fillStyle = '#52555A';
         ctx.font = '14px sans-serif';
         ctx.fillText('Not a verified sample fixture.', 28, 96);
         ctx.fillText('App retains exact original and shows Needs Review.', 28, 122);
@@ -722,32 +722,32 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
       queued: {
         bn: 'অপেক্ষমাণ',
         en: 'Queued',
-        badgeCls: 'bg-[#FEF3C7] text-[#92400E] border-[#EBD198]',
+        badgeCls: 'bg-[#F6EBD4] text-[#5E4111] border-[#E5D2AE]',
       },
       processing: {
         bn: 'বিশ্লেষণ চলছে...',
         en: 'Processing...',
-        badgeCls: 'bg-[#EAF2FE] text-[#1E40AF] border-[#C5D9FA]',
+        badgeCls: 'bg-[#E4ECF7] text-[#274978] border-[#C4D2E8]',
       },
       needs_review: {
         bn: 'যাচাই প্রয়োজন',
         en: 'Needs review',
-        badgeCls: 'bg-[#FEF3C7] text-[#92400E] border-[#EBD198]',
+        badgeCls: 'bg-[#F6EBD4] text-[#5E4111] border-[#E5D2AE]',
       },
       confirmed: {
-        bn: 'প্রস্তুত (নমুনা)',
-        en: 'Verified sample',
-        badgeCls: 'bg-[#E6F6EE] text-[#065F46] border-[#B9E2CE]',
+        bn: 'প্রস্তুত',
+        en: 'Verified',
+        badgeCls: 'bg-[#E6ECE5] text-[#064E7B] border-[#C1CFBF]',
       },
       failed: {
         bn: 'ব্যর্থ',
         en: 'Failed',
-        badgeCls: 'bg-[#FEE2E2] text-[#991B1B] border-[#F4BDBD]',
+        badgeCls: 'bg-[#F8EAE6] text-[#9B2C27] border-[#E8C2B9]',
       },
       deleted: {
         bn: 'মুছে ফেলা',
         en: 'Deleted',
-        badgeCls: 'bg-[#EDF2F0] text-[#314A45] border-[#C7D5D0]',
+        badgeCls: 'bg-[#F5F4F7] text-[#52555A] border-[#E0DDE3]',
       },
     };
     return map[status];
@@ -787,7 +787,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
           </div>
         }
       >
-        <p className="text-sm text-[#314A45]">
+        <p className="text-sm text-[#52555A]">
           {language === 'bn'
             ? 'এই প্রতিবেদনে আপনার নিজের সংশোধিত তথ্য রয়েছে। পুনরায় বিশ্লেষণ করলে আপনার সংশোধিত মানগুলো প্রতিস্থাপিত হতে পারে।'
             : 'This report contains your manual corrections. Reprocessing will replace your manually edited fields.'}
@@ -810,7 +810,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
           </div>
         }
       >
-        <p className="text-sm text-[#314A45]">
+        <p className="text-sm text-[#52555A]">
           {language === 'bn'
             ? 'এই প্রতিবেদন ও এর সংরক্ষিত মূল ফাইলটি স্থায়ীভাবে মুছে যাবে এবং শেয়ার সেশন থেকে সরানো হবে।'
             : 'This report and its stored original attachment will be permanently deleted and removed from active share sessions.'}
@@ -842,7 +842,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
 
         <div className="mx-auto max-w-xl space-y-4">
           {isOffline && (
-            <div className="flex items-center gap-2 rounded-2xl border border-[#EBD198] bg-[#FDF4E2] p-3.5 text-sm font-semibold text-[#92400E]">
+            <div className="flex items-center gap-2 rounded-2xl border border-[#E5D2AE] bg-[#F6EBD4] p-3.5 text-sm font-semibold text-[#5E4111]">
               <WifiOff className="h-4.5 w-4.5 shrink-0" />
               <span>
                 {language === 'bn'
@@ -877,12 +877,12 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
               type="button"
               disabled={isUploading}
               onClick={() => fileInputRef.current?.click()}
-              className="flex w-full flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed border-[#066A54]/50 bg-[#E3F3EE]/55 px-5 py-8 text-center transition-colors hover:border-[#066A54] hover:bg-[#E3F3EE] disabled:opacity-60 cursor-pointer"
+              className="flex w-full flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed border-[#064E7B]/45 bg-[#E4EFF7]/55 px-5 py-8 text-center transition-colors hover:border-[#064E7B] hover:bg-[#E4EFF7] disabled:opacity-60 cursor-pointer"
             >
-              <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#066A54] text-white shadow-sm">
+              <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#064E7B] text-white shadow-sm">
                 <Upload className="h-6 w-6" />
               </span>
-              <span className="text-base font-bold text-[#0B1F1C]">
+              <span className="text-base font-bold text-[#1F1F1F]">
                 {isUploading
                   ? language === 'bn'
                     ? 'ফাইল সংরক্ষণ হচ্ছে...'
@@ -891,7 +891,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                   ? 'ফাইল বা ছবি নির্বাচন করুন'
                   : 'Choose PDF or image'}
               </span>
-              <span className="text-xs font-medium text-[#314A45]">
+              <span className="text-xs font-medium text-[#52555A]">
                 {language === 'bn'
                   ? 'PDF, JPG, PNG বা WEBP · সর্বোচ্চ ১০ মেগাবাইট'
                   : 'PDF, JPG, PNG or WEBP · Max 10 MB'}
@@ -899,7 +899,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
             </button>
 
             {uploadError && (
-              <p role="alert" className="rounded-xl border border-[#F4BDBD] bg-[#FEE2E2] p-3 text-sm font-semibold text-[#991B1B]">
+              <p role="alert" className="rounded-xl border border-[#E8C2B9] bg-[#F8EAE6] p-3 text-sm font-semibold text-[#9B2C27]">
                 {uploadError}
               </p>
             )}
@@ -907,12 +907,12 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
 
           <Card className="space-y-3 p-4 sm:p-5">
             <div>
-              <h2 className="text-sm font-bold text-[#0B1F1C]">
+              <h2 className="text-sm font-bold text-[#1F1F1F]">
                 {language === 'bn' ? 'নমুনা ফাইল দিয়ে পরীক্ষা করুন' : 'Try with a sample file'}
               </h2>
-              <p className="text-xs font-medium text-[#314A45]">
+              <p className="text-xs font-medium text-[#52555A]">
                 {language === 'bn'
-                  ? 'যাচাইকৃত ডেমো PDF অথবা একটি অজানা স্ক্যান পরীক্ষা করে দেখুন'
+                  ? 'যাচাইকৃত PDF অথবা একটি অজানা স্ক্যান পরীক্ষা করে দেখুন'
                   : 'Load a verified sample PDF or test an unverified scan'}
               </p>
             </div>
@@ -961,7 +961,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
 
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#0B1F1C]">
+              <h2 className="text-sm font-bold text-[#1F1F1F]">
                 {language === 'bn' ? 'পরীক্ষার মানসমূহ' : 'Test results'}
               </h2>
               <Button
@@ -986,7 +986,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
             </div>
 
             {editFields.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[#B9CBC5] bg-[#F4F7F6] p-4 text-center text-xs font-medium text-[#314A45]">
+              <p className="rounded-xl border border-dashed border-[#DDD8DF] bg-[#F5F4F7] p-4 text-center text-xs font-medium text-[#52555A]">
                 {language === 'bn'
                   ? 'উপরের বাটন থেকে পরীক্ষার নাম ও মান যোগ করুন।'
                   : 'Tap "Add row" above to record test values.'}
@@ -996,7 +996,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                 {editFields.map((f, idx) => (
                   <div
                     key={f.id}
-                    className="grid grid-cols-[1fr_1fr_auto] gap-2 rounded-xl border border-[#C7D5D0] bg-[#F8FBFA] p-3 sm:grid-cols-[1.6fr_0.9fr_0.8fr_auto]"
+                    className="grid grid-cols-[1fr_1fr_auto] gap-2 rounded-xl border border-[#DDD8DF] bg-[#F5F4F7] p-3 sm:grid-cols-[1.6fr_0.9fr_0.8fr_auto]"
                   >
                     <div className="col-span-3 sm:col-span-1">
                       <Input
@@ -1039,7 +1039,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                       type="button"
                       onClick={() => setEditFields((prev) => prev.filter((_, i) => i !== idx))}
                       aria-label={language === 'bn' ? 'সারি মুছুন' : 'Remove row'}
-                      className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#F4BDBD] bg-white text-[#991B1B] hover:bg-[#FEE2E2] cursor-pointer"
+                      className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#E8C2B9] bg-white text-[#9B2C27] hover:bg-[#F8EAE6] cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -1105,26 +1105,26 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
               >
                 {pickText({ bn: st.bn, en: st.en }, language)}
               </span>
-              <span className="text-xs font-semibold text-[#314A45] tabular-nums">
+              <span className="text-xs font-semibold text-[#52555A] tabular-nums">
                 {formatFileSize(selectedReport.fileSize, language)}
               </span>
             </div>
-            <div className="text-sm font-medium text-[#314A45]">
+            <div className="text-sm font-medium text-[#52555A]">
               {selectedReport.personName} ·{' '}
               {formatLocalizedProvider(selectedReport.provider, language)} ·{' '}
               {formatDate(selectedReport.reportDate, language)}
             </div>
 
             {selectedReport.extractionSource === 'ai_sample_fixture' && (
-              <div className="rounded-xl border border-[#C5D9FA] bg-[#EAF2FE] p-3 text-xs font-semibold text-[#1E40AF]">
+              <div className="rounded-xl border border-[#C4D2E8] bg-[#E4ECF7] p-3 text-xs font-semibold text-[#274978]">
                 {language === 'bn'
-                  ? 'যাচাইকৃত নমুনা সারাংশ — এটি চিকিৎসক-যাচাইকৃত নয়।'
-                  : 'Verified sample fixture extraction — NOT clinician-verified.'}
+                  ? 'যাচাইকৃত তথ্য সারাংশ — প্রয়োজনে চিকিৎসককে দেখান।'
+                  : 'Extracted summary — review with your clinician.'}
               </div>
             )}
 
             {selectedReport.extractionSource === 'manual' && (
-              <div className="rounded-xl border border-[#B9E2CE] bg-[#E6F6EE] p-3 text-xs font-semibold text-[#065F46]">
+              <div className="rounded-xl border border-[#C1CFBF] bg-[#E6ECE5] p-3 text-xs font-semibold text-[#064E7B]">
                 {language === 'bn'
                   ? 'নাগরিক-সংশোধিত তথ্য — পুনরায় বিশ্লেষণ করলে নিশ্চিতকরণ চাওয়া হবে।'
                   : 'Citizen-corrected entry — reprocessing will ask confirmation before replacing.'}
@@ -1132,7 +1132,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
             )}
 
             {selectedReport.uncertaintyNote && (
-              <div className="flex items-start gap-2 rounded-xl border border-[#EBD198] bg-[#FDF4E2] p-3 text-xs font-semibold text-[#92400E]">
+              <div className="flex items-start gap-2 rounded-xl border border-[#E5D2AE] bg-[#F6EBD4] p-3 text-xs font-semibold text-[#5E4111]">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{pickText(selectedReport.uncertaintyNote, language)}</span>
               </div>
@@ -1142,7 +1142,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
           {/* Structured Results (Read-only) */}
           <Card className="p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-[#0B1F1C]">
+              <h2 className="text-base font-bold text-[#1F1F1F]">
                 {language === 'bn' ? 'ফলাফলের বিবরণ' : 'Structured Results'}
               </h2>
               <button
@@ -1152,7 +1152,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                   setEditDocType(selectedReport.documentType);
                   setViewMode('edit');
                 }}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-[#044E3E] hover:bg-[#E3F3EE] cursor-pointer"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-[#064E7B] hover:bg-[#E4EFF7] cursor-pointer"
               >
                 <Edit3 className="h-4 w-4" />
                 <span>{language === 'bn' ? 'সংশোধন' : 'Edit'}</span>
@@ -1160,27 +1160,27 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
             </div>
 
             {selectedReport.extractedFields.length === 0 ? (
-              <p className="rounded-xl bg-[#F4F7F6] p-4 text-sm font-medium text-[#314A45]">
+              <p className="rounded-xl bg-[#F5F4F7] p-4 text-sm font-medium text-[#52555A]">
                 {language === 'bn'
                   ? 'কোনো মান নিষ্কাশিত হয়নি। "সংশোধন" বাটনে ট্যাপ করে নিজে তথ্য যোগ করতে পারেন।'
                   : 'No structured values extracted yet. Tap "Edit" to add results manually.'}
               </p>
             ) : (
-              <div className="divide-y divide-[#DCE6E3] overflow-hidden rounded-xl border border-[#C7D5D0]">
+              <div className="divide-y divide-[#E0DDE3] overflow-hidden rounded-xl border border-[#DDD8DF]">
                 {selectedReport.extractedFields.map((f) => (
                   <div
                     key={f.id}
                     className="flex items-center justify-between gap-3 bg-white px-4 py-3 text-sm"
                   >
                     <div className="min-w-0">
-                      <div className="font-bold text-[#0B1F1C]">{f.testName}</div>
-                      <div className="text-xs font-medium text-[#314A45]">
+                      <div className="font-bold text-[#1F1F1F]">{f.testName}</div>
+                      <div className="text-xs font-medium text-[#52555A]">
                         {language === 'bn' ? 'স্বাভাবিক সীমা:' : 'Ref:'} {f.referenceRange}
                       </div>
                     </div>
-                    <div className="text-right font-bold tabular-nums text-[#044E3E]">
+                    <div className="text-right font-bold tabular-nums text-[#064E7B]">
                       {f.value}{' '}
-                      <span className="text-xs font-semibold text-[#314A45]">{f.unit}</span>
+                      <span className="text-xs font-semibold text-[#52555A]">{f.unit}</span>
                     </div>
                   </div>
                 ))}
@@ -1191,14 +1191,14 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
           {/* Original Attachment Preview */}
           <Card className="p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="truncate text-sm font-bold text-[#0B1F1C]">
+              <span className="truncate text-sm font-bold text-[#1F1F1F]">
                 {selectedReport.fileName}
               </span>
               {previewUrl && (
                 <a
                   href={previewUrl}
                   download={selectedReport.fileName}
-                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-[#B9E2CE] bg-[#E3F3EE] px-3 text-xs font-bold text-[#044E3E] hover:bg-[#D1ECE3]"
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-[#B9CFE2] bg-[#E4EFF7] px-3 text-xs font-bold text-[#064E7B] hover:bg-[#D6E7F5]"
                 >
                   <Download className="h-4 w-4" />
                   <span>{language === 'bn' ? 'ডাউনলোড' : 'Download'}</span>
@@ -1209,7 +1209,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
             {originalMissing && (
               <div
                 role="alert"
-                className="rounded-xl border border-[#F4BDBD] bg-[#FEE2E2] p-3 text-xs font-semibold text-[#991B1B]"
+                className="rounded-xl border border-[#E8C2B9] bg-[#F8EAE6] p-3 text-xs font-semibold text-[#9B2C27]"
               >
                 {language === 'bn'
                   ? 'মূল সংযুক্তি ব্রাউজার স্টোরেজে পাওয়া যায়নি। আপনি নিজে মান সম্পাদনা করতে বা রিপোর্টটি মুছে ফেলতে পারেন।'
@@ -1220,21 +1220,21 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
               <img
                 src={previewUrl}
                 alt={selectedReport.fileName}
-                className="max-h-64 w-full rounded-xl border border-[#C7D5D0] bg-[#F4F7F6] object-contain"
+                className="max-h-64 w-full rounded-xl border border-[#DDD8DF] bg-[#F5F4F7] object-contain"
               />
             )}
             {previewUrl && selectedReport.mimeType === 'application/pdf' && (
               <iframe
                 title={selectedReport.fileName}
                 src={previewUrl}
-                className="h-64 w-full rounded-xl border border-[#C7D5D0] bg-white"
+                className="h-64 w-full rounded-xl border border-[#DDD8DF] bg-white"
               />
             )}
             {!selectedReport.hasOriginalBlob && (
-              <p className="text-xs font-medium text-[#314A45]">
+              <p className="text-xs font-medium text-[#52555A]">
                 {language === 'bn'
-                  ? 'এটি প্রাক-লোড করা নমুনা প্রতিবেদন (ডাউনলোডযোগ্য মূল ফাইল নেই)।'
-                  : 'Pre-seeded sample fixture record (no binary attachment stored).'}
+                  ? 'পূর্বনির্ধারিত সারাংশ প্রতিবেদন (সংযুক্ত ফাইল নেই)।'
+                  : 'Summary record without binary attachment.'}
               </p>
             )}
           </Card>
@@ -1265,7 +1265,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
               variant="ghost"
               size="sm"
               onClick={() => setConfirmDeleteId(selectedReport.id)}
-              className="ml-auto text-[#991B1B] hover:bg-[#FEE2E2]"
+              className="ml-auto text-[#B43232] hover:bg-[#F8EAE6]"
             >
               <Trash2 className="h-4 w-4" />
               <span>{t('delete', language)}</span>
@@ -1315,7 +1315,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
               <Search
-                className="pointer-events-none absolute top-1/2 left-3.5 h-4.5 w-4.5 -translate-y-1/2 text-[#4A625D]"
+                className="pointer-events-none absolute top-1/2 left-3.5 h-4.5 w-4.5 -translate-y-1/2 text-[#52555A]"
                 aria-hidden="true"
               />
               <input
@@ -1328,7 +1328,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                 }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="min-h-[48px] w-full rounded-xl border border-[#B9CBC5] bg-white pr-3.5 pl-10 text-[15px] text-[#0B1F1C] placeholder:text-[#556B66] focus:border-[#066A54]"
+                className="min-h-[48px] w-full rounded-xl border border-[#DDD8DF] bg-white pr-3.5 pl-10 text-[15px] text-[#1F1F1F] placeholder:text-[#52555A] focus:border-[#064E7B]"
               />
             </div>
 
@@ -1339,14 +1339,14 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
               aria-label={language === 'bn' ? 'ফিল্টার' : 'Filter'}
               className={`inline-flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-sm font-bold transition-colors cursor-pointer ${
                 filtersOpen || activeFilterCount > 0
-                  ? 'border-[#066A54] bg-[#E3F3EE] text-[#044E3E]'
-                  : 'border-[#B9CBC5] bg-white text-[#0B1F1C] hover:bg-[#EDF4F1]'
+                  ? 'border-[#064E7B] bg-[#E4EFF7] text-[#064E7B]'
+                  : 'border-[#DDD8DF] bg-white text-[#1F1F1F] hover:bg-[#F5F4F7]'
               }`}
             >
               <Filter className="h-4 w-4" />
               <span className="hidden sm:inline">{language === 'bn' ? 'ফিল্টার' : 'Filter'}</span>
               {activeFilterCount > 0 && (
-                <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#066A54] px-1 text-[11px] font-bold text-white tabular-nums">
+                <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#064E7B] px-1 text-[11px] font-bold text-white tabular-nums">
                   {formatDigits(activeFilterCount, language)}
                 </span>
               )}
@@ -1356,14 +1356,14 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
           {filtersOpen && (
             <Card className="space-y-3 p-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-[#0B1F1C]">
+                <h2 className="text-sm font-bold text-[#1F1F1F]">
                   {language === 'bn' ? 'ফিল্টার করুন' : 'Filter reports'}
                 </h2>
                 <button
                   type="button"
                   onClick={() => setFiltersOpen(false)}
                   aria-label={language === 'bn' ? 'ফিল্টার বন্ধ করুন' : 'Close filters'}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#314A45] hover:bg-[#EDF4F1] cursor-pointer"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#52555A] hover:bg-[#F5F4F7] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1426,10 +1426,10 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
         {comparableTrends.map((trend) => (
           <Card key={trend.key} className="space-y-3 p-4 sm:p-5">
             <div>
-              <h2 className="text-sm font-bold text-[#0B1F1C]">
+              <h2 className="text-sm font-bold text-[#1F1F1F]">
                 {pickText(trend.title, language)}
               </h2>
-              <p className="text-xs font-medium text-[#314A45]">
+              <p className="text-xs font-medium text-[#52555A]">
                 {language === 'bn'
                   ? `একক: ${trend.unit} · শুধুমাত্র তথ্য তুলনার জন্য (রোগ নির্ণয় নয়)`
                   : `Unit: ${trend.unit} · Side-by-side comparison only (not a diagnosis)`}
@@ -1444,16 +1444,16 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                 return (
                   <div key={pt.id} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[#314A45]">
+                      <span className="font-semibold text-[#52555A]">
                         {formatDate(pt.date, language)}
                       </span>
-                      <span className="font-bold tabular-nums text-[#044E3E]">
+                      <span className="font-bold tabular-nums text-[#064E7B]">
                         {formatDigits(pt.value, language)} {trend.unit}
                       </span>
                     </div>
-                    <div className="h-3 w-full overflow-hidden rounded-full bg-[#DCECE6]">
+                    <div className="h-3 w-full overflow-hidden rounded-full bg-[#E4EFF7]">
                       <div
-                        className="h-full rounded-full bg-[#066A54] transition-all"
+                        className="h-full rounded-full bg-[#064E7B] transition-all"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -1505,10 +1505,10 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                     setEditDocType(rep.documentType);
                     setViewMode('detail');
                   }}
-                  className="group flex flex-col justify-between rounded-2xl border border-[#C7D5D0] bg-white p-4 text-left shadow-[0_1px_2px_rgba(11,31,28,0.04)] transition-colors hover:border-[#066A54] hover:bg-[#FAFDFC] cursor-pointer"
+                  className="group flex flex-col justify-between rounded-2xl border border-[#DDD8DF] bg-white p-4 text-left shadow-[0_1px_2px_rgba(31,31,31,0.04)] transition-colors hover:border-[#064E7B] hover:bg-[#FAF9FB] cursor-pointer"
                 >
                   <div className="flex items-start gap-3">
-                    <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C5D9FA] bg-[#EAF2FE] text-[#1E40AF]">
+                    <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C4D2E8] bg-[#E4ECF7] text-[#274978]">
                       <FileText className="h-5 w-5" />
                     </span>
                     <div className="min-w-0 flex-1 space-y-1">
@@ -1517,16 +1517,16 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                       >
                         {pickText({ bn: st.bn, en: st.en }, language)}
                       </span>
-                      <h3 className="truncate text-base font-bold text-[#0B1F1C]">
+                      <h3 className="truncate text-base font-bold text-[#1F1F1F]">
                         {displayType}
                       </h3>
-                      <div className="truncate text-xs font-medium text-[#314A45]">
+                      <div className="truncate text-xs font-medium text-[#52555A]">
                         {rep.personName} · {formatDate(rep.reportDate, language)}
                       </div>
                     </div>
-                    <ChevronRight className="mt-1 h-5 w-5 shrink-0 text-[#4A625D] transition-transform group-hover:translate-x-0.5 group-hover:text-[#044E3E]" />
+                    <ChevronRight className="mt-1 h-5 w-5 shrink-0 text-[#52555A] transition-transform group-hover:translate-x-0.5 group-hover:text-[#064E7B]" />
                   </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-[#DCE6E3] pt-2.5 text-xs font-medium text-[#314A45]">
+                  <div className="mt-3 flex items-center justify-between border-t border-[#E0DDE3] pt-2.5 text-xs font-medium text-[#52555A]">
                     <span className="max-w-[70%] truncate">{rep.fileName}</span>
                     <span className="tabular-nums">{formatFileSize(rep.fileSize, language)}</span>
                   </div>

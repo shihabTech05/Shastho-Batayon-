@@ -1,19 +1,23 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand: #066A54;
-  --color-brand-dark: #044E3E;
-  --color-brand-soft: #E3F3EE;
+  --color-brand: #064E7B;
+  --color-brand-dark: #043B5E;
+  --color-brand-soft: #E4EFF7;
   --color-surface: #FFFFFF;
-  --color-canvas: #F4F7F6;
-  --color-ink: #0B1F1C;
-  --color-ink-muted: #314A45;
-  --color-line: #C7D5D0;
-  --color-accent-blue: #1D4ED8;
-  --color-accent-amber: #B45309;
-  --color-accent-pink: #BE185D;
-  --color-accent-red: #B91C1C;
-  --color-accent-purple: #6D28D9;
+  --color-canvas: #F5F4F7;
+  --color-hudson: #EBDBD3;
+  --color-penna: #B9C7E0;
+  --color-rubble: #D0BEA3;
+  --color-sage: #8F917C;
+  --color-ink: #1F1F1F;
+  --color-ink-muted: #52555A;
+  --color-line: #E0DDE3;
+  --color-accent-blue: #3B5F8F;
+  --color-accent-amber: #946326;
+  --color-accent-pink: #8E4A5C;
+  --color-accent-red: #B43232;
+  --color-accent-purple: #5C4B8A;
   --font-bn: "Noto Sans Bengali", "SolaimanLipi", "Siyam Rupali", "Kohinoor Bangla", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-en: "Poppins", "Noto Sans Bengali", "Kohinoor Bangla", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -47,7 +51,7 @@
 
   /* High-contrast accessible focus ring for keyboard & screen-reader users */
   :focus-visible {
-    outline: 3px solid #066A54;
+    outline: 3px solid #064E7B;
     outline-offset: 2px;
   }
 

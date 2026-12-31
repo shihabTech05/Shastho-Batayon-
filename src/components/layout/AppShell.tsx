@@ -327,23 +327,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div
-      className={`bg-[#F4F7F6] text-[#0B1F1C] flex flex-col ${
+      className={`bg-[#F5F4F7] text-[#1F1F1F] flex flex-col ${
         isChatRoute ? 'h-[100dvh] overflow-hidden md:h-auto md:min-h-screen md:overflow-visible' : 'min-h-screen'
       }`}
     >
       {/* Fixed height spacer on scrollable main routes so hiding header causes zero layout shift */}
-      {enableScrollCompactNav && <div className="h-14 pt-safe shrink-0" aria-hidden="true" />}
+      {enableScrollCompactNav && <div className="h-16 pt-safe shrink-0" aria-hidden="true" />}
 
       {/* Compact Top App Bar — auto-hides smoothly on scroll down, returns on scroll up */}
       <header
         className={`${
           enableScrollCompactNav ? 'fixed top-0 left-0 right-0' : 'sticky top-0'
-        } z-30 border-b border-[#C7D5D0] bg-white pt-safe transition-all duration-200 ${
+        } z-30 border-b border-[#E3E0E6] bg-white/95 backdrop-blur-md pt-safe transition-all duration-200 ${
           hideMobileHeader ? 'hidden md:block' : ''
         } ${isHeaderHidden ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'}`}
       >
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-3 sm:px-6">
-          {/* Zone 1: Neutral Symbol + Wordmark — click opens Splash Screen */}
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-3 sm:px-6">
+          {/* Zone 1: Prominent Official Seal + Wordmark — click opens Splash Screen */}
           <button
             type="button"
             onClick={openSplash}
@@ -351,8 +351,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer rounded-xl py-1"
             aria-label={t('appName', language)}
           >
-            <BrandSymbol className="h-8 w-8 shrink-0" />
-            <span className="text-base sm:text-lg font-bold tracking-tight text-[#044E3E]">
+            <BrandSymbol className="h-11 w-11 sm:h-12 sm:w-12 shrink-0" />
+            <span className="text-[17px] sm:text-xl font-extrabold tracking-tight text-[#064E7B]">
               {t('appName', language)}
             </span>
           </button>
@@ -373,8 +373,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-current={active ? 'page' : undefined}
                   className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
-                      ? 'bg-[#E3F3EE] text-[#044E3E]'
-                      : 'text-[#314A45] hover:bg-[#EDF4F1] hover:text-[#0B1F1C]'
+                      ? 'bg-[#1F1F1F] text-white'
+                      : 'text-[#52555A] hover:bg-[#EDEBEF] hover:text-[#1F1F1F]'
                   }`}
                 >
                   <Icon className="h-4 w-4" strokeWidth={2.2} />
@@ -392,11 +392,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={() => setNotificationsOpen(true)}
                   aria-label={language === 'bn' ? 'বিজ্ঞপ্তি দেখুন' : 'Notifications'}
-                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#C7D5D0] bg-[#F4F7F6] text-[#0B1F1C] hover:bg-[#E3F3EE] hover:text-[#044E3E] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#E0DDE3] bg-[#F5F4F7] text-[#1F1F1F] hover:bg-[#EBDBD3]/60 hover:text-[#064E7B] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Bell className="h-4.5 w-4.5" strokeWidth={2.2} />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 inline-flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#066A54] px-1 text-[10px] font-bold text-white tabular-nums ring-2 ring-white">
+                    <span className="absolute -top-1 -right-1 inline-flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#064E7B] px-1 text-[10px] font-bold text-white tabular-nums ring-2 ring-white">
                       {formatDigits(unreadCount, language)}
                     </span>
                   )}
@@ -408,8 +408,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-label={t('navProfile', language)}
                   className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                     isAnyProfileRoute
-                      ? 'bg-[#044E3E] text-white'
-                      : 'bg-[#066A54] text-white hover:bg-[#044E3E]'
+                      ? 'bg-[#1F1F1F] text-white'
+                      : 'bg-[#064E7B] text-white hover:bg-[#043B5E]'
                   }`}
                 >
                   {user.avatarDataUrl ? (
@@ -431,16 +431,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   onClick={toggleLanguage}
                   data-testid="header-lang-switch"
                   aria-label={language === 'bn' ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন'}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#C7D5D0] bg-[#F4F7F6] px-3 text-xs font-bold text-[#0B1F1C] hover:bg-[#E3F3EE] hover:text-[#044E3E] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#E0DDE3] bg-[#F5F4F7] px-3 text-xs font-bold text-[#1F1F1F] hover:bg-[#EBDBD3]/60 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Globe className="h-4 w-4 text-[#066A54]" strokeWidth={2.2} />
+                  <Globe className="h-4 w-4 text-[#064E7B]" strokeWidth={2.2} />
                   <span>{language === 'bn' ? 'EN' : 'বাংলা'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => openAuthModal('login')}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#066A54] px-3 text-xs sm:text-sm font-semibold text-white hover:bg-[#044E3E] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#064E7B] px-3 text-xs sm:text-sm font-semibold text-white hover:bg-[#043B5E] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <LogIn className="h-4 w-4" />
                   <span>{t('login', language)}</span>
@@ -518,14 +518,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 : '16263 IVR guide and copy number'
             }
             title={language === 'bn' ? 'আইভিআর মেনু ও নম্বর কপি' : 'IVR guide & copy'}
-            className="inline-flex h-[48px] w-[48px] items-center justify-center rounded-full border border-[#B9CBC5] bg-white text-[#044E3E] shadow-[0_6px_16px_rgba(11,31,28,0.16)] hover:bg-[#E3F3EE] active:scale-[0.97] transition-transform cursor-pointer"
+            className="inline-flex h-[48px] w-[48px] items-center justify-center rounded-full border border-[#DCD8E0] bg-white text-[#1F1F1F] shadow-[0_6px_16px_rgba(31,31,31,0.14)] hover:bg-[#EBDBD3]/60 active:scale-[0.97] transition-transform cursor-pointer"
           >
             <Info className="h-5 w-5" strokeWidth={2.2} />
           </button>
           <a
             href="tel:16263"
             aria-label={t('call16263Aria', language)}
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#066A54] px-4 text-white shadow-[0_6px_18px_rgba(6,106,84,0.32)] hover:bg-[#044E3E] active:scale-[0.97] transition-transform cursor-pointer"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#064E7B] px-4 text-white shadow-[0_6px_18px_rgba(6,78,123,0.28)] hover:bg-[#043B5E] active:scale-[0.97] transition-transform cursor-pointer"
           >
             <Phone className="h-4.5 w-4.5 shrink-0" strokeWidth={2.4} />
             <span className="text-sm font-bold tabular-nums whitespace-nowrap">
@@ -545,11 +545,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               data-testid="compact-notif-icon"
               onClick={() => setNotificationsOpen(true)}
               aria-label={language === 'bn' ? 'বিজ্ঞপ্তি দেখুন' : 'Notifications'}
-              className="fixed top-3 right-3 sm:right-6 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#B9CBC5] bg-white/95 text-[#044E3E] shadow-[0_6px_18px_rgba(11,31,28,0.16)] backdrop-blur-md hover:bg-[#E3F3EE] active:scale-95 transition-all cursor-pointer animate-fade-in"
+              className="fixed top-3 right-3 sm:right-6 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#DCD8E0] bg-white/95 text-[#1F1F1F] shadow-[0_6px_18px_rgba(31,31,31,0.14)] backdrop-blur-md hover:bg-[#EBDBD3]/50 active:scale-95 transition-all cursor-pointer animate-fade-in"
             >
               <Bell className="h-5 w-5" strokeWidth={2.2} />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 inline-flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#066A54] px-1 text-[10px] font-bold text-white tabular-nums ring-2 ring-white">
+                <span className="absolute -top-0.5 -right-0.5 inline-flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#064E7B] px-1 text-[10px] font-bold text-white tabular-nums ring-2 ring-white">
                   {formatDigits(unreadCount, language)}
                 </span>
               )}
@@ -560,7 +560,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               data-testid="compact-login-icon"
               onClick={() => openAuthModal('login')}
               aria-label={t('login', language)}
-              className="fixed top-3 right-3 sm:right-6 z-30 inline-flex h-11 items-center gap-1.5 rounded-full bg-[#066A54] px-3.5 text-xs font-bold text-white shadow-[0_6px_18px_rgba(6,106,84,0.34)] hover:bg-[#044E3E] active:scale-95 transition-all cursor-pointer animate-fade-in"
+              className="fixed top-3 right-3 sm:right-6 z-30 inline-flex h-11 items-center gap-1.5 rounded-full bg-[#1F1F1F] px-3.5 text-xs font-bold text-white shadow-[0_6px_18px_rgba(31,31,31,0.28)] hover:bg-[#333333] active:scale-95 transition-all cursor-pointer animate-fade-in"
             >
               <LogIn className="h-4 w-4" strokeWidth={2.3} />
               <span>{t('login', language)}</span>
@@ -578,7 +578,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 : `${activeTabItem.label} — show navigation`
             }
             title={activeTabItem.label}
-            className="fixed bottom-[calc(16px+env(safe-area-inset-bottom,0px))] left-3 sm:left-6 z-30 inline-flex h-12 w-12 items-center justify-center rounded-full border border-[#B9CBC5] bg-white/95 text-[#066A54] shadow-[0_6px_18px_rgba(11,31,28,0.18)] backdrop-blur-md hover:bg-[#E3F3EE] active:scale-95 transition-all cursor-pointer animate-fade-in"
+            className="fixed bottom-[calc(16px+env(safe-area-inset-bottom,0px))] left-3 sm:left-6 z-30 inline-flex h-12 w-12 items-center justify-center rounded-full border border-[#DCD8E0] bg-white/95 text-[#1F1F1F] shadow-[0_6px_18px_rgba(31,31,31,0.16)] backdrop-blur-md hover:bg-[#EBDBD3]/50 active:scale-95 transition-all cursor-pointer animate-fade-in"
           >
             <ActiveTabIcon className="h-5 w-5" strokeWidth={2.4} />
           </button>
@@ -589,7 +589,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             data-testid="compact-call-icon"
             aria-label={t('call16263Aria', language)}
             title={t('call16263', language)}
-            className="fixed bottom-[calc(16px+env(safe-area-inset-bottom,0px))] right-3 sm:right-6 z-30 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#066A54] text-white shadow-[0_6px_18px_rgba(6,106,84,0.34)] hover:bg-[#044E3E] active:scale-95 transition-all cursor-pointer animate-fade-in"
+            className="fixed bottom-[calc(16px+env(safe-area-inset-bottom,0px))] right-3 sm:right-6 z-30 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#064E7B] text-white shadow-[0_6px_18px_rgba(6,78,123,0.3)] hover:bg-[#043B5E] active:scale-95 transition-all cursor-pointer animate-fade-in"
           >
             <Phone className="h-5 w-5" strokeWidth={2.4} />
           </a>
@@ -599,7 +599,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Fixed Mobile Bottom Tab Bar (auto-hides smoothly on scroll down, returns on scroll up) */}
       <nav
         aria-label={language === 'bn' ? 'মোবাইল নিচের নেভিগেশন' : 'Mobile bottom navigation'}
-        className={`fixed bottom-0 left-0 right-0 z-30 border-t border-[#C7D5D0] bg-white/95 backdrop-blur-md pb-safe md:hidden transition-all duration-200 ${
+        className={`fixed bottom-0 left-0 right-0 z-30 border-t border-[#E3E0E6] bg-white/95 backdrop-blur-md pb-safe md:hidden transition-all duration-200 ${
           hideMobileBottomNav ? 'hidden' : ''
         } ${isBottomNavHidden ? 'translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'}`}
       >
@@ -614,19 +614,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={() => navigateTab(tab.id)}
                 aria-current={active ? 'page' : undefined}
                 className={`flex h-full min-h-[48px] flex-col items-center justify-center gap-0.5 px-1 transition-colors cursor-pointer ${
-                  active ? 'text-[#044E3E]' : 'text-[#314A45]'
+                  active ? 'text-[#1F1F1F]' : 'text-[#666A70]'
                 }`}
               >
                 <span
                   className={`inline-flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
-                    active ? 'bg-[#E3F3EE]' : 'bg-transparent'
+                    active ? 'bg-[#1F1F1F] text-white' : 'bg-transparent'
                   }`}
                 >
-                  <Icon className="h-5 w-5" strokeWidth={active ? 2.4 : 2} />
+                  <Icon className="h-4.5 w-4.5" strokeWidth={active ? 2.4 : 2} />
                 </span>
                 <span
                   className={`text-[11px] leading-tight truncate max-w-full ${
-                    active ? 'font-bold' : 'font-medium'
+                    active ? 'font-bold text-[#1F1F1F]' : 'font-medium'
                   }`}
                 >
                   {tab.label}
@@ -645,10 +645,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           {toasts.map((toast) => {
             const style = {
-              info: 'border-[#B9CBC5] bg-[#0B1F1C] text-white',
-              success: 'border-[#066A54] bg-[#044E3E] text-white',
-              warning: 'border-[#EBD198] bg-[#FDF4E2] text-[#78350F]',
-              error: 'border-[#F4BDBD] bg-[#B91C1C] text-white',
+              info: 'border-[#DDD8DF] bg-[#1F1F1F] text-white',
+              success: 'border-[#064E7B] bg-[#043B5E] text-white',
+              warning: 'border-[#E5D2AE] bg-[#F6EBD4] text-[#5E4111]',
+              error: 'border-[#E8C2B9] bg-[#B43232] text-white',
             }[toast.tone];
             return (
               <div
@@ -699,13 +699,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         {notifications.length === 0 ? (
           <div className="py-6 text-center space-y-2">
-            <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E3F3EE] text-[#066A54]">
+            <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E4EFF7] text-[#064E7B]">
               <Bell className="h-6 w-6" />
             </span>
-            <p className="text-sm font-bold text-[#0B1F1C]">
+            <p className="text-sm font-bold text-[#1F1F1F]">
               {language === 'bn' ? 'কোনো নতুন বিজ্ঞপ্তি নেই' : 'No new notifications'}
             </p>
-            <p className="text-xs text-[#314A45]">
+            <p className="text-xs text-[#52555A]">
               {language === 'bn'
                 ? 'টিকা বা স্বাস্থ্য স্মরণিকা চালু থাকলে এখানে দেখাবে।'
                 : 'Active care reminders and health notices will appear here.'}
@@ -718,10 +718,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               const isRead = readNotifIds.includes(item.id);
               const toneBox =
                 item.tone === 'urgent'
-                  ? 'border-[#F4C4B6] bg-[#FEECE7] text-[#9A3412]'
+                  ? 'border-[#E6C2BA] bg-[#F7E9E5] text-[#9A3429]'
                   : item.tone === 'brand'
-                  ? 'border-[#B9E2CE] bg-[#E6F6EE] text-[#065F46]'
-                  : 'border-[#C5D9FA] bg-[#EAF2FE] text-[#1E40AF]';
+                  ? 'border-[#C2D4C4] bg-[#E8EFE7] text-[#3F4E37]'
+                  : 'border-[#B9C7E0] bg-[#E9EFF8] text-[#274978]';
               return (
                 <button
                   key={item.id}
@@ -732,8 +732,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   }}
                   className={`flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-colors cursor-pointer ${
                     isRead
-                      ? 'border-[#DCE6E3] bg-[#F8FBFA] opacity-80'
-                      : 'border-[#B9CBC5] bg-white hover:bg-[#F4F7F6]'
+                      ? 'border-[#E5E2E7] bg-[#F5F4F7] opacity-80'
+                      : 'border-[#DDD8DF] bg-white hover:bg-[#F5F4F7]'
                   }`}
                 >
                   <span
@@ -743,15 +743,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </span>
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-bold text-[#0B1F1C]">{item.title}</span>
+                      <span className="truncate text-sm font-bold text-[#1F1F1F]">{item.title}</span>
                       {!isRead && (
                         <span
-                          className="h-2 w-2 shrink-0 rounded-full bg-[#066A54]"
+                          className="h-2 w-2 shrink-0 rounded-full bg-[#064E7B]"
                           aria-hidden="true"
                         />
                       )}
                     </div>
-                    <p className="text-xs font-medium text-[#314A45]">{item.body}</p>
+                    <p className="text-xs font-medium text-[#52555A]">{item.body}</p>
                   </div>
                 </button>
               );
@@ -815,25 +815,25 @@ function CallCenterModal() {
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <a
             href="tel:16263"
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#066A54] px-4 text-[15px] font-bold text-white hover:bg-[#044E3E]"
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#064E7B] px-4 text-[15px] font-bold text-white hover:bg-[#043B5E]"
           >
             <Phone className="h-5 w-5" />
             <span>{t('openDialer', language)}</span>
           </a>
           <Button variant="secondary" fullWidth onClick={handleCopy}>
-            {copied ? <Check className="h-4 w-4 text-[#066A54]" /> : <Copy className="h-4 w-4" />}
+            {copied ? <Check className="h-4 w-4 text-[#064E7B]" /> : <Copy className="h-4 w-4" />}
             <span>{copied ? t('copiedNumber', language) : t('copyNumber', language)}</span>
           </Button>
         </div>
       }
     >
       <div className="space-y-4">
-        <div className="flex items-center gap-3.5 rounded-2xl border border-[#DCE6E3] bg-[#F4FAF8] p-3">
+        <div className="flex items-center gap-3.5 rounded-2xl border border-[#DFD1C9] bg-[#F4EBE6] p-3">
           <BrandSymbol className="h-14 w-14 shrink-0" />
-          <p className="text-sm font-medium text-[#314A45]">{t('callModalDesc', language)}</p>
+          <p className="text-sm font-medium text-[#1F1F1F]">{t('callModalDesc', language)}</p>
         </div>
         {copyFailed && (
-          <div className="rounded-xl border border-[#EBD198] bg-[#FDF4E2] p-3 text-xs text-[#78350F]">
+          <div className="rounded-xl border border-[#D0BEA3] bg-[#F3EDE2] p-3 text-xs text-[#5C492B]">
             <p className="font-semibold">
               {language === 'bn'
                 ? 'স্বয়ংক্রিয় কপি হয়নি। নিচের নম্বরটি নির্বাচন করে কপি করুন:'
@@ -845,12 +845,12 @@ function CallCenterModal() {
               value="16263"
               aria-label="16263"
               onFocus={(e) => e.currentTarget.select()}
-              className="mt-1.5 w-32 rounded-lg border border-[#EBD198] bg-white px-2.5 py-1.5 text-sm font-bold tabular-nums text-[#0B1F1C]"
+              className="mt-1.5 w-32 rounded-lg border border-[#D0BEA3] bg-white px-2.5 py-1.5 text-sm font-bold tabular-nums text-[#1F1F1F]"
             />
           </div>
         )}
         {isOffline && (
-          <div className="rounded-xl border border-[#EBD198] bg-[#FDF4E2] p-3 text-xs font-medium text-[#92400E]">
+          <div className="rounded-xl border border-[#D0BEA3] bg-[#F3EDE2] p-3 text-xs font-medium text-[#5C492B]">
             {language === 'bn'
               ? 'অফলাইনে থাকলেও মোবাইল নেটওয়ার্ক থাকলে ফোনের ডায়ালার থেকে ১৬২৬৩ নম্বরে কল করা যাবে।'
               : 'Even while offline, native calling works when cellular phone service is available.'}
@@ -858,17 +858,17 @@ function CallCenterModal() {
         )}
 
         <div>
-          <h3 className="text-sm font-bold text-[#0B1F1C]">{t('ivrRefTitle', language)}</h3>
-          <p className="mt-0.5 text-xs font-medium text-[#314A45]">{t('ivrRefNote', language)}</p>
-          <div className="mt-2.5 divide-y divide-[#DCE6E3] overflow-hidden rounded-xl border border-[#C7D5D0]">
+          <h3 className="text-sm font-bold text-[#1F1F1F]">{t('ivrRefTitle', language)}</h3>
+          <p className="mt-0.5 text-xs font-medium text-[#52555A]">{t('ivrRefNote', language)}</p>
+          <div className="mt-2.5 divide-y divide-[#EAE7EC] overflow-hidden rounded-xl border border-[#E0DDE3]">
             {IVR_MENU_ITEMS.map((item) => (
               <div
                 key={item.key}
                 className={`flex items-center gap-3 px-3.5 py-2.5 text-sm ${
-                  item.unassigned ? 'bg-[#F4F7F6] text-[#314A45]' : 'bg-white text-[#0B1F1C]'
+                  item.unassigned ? 'bg-[#F5F4F7] text-[#52555A]' : 'bg-white text-[#1F1F1F]'
                 }`}
               >
-                <span className="inline-flex min-w-[46px] shrink-0 items-center justify-center rounded-lg border border-[#B9E2CE] bg-[#E3F3EE] px-2 py-1 text-xs font-bold tabular-nums text-[#044E3E]">
+                <span className="inline-flex min-w-[46px] shrink-0 items-center justify-center rounded-lg border border-[#B9C7E0] bg-[#E9EFF8] px-2 py-1 text-xs font-bold tabular-nums text-[#274978]">
                   {item.key}
                 </span>
                 <span className="min-w-0 font-medium">{pickText(item.service, language)}</span>

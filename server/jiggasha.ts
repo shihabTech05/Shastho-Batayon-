@@ -310,17 +310,23 @@ export async function generateJiggashaReply(
 
   let lastErr: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
+    const modelForAttempt =
+      attempt === 1 && configuredModel !== DEFAULT_CHAT_MODEL ? DEFAULT_CHAT_MODEL : configuredModel;
     try {
-      const rawText = await attemptCall(configuredModel, REQUEST_TIMEOUT_MS);
+      const rawText = await attemptCall(modelForAttempt, REQUEST_TIMEOUT_MS);
       const parsed = parseJiggashaStructuredReply(rawText, payload.language);
       if (!parsed.ok) {
         return { ok: false, status: 502, code: parsed.code };
       }
-      return { ok: true, reply: parsed.reply, model: configuredModel };
+      return { ok: true, reply: parsed.reply, model: modelForAttempt };
     } catch (err) {
       lastErr = err;
       const classified = classifyGeminiError(err);
-      if (!classified.retryable || attempt === 1) {
+      const canFallbackModel =
+        attempt === 0 &&
+        configuredModel !== DEFAULT_CHAT_MODEL &&
+        (classified.code === 'TIMEOUT' || classified.code === 'MODEL_NOT_FOUND' || classified.retryable);
+      if ((!classified.retryable && !canFallbackModel) || attempt === 1) {
         return { ok: false, status: classified.status, code: classified.code };
       }
       await new Promise((r) => setTimeout(r, 400));

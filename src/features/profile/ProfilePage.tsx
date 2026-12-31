@@ -57,21 +57,21 @@ function ChildPageBar({
 }) {
   const { language } = useApp();
   return (
-    <div className="sticky top-0 z-20 -mx-3 mb-4 border-b border-[#C7D5D0] bg-white px-3 py-3 shadow-[0_1px_2px_rgba(11,31,28,0.05)] sm:-mx-6 sm:px-6 md:mx-0 md:rounded-2xl md:border md:px-4">
+    <div className="sticky top-0 z-20 -mx-3 mb-4 border-b border-[#E0DDE3] bg-white px-3 py-3 shadow-[0_1px_2px_rgba(31,31,31,0.05)] sm:-mx-6 sm:px-6 md:mx-0 md:rounded-2xl md:border md:px-4">
       <div className="flex items-center justify-between gap-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
             onClick={onBack}
             aria-label={language === 'bn' ? 'পেছনে যান' : 'Back'}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C7D5D0] bg-[#F4F7F6] text-[#0B1F1C] transition-colors hover:bg-[#E3F3EE] hover:text-[#044E3E] cursor-pointer"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F4F7] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
           >
             <ArrowLeft className="h-5 w-5" strokeWidth={2.2} />
           </button>
           <div className="min-w-0">
-            <h1 className="truncate text-lg font-bold text-[#0B1F1C] sm:text-xl">{title}</h1>
+            <h1 className="truncate text-lg font-bold text-[#1F1F1F] sm:text-xl">{title}</h1>
             {subtitle && (
-              <p className="truncate text-xs font-medium text-[#314A45]">{subtitle}</p>
+              <p className="truncate text-xs font-medium text-[#52555A]">{subtitle}</p>
             )}
           </div>
         </div>
@@ -87,10 +87,10 @@ function makePresetAvatarDataUrl(bg1: string, bg2: string, glyph: string): strin
 }
 
 const PRESET_AVATARS = [
-  { id: 'teal', labelBn: 'সবুজ', labelEn: 'Teal', url: makePresetAvatarDataUrl('#0D9488', '#065F46', '✚') },
-  { id: 'indigo', labelBn: 'নীল', labelEn: 'Blue', url: makePresetAvatarDataUrl('#3B82F6', '#1D4ED8', '♥') },
-  { id: 'plum', labelBn: 'বেগুনি', labelEn: 'Plum', url: makePresetAvatarDataUrl('#8B5CF6', '#5B21B6', '★') },
-  { id: 'amber', labelBn: 'সোনালি', labelEn: 'Amber', url: makePresetAvatarDataUrl('#F59E0B', '#B45309', '✦') },
+  { id: 'brand', labelBn: 'বাতায়ন নীল', labelEn: 'Brand Blue', url: makePresetAvatarDataUrl('#064E7B', '#043B5E', '✚') },
+  { id: 'indigo', labelBn: 'হালকা নীল', labelEn: 'Periwinkle', url: makePresetAvatarDataUrl('#5C7AA8', '#274978', '♥') },
+  { id: 'plum', labelBn: 'সন্ধ্যামণি', labelEn: 'Plum', url: makePresetAvatarDataUrl('#7D68A4', '#4D3B6E', '★') },
+  { id: 'amber', labelBn: 'সোনালি', labelEn: 'Oat', url: makePresetAvatarDataUrl('#B89668', '#6B5435', '✦') },
 ];
 
 async function compressAvatarFile(file: File): Promise<string> {
@@ -174,7 +174,7 @@ export function ProfilePage() {
         mod.default.toDataURL(profileSharePayload, {
           width: 240,
           margin: 2,
-          color: { dark: '#0B1F1C', light: '#FFFFFF' },
+          color: { dark: '#1F1F1F', light: '#FFFFFF' },
         })
       )
       .then((url) => {
@@ -249,9 +249,9 @@ export function ProfilePage() {
       id: 'language',
       title: language === 'bn' ? 'ভাষা' : 'Language',
       value: language === 'bn' ? 'বাংলা → EN' : 'EN → বাংলা',
-      bg: 'bg-[#E6F6F9] hover:bg-[#D4EEF3]',
-      border: 'border-[#B6DEE6]',
-      iconColor: 'text-[#155E75]',
+      bg: 'bg-[#E4ECF7] hover:bg-[#D8E3F2]',
+      border: 'border-[#C4D2E8]',
+      iconColor: 'text-[#274978]',
       Icon: Globe,
       onClick: toggleLanguage,
     },
@@ -259,9 +259,9 @@ export function ProfilePage() {
       id: 'textSize',
       title: t('textSizeLabel', language),
       value: textScale === 'large' ? t('largeText', language) : t('normalText', language),
-      bg: 'bg-[#F1EDFE] hover:bg-[#E7E0FD]',
-      border: 'border-[#D7CCF9]',
-      iconColor: 'text-[#5B21B6]',
+      bg: 'bg-[#EDEAEF] hover:bg-[#E2DEE6]',
+      border: 'border-[#D7D1DE]',
+      iconColor: 'text-[#4D3B6E]',
       Icon: Type,
       onClick: () => setTextScale(textScale === 'normal' ? 'large' : 'normal'),
     },
@@ -269,9 +269,9 @@ export function ProfilePage() {
       id: 'info',
       title: t('personalInfo', language),
       value: user?.bloodGroup || (language === 'bn' ? 'তথ্য দেখুন' : 'Edit'),
-      bg: 'bg-[#E6F6EE] hover:bg-[#D5EFE2]',
-      border: 'border-[#B9E2CE]',
-      iconColor: 'text-[#065F46]',
+      bg: 'bg-[#E6ECE5] hover:bg-[#DAE3D9]',
+      border: 'border-[#C1CFBF]',
+      iconColor: 'text-[#3F4E37]',
       Icon: User,
       onClick: () => navigateTo('profile_info'),
     },
@@ -286,9 +286,9 @@ export function ProfilePage() {
           : language === 'bn'
           ? 'যোগ করুন'
           : 'Add',
-      bg: 'bg-[#EAF2FE] hover:bg-[#DCE9FD]',
-      border: 'border-[#C5D9FA]',
-      iconColor: 'text-[#1E40AF]',
+      bg: 'bg-[#E4EFF7] hover:bg-[#D6E7F5]',
+      border: 'border-[#B9CFE2]',
+      iconColor: 'text-[#064E7B]',
       Icon: FileText,
       onClick: () => navigateTo('profile_reports'),
     },
@@ -303,9 +303,9 @@ export function ProfilePage() {
           : language === 'bn'
           ? 'পিন ও QR'
           : 'PIN & QR',
-      bg: 'bg-[#FCEEF4] hover:bg-[#F9E0EB]',
-      border: 'border-[#F0C6D9]',
-      iconColor: 'text-[#9D174D]',
+      bg: 'bg-[#F4EAE5] hover:bg-[#EBDAD1]',
+      border: 'border-[#E2C8BC]',
+      iconColor: 'text-[#7D412C]',
       Icon: QrCode,
       onClick: () => navigateTo('profile_share'),
     },
@@ -320,9 +320,9 @@ export function ProfilePage() {
           : language === 'bn'
           ? 'সিঙ্কড'
           : 'Synced',
-      bg: 'bg-[#FDF4E2] hover:bg-[#FAEBC9]',
-      border: 'border-[#EBD198]',
-      iconColor: 'text-[#92400E]',
+      bg: 'bg-[#F6EBD4] hover:bg-[#EEE0C2]',
+      border: 'border-[#E5D2AE]',
+      iconColor: 'text-[#7A561A]',
       Icon: RefreshCw,
       onClick: () => navigateTo('profile_sync'),
     },
@@ -330,9 +330,9 @@ export function ProfilePage() {
       id: 'privacy',
       title: language === 'bn' ? 'গোপনীয়তা ও নিরাপত্তা' : 'Privacy & Security',
       value: language === 'bn' ? 'নম্বর ও অ্যাকাউন্ট' : 'Account',
-      bg: 'bg-[#EEF0FB] hover:bg-[#E1E5F8]',
-      border: 'border-[#C8CEEE]',
-      iconColor: 'text-[#3730A3]',
+      bg: 'bg-[#F3EDE2] hover:bg-[#EAE1D2]',
+      border: 'border-[#DECDB3]',
+      iconColor: 'text-[#6B5435]',
       Icon: ShieldCheck,
       onClick: () => navigateTo('profile_privacy'),
     },
@@ -340,9 +340,9 @@ export function ProfilePage() {
       id: 'helpline',
       title: language === 'bn' ? '১৬২৬৩ হেল্পলাইন' : '16263 Helpline',
       value: language === 'bn' ? 'আইভিআর গাইড' : 'IVR guide',
-      bg: 'bg-[#ECF6E5] hover:bg-[#DEEFD3]',
-      border: 'border-[#C2DDA8]',
-      iconColor: 'text-[#365314]',
+      bg: 'bg-[#EAE9EE] hover:bg-[#DFDEE5]',
+      border: 'border-[#D1CFD8]',
+      iconColor: 'text-[#1F1F1F]',
       Icon: Headphones,
       onClick: () => navigateTo('profile_helpline'),
     },
@@ -350,14 +350,14 @@ export function ProfilePage() {
 
   return (
     <div className="space-y-3.5 animate-page-in">
-      {/* Compact Deep-Teal Profile Hero */}
-      <section className="relative -mx-3 -mt-4 overflow-hidden rounded-b-[28px] bg-gradient-to-br from-[#066A54] via-[#055846] to-[#033C30] px-4 pt-3.5 pb-5 text-white shadow-sm sm:mx-0 sm:mt-0 sm:rounded-[28px] sm:px-6 sm:pt-5">
+      {/* Compact Umbra-Teal Profile Hero */}
+      <section className="relative -mx-3 -mt-4 overflow-hidden rounded-b-[28px] bg-gradient-to-br from-[#182433] via-[#0D3859] to-[#064E7B] px-4 pt-3.5 pb-5 text-white shadow-sm sm:mx-0 sm:mt-0 sm:rounded-[28px] sm:px-6 sm:pt-5">
         <div
-          className="pointer-events-none absolute -top-12 -right-10 h-40 w-40 rounded-full bg-white/10"
+          className="pointer-events-none absolute -top-12 -right-10 h-40 w-40 rounded-full bg-[#EBDBD3]/10"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute -bottom-14 -left-10 h-32 w-32 rounded-full bg-[#34D399]/15"
+          className="pointer-events-none absolute -bottom-14 -left-10 h-32 w-32 rounded-full bg-[#B9C7E0]/12"
           aria-hidden="true"
         />
 
@@ -366,7 +366,7 @@ export function ProfilePage() {
             type="button"
             onClick={goBack}
             aria-label={language === 'bn' ? 'পেছনে যান' : 'Back'}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-white/20 text-white backdrop-blur-sm transition-colors hover:bg-white/30 cursor-pointer"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-white/18 text-white backdrop-blur-sm transition-colors hover:bg-white/28 cursor-pointer"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
@@ -376,7 +376,7 @@ export function ProfilePage() {
             onClick={() => setShareProfileOpen(true)}
             aria-label={language === 'bn' ? 'প্রোফাইল কার্ড শেয়ার' : 'Share profile card'}
             title={language === 'bn' ? 'প্রোফাইল শেয়ার' : 'Share profile'}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-white/20 text-white backdrop-blur-sm transition-colors hover:bg-white/30 cursor-pointer"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-white/18 text-white backdrop-blur-sm transition-colors hover:bg-white/28 cursor-pointer"
           >
             <Share2 className="h-4.5 w-4.5" />
           </button>
@@ -404,7 +404,7 @@ export function ProfilePage() {
               type="button"
               onClick={() => setPhotoSheetOpen(true)}
               aria-label={language === 'bn' ? 'ছবি পরিবর্তন করুন' : 'Edit photo'}
-              className="absolute -right-0.5 -bottom-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#055846] bg-white text-[#044E3E] shadow-sm transition-transform hover:scale-105 cursor-pointer"
+              className="absolute -right-0.5 -bottom-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#0D3859] bg-white text-[#064E7B] shadow-sm transition-transform hover:scale-105 cursor-pointer"
             >
               <Camera className="h-3.5 w-3.5" />
             </button>
@@ -414,13 +414,13 @@ export function ProfilePage() {
             <h1 className="truncate text-lg font-bold tracking-tight sm:text-xl">
               {user?.name || ''}
             </h1>
-            <p className="text-xs font-semibold text-emerald-50 tabular-nums sm:text-sm">
+            <p className="text-xs font-semibold text-white/85 tabular-nums sm:text-sm">
               {user?.mobile || ''}
             </p>
-            <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-100">
+            <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#EBDBD3]">
               <BadgeCheck className="h-3.5 w-3.5 shrink-0" />
               <span>
-                {language === 'bn' ? 'যাচাইকৃত ডেমো অ্যাকাউন্ট' : 'Verified demo account'}
+                {language === 'bn' ? 'যাচাইকৃত নাগরিক অ্যাকাউন্ট' : 'Verified citizen account'}
               </span>
             </div>
           </div>
@@ -442,14 +442,14 @@ export function ProfilePage() {
               >
                 <Icon className="h-4.5 w-4.5" strokeWidth={2.2} />
               </span>
-              <ChevronRight className="h-4 w-4 text-[#4A635E]/70 transition-transform group-hover:translate-x-0.5" />
+              <ChevronRight className="h-4 w-4 text-[#52555A]/75 transition-transform group-hover:translate-x-0.5" />
             </div>
             <div className="mt-2 min-w-0">
-              <div className="truncate text-[13.5px] font-bold leading-tight text-[#0B1F1C]">
+              <div className="truncate text-[13.5px] font-bold leading-tight text-[#1F1F1F]">
                 {title}
               </div>
               {value && (
-                <div className="mt-0.5 truncate text-[11px] font-semibold text-[#314A45] tabular-nums">
+                <div className="mt-0.5 truncate text-[11px] font-semibold text-[#52555A] tabular-nums">
                   {value}
                 </div>
               )}
@@ -461,15 +461,15 @@ export function ProfilePage() {
         <button
           type="button"
           onClick={() => setConfirmLogout(true)}
-          className="col-span-2 flex min-h-[54px] items-center justify-between gap-3 rounded-[20px] border border-[#F4C4B6] bg-[#FEECE7] px-4 py-2.5 text-left transition-colors hover:bg-[#FDDFD6] cursor-pointer sm:col-span-3 md:col-span-4"
+          className="col-span-2 flex min-h-[54px] items-center justify-between gap-3 rounded-[20px] border border-[#E8C2B9] bg-[#F8EAE6] px-4 py-2.5 text-left transition-colors hover:bg-[#F3DCD6] cursor-pointer sm:col-span-3 md:col-span-4"
         >
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#9A3412] shadow-2xs">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#9B2C27] shadow-2xs">
               <LogOut className="h-4.5 w-4.5" strokeWidth={2.2} />
             </span>
-            <span className="text-[14.5px] font-bold text-[#9A3412]">{t('logout', language)}</span>
+            <span className="text-[14.5px] font-bold text-[#9B2C27]">{t('logout', language)}</span>
           </div>
-          <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#9A3412]" />
+          <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#9B2C27]" />
         </button>
       </div>
 
@@ -504,8 +504,8 @@ export function ProfilePage() {
         }
       >
         <div className="space-y-4">
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#DCE6E3] bg-[#F4F7F6] p-4">
-            <span className="inline-flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-[#066A54] text-2xl font-bold text-white shadow-sm">
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#E0DDE3] bg-[#F5F4F7] p-4">
+            <span className="inline-flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-[#064E7B] text-2xl font-bold text-white shadow-sm">
               {user?.avatarDataUrl ? (
                 <img src={user.avatarDataUrl} alt={user.name} className="h-full w-full object-cover" />
               ) : (
@@ -531,7 +531,7 @@ export function ProfilePage() {
           </div>
 
           <div className="space-y-2">
-            <div className="text-xs font-bold text-[#314A45]">
+            <div className="text-xs font-bold text-[#52555A]">
               {language === 'bn' ? 'অথবা দ্রুত অ্যাভাটার বেছে নিন' : 'Or pick a quick avatar'}
             </div>
             <div className="grid grid-cols-4 gap-2.5">
@@ -551,8 +551,8 @@ export function ProfilePage() {
                     }}
                     className={`flex flex-col items-center gap-1.5 rounded-2xl border p-2.5 transition-all cursor-pointer ${
                       selected
-                        ? 'border-[#066A54] bg-[#E3F3EE]'
-                        : 'border-[#DCE6E3] bg-white hover:border-[#066A54]/50'
+                        ? 'border-[#064E7B] bg-[#E4EFF7]'
+                        : 'border-[#E0DDE3] bg-white hover:border-[#064E7B]/50'
                     }`}
                   >
                     <img
@@ -560,7 +560,7 @@ export function ProfilePage() {
                       alt={language === 'bn' ? preset.labelBn : preset.labelEn}
                       className="h-12 w-12 rounded-full object-cover"
                     />
-                    <span className="text-[11px] font-bold text-[#0B1F1C]">
+                    <span className="text-[11px] font-bold text-[#1F1F1F]">
                       {language === 'bn' ? preset.labelBn : preset.labelEn}
                     </span>
                   </button>
@@ -579,14 +579,14 @@ export function ProfilePage() {
         footer={
           <div className="grid grid-cols-2 gap-2.5">
             <Button variant="secondary" fullWidth onClick={handleCopyProfileCard}>
-              {copiedProfile ? <Check className="h-4 w-4 text-[#066A54]" /> : <Copy className="h-4 w-4" />}
+              {copiedProfile ? <Check className="h-4 w-4 text-[#064E7B]" /> : <Copy className="h-4 w-4" />}
               <span>{language === 'bn' ? 'তথ্য কপি' : 'Copy card'}</span>
             </Button>
             {profileQrUrl ? (
               <a
                 href={profileQrUrl}
                 download={`profile-${user?.id || 'card'}-qr.png`}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#066A54] px-3 text-sm font-bold text-white hover:bg-[#044E3E]"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#064E7B] px-3 text-sm font-bold text-white hover:bg-[#043B5E]"
               >
                 <Download className="h-4 w-4" />
                 <span>{language === 'bn' ? 'QR ডাউনলোড' : 'Save QR'}</span>
@@ -600,9 +600,9 @@ export function ProfilePage() {
         }
       >
         <div className="space-y-4">
-          <div className="flex flex-col items-center rounded-3xl border border-[#B9E2CE] bg-[#F4FAF7] p-5 text-center">
+          <div className="flex flex-col items-center rounded-3xl border border-[#C1CFBF] bg-[#E6ECE5] p-5 text-center">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-[#066A54] text-base font-bold text-white">
+              <span className="inline-flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-[#064E7B] text-base font-bold text-white">
                 {user?.avatarDataUrl ? (
                   <img src={user.avatarDataUrl} alt={user.name} className="h-full w-full object-cover" />
                 ) : (
@@ -610,8 +610,8 @@ export function ProfilePage() {
                 )}
               </span>
               <div className="text-left">
-                <div className="text-base font-bold text-[#0B1F1C]">{user?.name || ''}</div>
-                <div className="text-xs font-semibold text-[#314A45]">
+                <div className="text-base font-bold text-[#1F1F1F]">{user?.name || ''}</div>
+                <div className="text-xs font-semibold text-[#52555A]">
                   {user?.bloodGroup
                     ? `${language === 'bn' ? 'রক্তের গ্রুপ:' : 'Blood:'} ${user.bloodGroup}`
                     : user?.address || t('appName', language)}
@@ -619,7 +619,7 @@ export function ProfilePage() {
               </div>
             </div>
 
-            <div className="mt-4 rounded-2xl border border-[#C7D5D0] bg-white p-3 shadow-xs">
+            <div className="mt-4 rounded-2xl border border-[#DDD8DF] bg-white p-3 shadow-xs">
               {profileQrUrl ? (
                 <img
                   src={profileQrUrl}
@@ -627,13 +627,13 @@ export function ProfilePage() {
                   className="h-44 w-44"
                 />
               ) : (
-                <div className="flex h-44 w-44 items-center justify-center text-xs font-medium text-[#314A45]">
+                <div className="flex h-44 w-44 items-center justify-center text-xs font-medium text-[#52555A]">
                   {language === 'bn' ? 'কিউআর কোড তৈরি হচ্ছে...' : 'Generating QR...'}
                 </div>
               )}
             </div>
 
-            <p className="mt-3 text-xs font-medium leading-relaxed text-[#314A45]">
+            <p className="mt-3 text-xs font-medium leading-relaxed text-[#52555A]">
               {language === 'bn'
                 ? 'এই কিউআর কোডটি স্ক্যান করে আপনার মৌলিক স্বাস্থ্য প্রোফাইল কার্ড দেখা যাবে (মোবাইল নম্বর ও ব্যক্তিগত রিপোর্ট গোপন থাকে)।'
                 : 'Scan this QR code to share your basic health profile card. Phone number and private medical reports stay hidden.'}
@@ -646,17 +646,17 @@ export function ProfilePage() {
               setShareProfileOpen(false);
               navigateTo('profile_share');
             }}
-            className="flex min-h-[52px] w-full items-center justify-between gap-2 rounded-2xl border border-[#D7CCF9] bg-[#F1EDFE] px-4 py-3 text-left transition-colors hover:bg-[#E7E0FD] cursor-pointer"
+            className="flex min-h-[52px] w-full items-center justify-between gap-2 rounded-2xl border border-[#D7D1DE] bg-[#EDEAEF] px-4 py-3 text-left transition-colors hover:bg-[#E2DEE6] cursor-pointer"
           >
             <div className="min-w-0">
-              <div className="text-sm font-bold text-[#5B21B6]">
+              <div className="text-sm font-bold text-[#4D3B6E]">
                 {language === 'bn' ? 'ডাক্তারের সাথে চিকিৎসা রিপোর্ট শেয়ার করবেন?' : 'Share medical records with a doctor?'}
               </div>
-              <div className="text-xs font-medium text-[#314A45]">
+              <div className="text-xs font-medium text-[#52555A]">
                 {language === 'bn' ? '৬ সংখ্যার পিনসহ নিরাপদ কিউআর সেশন খুলুন' : 'Open PIN-protected full history QR sharing'}
               </div>
             </div>
-            <ChevronRight className="h-4 w-4 shrink-0 text-[#5B21B6]" />
+            <ChevronRight className="h-4 w-4 shrink-0 text-[#4D3B6E]" />
           </button>
         </div>
       </BottomSheet>
@@ -686,13 +686,13 @@ export function ProfilePage() {
       >
         <div className="space-y-4">
           {pendingCount > 0 ? (
-            <div className="rounded-xl border border-[#EBD198] bg-[#FDF4E2] p-3 text-sm font-medium text-[#92400E]">
+            <div className="rounded-xl border border-[#E5D2AE] bg-[#F6EBD4] p-3 text-sm font-medium text-[#5E4111]">
               {language === 'bn'
                 ? `${formatDigits(pendingCount, language)}টি পরিবর্তন এখনও সিঙ্ক হয়নি। লগআউট করলে বর্তমান সেশন বন্ধ হবে, তবে আপনার সংরক্ষিত ডেটা ও ফাইল পরবর্তী লগইনের জন্য নিরাপদে আলাদা থাকবে।`
                 : `You have ${pendingCount} pending change(s). Signing out closes the active session while keeping your owner-scoped local data protected for next sign-in.`}
             </div>
           ) : (
-            <p className="text-sm text-[#314A45]">
+            <p className="text-sm text-[#52555A]">
               {language === 'bn'
                 ? 'লগআউট করলে আপনি অতিথি স্বাস্থ্য বার্তা পর্দায় ফিরে যাবেন। আপনার ব্যক্তিগত ডেটা অন্য অ্যাকাউন্ট থেকে আলাদা ও সুরক্ষিত থাকবে।'
                 : 'Signing out returns you to the public Health Feed. Your local account data remains isolated and preserved for next sign-in.'}
@@ -767,9 +767,9 @@ export function ProfileInfoPage() {
       />
 
       <Card className="mx-auto max-w-xl p-5 sm:p-6">
-        <div className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-[#DCE6E3] bg-[#F4F7F6] p-3.5">
+        <div className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-[#E0DDE3] bg-[#F5F4F7] p-3.5">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#066A54] text-xl font-bold text-white">
+            <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#064E7B] text-xl font-bold text-white">
               {user.avatarDataUrl ? (
                 <img src={user.avatarDataUrl} alt={user.name} className="h-full w-full object-cover" />
               ) : (
@@ -777,10 +777,10 @@ export function ProfileInfoPage() {
               )}
             </span>
             <div>
-              <div className="text-sm font-bold text-[#0B1F1C]">
+              <div className="text-sm font-bold text-[#1F1F1F]">
                 {language === 'bn' ? 'প্রোফাইল ছবি' : 'Profile picture'}
               </div>
-              <div className="text-xs font-medium text-[#314A45]">
+              <div className="text-xs font-medium text-[#52555A]">
                 {language === 'bn' ? 'আপনার নিজের ছবি বা অ্যাভাটার ব্যবহার করুন' : 'Upload a photo or clear it'}
               </div>
             </div>
@@ -810,7 +810,7 @@ export function ProfileInfoPage() {
             label={t('mobileLabel', language)}
             value={user.mobile}
             readOnly
-            className="bg-[#EEF2F0] text-[#314A45] tabular-nums"
+            className="bg-[#ECEBE9] text-[#52555A] tabular-nums"
           />
           <Input
             label={language === 'bn' ? 'পূর্ণ নাম' : 'Full name'}
@@ -910,19 +910,19 @@ export function ProfileSyncPage() {
 
       <div className="mx-auto max-w-2xl space-y-4">
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl border border-[#B9E2CE] bg-[#E6F6EE] p-4">
-            <div className="text-xs font-semibold text-[#314A45]">
+          <div className="rounded-2xl border border-[#C1CFBF] bg-[#E6ECE5] p-4">
+            <div className="text-xs font-semibold text-[#52555A]">
               {language === 'bn' ? 'সংযোগ' : 'Connectivity'}
             </div>
-            <div className="mt-1 text-base font-bold text-[#065F46]">
+            <div className="mt-1 text-base font-bold text-[#3F4E37]">
               {browserOnline ? t('online', language) : t('offline', language)}
             </div>
           </div>
-          <div className="rounded-2xl border border-[#C5D9FA] bg-[#EAF2FE] p-4">
-            <div className="text-xs font-semibold text-[#314A45]">
+          <div className="rounded-2xl border border-[#C4D2E8] bg-[#E4ECF7] p-4">
+            <div className="text-xs font-semibold text-[#52555A]">
               {language === 'bn' ? 'স্থানীয় ব্যবহার' : 'Local cache'}
             </div>
-            <div className="mt-1 text-base font-bold tabular-nums text-[#1E40AF]">
+            <div className="mt-1 text-base font-bold tabular-nums text-[#274978]">
               {formatFileSize(storageBytes, language)}
             </div>
           </div>
@@ -953,7 +953,7 @@ export function ProfileSyncPage() {
             <Button
               variant="ghost"
               onClick={() => setConfirmClearData(true)}
-              className="text-[#991B1B] hover:bg-[#FEE2E2]"
+              className="text-[#9B2C27] hover:bg-[#F8EAE6]"
             >
               <Trash2 className="h-4 w-4" />
               <span>{language === 'bn' ? 'অফলাইন ডেটা মুছুন' : 'Clear offline data'}</span>
@@ -962,21 +962,21 @@ export function ProfileSyncPage() {
 
           {conflicts.length > 0 && (
             <div className="space-y-2.5 pt-2">
-              <h2 className="text-sm font-bold text-[#92400E]">
+              <h2 className="text-sm font-bold text-[#7A561A]">
                 {language === 'bn' ? 'সিঙ্ক দ্বন্দ্ব সমাধান করুন' : 'Resolve Sync Conflicts'}
               </h2>
               {conflicts.map((c) => (
                 <div
                   key={c.id}
-                  className="space-y-2 rounded-xl border border-[#EBD198] bg-[#FDF4E2] p-3.5 text-xs"
+                  className="space-y-2 rounded-xl border border-[#E5D2AE] bg-[#F6EBD4] p-3.5 text-xs"
                 >
-                  <div className="font-bold text-[#78350F]">{pickText(c.summary, language)}</div>
+                  <div className="font-bold text-[#5E4111]">{pickText(c.summary, language)}</div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <div className="rounded-lg border border-[#EBD198] bg-white p-2 text-[#0B1F1C]">
+                    <div className="rounded-lg border border-[#E5D2AE] bg-white p-2 text-[#1F1F1F]">
                       <div className="font-bold">{language === 'bn' ? 'স্থানীয়' : 'Local'}</div>
                       <div>{c.localValue}</div>
                     </div>
-                    <div className="rounded-lg border border-[#EBD198] bg-white p-2 text-[#0B1F1C]">
+                    <div className="rounded-lg border border-[#E5D2AE] bg-white p-2 text-[#1F1F1F]">
                       <div className="font-bold">
                         {language === 'bn' ? 'সার্ভার (পূর্ববর্তী)' : 'Remote'}
                       </div>
@@ -1001,7 +1001,7 @@ export function ProfileSyncPage() {
           )}
 
           {pendingCount > 0 && (
-            <div className="divide-y divide-[#DCE6E3] overflow-hidden rounded-xl border border-[#C7D5D0]">
+            <div className="divide-y divide-[#E8E5EC] overflow-hidden rounded-xl border border-[#DDD8DF]">
               {syncQueue
                 .filter((q) => q.status === 'pending' || q.status === 'failed')
                 .map((q) => {
@@ -1010,14 +1010,14 @@ export function ProfileSyncPage() {
                     <div
                       key={q.id}
                       className={`flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs ${
-                        isFailed ? 'bg-[#FEE2E2]/80 text-[#7F1D1D]' : 'bg-white text-[#0B1F1C]'
+                        isFailed ? 'bg-[#F8EAE6]/90 text-[#7A201B]' : 'bg-white text-[#1F1F1F]'
                       }`}
                     >
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <span className="inline-flex items-center gap-1.5 font-semibold">
                           <WifiOff
                             className={`h-3.5 w-3.5 shrink-0 ${
-                              isFailed ? 'text-[#991B1B]' : 'text-[#92400E]'
+                              isFailed ? 'text-[#9B2C27]' : 'text-[#7A561A]'
                             }`}
                           />
                           <span>{pickText(q.summary, language)}</span>
@@ -1025,7 +1025,7 @@ export function ProfileSyncPage() {
                         <div className="flex flex-wrap items-center gap-2 text-[11px]">
                           <span
                             className={`font-bold ${
-                              isFailed ? 'text-[#991B1B]' : 'text-[#92400E]'
+                              isFailed ? 'text-[#9B2C27]' : 'text-[#7A561A]'
                             }`}
                           >
                             {isFailed
@@ -1036,7 +1036,7 @@ export function ProfileSyncPage() {
                               ? 'অপেক্ষমাণ'
                               : 'Pending'}
                           </span>
-                          <span className="text-[#314A45]">{formatTime(q.createdAt, language)}</span>
+                          <span className="text-[#52555A]">{formatTime(q.createdAt, language)}</span>
                         </div>
                       </div>
                       {isFailed && (
@@ -1044,7 +1044,7 @@ export function ProfileSyncPage() {
                           variant="ghost"
                           size="sm"
                           onClick={() => removeSyncItemsByEntity(q.entityId)}
-                          className="text-[#991B1B] hover:bg-red-100"
+                          className="text-[#9B2C27] hover:bg-[#F3DCD6]"
                         >
                           {language === 'bn' ? 'ব্যর্থ আইটেম সরান' : 'Dismiss failed item'}
                         </Button>
@@ -1090,7 +1090,7 @@ export function ProfileSyncPage() {
           </div>
         }
       >
-        <p className="text-sm text-[#0B1F1C]">
+        <p className="text-sm text-[#1F1F1F]">
           {language === 'bn'
             ? 'এটি কেবল বর্তমান অ্যাকাউন্টের স্থানীয়ভাবে সংরক্ষিত রিপোর্ট ফাইল, চ্যাট ও ক্যাশ মুছে ফেলবে। আপনি কি নিশ্চিত?'
             : 'This permanently clears locally stored report originals, chats, and cached data for the current account on this device. Continue?'}
@@ -1131,27 +1131,27 @@ export function ProfilePrivacyPage() {
       />
 
       <div className="mx-auto max-w-xl space-y-4">
-        <div className="space-y-2 rounded-3xl border border-[#C8CEEE] bg-[#EEF0FB] p-5">
-          <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-[#3730A3] shadow-xs">
+        <div className="space-y-2 rounded-3xl border border-[#DECDB3] bg-[#F3EDE2] p-5">
+          <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-[#6B5435] shadow-xs">
             <Lock className="h-5 w-5" />
           </div>
-          <h2 className="text-base font-bold text-[#0B1F1C]">
+          <h2 className="text-base font-bold text-[#1F1F1F]">
             {language === 'bn' ? 'আপনার তথ্য আপনার নিয়ন্ত্রণে' : 'Your data stays under your control'}
           </h2>
-          <p className="text-sm leading-relaxed text-[#314A45]">
+          <p className="text-sm leading-relaxed text-[#52555A]">
             {language === 'bn'
               ? 'এই ডেমো অ্যাপে আপনার ব্যক্তিগত মডিউল, রিপোর্ট ও চ্যাট ইতিহাস কেবল এই ডিভাইসে অ্যাকাউন্ট-ভিত্তিকভাবে আলাদা রেখে সংরক্ষণ করা হয়।'
               : 'In this demo app, your personal modules, reports, and chat history are isolated per account inside this browser only.'}
           </p>
         </div>
 
-        <Card className="divide-y divide-[#DCE6E3] overflow-hidden">
+        <Card className="divide-y divide-[#E8E5EC] overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
             <div>
-              <div className="text-[15px] font-bold text-[#0B1F1C]">
+              <div className="text-[15px] font-bold text-[#1F1F1F]">
                 {language === 'bn' ? 'মোবাইল নম্বর পরিবর্তন' : 'Change mobile number'}
               </div>
-              <div className="text-xs font-semibold text-[#314A45] tabular-nums">{user.mobile}</div>
+              <div className="text-xs font-semibold text-[#52555A] tabular-nums">{user.mobile}</div>
             </div>
             <Button
               variant="secondary"
@@ -1172,10 +1172,10 @@ export function ProfilePrivacyPage() {
 
           <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
             <div>
-              <div className="text-[15px] font-bold text-[#991B1B]">
+              <div className="text-[15px] font-bold text-[#9B2C27]">
                 {language === 'bn' ? 'অ্যাকাউন্ট মুছে ফেলুন' : 'Delete account'}
               </div>
-              <div className="text-xs font-medium text-[#314A45]">
+              <div className="text-xs font-medium text-[#52555A]">
                 {language === 'bn'
                   ? 'স্থানীয় ডেমো অ্যাকাউন্ট ও সংরক্ষিত তথ্য স্থায়ীভাবে মুছুন'
                   : 'Permanently delete this demo account and its local records'}
@@ -1185,7 +1185,7 @@ export function ProfilePrivacyPage() {
               variant="ghost"
               size="sm"
               onClick={() => setConfirmDeleteAccount(true)}
-              className="text-[#991B1B] hover:bg-[#FEE2E2]"
+              className="text-[#9B2C27] hover:bg-[#F8EAE6]"
             >
               <Trash2 className="h-4 w-4" />
               <span>{t('delete', language)}</span>
@@ -1194,7 +1194,7 @@ export function ProfilePrivacyPage() {
         </Card>
 
         {isOffline && (
-          <p className="text-xs font-semibold text-[#92400E]">
+          <p className="text-xs font-semibold text-[#7A561A]">
             {language === 'bn'
               ? 'নম্বর পরিবর্তনের ওটিপি যাচাইয়ের জন্য ইন্টারনেট প্রয়োজন।'
               : 'Internet is required for OTP verification when changing mobile number.'}
@@ -1324,7 +1324,7 @@ export function ProfilePrivacyPage() {
                 );
               }}
             >
-              <div className="rounded-xl border border-[#B9E2CE] bg-[#E6F6EE] p-3 text-xs font-semibold text-[#065F46]">
+              <div className="rounded-xl border border-[#C1CFBF] bg-[#E6ECE5] p-3 text-xs font-semibold text-[#3F4E37]">
                 {language === 'bn'
                   ? `নতুন নম্বর ${mobileChallenge.mobile}-এর জন্য ডেমো ওটিপি: ${DEMO_OTP}`
                   : `Demo OTP for ${mobileChallenge.mobile}: ${DEMO_OTP}`}
@@ -1403,7 +1403,7 @@ export function ProfilePrivacyPage() {
           </div>
         }
       >
-        <p className="text-sm text-[#0B1F1C]">
+        <p className="text-sm text-[#1F1F1F]">
           {language === 'bn'
             ? 'এটি এই ডিভাইস থেকে আপনার ডেমো অ্যাকাউন্ট, ব্যক্তিগত মডিউল, প্রতিবেদন, সংযুক্ত ফাইল এবং চ্যাট ইতিহাস স্থায়ীভাবে মুছে ফেলবে এবং লগআউট করবে। অন্য অ্যাকাউন্টের ডেটা অক্ষত থাকবে।'
             : 'This permanently deletes your demo account, personal modules, reports, attachments, and chat history from this device and signs you out. Other accounts remain untouched.'}
@@ -1458,44 +1458,44 @@ export function ProfileHelplinePage() {
       />
 
       <div className="mx-auto max-w-xl space-y-4">
-        <div className="space-y-4 rounded-3xl border border-[#C2DDA8] bg-[#ECF6E5] p-5">
+        <div className="space-y-4 rounded-3xl border border-[#E2C8BC] bg-[#F4EAE5] p-5">
           <div className="flex items-center gap-3.5">
             <BrandSymbol className="h-14 w-14 shrink-0" />
             <div>
-              <h2 className="text-lg font-bold text-[#0B1F1C] tabular-nums">
+              <h2 className="text-lg font-bold text-[#1F1F1F] tabular-nums">
                 {language === 'bn' ? 'স্বাস্থ্য বাতায়ন ১৬২৬৩' : 'Shastho Batayon 16263'}
               </h2>
-              <p className="mt-0.5 text-sm font-medium text-[#314A45]">{t('callModalDesc', language)}</p>
+              <p className="mt-0.5 text-sm font-medium text-[#52555A]">{t('callModalDesc', language)}</p>
             </div>
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <a
               href="tel:16263"
-              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#066A54] px-4 text-[15px] font-bold text-white hover:bg-[#044E3E]"
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#064E7B] px-4 text-[15px] font-bold text-white hover:bg-[#043B5E]"
             >
               <Phone className="h-5 w-5" />
               <span>{t('openDialer', language)}</span>
             </a>
             <Button variant="secondary" onClick={handleCopy}>
-              {copied ? <Check className="h-4 w-4 text-[#066A54]" /> : <Copy className="h-4 w-4" />}
+              {copied ? <Check className="h-4 w-4 text-[#064E7B]" /> : <Copy className="h-4 w-4" />}
               <span>{copied ? t('copiedNumber', language) : t('copyNumber', language)}</span>
             </Button>
           </div>
         </div>
 
         <Card className="p-4 sm:p-5">
-          <h3 className="text-base font-bold text-[#0B1F1C]">{t('ivrRefTitle', language)}</h3>
-          <p className="mt-0.5 text-xs font-medium text-[#314A45]">{t('ivrRefNote', language)}</p>
-          <div className="mt-3 divide-y divide-[#DCE6E3] overflow-hidden rounded-2xl border border-[#C7D5D0]">
+          <h3 className="text-base font-bold text-[#1F1F1F]">{t('ivrRefTitle', language)}</h3>
+          <p className="mt-0.5 text-xs font-medium text-[#52555A]">{t('ivrRefNote', language)}</p>
+          <div className="mt-3 divide-y divide-[#E8E5EC] overflow-hidden rounded-2xl border border-[#DDD8DF]">
             {IVR_MENU_ITEMS.map((item) => (
               <div
                 key={item.key}
                 className={`flex items-center gap-3 px-3.5 py-3 text-sm ${
-                  item.unassigned ? 'bg-[#F4F7F6] text-[#314A45]' : 'bg-white text-[#0B1F1C]'
+                  item.unassigned ? 'bg-[#F5F4F7] text-[#52555A]' : 'bg-white text-[#1F1F1F]'
                 }`}
               >
-                <span className="inline-flex min-w-[46px] shrink-0 items-center justify-center rounded-lg border border-[#B9E2CE] bg-[#E3F3EE] px-2 py-1 text-xs font-bold tabular-nums text-[#044E3E]">
+                <span className="inline-flex min-w-[46px] shrink-0 items-center justify-center rounded-lg border border-[#B9CFE2] bg-[#E4EFF7] px-2 py-1 text-xs font-bold tabular-nums text-[#064E7B]">
                   {item.key}
                 </span>
                 <span className="min-w-0 font-medium">{pickText(item.service, language)}</span>

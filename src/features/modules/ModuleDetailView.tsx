@@ -192,32 +192,32 @@ export function ModuleDetailView() {
                 }}
                 options={vacPersonOptions}
               />
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF2F0] pt-3">
-                <h2 className="text-base font-bold text-[#102A26]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E0DDE3] pt-3">
+                <h2 className="text-base font-bold text-[#1F1F1F]">
                   {language === 'bn'
                     ? `${selectedVacPersonName} — টিকার সময়সূচি ও অবস্থা`
                     : `${selectedVacPersonName} — Vaccination Schedule`}
                 </h2>
-                <span className="text-xs text-[#4A635E]">
+                <span className="text-xs text-[#52555A]">
                   {language === 'bn' ? 'হালনাগাদ:' : 'Updated:'} {formatDate(moduleState.vaccination.lastUpdated, language)}
                 </span>
               </div>
 
               {personEntries.length === 0 ? (
-                <p className="text-sm text-[#4A635E]">
+                <p className="text-sm text-[#52555A]">
                   {language === 'bn'
                     ? `${selectedVacPersonName}-এর জন্য এখনও কোনো টিকা যোগ করা হয়নি।`
                     : `No vaccinations logged yet for ${selectedVacPersonName}.`}
                 </p>
               ) : (
-                <div className="divide-y divide-[#EDF2F0]">
+                <div className="divide-y divide-[#E0DDE3]">
                   {personEntries.map((entry) => (
                     <div key={entry.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                       <div className="min-w-0">
-                        <div className="font-bold text-sm text-[#102A26]">
+                        <div className="font-bold text-sm text-[#1F1F1F]">
                           {pickText(entry.vaccineName, language)}
                         </div>
-                        <div className="text-xs text-[#4A635E]">
+                        <div className="text-xs text-[#52555A]">
                           {formatDate(entry.dueDate, language)} · {pickText(entry.source, language)}
                         </div>
                       </div>
@@ -225,10 +225,10 @@ export function ModuleDetailView() {
                         <span
                           className={`text-xs font-bold ${
                             entry.status === 'completed'
-                              ? 'text-[#075C4A]'
+                              ? 'text-[#064E7B]'
                               : entry.status === 'missed'
-                              ? 'text-red-700'
-                              : 'text-blue-700'
+                              ? 'text-[#9B2C27]'
+                              : 'text-[#274978]'
                           }`}
                         >
                           {entry.status === 'completed'
@@ -339,7 +339,7 @@ export function ModuleDetailView() {
                             }));
                             markQueue('টিকা রেকর্ড মোছা হয়েছে', 'Vaccination entry removed');
                           }}
-                          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer"
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#E8C2B9] text-[#9B2C27] hover:bg-[#F8EAE6] cursor-pointer"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -360,7 +360,7 @@ export function ModuleDetailView() {
             </Card>
 
             <Card className="p-4 sm:p-5 space-y-3">
-              <h3 className="text-sm font-bold text-[#102A26]">
+              <h3 className="text-sm font-bold text-[#1F1F1F]">
                 {editingVacId
                   ? language === 'bn'
                     ? `${selectedVacPersonName}-এর টিকা সম্পাদনা করুন`
@@ -490,20 +490,20 @@ export function ModuleDetailView() {
       {/* MOD-02: Period Tracker */}
       {moduleId === 'MOD-02' && (
         <div className="space-y-4">
-          <Card className="border-pink-200 bg-pink-50/50 p-4 sm:p-5 space-y-2">
-            <div className="flex items-center gap-2 text-sm font-bold text-pink-900">
+          <Card className="border-[#D7D1DE] bg-[#EDEAEF]/80 p-4 sm:p-5 space-y-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#4D3B6E]">
               <Calendar className="h-4.5 w-4.5" />
               <span>
                 {language === 'bn' ? 'সম্ভাব্য পরবর্তী চক্র (আনুমানিক)' : 'Estimated Next Cycle'}
               </span>
             </div>
-            <p className="text-xl font-bold text-pink-950 tabular-nums">
+            <p className="text-xl font-bold text-[#1F1F1F] tabular-nums">
               {formatDate(
                 estimateNextPeriodDate(moduleState.period.lastPeriodStart, moduleState.period.cycleLength) || '',
                 language
               )}
             </p>
-            <p className="text-xs text-pink-900/90">
+            <p className="text-xs text-[#52555A]">
               {language === 'bn'
                 ? 'এটি কেবল একটি আনুমানিক হিসাব — রোগ নির্ণয়, গর্ভনিরোধ বা চিকিৎসकीय নিশ্চয়তা নয়। সংবেদনশীল বিজ্ঞপ্তি ডিফল্টভাবে গোপন থাকে।'
                 : 'Predictions are estimates only — not diagnosis, contraception, or guarantees. Discreet reminders are enabled by default.'}
@@ -511,7 +511,7 @@ export function ModuleDetailView() {
           </Card>
 
           <Card className="p-4 sm:p-5 space-y-3">
-            <h2 className="text-base font-bold text-[#102A26]">
+            <h2 className="text-base font-bold text-[#1F1F1F]">
               {language === 'bn' ? 'নতুন চক্রের তারিখ লগ করুন' : 'Log Period Start'}
             </h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -545,7 +545,7 @@ export function ModuleDetailView() {
                 onChange={(e) => setPeriodNote(e.target.value)}
               />
             </div>
-            {periodError && <p className="text-xs font-medium text-red-700">{periodError}</p>}
+            {periodError && <p className="text-xs font-medium text-[#9B2C27]">{periodError}</p>}
             <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
@@ -609,20 +609,20 @@ export function ModuleDetailView() {
           </Card>
 
           <Card className="p-4 sm:p-5">
-            <h3 className="text-sm font-bold text-[#102A26] mb-2">
+            <h3 className="text-sm font-bold text-[#1F1F1F] mb-2">
               {language === 'bn' ? 'পূর্ববর্তী চক্রের ইতিহাস' : 'Previous Cycle History'}
             </h3>
             {moduleState.period.logs.length === 0 ? (
-              <p className="text-xs text-[#4A635E]">
+              <p className="text-xs text-[#52555A]">
                 {language === 'bn' ? 'এখনও কোনো চক্র লগ করা হয়নি।' : 'No cycle logs recorded yet.'}
               </p>
             ) : (
-              <div className="divide-y divide-[#EDF2F0]">
+              <div className="divide-y divide-[#E0DDE3]">
                 {moduleState.period.logs.map((log) => (
                   <div key={log.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
                     <div className="min-w-0">
-                      <span className="font-semibold tabular-nums">{formatDate(log.startDate, language)}</span>
-                      <span className="ml-2 text-xs text-[#4A635E]">{log.notes || '—'}</span>
+                      <span className="font-semibold tabular-nums text-[#1F1F1F]">{formatDate(log.startDate, language)}</span>
+                      <span className="ml-2 text-xs text-[#52555A]">{log.notes || '—'}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
@@ -632,7 +632,7 @@ export function ModuleDetailView() {
                           setNewPeriodStart(log.startDate);
                           setPeriodNote(log.notes || '');
                         }}
-                        className="text-xs font-semibold text-[#075C4A] hover:underline cursor-pointer"
+                        className="text-xs font-semibold text-[#064E7B] hover:underline cursor-pointer"
                       >
                         {language === 'bn' ? 'সম্পাদনা' : 'Edit'}
                       </button>
@@ -649,7 +649,7 @@ export function ModuleDetailView() {
                           }));
                           markQueue('পিরিয়ড লগ মোছা হয়েছে', 'Period log deleted');
                         }}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E8C2B9] text-[#9B2C27] hover:bg-[#F8EAE6] cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -686,8 +686,8 @@ export function ModuleDetailView() {
                   }
                   className={`min-h-[40px] rounded-xl border px-3.5 text-sm font-semibold cursor-pointer ${
                     active
-                      ? 'border-[#087F65] bg-[#087F65] text-white'
-                      : 'border-[#DCE6E3] bg-white text-[#4A635E]'
+                      ? 'border-[#064E7B] bg-[#064E7B] text-white'
+                      : 'border-[#DDD8DF] bg-white text-[#52555A]'
                   }`}
                 >
                   {topic === 'hygiene'
@@ -708,13 +708,13 @@ export function ModuleDetailView() {
                 moduleState.tips.interests.includes(tip.category)
             ).map((tip) => (
               <Card key={tip.id} className="p-4 sm:p-5 space-y-2">
-                <div className="text-xs font-semibold text-[#075C4A]">
+                <div className="text-xs font-semibold text-[#064E7B]">
                   {pickText(tip.source, language)}
                 </div>
-                <h3 className="text-base font-bold text-[#102A26]">
+                <h3 className="text-base font-bold text-[#1F1F1F]">
                   {pickText(tip.title, language)}
                 </h3>
-                <p className="text-sm text-[#4A635E] leading-relaxed">
+                <p className="text-sm text-[#52555A] leading-relaxed">
                   {pickText(tip.body, language)}
                 </p>
               </Card>
@@ -728,30 +728,30 @@ export function ModuleDetailView() {
         const prog = computePregnancyProgress(moduleState.pregnancy.edd);
         return (
           <div className="space-y-4">
-            <Card className="border-rose-200 bg-rose-50/50 p-4 sm:p-5 space-y-3">
+            <Card className="border-[#E2C8BC] bg-[#F4EAE5]/80 p-4 sm:p-5 space-y-3">
               {prog && (
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div>
-                    <div className="text-xs font-bold text-rose-800">
+                    <div className="text-xs font-bold text-[#7D412C]">
                       {moduleState.pregnancy.isClinicianConfirmed
                         ? language === 'bn' ? 'চিকিৎসক নিশ্চিতকৃত তারিখ' : 'Clinician-confirmed date'
                         : language === 'bn' ? 'আনুমানিক তারিখ (নিজে দেওয়া)' : 'Estimated date (user-entered)'}
                     </div>
-                    <div className="text-2xl font-bold text-rose-950 tabular-nums">
+                    <div className="text-2xl font-bold text-[#1F1F1F] tabular-nums">
                       {language === 'bn'
                         ? `সপ্তাহ ${formatDigits(prog.weeks, language)} · ট্রাইমেস্টার ${formatDigits(prog.trimester, language)}`
                         : `Week ${prog.weeks} · Trimester ${prog.trimester}`}
                     </div>
                   </div>
-                  <div className="text-sm font-semibold text-rose-900 tabular-nums">
+                  <div className="text-sm font-semibold text-[#7D412C] tabular-nums">
                     {language === 'bn'
                       ? `${formatDigits(prog.daysRemaining, language)} দিন বাকি`
                       : `${prog.daysRemaining} days left`}
                   </div>
                 </div>
               )}
-              <div className="flex items-start gap-2 rounded-xl bg-white/80 p-3 text-xs text-rose-950">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" />
+              <div className="flex items-start gap-2 rounded-xl bg-white/85 p-3 text-xs text-[#5C1A17]">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B43232]" />
                 <span>
                   {language === 'bn'
                     ? 'তীব্র পেটব্যথা, রক্তপাত, জ্বর বা মাথা ঘোরার মতো লক্ষণে দ্রুত চিকিৎসকের কাছে যান বা ১৬২৬৩ কল করুন।'
@@ -791,17 +791,17 @@ export function ModuleDetailView() {
             </Card>
 
             <Card className="p-4 sm:p-5 space-y-3">
-              <h3 className="text-sm font-bold text-[#102A26]">
+              <h3 className="text-sm font-bold text-[#1F1F1F]">
                 {language === 'bn' ? 'নির্ধারিত চেকআপ তালিকা' : 'Planned Appointments'}
               </h3>
-              <div className="divide-y divide-[#EDF2F0]">
+              <div className="divide-y divide-[#E0DDE3]">
                 {moduleState.pregnancy.appointments.map((ap) => (
                   <div key={ap.id} className="flex items-center justify-between gap-2 py-2.5 text-sm">
                     <div>
-                      <div className={`font-semibold ${ap.done ? 'line-through text-[#6B827D]' : 'text-[#102A26]'}`}>
+                      <div className={`font-semibold ${ap.done ? 'line-through text-[#52555A]' : 'text-[#1F1F1F]'}`}>
                         {ap.title}
                       </div>
-                      <div className="text-xs text-[#4A635E]">
+                      <div className="text-xs text-[#52555A]">
                         {formatDate(ap.date, language)} · {ap.facility}
                       </div>
                     </div>
@@ -873,14 +873,14 @@ export function ModuleDetailView() {
         const prog = computePregnancyProgress(moduleState.delivery.edd);
         return (
           <div className="space-y-4">
-            <Card className="border-amber-200 bg-amber-50/70 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+            <Card className="border-[#E5D2AE] bg-[#F6EBD4]/80 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-bold text-amber-900">
+                <div className="text-xs font-bold text-[#7A561A]">
                   {moduleState.delivery.deliveredDate
                     ? language === 'bn' ? 'জন্ম তারিখ সংরক্ষিত হয়েছে' : 'Delivery recorded'
                     : language === 'bn' ? 'সম্ভাব্য ডেলিভারি কাউন্টডাউন' : 'Estimated Countdown'}
                 </div>
-                <div className="text-2xl font-bold text-amber-950 tabular-nums">
+                <div className="text-2xl font-bold text-[#1F1F1F] tabular-nums">
                   {moduleState.delivery.deliveredDate
                     ? formatDate(moduleState.delivery.deliveredDate, language)
                     : prog
@@ -949,13 +949,13 @@ export function ModuleDetailView() {
             </Card>
 
             <Card className="p-4 sm:p-5 space-y-2.5">
-              <h3 className="text-sm font-bold text-[#102A26]">
+              <h3 className="text-sm font-bold text-[#1F1F1F]">
                 {language === 'bn' ? 'প্রস্তুতি চেকলিস্ট' : 'Preparation Checklist'}
               </h3>
               {moduleState.delivery.checklist.map((item) => (
                 <label
                   key={item.id}
-                  className="flex min-h-[44px] items-center gap-3 rounded-xl border border-[#DCE6E3] px-3.5 py-2 cursor-pointer"
+                  className="flex min-h-[44px] items-center gap-3 rounded-xl border border-[#E0DDE3] px-3.5 py-2 cursor-pointer"
                 >
                   <input
                     type="checkbox"
@@ -971,9 +971,9 @@ export function ModuleDetailView() {
                         },
                       }))
                     }
-                    className="h-4.5 w-4.5 accent-[#087F65]"
+                    className="h-4.5 w-4.5 accent-[#064E7B]"
                   />
-                  <span className={`text-sm ${item.done ? 'line-through text-[#6B827D]' : 'text-[#102A26] font-medium'}`}>
+                  <span className={`text-sm ${item.done ? 'line-through text-[#52555A]' : 'text-[#1F1F1F] font-medium'}`}>
                     {pickText(item.label, language)}
                   </span>
                 </label>
@@ -981,10 +981,10 @@ export function ModuleDetailView() {
             </Card>
 
             <Card className="p-4 sm:p-5 space-y-3">
-              <h3 className="text-sm font-bold text-[#102A26]">
+              <h3 className="text-sm font-bold text-[#1F1F1F]">
                 {language === 'bn' ? 'জন্ম সম্পন্ন হয়েছে কি?' : 'Record Delivery Completion'}
               </h3>
-              <p className="text-xs text-[#4A635E]">
+              <p className="text-xs text-[#52555A]">
                 {language === 'bn'
                   ? 'নিশ্চিত করলে গর্ভাবস্থা ও ডেলিভারির রিমাইন্ডার বন্ধ করা হবে। শিশু স্বাস্থ্য মডিউল স্বয়ংক্রিয়ভাবে চালু হয় না — চাইলে নিচ থেকে চালু করতে পারবেন।'
                   : 'Confirming stops pregnancy/delivery reminders. Child Health Tracker is never enabled automatically without your explicit confirmation.'}
@@ -1034,7 +1034,7 @@ export function ModuleDetailView() {
                     );
                   }}
                 >
-                  <CheckCircle2 className="h-4 w-4 text-[#087F65]" />
+                  <CheckCircle2 className="h-4 w-4 text-[#064E7B]" />
                   <span>{language === 'bn' ? 'জন্ম তারিখ নিশ্চিত করুন' : 'Confirm delivery date'}</span>
                 </Button>
               </div>
@@ -1095,18 +1095,18 @@ export function ModuleDetailView() {
                 <Card className="p-4 sm:p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h2 className="text-lg font-bold text-[#102A26]">{selectedChild.name}</h2>
-                      <p className="text-xs text-[#4A635E]">
+                      <h2 className="text-lg font-bold text-[#1F1F1F]">{selectedChild.name}</h2>
+                      <p className="text-xs text-[#52555A]">
                         {formatRelationship(selectedChild.relationship, language)} ·{' '}
                         {language === 'bn' ? 'জন্ম:' : 'DOB:'} {formatDate(selectedChild.dob, language)}
                       </p>
                     </div>
                   </div>
-                  <div className="divide-y divide-[#EDF2F0]">
+                  <div className="divide-y divide-[#E0DDE3]">
                     {selectedChild.measurements.map((m) => (
                       <div key={m.id} className="flex items-center justify-between py-2.5 text-sm">
-                        <span className="tabular-nums text-[#4A635E]">{formatDate(m.date, language)}</span>
-                        <span className="font-bold tabular-nums text-[#102A26]">
+                        <span className="tabular-nums text-[#52555A]">{formatDate(m.date, language)}</span>
+                        <span className="font-bold tabular-nums text-[#1F1F1F]">
                           {m.weightKg ? `${formatDigits(m.weightKg, language)} kg` : '—'} ·{' '}
                           {m.heightCm ? `${formatDigits(m.heightCm, language)} cm` : '—'}
                         </span>
@@ -1189,8 +1189,8 @@ export function ModuleDetailView() {
                       <span>{t('save', language)}</span>
                     </Button>
                   </div>
-                  {measureError && <p className="text-xs font-medium text-red-700">{measureError}</p>}
-                  <p className="text-[11px] text-[#4A635E]">
+                  {measureError && <p className="text-xs font-medium text-[#9B2C27]">{measureError}</p>}
+                  <p className="text-[11px] text-[#52555A]">
                     {language === 'bn'
                       ? 'কোনো স্বয়ংক্রিয় রোগ নির্ণয় বা বিকাশগত সিদ্ধান্ত দেখানো হয় না।'
                       : 'No automatic diagnosis or developmental conclusions are generated.'}
@@ -1200,7 +1200,7 @@ export function ModuleDetailView() {
             ) : null}
 
             <Card className="p-4 sm:p-5 space-y-3">
-              <h3 className="text-sm font-bold text-[#102A26]">
+              <h3 className="text-sm font-bold text-[#1F1F1F]">
                 {language === 'bn' ? 'নতুন শিশুর প্রোফাইল যোগ করুন' : 'Add Child Profile'}
               </h3>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -1310,9 +1310,9 @@ export function ModuleDetailView() {
 
       {/* Shared Reminder Controls inside every module (NOT-02, without inbox NOT-01) */}
       <Card className="p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-[#102A26]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-[#1F1F1F]">
           <span className="inline-flex items-center gap-2">
-            <Bell className="h-4 w-4 text-[#087F65]" />
+            <Bell className="h-4 w-4 text-[#064E7B]" />
             <span>
               {moduleId === 'MOD-01'
                 ? language === 'bn'
@@ -1353,10 +1353,10 @@ export function ModuleDetailView() {
             { value: 'weekly', label: language === 'bn' ? 'সাপ্তাহিক' : 'Weekly' },
           ]}
         />
-        <p className="text-[11px] text-[#4A635E]">
+        <p className="text-[11px] text-[#52555A]">
           {language === 'bn'
-            ? 'নোট: এটি স্থানীয় প্রোটোটাইপ পছন্দ; প্রকৃত ডিভাইস পুশ বিজ্ঞপ্তি ভবিষ্যতে যুক্ত হবে।'
-            : 'Note: These are local prototype reminder preferences; real OS push notifications are future work.'}
+            ? 'নোট: এই রিমাইন্ডার পছন্দ আপনার এই ডিভাইসে সংরক্ষিত থাকে।'
+            : 'Note: Reminder preferences are saved privately on your device.'}
         </p>
       </Card>
     </div>

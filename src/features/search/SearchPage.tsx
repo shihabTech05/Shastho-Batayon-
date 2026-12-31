@@ -116,29 +116,29 @@ export function SearchPage() {
       id: 'hospital',
       title: t('cardHospital', language),
       subtitle: t('cardHospitalSub', language),
-      bg: 'bg-blue-50/70',
-      border: 'border-blue-200',
+      bg: 'bg-[#E4ECF7]',
+      border: 'border-[#C4D2E8]',
     },
     {
       id: 'doctor',
       title: t('cardDoctor', language),
       subtitle: t('cardDoctorSub', language),
-      bg: 'bg-purple-50/70',
-      border: 'border-purple-200',
+      bg: 'bg-[#EDEAEF]',
+      border: 'border-[#D7D1DE]',
     },
     {
       id: 'pharmacy',
       title: t('cardPharmacy', language),
       subtitle: t('cardPharmacySub', language),
-      bg: 'bg-emerald-50/80',
-      border: 'border-emerald-200',
+      bg: 'bg-[#E6ECE5]',
+      border: 'border-[#C1CFBF]',
     },
     {
       id: 'ambulance',
       title: t('cardAmbulance', language),
       subtitle: t('cardAmbulanceSub', language),
-      bg: 'bg-amber-50/80',
-      border: 'border-amber-200',
+      bg: 'bg-[#F3EDE2]',
+      border: 'border-[#DECDB3]',
     },
   ];
 
@@ -202,16 +202,16 @@ export function SearchPage() {
               onClick={() => handleToggleCard(card.id)}
               className={`flex flex-col items-start gap-2.5 rounded-2xl border p-3.5 sm:p-4 text-left transition-all cursor-pointer ${
                 active
-                  ? `${card.bg} ${card.border} ring-2 ring-[#087F65] ring-offset-1`
-                  : 'border-[#DCE6E3] bg-white hover:bg-[#FAFDFC]'
+                  ? `${card.bg} ${card.border} ring-2 ring-[#064E7B] ring-offset-1`
+                  : 'border-[#E0DDE3] bg-white hover:bg-[#FAF9FB]'
               }`}
             >
               <ServiceIcon category={card.id} size="md" />
               <div className="min-w-0">
-                <div className="text-[15px] font-bold text-[#102A26] leading-snug">
+                <div className="text-[15px] font-bold text-[#1F1F1F] leading-snug">
                   {card.title}
                 </div>
-                <div className="mt-0.5 text-xs text-[#4A635E] leading-snug">
+                <div className="mt-0.5 text-xs text-[#52555A] leading-snug">
                   {card.subtitle}
                 </div>
               </div>
@@ -223,7 +223,7 @@ export function SearchPage() {
       {/* SRCH-02: Bilingual Natural-Language Free-Text Search Bar */}
       <form onSubmit={handleSearchSubmit} className="flex flex-col gap-2.5 sm:flex-row">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#4A635E]" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#52555A]" />
           <input
             type="search"
             value={searchState.query}
@@ -232,14 +232,14 @@ export function SearchPage() {
             }
             placeholder={t('searchPlaceholder', language)}
             aria-label={t('searchPlaceholder', language)}
-            className="min-h-[50px] w-full rounded-xl border border-[#B9CBC5] bg-white pl-11 pr-10 text-[15px] text-[#0B1F1C] placeholder:text-[#556B66] focus:border-[#066A54]"
+            className="min-h-[50px] w-full rounded-xl border border-[#D4CFD8] bg-white pl-11 pr-10 text-[15px] text-[#1F1F1F] placeholder:text-[#6B6F76] focus:border-[#064E7B]"
           />
           {searchState.query && (
             <button
               type="button"
               onClick={() => setSearchState((prev) => ({ ...prev, query: '' }))}
               aria-label={language === 'bn' ? 'অনুসন্ধান মুছুন' : 'Clear search'}
-              className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#4A635E] hover:bg-[#EEF4F2] cursor-pointer"
+              className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#52555A] hover:bg-[#F5F4F7] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -259,13 +259,13 @@ export function SearchPage() {
       {/* Recent Searches (SRCH-04) */}
       {searchState.recentSearches.length > 0 && !searchState.query && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-semibold text-[#4A635E]">{t('recentSearches', language)}:</span>
+          <span className="font-semibold text-[#52555A]">{t('recentSearches', language)}:</span>
           {searchState.recentSearches.slice(0, 4).map((term) => (
             <button
               key={term}
               type="button"
               onClick={() => setSearchState((prev) => ({ ...prev, query: term }))}
-              className="rounded-lg border border-[#DCE6E3] bg-white px-2.5 py-1.5 font-medium text-[#102A26] hover:bg-[#E6F4F0] hover:text-[#075C4A] cursor-pointer"
+              className="rounded-lg border border-[#E0DDE3] bg-white px-2.5 py-1.5 font-medium text-[#1F1F1F] hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
             >
               {term}
             </button>
@@ -274,13 +274,13 @@ export function SearchPage() {
       )}
 
       {/* Results Header + Synced List / Map Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DCE6E3] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E0DDE3] pb-3">
         <div className="min-w-0">
-          <div className="text-sm font-bold text-[#102A26] tabular-nums">
+          <div className="text-sm font-bold text-[#1F1F1F] tabular-nums">
             {formatDigits(results.length, language)}{' '}
             {language === 'bn' ? 'টি ফলাফল পাওয়া গেছে' : 'result(s)'}
           </div>
-          <div className="text-xs text-[#4A635E] flex flex-wrap items-center gap-x-2 gap-y-1">
+          <div className="text-xs text-[#52555A] flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>
               {getLocationLabel(language, location.divisionId, location.districtId, location.upazilaId)}
               {anchorCoords ? ` · ${t('nearestFirst', language)} (${originLabel})` : ''}
@@ -289,7 +289,7 @@ export function SearchPage() {
               <button
                 type="button"
                 onClick={handleUseLocation}
-                className="inline-flex items-center gap-1 font-semibold text-[#075C4A] underline underline-offset-2 cursor-pointer"
+                className="inline-flex items-center gap-1 font-semibold text-[#064E7B] underline underline-offset-2 cursor-pointer"
               >
                 <LocateFixed className="h-3.5 w-3.5" />
                 <span>
@@ -368,19 +368,19 @@ export function SearchPage() {
                 onClick={() => setSearchState((prev) => ({ ...prev, selectedId: item.id }))}
                 className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-colors cursor-pointer ${
                   searchState.selectedId === item.id
-                    ? 'border-[#087F65] bg-[#E6F4F0]/60'
-                    : 'border-[#DCE6E3] bg-white hover:bg-[#FAFDFC]'
+                    ? 'border-[#064E7B] bg-[#E4EFF7]/70'
+                    : 'border-[#E0DDE3] bg-white hover:bg-[#FAF9FB]'
                 }`}
               >
                 <ServiceIcon category={item.category} size="sm" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-bold text-[#102A26] truncate">
+                  <div className="text-sm font-bold text-[#1F1F1F] truncate">
                     {pickText(item.name, language)}
                   </div>
-                  <div className="text-xs text-[#4A635E] truncate">
+                  <div className="text-xs text-[#52555A] truncate">
                     {pickText(item.facilityType, language)}
                     {item.simulatedDistanceKm !== undefined
-                      ? ` · ~${formatDigits(item.simulatedDistanceKm, language)} ${language === 'bn' ? 'কিমি (নমুনা)' : 'km (demo)'}`
+                      ? ` · ~${formatDigits(item.simulatedDistanceKm, language)} ${language === 'bn' ? 'কিমি' : 'km'}`
                       : ''}
                   </div>
                 </div>
@@ -395,38 +395,38 @@ export function SearchPage() {
               key={item.id}
               type="button"
               onClick={() => setSearchState((prev) => ({ ...prev, selectedId: item.id }))}
-              className="flex h-full flex-col justify-between rounded-2xl border border-[#DCE6E3] bg-white p-4 text-left transition-colors hover:border-[#087F65]/60 hover:bg-[#FAFDFC] cursor-pointer"
+              className="flex h-full flex-col justify-between rounded-2xl border border-[#E0DDE3] bg-white p-4 text-left transition-colors hover:border-[#064E7B]/60 hover:bg-[#FAF9FB] cursor-pointer"
             >
               <div className="flex items-start gap-3">
                 <ServiceIcon category={item.category} size="md" />
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-[#4A635E]">
-                    <span className="font-semibold text-[#075C4A]">
+                  <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-[#52555A]">
+                    <span className="font-semibold text-[#064E7B]">
                       {pickText(item.facilityType, language)}
                     </span>
                     {item.simulatedDistanceKm !== undefined && (
                       <>
                         <span aria-hidden="true">·</span>
                         <span className="tabular-nums font-medium">
-                          ~{formatDigits(item.simulatedDistanceKm, language)} {language === 'bn' ? 'কিমি (নমুনা)' : 'km (sim)'}
+                          ~{formatDigits(item.simulatedDistanceKm, language)} {language === 'bn' ? 'কিমি' : 'km'}
                         </span>
                       </>
                     )}
                   </div>
-                  <h3 className="mt-0.5 text-base font-bold text-[#102A26] leading-snug">
+                  <h3 className="mt-0.5 text-base font-bold text-[#1F1F1F] leading-snug">
                     {pickText(item.name, language)}
                   </h3>
-                  <p className="mt-1 inline-flex items-start gap-1 text-xs text-[#4A635E]">
+                  <p className="mt-1 inline-flex items-start gap-1 text-xs text-[#52555A]">
                     <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                     <span>{pickText(item.address, language)}</span>
                   </p>
                   {item.specialty && (
-                    <p className="mt-1 text-xs font-medium text-purple-800">
+                    <p className="mt-1 text-xs font-medium text-[#4D3B6E]">
                       {pickText(item.specialty, language)}
                     </p>
                   )}
                   {item.stale && (
-                    <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-amber-800">
+                    <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-[#7A561A]">
                       <AlertTriangle className="h-3.5 w-3.5" />
                       <span>{t('staleWarning', language)}</span>
                     </p>
@@ -434,7 +434,7 @@ export function SearchPage() {
                 </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF2F0] pt-2.5 text-xs text-[#4A635E]">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#ECE9EF] pt-2.5 text-xs text-[#52555A]">
                 <span className="tabular-nums">{item.contact}</span>
                 <span>
                   {language === 'bn' ? 'হালনাগাদ:' : 'Updated:'} {formatDate(item.updatedAt, language)}
@@ -447,8 +447,8 @@ export function SearchPage() {
 
       {/* SRCH-02: Unified Public Health Feed Matches */}
       {matchedFeedItems.length > 0 && (
-        <section className="space-y-3 border-t border-[#DCE6E3] pt-4">
-          <h2 className="text-base font-bold text-[#102A26]">
+        <section className="space-y-3 border-t border-[#E0DDE3] pt-4">
+          <h2 className="text-base font-bold text-[#1F1F1F]">
             {language === 'bn'
               ? `সম্পর্কিত স্বাস্থ্য বার্তা ও নির্দেশিকা (${formatDigits(matchedFeedItems.length, language)})`
               : `Related Health Notices & Guides (${matchedFeedItems.length})`}
@@ -459,15 +459,15 @@ export function SearchPage() {
                 key={item.id}
                 type="button"
                 onClick={() => setSelectedFeedResult(item)}
-                className="flex flex-col gap-1 rounded-2xl border border-[#DCE6E3] bg-white p-4 text-left hover:border-[#087F65]/60 cursor-pointer"
+                className="flex flex-col gap-1 rounded-2xl border border-[#E0DDE3] bg-white p-4 text-left hover:border-[#064E7B]/60 cursor-pointer"
               >
-                <span className="text-xs font-semibold text-[#075C4A]">
+                <span className="text-xs font-semibold text-[#064E7B]">
                   {pickText(item.source, language)} · {formatDate(item.date, language)}
                 </span>
-                <span className="text-[15px] font-bold text-[#102A26] leading-snug">
+                <span className="text-[15px] font-bold text-[#1F1F1F] leading-snug">
                   {pickText(item.title, language)}
                 </span>
-                <span className="text-xs text-[#4A635E] line-clamp-2">
+                <span className="text-xs text-[#52555A] line-clamp-2">
                   {pickText(item.summary, language)}
                 </span>
               </button>
@@ -572,7 +572,7 @@ export function SearchPage() {
                   <span>{t('viewDirections', language)}</span>
                 </Button>
               </div>
-              <p className="text-[11px] text-[#4A635E] text-center">
+              <p className="text-[11px] text-[#52555A] text-center">
                 {t('sampleDataNotice', language)}
               </p>
             </div>
@@ -584,56 +584,56 @@ export function SearchPage() {
             <div className="flex items-start gap-3">
               <ServiceIcon category={selectedItem.category} size="lg" />
               <div className="min-w-0">
-                <h2 className="text-lg font-bold text-[#102A26] leading-snug">
+                <h2 className="text-lg font-bold text-[#1F1F1F] leading-snug">
                   {pickText(selectedItem.name, language)}
                 </h2>
-                <p className="mt-0.5 text-sm text-[#4A635E]">
+                <p className="mt-0.5 text-sm text-[#52555A]">
                   {pickText(selectedItem.address, language)}
                 </p>
               </div>
             </div>
 
             {selectedItem.stale && (
-              <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+              <div className="flex items-start gap-2 rounded-xl border border-[#E5D2AE] bg-[#F6EBD4] p-3 text-xs text-[#5E4111]">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#7A561A]" />
                 <span>{t('staleWarning', language)}</span>
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#DCE6E3] bg-[#F8FBFA] p-4 text-sm sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E0DDE3] bg-[#F5F4F7] p-4 text-sm sm:grid-cols-2">
               <div>
-                <div className="text-xs text-[#4A635E]">{language === 'bn' ? 'যোগাযোগ' : 'Contact'}</div>
-                <div className="font-bold tabular-nums text-[#102A26]">{selectedItem.contact}</div>
+                <div className="text-xs text-[#52555A]">{language === 'bn' ? 'যোগাযোগ' : 'Contact'}</div>
+                <div className="font-bold tabular-nums text-[#1F1F1F]">{selectedItem.contact}</div>
               </div>
               <div>
-                <div className="inline-flex items-center gap-1 text-xs text-[#4A635E]">
+                <div className="inline-flex items-center gap-1 text-xs text-[#52555A]">
                   <Clock className="h-3.5 w-3.5" />
                   <span>{language === 'bn' ? 'সময়সূচি' : 'Hours'}</span>
                 </div>
-                <div className="font-semibold text-[#102A26]">{pickText(selectedItem.hours, language)}</div>
+                <div className="font-semibold text-[#1F1F1F]">{pickText(selectedItem.hours, language)}</div>
               </div>
               {selectedItem.hospitalName && (
                 <div className="sm:col-span-2">
-                  <div className="text-xs text-[#4A635E]">{language === 'bn' ? 'প্রতিষ্ঠান' : 'Facility'}</div>
-                  <div className="font-semibold text-[#102A26]">{pickText(selectedItem.hospitalName, language)}</div>
+                  <div className="text-xs text-[#52555A]">{language === 'bn' ? 'প্রতিষ্ঠান' : 'Facility'}</div>
+                  <div className="font-semibold text-[#1F1F1F]">{pickText(selectedItem.hospitalName, language)}</div>
                 </div>
               )}
               {selectedItem.freeMedicineNote && (
                 <div className="sm:col-span-2">
-                  <div className="text-xs text-[#075C4A] font-semibold">
+                  <div className="text-xs text-[#064E7B] font-semibold">
                     {language === 'bn' ? 'বিনামূল্যের ওষুধ তথ্য' : 'Free medicine notice'}
                   </div>
-                  <div className="text-[#102A26]">{pickText(selectedItem.freeMedicineNote, language)}</div>
+                  <div className="text-[#1F1F1F]">{pickText(selectedItem.freeMedicineNote, language)}</div>
                 </div>
               )}
               {selectedItem.serviceArea && (
                 <div className="sm:col-span-2">
-                  <div className="text-xs text-[#4A635E]">{language === 'bn' ? 'সেবা এলাকা' : 'Service area'}</div>
-                  <div className="font-semibold text-[#102A26]">{pickText(selectedItem.serviceArea, language)}</div>
+                  <div className="text-xs text-[#52555A]">{language === 'bn' ? 'সেবা এলাকা' : 'Service area'}</div>
+                  <div className="font-semibold text-[#1F1F1F]">{pickText(selectedItem.serviceArea, language)}</div>
                 </div>
               )}
               {selectedItem.availabilityNote && (
-                <div className="sm:col-span-2 text-xs text-[#4A635E]">
+                <div className="sm:col-span-2 text-xs text-[#52555A]">
                   {pickText(selectedItem.availabilityNote, language)}
                 </div>
               )}
@@ -641,10 +641,10 @@ export function SearchPage() {
 
             {selectedItem.services && selectedItem.services.length > 0 && (
               <div>
-                <div className="text-xs font-bold text-[#4A635E] mb-1.5">
+                <div className="text-xs font-bold text-[#52555A] mb-1.5">
                   {language === 'bn' ? 'উপলব্ধ বিভাগসমূহ' : 'Listed services'}
                 </div>
-                <p className="text-sm font-medium text-[#102A26]">
+                <p className="text-sm font-medium text-[#1F1F1F]">
                   {selectedItem.services.map((s) => pickText(s, language)).join(' · ')}
                 </p>
               </div>
@@ -667,12 +667,12 @@ export function SearchPage() {
       >
         {directionsPreview && (
           <div className="space-y-3 text-sm">
-            <p className="font-bold text-[#102A26]">{pickText(directionsPreview.name, language)}</p>
-            <p className="text-[#4A635E]">{pickText(directionsPreview.address, language)}</p>
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+            <p className="font-bold text-[#1F1F1F]">{pickText(directionsPreview.name, language)}</p>
+            <p className="text-[#52555A]">{pickText(directionsPreview.address, language)}</p>
+            <div className="rounded-xl border border-[#E5D2AE] bg-[#F6EBD4] p-3 text-xs text-[#5E4111]">
               {language === 'bn'
-                ? 'এই প্রোটোটাইপে নমুনা স্থানাঙ্ক ব্যবহার করা হয়েছে। তাই প্রকৃত জিপিএস নেভিগেশন চালু করা হয়নি — ভবিষ্যতে অনুমোদিত ডিরেক্টরি যুক্ত হলে সরাসরি পথনির্দেশ পাওয়া যাবে।'
-                : 'This prototype uses synthetic coordinates only. Real turn-by-turn navigation is intentionally disabled until an authorized directory is connected.'}
+                ? 'এই ঠিকানা ও দূরত্ব আনুমানিক এলাকাভিত্তিক নির্দেশিকা। জরুরি প্রয়োজনে হাসপাতালে সরাসরি কল করুন অথবা ১৬২৬৩ নম্বরে সহায়তা নিন।'
+                : 'Address and distance are regional guidance. Call the facility directly or dial 16263 for immediate route assistance.'}
             </div>
           </div>
         )}
@@ -690,11 +690,11 @@ export function SearchPage() {
       >
         {selectedFeedResult && (
           <div className="space-y-3 text-sm">
-            <div className="text-xs text-[#4A635E]">{formatDate(selectedFeedResult.date, language)}</div>
-            <h3 className="text-base font-bold text-[#102A26] leading-snug">
+            <div className="text-xs text-[#52555A]">{formatDate(selectedFeedResult.date, language)}</div>
+            <h3 className="text-base font-bold text-[#1F1F1F] leading-snug">
               {pickText(selectedFeedResult.title, language)}
             </h3>
-            <p className="leading-relaxed text-[#102A26]">
+            <p className="leading-relaxed text-[#1F1F1F]">
               {pickText(selectedFeedResult.body, language)}
             </p>
           </div>

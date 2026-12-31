@@ -121,12 +121,12 @@ function SegmentedOtpBoxes({
               refs.current[idx + 1]?.focus();
             }
           }}
-          className={`h-14 w-full rounded-2xl border-2 text-center text-2xl font-bold tabular-nums text-[#102A26] outline-none transition-all ${
+          className={`h-14 w-full rounded-2xl border-2 text-center text-2xl font-bold tabular-nums text-[#1F1F1F] outline-none transition-all ${
             hasError
-              ? 'border-[#DC2626] bg-red-50/50'
+              ? 'border-[#B43232] bg-[#F8EAE6]'
               : digit
-              ? 'border-[#087F65] bg-[#E6F4F0]/60'
-              : 'border-[#CBD9D5] bg-white focus:border-[#087F65] focus:ring-4 focus:ring-[#087F65]/10'
+              ? 'border-[#064E7B] bg-[#E4EFF7]/70'
+              : 'border-[#DDD8DF] bg-white focus:border-[#064E7B] focus:ring-4 focus:ring-[#064E7B]/10'
           }`}
         />
       ))}
@@ -173,44 +173,44 @@ function PhoneFieldWithDemos({
       num: '01700000001',
       title: language === 'bn' ? 'রহিমা খাতুন' : 'Rahima Khatun',
       meta: language === 'bn' ? 'নিবন্ধিত · নারী' : 'Registered · Female',
-      tone: 'bg-teal-50 text-[#075C4A]',
+      tone: 'bg-[#E4EFF7] text-[#064E7B]',
     },
     {
       num: '01700000004',
       title: language === 'bn' ? 'করিম মিয়া' : 'Karim Mia',
       meta: language === 'bn' ? 'নিবন্ধিত · পুরুষ' : 'Registered · Male',
-      tone: 'bg-blue-50 text-blue-700',
+      tone: 'bg-[#E4ECF7] text-[#274978]',
     },
     {
       num: '01700000005',
       title: language === 'bn' ? 'পূর্বের কলার' : 'Prior caller',
       meta: language === 'bn' ? 'মিলবে (নতুন)' : 'Matched (new)',
-      tone: 'bg-emerald-50 text-emerald-700',
+      tone: 'bg-[#E6ECE5] text-[#3F4E37]',
     },
     {
       num: '01700000002',
       title: language === 'bn' ? 'একাধিক মিল' : 'Ambiguous match',
       meta: language === 'bn' ? 'ম্যানুয়াল ফর্ম' : 'Manual entry',
-      tone: 'bg-amber-50 text-amber-800',
+      tone: 'bg-[#F6EBD4] text-[#7A561A]',
     },
     {
       num: '01700000003',
       title: language === 'bn' ? 'কোনো মিল নেই' : 'No match',
       meta: language === 'bn' ? 'ফাঁকা ফর্ম' : 'Blank form',
-      tone: 'bg-slate-100 text-slate-700',
+      tone: 'bg-[#F5F4F7] text-[#52555A]',
     },
   ];
 
   return (
     <div ref={wrapRef} className="relative space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={inputId} className="text-sm font-bold text-[#0B1F1C]">
+        <label htmlFor={inputId} className="text-sm font-bold text-[#1F1F1F]">
           {t('mobileLabel', language)}
         </label>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="inline-flex items-center gap-1 text-xs font-bold text-[#044E3E] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-1 text-xs font-bold text-[#064E7B] hover:underline cursor-pointer"
         >
           <span>{language === 'bn' ? 'ডেমো নম্বর' : 'Demo numbers'}</span>
           <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -219,10 +219,10 @@ function PhoneFieldWithDemos({
 
       <div
         className={`flex min-h-[54px] items-center overflow-hidden rounded-2xl border-2 bg-white transition-colors ${
-          error ? 'border-[#B91C1C] bg-red-50/30' : 'border-[#B9CBC5] focus-within:border-[#066A54]'
+          error ? 'border-[#B43232] bg-[#F8EAE6]/40' : 'border-[#D4CFD8] focus-within:border-[#064E7B]'
         }`}
       >
-        <span className="flex h-full items-center gap-1.5 border-r border-[#C7D5D0] bg-[#F4F7F6] px-3.5 text-sm font-bold text-[#0B1F1C] shrink-0">
+        <span className="flex h-full items-center gap-1.5 border-r border-[#E0DDE3] bg-[#F5F4F7] px-3.5 text-sm font-bold text-[#1F1F1F] shrink-0">
           <span className="inline-flex h-4 w-6 items-center justify-center rounded-[3px] bg-[#006A4E]" aria-hidden="true">
             <span className="h-2.5 w-2.5 rounded-full bg-[#F42A41]" />
           </span>
@@ -250,7 +250,7 @@ function PhoneFieldWithDemos({
               onSubmit();
             }
           }}
-          className="h-full w-full bg-transparent px-3.5 text-base font-semibold tabular-nums tracking-wide text-[#0B1F1C] placeholder:font-normal placeholder:text-[#556B66] outline-none"
+          className="h-full w-full bg-transparent px-3.5 text-base font-semibold tabular-nums tracking-wide text-[#1F1F1F] placeholder:font-normal placeholder:text-[#6B6F76] outline-none"
         />
       </div>
 
@@ -258,19 +258,19 @@ function PhoneFieldWithDemos({
         <div
           role="listbox"
           aria-label={language === 'bn' ? 'দ্রুত ডেমো নম্বর তালিকা' : 'Quick demo numbers'}
-          className="absolute left-0 right-0 z-30 mt-1 overflow-hidden rounded-2xl border border-[#B9CBC5] bg-white shadow-[0_14px_34px_rgba(11,31,28,0.16)]"
+          className="absolute left-0 right-0 z-30 mt-1 overflow-hidden rounded-2xl border border-[#DDD8DF] bg-white shadow-[0_14px_34px_rgba(31,31,31,0.16)]"
         >
-          <div className="flex items-center justify-between border-b border-[#DCE6E3] bg-[#F4F7F6] px-3.5 py-2 text-[11px] font-bold text-[#314A45]">
+          <div className="flex items-center justify-between border-b border-[#E0DDE3] bg-[#F5F4F7] px-3.5 py-2 text-[11px] font-bold text-[#52555A]">
             <span>{language === 'bn' ? 'ট্যাপ করে ডেমো নম্বর বসান' : 'Tap a demo number to fill'}</span>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded px-1.5 py-0.5 text-[#044E3E] hover:bg-[#E3F3EE] cursor-pointer"
+              className="rounded px-1.5 py-0.5 text-[#064E7B] hover:bg-[#E4EFF7] cursor-pointer"
             >
               {language === 'bn' ? 'বন্ধ' : 'Close'}
             </button>
           </div>
-          <div className="max-h-52 divide-y divide-[#EDF2F0] overflow-y-auto">
+          <div className="max-h-52 divide-y divide-[#ECE9EF] overflow-y-auto">
             {demoFixtures.map((fx) => (
               <button
                 key={fx.num}
@@ -281,11 +281,11 @@ function PhoneFieldWithDemos({
                   onChange(fx.num);
                   setOpen(false);
                 }}
-                className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[#E3F3EE]/70 cursor-pointer"
+                className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[#F5F4F7] cursor-pointer"
               >
                 <div className="min-w-0">
-                  <div className="text-sm font-bold tabular-nums text-[#0B1F1C]">{fx.num}</div>
-                  <div className="truncate text-xs font-medium text-[#314A45]">{fx.title}</div>
+                  <div className="text-sm font-bold tabular-nums text-[#1F1F1F]">{fx.num}</div>
+                  <div className="truncate text-xs font-medium text-[#52555A]">{fx.title}</div>
                 </div>
                 <span className={`shrink-0 rounded-lg px-2 py-0.5 text-[11px] font-bold ${fx.tone}`}>
                   {fx.meta}
@@ -296,14 +296,14 @@ function PhoneFieldWithDemos({
         </div>
       )}
 
-      <p className="text-xs font-medium text-[#314A45]">
+      <p className="text-xs font-medium text-[#52555A]">
         {language === 'bn'
           ? 'আপনার মোবাইল নম্বর কখনোই প্রকাশ্যে দেখানো হবে না।'
           : 'Your number will never be shown publicly.'}
       </p>
 
       {error && (
-        <p role="alert" className="text-sm font-semibold text-[#991B1B]">
+        <p role="alert" className="text-sm font-semibold text-[#9B2C27]">
           {error}
         </p>
       )}
@@ -634,39 +634,39 @@ export function AuthFlowPage() {
       onClick={(e) => {
         if (e.target === e.currentTarget) closeAuthModal();
       }}
-      className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1F1C]/45 backdrop-blur-[2px] md:flex md:items-center md:justify-center md:p-6 animate-fade-in"
+      className="fixed inset-0 z-50 overflow-y-auto bg-[#1F1F1F]/45 backdrop-blur-[2px] md:flex md:items-center md:justify-center md:p-6 animate-fade-in"
     >
-      <div className="flex min-h-[100dvh] w-full flex-col bg-white md:min-h-[640px] md:max-h-[92vh] md:max-w-lg md:overflow-hidden md:rounded-[32px] md:border md:border-[#C7D5D0] md:shadow-[0_24px_70px_rgba(6,106,84,0.18)]">
+      <div className="flex min-h-[100dvh] w-full flex-col bg-white md:min-h-[640px] md:max-h-[92vh] md:max-w-lg md:overflow-hidden md:rounded-[32px] md:border md:border-[#DDD8DF] md:shadow-[0_24px_70px_rgba(31,31,31,0.18)]">
         {/* Top bar — only shown cleanly inside stepper & login OTP */}
         {(mode === 'register' && signupStep !== 'success') || (mode === 'login' && loginStep === 'otp') ? (
-          <div className="sticky top-0 z-20 shrink-0 border-b border-[#E7EFECEB] bg-white/95 px-4 pt-safe backdrop-blur-md">
+          <div className="sticky top-0 z-20 shrink-0 border-b border-[#E8E5EC] bg-white/95 px-4 pt-safe backdrop-blur-md">
             <div className="flex h-14 items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
                 <button
                   type="button"
                   onClick={handleBack}
                   aria-label={t('back', language)}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F1F6F4] text-[#102A26] hover:bg-[#E2EFEA] cursor-pointer"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F5F4F7] text-[#1F1F1F] hover:bg-[#E4EFF7] cursor-pointer"
                 >
                   <ArrowLeft className="h-5 w-5" />
                 </button>
-                <span className="truncate text-sm font-bold text-[#3A5651]">
+                <span className="truncate text-sm font-bold text-[#52555A]">
                   {mode === 'login' ? t('login', language) : language === 'bn' ? 'অ্যাকাউন্ট তৈরি' : 'Create account'}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={toggleLanguage}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#DCE6E3] bg-[#F8FBFA] px-2.5 text-xs font-semibold text-[#075C4A] cursor-pointer"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#DDD8DF] bg-[#F5F4F7] px-2.5 text-xs font-semibold text-[#1F1F1F] cursor-pointer"
               >
-                <Globe className="h-3.5 w-3.5" />
+                <Globe className="h-3.5 w-3.5 text-[#064E7B]" />
                 <span>{language === 'bn' ? 'EN' : 'বাংলা'}</span>
               </button>
             </div>
 
             {mode === 'register' && (
               <div className="pb-3">
-                <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[#4A635E]">
+                <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[#52555A]">
                   <span>
                     {language === 'bn'
                       ? `ধাপ ${formatDigits(progress.index, language)} / ${formatDigits(progress.total, language)} · ${progress.label.bn}`
@@ -680,10 +680,10 @@ export function AuthFlowPage() {
                       key={i}
                       className={`h-1.5 rounded-full transition-colors ${
                         i < progress.index - 1
-                          ? 'bg-[#0D9488]'
+                          ? 'bg-[#064E7B]'
                           : i === progress.index - 1
-                          ? 'bg-[#075C4A]'
-                          : 'bg-[#E2ECE9]'
+                          ? 'bg-[#1F1F1F]'
+                          : 'bg-[#E0DDE3]'
                       }`}
                     />
                   ))}
@@ -693,11 +693,11 @@ export function AuthFlowPage() {
           </div>
         ) : null}
 
-        {/* LOGIN — MOBILE LANDING (Illustrated Hero) */}
+        {/* LOGIN — MOBILE LANDING (Telehealth-matched Illustrated Hero + Prominent Brand Seal) */}
         {mode === 'login' && loginStep === 'mobile' && (
           <div className="flex flex-1 flex-col justify-between overflow-y-auto animate-page-in">
             <div>
-              <div className="relative h-56 w-full overflow-hidden bg-[#F2FAF7] sm:h-64">
+              <div className="relative h-40 w-full overflow-hidden bg-gradient-to-b from-[#E4EFF7] to-white sm:h-48">
                 <img
                   src={ART_ASSETS.authTrustShield}
                   alt=""
@@ -705,42 +705,43 @@ export function AuthFlowPage() {
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover object-center"
                 />
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white via-white/85 to-transparent" />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white via-white/90 to-transparent" />
                 <button
                   type="button"
                   onClick={closeAuthModal}
                   aria-label={t('back', language)}
-                  className="absolute top-4 left-4 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-[#102A26] shadow-sm hover:bg-white cursor-pointer"
+                  className="absolute top-3.5 left-3.5 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[#1F1F1F] shadow-sm backdrop-blur-sm hover:bg-white cursor-pointer"
                 >
                   <ArrowLeft className="h-5 w-5" />
                 </button>
                 <button
                   type="button"
                   onClick={toggleLanguage}
-                  className="absolute top-4 right-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white/90 px-3 text-xs font-bold text-[#075C4A] shadow-sm hover:bg-white cursor-pointer"
+                  className="absolute top-3.5 right-3.5 inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#DDD8DF] bg-white/95 px-3 text-xs font-bold text-[#1F1F1F] shadow-sm backdrop-blur-sm hover:bg-white cursor-pointer"
                 >
-                  <Globe className="h-3.5 w-3.5" />
+                  <Globe className="h-3.5 w-3.5 text-[#064E7B]" />
                   <span>{language === 'bn' ? 'EN' : 'বাংলা'}</span>
                 </button>
               </div>
 
-              <div className="space-y-4 px-6 pt-2 pb-4">
-                <div className="flex items-start gap-3">
-                  <BrandSymbol className="h-12 w-12 shrink-0 mt-0.5" />
-                  <div className="min-w-0">
-                    <h1 className="text-2xl font-extrabold tracking-tight text-[#044E3E]">
-                      {language === 'bn' ? 'স্বাস্থ্য বাতায়নে স্বাগতম' : 'Welcome to Shastho Batayon'}
-                    </h1>
-                    <p className="mt-1 text-sm font-medium text-[#314A45]">
-                      {language === 'bn'
-                        ? 'আপনার ব্যক্তিগত স্বাস্থ্য তথ্য ও রিপোর্ট সংরক্ষণ করতে লগইন করুন।'
-                        : 'Log in to save your health reminders, reports, and family care.'}
-                    </p>
-                  </div>
+              <div className="relative z-10 -mt-12 px-6 text-center">
+                <div className="mx-auto mb-2.5 inline-flex h-24 w-24 items-center justify-center rounded-full bg-white p-1.5 shadow-[0_10px_28px_rgba(6,78,123,0.18)] ring-2 ring-[#E4EFF7]">
+                  <BrandSymbol className="h-[86px] w-[86px]" />
                 </div>
+                <h1 className="text-2xl font-extrabold tracking-tight text-[#064E7B] sm:text-[26px]">
+                  {language === 'bn' ? 'স্বাস্থ্য বাতায়নে স্বাগতম' : 'Welcome to Shastho Batayon'}
+                </h1>
+                <p className="mt-1 text-xs font-semibold text-[#52555A] sm:text-sm">
+                  {language === 'bn'
+                    ? 'আপনার ব্যক্তিগত স্বাস্থ্য তথ্য ও রিপোর্ট সংরক্ষণ করতে লগইন করুন'
+                    : 'Sign in with your mobile number for health reminders and records'}
+                </p>
+                <div className="mx-auto mt-3 h-px w-12 bg-[#DDD8DF]" aria-hidden="true" />
+              </div>
 
+              <div className="space-y-4 px-6 pt-4 pb-2">
                 {isOffline && (
-                  <div className="flex items-center gap-2.5 rounded-2xl border border-[#EBD198] bg-[#FDF4E2] px-3.5 py-2.5 text-xs font-semibold text-[#92400E]">
+                  <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5D2AE] bg-[#F6EBD4] px-3.5 py-2.5 text-xs font-semibold text-[#5E4111]">
                     <WifiOff className="h-4 w-4 shrink-0" />
                     <span>
                       {language === 'bn'
@@ -763,21 +764,21 @@ export function AuthFlowPage() {
               </div>
             </div>
 
-            <div className="space-y-3 px-6 pt-3 pb-6">
+            <div className="space-y-2.5 px-6 pt-3 pb-6">
               <button
                 type="button"
                 disabled={isOffline}
                 onClick={() => issueChallenge(mobile, 'login')}
-                className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#066A54] px-6 text-base font-bold text-white shadow-[0_8px_22px_rgba(6,106,84,0.24)] transition-colors hover:bg-[#044E3E] disabled:opacity-50 cursor-pointer"
+                className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#064E7B] px-6 text-base font-bold text-white shadow-[0_10px_24px_rgba(6,78,123,0.28)] transition-colors hover:bg-[#043B5E] disabled:opacity-50 cursor-pointer"
               >
                 <span>{language === 'bn' ? 'এগিয়ে যান' : 'Continue'}</span>
                 <ArrowRight className="h-5 w-5" />
               </button>
 
-              <div className="flex items-center gap-3 py-0.5 text-xs font-semibold text-[#4A625D]">
-                <span className="h-px flex-1 bg-[#DCE6E3]" />
+              <div className="flex items-center gap-3 py-0.5 text-xs font-semibold text-[#52555A]">
+                <span className="h-px flex-1 bg-[#E0DDE3]" />
                 <span>{language === 'bn' ? 'অথবা' : 'or'}</span>
-                <span className="h-px flex-1 bg-[#DCE6E3]" />
+                <span className="h-px flex-1 bg-[#E0DDE3]" />
               </div>
 
               <button
@@ -787,10 +788,10 @@ export function AuthFlowPage() {
                   setSignupStep('intro');
                   setError('');
                 }}
-                className="inline-flex min-h-[50px] w-full items-center justify-center gap-1.5 rounded-full border-2 border-[#C7D5D0] bg-white px-5 text-sm font-semibold text-[#0B1F1C] transition-colors hover:border-[#066A54] hover:bg-[#E3F3EE] cursor-pointer"
+                className="inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-full border-2 border-[#DDD8DF] bg-white px-5 text-sm font-semibold text-[#1F1F1F] transition-colors hover:border-[#064E7B] hover:bg-[#E4EFF7] cursor-pointer"
               >
                 <span>{language === 'bn' ? 'নতুন ব্যবহারকারী?' : 'New user?'}</span>
-                <strong className="text-[#044E3E]">
+                <strong className="text-[#064E7B]">
                   {language === 'bn' ? 'অ্যাকাউন্ট খুলুন →' : 'Create account →'}
                 </strong>
               </button>
@@ -798,7 +799,7 @@ export function AuthFlowPage() {
               <button
                 type="button"
                 onClick={closeAuthModal}
-                className="inline-flex min-h-[42px] w-full items-center justify-center rounded-full text-xs font-bold text-[#314A45] hover:text-[#044E3E] cursor-pointer"
+                className="inline-flex min-h-[40px] w-full items-center justify-center rounded-full text-xs font-bold text-[#52555A] hover:text-[#1F1F1F] cursor-pointer"
               >
                 {language === 'bn' ? 'অতিথি হিসেবে চালিয়ে যান' : 'Continue as guest'}
               </button>
@@ -811,21 +812,21 @@ export function AuthFlowPage() {
           <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-6 animate-page-in">
             <div className="space-y-6">
               <div>
-                <h1 className="text-2xl font-extrabold text-[#102A26]">
+                <h1 className="text-2xl font-extrabold text-[#1F1F1F]">
                   {language === 'bn' ? 'ওটিপি যাচাই করুন' : 'Verify OTP'}
                 </h1>
-                <p className="mt-1 text-sm text-[#4A635E]">
+                <p className="mt-1 text-sm text-[#52555A]">
                   {language === 'bn'
                     ? `${mobile} নম্বরে পাঠানো ৬ সংখ্যার কোডটি লিখুন।`
                     : `Enter the 6-digit verification code sent to ${mobile}.`}
                 </p>
               </div>
 
-              <div className="flex items-start gap-3 rounded-2xl bg-[#E6F4F0]/80 px-4 py-3 text-xs text-[#075C4A]">
-                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#087F65]" />
+              <div className="flex items-start gap-3 rounded-2xl bg-[#E4EFF7]/90 px-4 py-3 text-xs text-[#064E7B]">
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#064E7B]" />
                 <div className="space-y-0.5">
                   <p className="font-bold">{t('demoOtpNote', language)}</p>
-                  <p className="tabular-nums text-[#075C4A]/90">
+                  <p className="tabular-nums text-[#064E7B]/90">
                     {expirySeconds > 0
                       ? language === 'bn'
                         ? `মেয়াদ শেষ হবে ${formatCountdown(expirySeconds)} পরে`
@@ -838,7 +839,7 @@ export function AuthFlowPage() {
               </div>
 
               <div className="space-y-2.5">
-                <label htmlFor="auth-otp-0" className="block text-sm font-bold text-[#102A26]">
+                <label htmlFor="auth-otp-0" className="block text-sm font-bold text-[#1F1F1F]">
                   {t('otpLabel', language)}
                 </label>
                 <SegmentedOtpBoxes
@@ -851,7 +852,7 @@ export function AuthFlowPage() {
                   ariaLabelPrefix={language === 'bn' ? 'ওটিপি অঙ্ক' : 'OTP digit'}
                 />
                 {error && (
-                  <p role="alert" className="text-sm font-medium text-[#B91C1C]">
+                  <p role="alert" className="text-sm font-medium text-[#9B2C27]">
                     {error}
                   </p>
                 )}
@@ -862,7 +863,7 @@ export function AuthFlowPage() {
                   type="button"
                   disabled={resendTimer > 0 || isOffline}
                   onClick={() => issueChallenge(mobile, mode, true)}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[#075C4A] disabled:text-[#86A09A] cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[#064E7B] disabled:text-[#8E9299] cursor-pointer"
                 >
                   {resendTimer > 0
                     ? `${t('resendOtp', language)} (${formatDigits(resendTimer, language)}s)`
@@ -876,7 +877,7 @@ export function AuthFlowPage() {
                 type="button"
                 disabled={isOffline || expirySeconds <= 0}
                 onClick={handleVerifyOtp}
-                className="inline-flex min-h-[54px] w-full items-center justify-center rounded-full bg-[#075C4A] px-6 text-base font-bold text-white shadow-[0_8px_22px_rgba(7,92,74,0.24)] hover:bg-[#054A3B] disabled:opacity-50 cursor-pointer"
+                className="inline-flex min-h-[54px] w-full items-center justify-center rounded-full bg-[#064E7B] px-6 text-base font-bold text-white shadow-[0_8px_22px_rgba(6,78,123,0.24)] hover:bg-[#043B5E] disabled:opacity-50 cursor-pointer"
               >
                 {t('verifyOtp', language)}
               </button>
@@ -889,10 +890,10 @@ export function AuthFlowPage() {
           <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-6 animate-page-in">
             <div className="space-y-6">
               <div>
-                <h1 className="text-2xl font-extrabold text-[#102A26]">
+                <h1 className="text-2xl font-extrabold text-[#1F1F1F]">
                   {language === 'bn' ? 'স্বাস্থ্য বাতায়ন আপনার পাশে' : 'Your health, all in one place'}
                 </h1>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#4A635E]">
+                <p className="mt-1.5 text-sm leading-relaxed text-[#52555A]">
                   {language === 'bn'
                     ? 'ব্যক্তিগত স্বাস্থ্য ট্র্যাকিং, রিপোর্ট সংরক্ষণ ও পরিবারের যত্নের জন্য সহজ অ্যাকাউন্ট।'
                     : 'A simple, private account for preventive tracking, saved medical reports, and family care.'}
@@ -902,22 +903,22 @@ export function AuthFlowPage() {
               <div className="space-y-3">
                 {[
                   {
-                    bg: 'bg-[#E6F7F7]',
-                    iconColor: 'text-[#0891B2]',
+                    bg: 'bg-[#E4ECF7]',
+                    iconColor: 'text-[#274978]',
                     Icon: CalendarHeart,
                     title: language === 'bn' ? 'টিকা ও স্বাস্থ্য স্মরণিকা' : 'Vaccine & care reminders',
                     desc: language === 'bn' ? 'নিজের ও শিশুর প্রয়োজনীয় সময়সূচি মনে রাখুন' : 'Track upcoming schedules for you and family',
                   },
                   {
-                    bg: 'bg-[#F3F0FF]',
-                    iconColor: 'text-[#7C3AED]',
+                    bg: 'bg-[#EDEAEF]',
+                    iconColor: 'text-[#4D3B6E]',
                     Icon: FileText,
                     title: language === 'bn' ? 'রিপোর্ট সংরক্ষণ ও কিউআর শেয়ার' : 'Saved reports & QR doctor share',
                     desc: language === 'bn' ? 'সকল মেডিকেল রিপোর্ট একসাথে ও সহজে শেয়ারযোগ্য' : 'Keep lab reports organized with temporary doctor QR',
                   },
                   {
-                    bg: 'bg-[#FFF7E6]',
-                    iconColor: 'text-[#D97706]',
+                    bg: 'bg-[#F3EDE2]',
+                    iconColor: 'text-[#6B5435]',
                     Icon: Users,
                     title: language === 'bn' ? 'আপনার তথ্য সম্পূর্ণ গোপন থাকে' : 'Private & citizen-controlled',
                     desc: language === 'bn' ? 'সম্মতি ছাড়া কোনো তথ্য অন্য কেউ দেখতে পারবে না' : 'Family sharing stays strictly under your permission',
@@ -930,8 +931,8 @@ export function AuthFlowPage() {
                         <Icon className="h-5 w-5" />
                       </span>
                       <div className="min-w-0">
-                        <div className="text-sm font-bold text-[#102A26]">{item.title}</div>
-                        <div className="text-xs text-[#4A635E]">{item.desc}</div>
+                        <div className="text-sm font-bold text-[#1F1F1F]">{item.title}</div>
+                        <div className="text-xs text-[#52555A]">{item.desc}</div>
                       </div>
                     </div>
                   );
@@ -943,7 +944,7 @@ export function AuthFlowPage() {
               <button
                 type="button"
                 onClick={() => setSignupStep('phone')}
-                className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#075C4A] px-6 text-base font-bold text-white shadow-[0_8px_22px_rgba(7,92,74,0.24)] hover:bg-[#054A3B] cursor-pointer"
+                className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#064E7B] px-6 text-base font-bold text-white shadow-[0_8px_22px_rgba(6,78,123,0.24)] hover:bg-[#043B5E] cursor-pointer"
               >
                 <span>{language === 'bn' ? 'শুরু করুন' : 'Get started'}</span>
                 <ArrowRight className="h-5 w-5" />
@@ -954,7 +955,7 @@ export function AuthFlowPage() {
                   setMode('login');
                   setLoginStep('mobile');
                 }}
-                className="inline-flex min-h-[44px] w-full items-center justify-center text-sm font-semibold text-[#4A635E] hover:text-[#075C4A] cursor-pointer"
+                className="inline-flex min-h-[44px] w-full items-center justify-center text-sm font-semibold text-[#52555A] hover:text-[#1F1F1F] cursor-pointer"
               >
                 {language === 'bn' ? 'লগইনে ফিরে যান' : 'Back to login'}
               </button>
@@ -967,10 +968,10 @@ export function AuthFlowPage() {
           <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-6 animate-page-in">
             <div className="space-y-5">
               <div>
-                <h1 className="text-2xl font-extrabold text-[#102A26]">
+                <h1 className="text-2xl font-extrabold text-[#1F1F1F]">
                   {language === 'bn' ? 'আপনার মোবাইল নম্বর দিন' : 'Enter your phone number'}
                 </h1>
-                <p className="mt-1 text-sm text-[#4A635E]">
+                <p className="mt-1 text-sm text-[#52555A]">
                   {language === 'bn'
                     ? 'নম্বর যাচাই করতে একটি ডেমো ওটিপি কোড পাঠানো হবে।'
                     : "We'll send a demo OTP to verify your number."}
@@ -994,7 +995,7 @@ export function AuthFlowPage() {
                 type="button"
                 disabled={isOffline}
                 onClick={() => issueChallenge(mobile, 'register')}
-                className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#075C4A] px-6 text-base font-bold text-white shadow-[0_8px_22px_rgba(7,92,74,0.24)] hover:bg-[#054A3B] disabled:opacity-50 cursor-pointer"
+                className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#064E7B] px-6 text-base font-bold text-white shadow-[0_8px_22px_rgba(6,78,123,0.24)] hover:bg-[#043B5E] disabled:opacity-50 cursor-pointer"
               >
                 <span>{t('requestOtp', language)}</span>
                 <ArrowRight className="h-5 w-5" />
@@ -1007,14 +1008,14 @@ export function AuthFlowPage() {
         {mode === 'register' && signupStep === 'prior_caller' && (
           <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-6 animate-page-in">
             <div className="space-y-6">
-              <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#2563EB]">
+              <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E4ECF7] text-[#274978]">
                 <Phone className="h-7 w-7" />
               </span>
               <div>
-                <h1 className="text-2xl font-extrabold text-[#102A26]">
+                <h1 className="text-2xl font-extrabold text-[#1F1F1F]">
                   {t('priorCallerQuestion', language)}
                 </h1>
-                <p className="mt-2 text-sm leading-relaxed text-[#4A635E]">
+                <p className="mt-2 text-sm leading-relaxed text-[#52555A]">
                   {language === 'bn'
                     ? 'হ্যাঁ হলে নমুনা কলার রেকর্ড থেকে তথ্য স্বয়ংক্রিয়ভাবে বসানো হবে; না হলে ফাঁকা ফর্ম পাবেন।'
                     : 'Selecting Yes checks sample caller records to pre-fill your form. Selecting No opens a blank form.'}
@@ -1025,33 +1026,33 @@ export function AuthFlowPage() {
                 <button
                   type="button"
                   onClick={() => handlePriorCallerChoice(true)}
-                  className="flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#087F65] bg-[#E6F4F0]/70 px-5 py-4 text-left transition-colors hover:bg-[#D5EEE7] cursor-pointer"
+                  className="flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#064E7B] bg-[#E4EFF7]/80 px-5 py-4 text-left transition-colors hover:bg-[#D6E7F5] cursor-pointer"
                 >
                   <div>
-                    <div className="text-base font-bold text-[#075C4A]">
+                    <div className="text-base font-bold text-[#064E7B]">
                       {t('yes', language)} — {language === 'bn' ? 'পূর্বের তথ্য খুঁজুন' : 'Match my info'}
                     </div>
-                    <div className="text-xs text-[#3A5651]">
+                    <div className="text-xs text-[#52555A]">
                       {language === 'bn' ? 'আগে ১৬২৬৩ নম্বরে কল করে থাকলে' : 'I have called 16263 before'}
                     </div>
                   </div>
-                  <ArrowRight className="h-5 w-5 shrink-0 text-[#075C4A]" />
+                  <ArrowRight className="h-5 w-5 shrink-0 text-[#064E7B]" />
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handlePriorCallerChoice(false)}
-                  className="flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#DCE6E3] bg-white px-5 py-4 text-left transition-colors hover:border-[#087F65] cursor-pointer"
+                  className="flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#E0DDE3] bg-white px-5 py-4 text-left transition-colors hover:border-[#064E7B] cursor-pointer"
                 >
                   <div>
-                    <div className="text-base font-bold text-[#102A26]">
+                    <div className="text-base font-bold text-[#1F1F1F]">
                       {t('no', language)} — {language === 'bn' ? 'ফাঁকা ফর্ম পূরণ করুন' : 'Start with blank form'}
                     </div>
-                    <div className="text-xs text-[#4A635E]">
+                    <div className="text-xs text-[#52555A]">
                       {language === 'bn' ? 'আমি প্রথমবার ব্যবহার করছি' : 'This is my first time using 16263'}
                     </div>
                   </div>
-                  <ArrowRight className="h-5 w-5 shrink-0 text-[#4A635E]" />
+                  <ArrowRight className="h-5 w-5 shrink-0 text-[#52555A]" />
                 </button>
               </div>
             </div>
@@ -1062,8 +1063,8 @@ export function AuthFlowPage() {
         {mode === 'register' && signupStep === 'match_notice' && (
           <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-6 animate-page-in">
             <div className="space-y-5">
-              <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
-                <AlertCircle className="mt-0.5 h-6 w-6 shrink-0 text-amber-700" />
+              <div className="flex items-start gap-3 rounded-2xl border border-[#E5D2AE] bg-[#F6EBD4] p-4 text-[#5E4111]">
+                <AlertCircle className="mt-0.5 h-6 w-6 shrink-0 text-[#7A561A]" />
                 <div>
                   <h1 className="text-lg font-bold">
                     {matchStatus === 'ambiguous'
@@ -1087,7 +1088,7 @@ export function AuthFlowPage() {
               <button
                 type="button"
                 onClick={() => setSignupStep('details')}
-                className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#075C4A] px-6 text-base font-bold text-white hover:bg-[#054A3B] cursor-pointer"
+                className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#064E7B] px-6 text-base font-bold text-white hover:bg-[#043B5E] cursor-pointer"
               >
                 <span>{language === 'bn' ? 'নিজে তথ্য পূরণ করুন' : 'Continue manually'}</span>
                 <ArrowRight className="h-5 w-5" />
@@ -1101,17 +1102,17 @@ export function AuthFlowPage() {
           <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-5 animate-page-in">
             <div className="space-y-4">
               <div>
-                <h1 className="text-2xl font-extrabold text-[#102A26]">
+                <h1 className="text-2xl font-extrabold text-[#1F1F1F]">
                   {language === 'bn' ? 'ব্যক্তিগত তথ্য' : 'Your details'}
                 </h1>
-                <p className="mt-0.5 text-xs text-[#4A635E]">
+                <p className="mt-0.5 text-xs text-[#52555A]">
                   {language === 'bn' ? 'প্রয়োজনীয় তথ্য যাচাই ও সম্মতি নিশ্চিত করুন।' : 'Confirm your basic details and privacy consents.'}
                 </p>
               </div>
 
               {matchStatus === 'matched' && (
-                <div className="flex items-center gap-2 rounded-2xl bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#087F65]" />
+                <div className="flex items-center gap-2 rounded-2xl bg-[#E6ECE5] px-3.5 py-2.5 text-xs font-medium text-[#3F4E37]">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#064E7B]" />
                   <span>
                     {language === 'bn'
                       ? 'নমুনা কলার রেকর্ড থেকে তথ্য বসানো হয়েছে — যাচাই করুন।'
@@ -1126,7 +1127,7 @@ export function AuthFlowPage() {
                   label={t('mobileLabel', language)}
                   value={mobile}
                   readOnly
-                  className="bg-[#F1F5F3] text-[#4A635E] tabular-nums"
+                  className="bg-[#ECEBE9] text-[#52555A] tabular-nums"
                 />
                 <Input
                   id="reg-name"
@@ -1220,18 +1221,18 @@ export function AuthFlowPage() {
                   />
                 </div>
 
-                <div className="space-y-2.5 rounded-2xl bg-[#F4F9F7] p-4 text-xs text-[#102A26]">
+                <div className="space-y-2.5 rounded-2xl border border-[#E0DDE3] bg-[#F5F4F7] p-4 text-xs text-[#1F1F1F]">
                   <label className="flex items-start gap-2.5 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={form.consentTerms}
                       onChange={(e) => setForm((f) => ({ ...f, consentTerms: e.target.checked }))}
-                      className="mt-0.5 h-4 w-4 accent-[#087F65]"
+                      className="mt-0.5 h-4 w-4 accent-[#064E7B]"
                     />
                     <span>
                       {language === 'bn'
-                        ? 'আমি প্রোটোটাইপ অ্যাকাউন্ট শর্তাবলি মেনে নিচ্ছি। *'
-                        : 'I accept the prototype account terms. *'}
+                        ? 'আমি স্বাস্থ্য বাতায়ন অ্যাকাউন্টের শর্তাবলি মেনে নিচ্ছি। *'
+                        : 'I accept the Shastho Batayon account terms. *'}
                     </span>
                   </label>
                   <label className="flex items-start gap-2.5 cursor-pointer">
@@ -1239,18 +1240,18 @@ export function AuthFlowPage() {
                       type="checkbox"
                       checked={form.consentRecords}
                       onChange={(e) => setForm((f) => ({ ...f, consentRecords: e.target.checked }))}
-                      className="mt-0.5 h-4 w-4 accent-[#087F65]"
+                      className="mt-0.5 h-4 w-4 accent-[#064E7B]"
                     />
                     <span>
                       {language === 'bn'
-                        ? 'এই ব্রাউজারে নমুনা স্বাস্থ্য তথ্য সংরক্ষণে সম্মতি দিচ্ছি। *'
-                        : 'I consent to storing sample health records locally. *'}
+                        ? 'এই ডিভাইসে আমার স্বাস্থ্য তথ্য সংরক্ষণে সম্মতি দিচ্ছি। *'
+                        : 'I consent to storing my health records locally on this device. *'}
                     </span>
                   </label>
                 </div>
 
                 {error && (
-                  <p role="alert" className="text-sm font-medium text-[#B91C1C]">
+                  <p role="alert" className="text-sm font-medium text-[#9B2C27]">
                     {error}
                   </p>
                 )}
@@ -1261,7 +1262,7 @@ export function AuthFlowPage() {
               <button
                 type="button"
                 onClick={handleDetailsNext}
-                className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#075C4A] px-6 text-base font-bold text-white hover:bg-[#054A3B] cursor-pointer"
+                className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#064E7B] px-6 text-base font-bold text-white hover:bg-[#043B5E] cursor-pointer"
               >
                 <span>{t('next', language)}</span>
                 <ArrowRight className="h-5 w-5" />
@@ -1275,10 +1276,10 @@ export function AuthFlowPage() {
           <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-5 animate-page-in">
             <div className="space-y-4">
               <div>
-                <h1 className="text-2xl font-extrabold text-[#102A26]">
+                <h1 className="text-2xl font-extrabold text-[#1F1F1F]">
                   {language === 'bn' ? 'আপনার প্রয়োজনীয় মডিউল বেছে নিন' : 'Choose your health modules'}
                 </h1>
-                <p className="mt-1 text-sm text-[#4A635E]">
+                <p className="mt-1 text-sm text-[#52555A]">
                   {language === 'bn'
                     ? 'পরে ড্যাশবোর্ড থেকে যেকোনো সময় পরিবর্তন করতে পারবেন।'
                     : 'Only selected cards appear on your Dashboard. Change anytime.'}
@@ -1302,24 +1303,24 @@ export function AuthFlowPage() {
                       }
                       className={`flex w-full items-center justify-between gap-3 rounded-2xl border-2 p-3.5 text-left transition-colors cursor-pointer ${
                         active
-                          ? 'border-[#087F65] bg-[#E6F4F0]/65'
-                          : 'border-[#E2ECE9] bg-white hover:border-[#BBDAD2]'
+                          ? 'border-[#064E7B] bg-[#E4EFF7]/70'
+                          : 'border-[#E0DDE3] bg-white hover:border-[#B9CFE2]'
                       }`}
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <ModuleIcon moduleId={id} size="sm" />
                         <div className="min-w-0">
-                          <div className="text-sm font-bold text-[#102A26]">
+                          <div className="text-sm font-bold text-[#1F1F1F]">
                             {pickText(meta.title, language)}
                           </div>
-                          <div className="truncate text-xs text-[#4A635E]">
+                          <div className="truncate text-xs text-[#52555A]">
                             {pickText(meta.desc, language)}
                           </div>
                         </div>
                       </div>
                       <span
                         className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
-                          active ? 'bg-[#075C4A]' : 'bg-[#CBD9D5]'
+                          active ? 'bg-[#064E7B]' : 'bg-[#DDD8DF]'
                         }`}
                       >
                         <span
@@ -1338,7 +1339,7 @@ export function AuthFlowPage() {
               <button
                 type="button"
                 onClick={() => handleFinishRegistration(chosenModules)}
-                className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#075C4A] px-6 text-base font-bold text-white hover:bg-[#054A3B] cursor-pointer"
+                className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#064E7B] px-6 text-base font-bold text-white hover:bg-[#043B5E] cursor-pointer"
               >
                 <span>{language === 'bn' ? 'সংরক্ষণ ও সম্পন্ন করুন' : 'Save and continue'}</span>
                 <ArrowRight className="h-5 w-5" />
@@ -1346,7 +1347,7 @@ export function AuthFlowPage() {
               <button
                 type="button"
                 onClick={() => handleFinishRegistration([])}
-                className="inline-flex min-h-[44px] w-full items-center justify-center text-sm font-semibold text-[#5E7671] hover:text-[#075C4A] cursor-pointer"
+                className="inline-flex min-h-[44px] w-full items-center justify-center text-sm font-semibold text-[#52555A] hover:text-[#1F1F1F] cursor-pointer"
               >
                 {language === 'bn' ? 'এখন এড়িয়ে যান' : 'Skip for now'}
               </button>
@@ -1357,22 +1358,22 @@ export function AuthFlowPage() {
         {/* CREATE ACCOUNT — STEP 7: SUCCESS */}
         {mode === 'register' && signupStep === 'success' && createdProfile && (
           <div className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center animate-page-in">
-            <span className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-[#075C4A] text-white shadow-[0_14px_30px_rgba(7,92,74,0.28)]">
+            <span className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-[#064E7B] text-white shadow-[0_14px_30px_rgba(6,78,123,0.28)]">
               <Check className="h-10 w-10" strokeWidth={3} />
             </span>
 
-            <h1 className="mt-6 text-2xl font-extrabold text-[#102A26]">
+            <h1 className="mt-6 text-2xl font-extrabold text-[#1F1F1F]">
               {language === 'bn' ? 'অ্যাকাউন্ট তৈরি সম্পন্ন!' : 'Account created!'}
             </h1>
-            <p className="mt-1.5 text-sm text-[#4A635E]">
+            <p className="mt-1.5 text-sm text-[#52555A]">
               {language === 'bn'
                 ? `স্বাগতম, ${createdProfile.name} — আপনার ব্যক্তিগত স্বাস্থ্য ড্যাশবোর্ড প্রস্তুত।`
                 : `Welcome, ${createdProfile.name} — your personal health dashboard is ready.`}
             </p>
 
             <div className="mt-6 w-full space-y-2.5 text-left">
-              <div className="flex items-center gap-3 rounded-2xl bg-[#E8F8F6] px-4 py-3 text-sm font-semibold text-[#075C4A]">
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-[#0D9488]" />
+              <div className="flex items-center gap-3 rounded-2xl border border-[#C1CFBF] bg-[#E6ECE5] px-4 py-3 text-sm font-semibold text-[#3F4E37]">
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-[#064E7B]" />
                 <span>
                   {chosenModules.length > 0
                     ? language === 'bn'
@@ -1383,8 +1384,8 @@ export function AuthFlowPage() {
                     : 'You can enable modules later from Dashboard'}
                 </span>
               </div>
-              <div className="flex items-center gap-3 rounded-2xl bg-[#E8F8F6] px-4 py-3 text-sm font-semibold text-[#075C4A]">
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-[#0D9488]" />
+              <div className="flex items-center gap-3 rounded-2xl border border-[#E2C8BC] bg-[#F4EAE5] px-4 py-3 text-sm font-semibold text-[#7D412C]">
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-[#064E7B]" />
                 <span>
                   {language === 'bn'
                     ? 'তথ্য ও ভাষা যেকোনো সময় প্রোফাইল থেকে বদলাতে পারবেন'
@@ -1397,7 +1398,7 @@ export function AuthFlowPage() {
               <button
                 type="button"
                 onClick={() => loginUser(createdProfile, true, chosenModules)}
-                className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#075C4A] px-6 text-base font-bold text-white shadow-[0_8px_22px_rgba(7,92,74,0.28)] hover:bg-[#054A3B] cursor-pointer"
+                className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#064E7B] px-6 text-base font-bold text-white shadow-[0_8px_22px_rgba(6,78,123,0.28)] hover:bg-[#043B5E] cursor-pointer"
               >
                 <span>{language === 'bn' ? 'ড্যাশবোর্ডে প্রবেশ করুন' : 'Go to Dashboard'}</span>
                 <ArrowRight className="h-5 w-5" />

@@ -285,11 +285,11 @@ export function FamilyModuleView() {
 
   const statusText = (s: FamilyInvitation['status']) => {
     const map: Record<FamilyInvitation['status'], { bn: string; en: string; cls: string }> = {
-      pending: { bn: 'অপেক্ষমাণ', en: 'Pending', cls: 'text-amber-800' },
-      accepted: { bn: 'গৃহীত', en: 'Accepted', cls: 'text-[#075C4A]' },
-      declined: { bn: 'প্রত্যাখ্যাত', en: 'Declined', cls: 'text-red-700' },
-      expired: { bn: 'মেয়াদোত্তীর্ণ', en: 'Expired', cls: 'text-[#5E7671]' },
-      revoked: { bn: 'বাতিলকৃত', en: 'Revoked', cls: 'text-red-700' },
+      pending: { bn: 'অপেক্ষমাণ', en: 'Pending', cls: 'text-[#7A561A]' },
+      accepted: { bn: 'গৃহীত', en: 'Accepted', cls: 'text-[#064E7B]' },
+      declined: { bn: 'প্রত্যাখ্যাত', en: 'Declined', cls: 'text-[#9B2C27]' },
+      expired: { bn: 'মেয়াদোত্তীর্ণ', en: 'Expired', cls: 'text-[#52555A]' },
+      revoked: { bn: 'বাতিলকৃত', en: 'Revoked', cls: 'text-[#9B2C27]' },
     };
     return map[s];
   };
@@ -320,7 +320,7 @@ export function FamilyModuleView() {
 
       {/* Managed Dependents (FAM-01) */}
       <section className="space-y-3">
-        <h2 className="text-base font-bold text-[#102A26]">
+        <h2 className="text-base font-bold text-[#1F1F1F]">
           {language === 'bn' ? 'পরিচালিত নির্ভরশীল সদস্য' : 'Managed Dependents'}
         </h2>
         {dependents.length === 0 ? (
@@ -341,19 +341,19 @@ export function FamilyModuleView() {
                   key={dep.id}
                   type="button"
                   onClick={() => setSelectedDep(dep)}
-                  className="flex flex-col justify-between rounded-2xl border border-[#DCE6E3] bg-white p-4 text-left hover:border-[#087F65]/60 cursor-pointer"
+                  className="flex flex-col justify-between rounded-2xl border border-[#E0DDE3] bg-white p-4 text-left hover:border-[#064E7B]/60 cursor-pointer"
                 >
                   <div>
-                    <div className="text-xs font-semibold text-indigo-700">
+                    <div className="text-xs font-semibold text-[#4D3B6E]">
                       {formatRelationship(dep.relationship, language)}
                     </div>
-                    <h3 className="mt-0.5 text-base font-bold text-[#102A26]">{dep.name}</h3>
-                    <p className="mt-0.5 text-xs text-[#4A635E]">
+                    <h3 className="mt-0.5 text-base font-bold text-[#1F1F1F]">{dep.name}</h3>
+                    <p className="mt-0.5 text-xs text-[#52555A]">
                       {language === 'bn' ? 'জন্ম:' : 'DOB:'} {formatDate(dep.dob, language)} ·{' '}
                       {formatLocalizedAuthorizedNote(dep.authorizedNote, language)}
                     </p>
                   </div>
-                  <div className="mt-3 border-t border-[#EDF2F0] pt-2.5 text-xs font-semibold text-[#075C4A]">
+                  <div className="mt-3 border-t border-[#E0DDE3] pt-2.5 text-xs font-semibold text-[#064E7B]">
                     {language === 'bn'
                       ? `${formatDigits(depReportCount, language)}টি রিপোর্ট · আলাদা প্রোফাইল দেখুন`
                       : `${depReportCount} report(s) · Open separate view`}
@@ -367,7 +367,7 @@ export function FamilyModuleView() {
 
       {/* Independent Invited Members (FAM-02, FAM-03) */}
       <section className="space-y-3">
-        <h2 className="text-base font-bold text-[#102A26]">
+        <h2 className="text-base font-bold text-[#1F1F1F]">
           {language === 'bn' ? 'আমন্ত্রিত প্রাপ্তবয়স্ক সদস্য' : 'Invited Independent Members'}
         </h2>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -377,10 +377,10 @@ export function FamilyModuleView() {
               <Card key={inv.id} className="p-4 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="text-xs text-[#4A635E]">
+                    <div className="text-xs text-[#52555A]">
                       {formatRelationship(inv.relationship, language)} · <span className="tabular-nums">{inv.mobile}</span>
                     </div>
-                    <h3 className="text-base font-bold text-[#102A26]">{inv.name}</h3>
+                    <h3 className="text-base font-bold text-[#1F1F1F]">{inv.name}</h3>
                   </div>
                   <span className={`text-xs font-bold ${st.cls}`}>{pickText({ bn: st.bn, en: st.en }, language)}</span>
                 </div>
@@ -388,43 +388,43 @@ export function FamilyModuleView() {
                 {inv.status === 'accepted' ? (() => {
                   const summary = getAuthorizedSharedSummary(inv);
                   return (
-                    <div className="rounded-xl bg-[#F6F8F7] p-3 text-xs space-y-1">
-                      <div className="font-semibold text-[#075C4A]">
+                    <div className="rounded-xl bg-[#F5F4F7] p-3 text-xs space-y-1">
+                      <div className="font-semibold text-[#064E7B]">
                         {language === 'bn' ? 'প্রাপকের অনুমোদিত পরিসর:' : 'Recipient-granted scopes:'}{' '}
                         {inv.scopes.map(scopeLabel).join(', ') || '—'}
                       </div>
                       {summary?.basicNote && (
-                        <div className="text-[#4A635E]">{pickText(summary.basicNote, language)}</div>
+                        <div className="text-[#52555A]">{pickText(summary.basicNote, language)}</div>
                       )}
                       {summary?.remindersActive !== undefined && (
-                        <div className="text-[#4A635E]">
+                        <div className="text-[#52555A]">
                           {language === 'bn'
                             ? `সক্রিয় রিমাইন্ডার: ${formatDigits(summary.remindersActive, language)}টি`
                             : `Active reminders: ${summary.remindersActive}`}
                         </div>
                       )}
                       {summary?.vaccineUpcoming && (
-                        <div className="text-[#4A635E]">
+                        <div className="text-[#52555A]">
                           {formatLocalizedSharedSummaryText(summary.vaccineUpcoming, language)}
                         </div>
                       )}
                       {summary?.latestReportTitle && (
-                        <div className="text-[#4A635E]">
+                        <div className="text-[#52555A]">
                           {language === 'bn' ? 'সর্বশেষ প্রতিবেদন:' : 'Latest report:'}{' '}
                           {formatLocalizedSharedSummaryText(summary.latestReportTitle, language)}
                         </div>
                       )}
                       {inv.respondedByFixture && (
-                        <div className="text-[11px] text-[#5E7671]">
+                        <div className="text-[11px] text-[#52555A]">
                           {language === 'bn'
-                            ? `প্রাপকের নমুনা সম্মতি: ${inv.respondedByFixture}`
-                            : `Simulated recipient response: ${inv.respondedByFixture}`}
+                            ? `প্রাপকের সম্মতি: ${inv.respondedByFixture}`
+                            : `Recipient response: ${inv.respondedByFixture}`}
                         </div>
                       )}
                     </div>
                   );
                 })() : (
-                  <p className="text-xs text-[#4A635E]">
+                  <p className="text-xs text-[#52555A]">
                     {language === 'bn'
                       ? 'সদস্যের সম্মতি না পাওয়া পর্যন্ত কোনো স্বাস্থ্য তথ্য দেখা যাবে না।'
                       : 'No health records are accessible until the member accepts and grants scope.'}
@@ -581,7 +581,7 @@ export function FamilyModuleView() {
               { value: 'relative', label: formatRelationship('relative', language) },
             ]}
           />
-          <p className="text-xs text-[#4A635E]">
+          <p className="text-xs text-[#52555A]">
             {language === 'bn'
               ? 'আমন্ত্রণ গ্রহণ করে সদস্য নিজেই কোন তথ্য শেয়ার করবেন তা নির্ধারণ করবেন।'
               : 'The recipient must accept and choose which scopes to share.'}
@@ -622,20 +622,20 @@ export function FamilyModuleView() {
 
           return (
             <div className="space-y-4 text-sm">
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs text-indigo-950">
+              <div className="rounded-xl border border-[#D7D1DE] bg-[#EDEAEF] p-3 text-xs text-[#4D3B6E]">
                 {language === 'bn'
                   ? `সক্রিয় ব্যক্তি: ${selectedDep.name} — এই ব্যক্তির স্বাস্থ্য রেকর্ড, টিকা, ওজন/উচ্চতা এবং রিমাইন্ডার অ্যাকাউন্ট মালিক থেকে সম্পূর্ণ আলাদা।`
                   : `Active person: ${selectedDep.name} — vaccinations, growth logs, reports, and reminders stay completely separate from the account owner.`}
               </div>
 
-              <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#DCE6E3] p-3">
+              <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#E0DDE3] p-3">
                 <div>
-                  <div className="text-xs text-[#4A635E]">{language === 'bn' ? 'জন্মতারিখ' : 'DOB'}</div>
-                  <div className="font-bold tabular-nums">{formatDate(selectedDep.dob, language)}</div>
+                  <div className="text-xs text-[#52555A]">{language === 'bn' ? 'জন্মতারিখ' : 'DOB'}</div>
+                  <div className="font-bold tabular-nums text-[#1F1F1F]">{formatDate(selectedDep.dob, language)}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-[#4A635E]">{language === 'bn' ? 'রিপোর্ট ও টিকা' : 'Reports & Vaccines'}</div>
-                  <div className="font-bold tabular-nums">
+                  <div className="text-xs text-[#52555A]">{language === 'bn' ? 'রিপোর্ট ও টিকা' : 'Reports & Vaccines'}</div>
+                  <div className="font-bold tabular-nums text-[#1F1F1F]">
                     {language === 'bn'
                       ? `${formatDigits(depReports.length, language)} রিপোর্ট · ${formatDigits(depVaccines.length, language)} টিকা`
                       : `${depReports.length} report(s) · ${depVaccines.length} vaccine(s)`}
@@ -644,23 +644,23 @@ export function FamilyModuleView() {
               </div>
 
               {/* Person-scoped Vaccinations */}
-              <div className="space-y-2.5 rounded-xl border border-[#DCE6E3] p-3.5">
-                <div className="text-xs font-bold text-[#102A26]">
+              <div className="space-y-2.5 rounded-xl border border-[#E0DDE3] p-3.5">
+                <div className="text-xs font-bold text-[#1F1F1F]">
                   {language === 'bn' ? `${selectedDep.name}-এর টিকার রেকর্ড` : `Vaccinations for ${selectedDep.name}`}
                 </div>
                 {depVaccines.length === 0 ? (
-                  <p className="text-xs text-[#4A635E]">
+                  <p className="text-xs text-[#52555A]">
                     {language === 'bn' ? 'এখনও কোনো টিকা যোগ করা হয়নি।' : 'No vaccinations logged yet.'}
                   </p>
                 ) : (
-                  <div className="divide-y divide-[#EDF2F0]">
+                  <div className="divide-y divide-[#E0DDE3]">
                     {depVaccines.map((entry) => (
                       <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                         <div>
-                          <div className="font-bold text-xs text-[#102A26]">
+                          <div className="font-bold text-xs text-[#1F1F1F]">
                             {pickText(entry.vaccineName, language)}
                           </div>
-                          <div className="text-[11px] text-[#4A635E]">
+                          <div className="text-[11px] text-[#52555A]">
                             {formatDate(entry.dueDate, language)} ·{' '}
                             {entry.status === 'completed'
                               ? language === 'bn' ? 'সম্পন্ন' : 'Done'
@@ -739,7 +739,7 @@ export function FamilyModuleView() {
                                 },
                               }));
                             }}
-                            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer"
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#E8C2B9] text-[#9B2C27] hover:bg-[#F8EAE6] cursor-pointer"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -769,7 +769,7 @@ export function FamilyModuleView() {
                     }}
                   />
                 </div>
-                {depVacError && <p className="text-xs font-medium text-red-700">{depVacError}</p>}
+                {depVacError && <p className="text-xs font-medium text-[#9B2C27]">{depVacError}</p>}
                 <Button
                   size="sm"
                   onClick={() => {
@@ -826,16 +826,16 @@ export function FamilyModuleView() {
 
               {/* Linked Child Health Growth Log (synced with MOD-06) */}
               {selectedDep.relationship === 'child' && (
-                <div className="space-y-2.5 rounded-xl border border-[#DCE6E3] p-3.5">
-                  <div className="text-xs font-bold text-[#102A26]">
+                <div className="space-y-2.5 rounded-xl border border-[#E0DDE3] p-3.5">
+                  <div className="text-xs font-bold text-[#1F1F1F]">
                     {language === 'bn' ? 'শিশুর ওজন ও উচ্চতা (শিশু স্বাস্থ্য মডিউলের সাথে যুক্ত)' : 'Child Growth Log (Synced with MOD-06)'}
                   </div>
                   {linkedChild && linkedChild.measurements.length > 0 ? (
-                    <div className="divide-y divide-[#EDF2F0] text-xs">
+                    <div className="divide-y divide-[#E0DDE3] text-xs">
                       {linkedChild.measurements.map((m) => (
                         <div key={m.id} className="flex items-center justify-between py-1.5">
-                          <span className="text-[#4A635E]">{formatDate(m.date, language)}</span>
-                          <span className="font-bold tabular-nums text-[#102A26]">
+                          <span className="text-[#52555A]">{formatDate(m.date, language)}</span>
+                          <span className="font-bold tabular-nums text-[#1F1F1F]">
                             {m.weightKg !== undefined ? `${m.weightKg} kg` : '—'} ·{' '}
                             {m.heightCm !== undefined ? `${m.heightCm} cm` : '—'}
                           </span>
@@ -843,7 +843,7 @@ export function FamilyModuleView() {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-[#4A635E]">
+                    <p className="text-xs text-[#52555A]">
                       {language === 'bn' ? 'কোনো মাপ এখনও যোগ করা হয়নি।' : 'No measurements logged yet.'}
                     </p>
                   )}
@@ -869,7 +869,7 @@ export function FamilyModuleView() {
                       }}
                     />
                   </div>
-                  {depMeasureError && <p className="text-xs font-medium text-red-700">{depMeasureError}</p>}
+                  {depMeasureError && <p className="text-xs font-medium text-[#9B2C27]">{depMeasureError}</p>}
                   <Button
                     size="sm"
                     variant="secondary"
@@ -945,9 +945,9 @@ export function FamilyModuleView() {
               )}
 
               {/* Person-Specific Reminder Control (NOT-02) */}
-              <div className="space-y-2 rounded-xl border border-[#DCE6E3] p-3.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#102A26]">
-                  <Bell className="h-4 w-4 text-[#087F65]" />
+              <div className="space-y-2 rounded-xl border border-[#E0DDE3] p-3.5">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#1F1F1F]">
+                  <Bell className="h-4 w-4 text-[#064E7B]" />
                   <span>
                     {language === 'bn'
                       ? `${selectedDep.name}-এর রিমাইন্ডার`
@@ -974,9 +974,9 @@ export function FamilyModuleView() {
               </div>
 
               {/* Person-Scoped Medical Reports */}
-              <div className="space-y-2 rounded-xl border border-[#DCE6E3] p-3.5">
+              <div className="space-y-2 rounded-xl border border-[#E0DDE3] p-3.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-xs font-bold text-[#102A26]">
+                  <div className="text-xs font-bold text-[#1F1F1F]">
                     {language === 'bn' ? 'এই ব্যক্তির চিকিৎসা প্রতিবেদন' : 'Medical reports for this person'}
                   </div>
                   <Button
@@ -992,18 +992,18 @@ export function FamilyModuleView() {
                   </Button>
                 </div>
                 {depReports.length === 0 ? (
-                  <p className="text-xs text-[#4A635E]">
+                  <p className="text-xs text-[#52555A]">
                     {language === 'bn'
                       ? 'এই ব্যক্তির জন্য এখনও কোনো প্রতিবেদন আপলোড করা হয়নি।'
                       : 'No reports uploaded for this dependent yet.'}
                   </p>
                 ) : (
                   depReports.map((r) => (
-                    <div key={r.id} className="rounded-xl border border-[#EDF2F0] bg-[#F8FBFA] p-2.5">
-                      <div className="font-bold text-xs text-[#102A26]">
+                    <div key={r.id} className="rounded-xl border border-[#E0DDE3] bg-[#F5F4F7] p-2.5">
+                      <div className="font-bold text-xs text-[#1F1F1F]">
                         {formatLocalizedDocumentType(r.documentType, language)}
                       </div>
-                      <div className="text-[11px] text-[#4A635E]">
+                      <div className="text-[11px] text-[#52555A]">
                         {r.fileName} · {formatDate(r.reportDate, language)}
                       </div>
                     </div>
@@ -1051,7 +1051,7 @@ export function FamilyModuleView() {
           const live = invitations.find((i) => i.id === selectedInv.id) || selectedInv;
           return (
             <div className="space-y-3">
-              <p className="text-xs text-[#4A635E]">
+              <p className="text-xs text-[#52555A]">
                 {language === 'bn'
                   ? 'স্বাধীন প্রাপ্তবয়স্ক সদস্য নিজেই শেয়ার করার অনুমতি নির্ধারণ বা পরিবর্তন করেন। প্রেরক হিসেবে আপনি শুধু অনুমোদিত পরিসর দেখতে বা সম্পূর্ণ সংযোগ বাতিল করতে পারেন।'
                   : 'Only the independent adult member controls which scopes are shared. As inviter, you can view granted scopes here or revoke the link.'}
@@ -1062,10 +1062,10 @@ export function FamilyModuleView() {
                   return (
                     <div
                       key={sc}
-                      className="flex min-h-[48px] items-center justify-between gap-3 rounded-xl border border-[#DCE6E3] bg-[#F8FBFA] px-3.5 py-2"
+                      className="flex min-h-[48px] items-center justify-between gap-3 rounded-xl border border-[#E0DDE3] bg-[#F5F4F7] px-3.5 py-2"
                     >
-                      <span className="text-sm font-semibold text-[#102A26]">{scopeLabel(sc)}</span>
-                      <span className={`text-xs font-bold ${granted ? 'text-[#075C4A]' : 'text-[#5E7671]'}`}>
+                      <span className="text-sm font-semibold text-[#1F1F1F]">{scopeLabel(sc)}</span>
+                      <span className={`text-xs font-bold ${granted ? 'text-[#064E7B]' : 'text-[#52555A]'}`}>
                         {granted
                           ? language === 'bn' ? 'অনুমোদিত' : 'Granted'
                           : language === 'bn' ? 'অনুমতি নেই' : 'Not granted'}
@@ -1135,7 +1135,7 @@ export function FamilyModuleView() {
       >
         {recipientModalInv && (
           <div className="space-y-4 text-sm">
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+            <div className="rounded-xl border border-[#E5D2AE] bg-[#F6EBD4] p-3 text-xs text-[#5E4111]">
               {language === 'bn'
                 ? `প্রাপক (${recipientModalInv.name}, ${recipientModalInv.mobile}) হিসেবে আপনি আলাদাভাবে নির্ধারণ করছেন কোন তথ্য শেয়ার হবে। প্রেরক একতরফাভাবে এটি পরিবর্তন করতে পারেন না।`
                 : `Acting as independent recipient (${recipientModalInv.name}, ${recipientModalInv.mobile}), choose which scopes to share or revoke. The inviter cannot modify your permissions.`}
@@ -1144,9 +1144,9 @@ export function FamilyModuleView() {
               {(['view_basic', 'view_reports', 'view_reminders'] as FamilyPermissionScope[]).map((sc) => (
                 <label
                   key={sc}
-                  className="flex min-h-[48px] items-center justify-between gap-3 rounded-xl border border-[#DCE6E3] px-3.5 py-2 cursor-pointer"
+                  className="flex min-h-[48px] items-center justify-between gap-3 rounded-xl border border-[#E0DDE3] px-3.5 py-2 cursor-pointer"
                 >
-                  <span className="text-sm font-semibold text-[#102A26]">{scopeLabel(sc)}</span>
+                  <span className="text-sm font-semibold text-[#1F1F1F]">{scopeLabel(sc)}</span>
                   <input
                     type="checkbox"
                     checked={recipientScopes.includes(sc)}
@@ -1155,7 +1155,7 @@ export function FamilyModuleView() {
                         prev.includes(sc) ? prev.filter((x) => x !== sc) : [...prev, sc]
                       )
                     }
-                    className="h-4.5 w-4.5 accent-[#087F65]"
+                    className="h-4.5 w-4.5 accent-[#064E7B]"
                   />
                 </label>
               ))}

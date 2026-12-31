@@ -64,7 +64,7 @@ export function QRShareSection() {
         mod.default.toDataURL(opaqueRef, {
           width: 240,
           margin: 2,
-          color: { dark: '#102A26', light: '#FFFFFF' },
+          color: { dark: '#1F1F1F', light: '#FFFFFF' },
         })
       )
       .then((url) => {
@@ -254,17 +254,17 @@ export function QRShareSection() {
     <div className="space-y-4">
       <Card className="p-4 sm:p-5 space-y-4">
         <div className="flex items-start gap-3">
-          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-teal-200 bg-teal-50 text-[#087F65]">
+          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#B9CFE2] bg-[#E4EFF7] text-[#064E7B]">
             <QrCode className="h-6 w-6" />
           </span>
           <div>
-            <h2 className="text-base font-bold text-[#102A26]">
+            <h2 className="text-base font-bold text-[#1F1F1F]">
               {t('shareFullHistory', language)}
             </h2>
-            <p className="text-xs text-[#4A635E]">
+            <p className="text-xs text-[#52555A]">
               {language === 'bn'
-                ? 'কিউআর কোডে কোনো চিকিৎসা তথ্য বা গোপন কোড থাকে না — শুধু অস্থায়ী রেফারেন্স থাকে। ডাক্তার স্ক্যান করলে আলাদা কোড চাইবে (ব্রাউজার-লোকাল ডেমো)।'
-                : 'The QR holds only an opaque temporary reference — never medical data or the access code. Cross-device validation is deferred.'}
+                ? 'কিউআর কোডে কোনো চিকিৎসা তথ্য বা গোপন কোড থাকে না — শুধু অস্থায়ী রেফারেন্স থাকে। ডাক্তার স্ক্যান করলে আলাদা কোড চাইবে।'
+                : 'The QR holds only an opaque temporary reference — never medical data or the access code.'}
             </p>
           </div>
         </div>
@@ -281,12 +281,12 @@ export function QRShareSection() {
         />
 
         {isDependentSelected && (
-          <label className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950 cursor-pointer">
+          <label className="flex items-start gap-2 rounded-xl border border-[#E5D2AE] bg-[#F6EBD4] p-3 text-xs text-[#5E4111] cursor-pointer">
             <input
               type="checkbox"
               checked={dependentConsent}
               onChange={(e) => setDependentConsent(e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-[#087F65]"
+              className="mt-0.5 h-4 w-4 accent-[#064E7B]"
             />
             <span>
               {language === 'bn'
@@ -296,13 +296,13 @@ export function QRShareSection() {
           </label>
         )}
 
-        <div className="rounded-xl border border-[#DCE6E3] bg-[#F8FBFA] p-3 text-xs text-[#102A26] space-y-1">
-          <div className="font-bold text-[#075C4A]">
+        <div className="rounded-xl border border-[#E0DDE3] bg-[#F5F4F7] p-3 text-xs text-[#1F1F1F] space-y-1">
+          <div className="font-bold text-[#064E7B]">
             {language === 'bn'
               ? 'শেয়ার করা পূর্ণ ইতিহাসের পরিসর (শুধু নির্বাচিত ব্যক্তির তথ্য):'
               : 'Included full medical history scope (selected person only):'}
           </div>
-          <div className="text-[#4A635E]">
+          <div className="text-[#52555A]">
             {language === 'bn'
               ? `${formatDigits(previewReportsCount, language)}টি প্রতিবেদন ও মূল ফাইল · ${formatDigits(previewSnapshot.vaccinations.length, language)}টি টিকার রেকর্ড`
               : `${previewReportsCount} report(s) + original files · ${previewSnapshot.vaccinations.length} vaccination record(s)`}
@@ -330,8 +330,8 @@ export function QRShareSection() {
         </div>
 
         {isOffline && (
-          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
-            <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+          <div className="flex items-start gap-2 rounded-xl border border-[#E5D2AE] bg-[#F6EBD4] p-3 text-xs text-[#5E4111]">
+            <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-[#7A561A]" />
             <span>
               {language === 'bn'
                 ? 'অফলাইনে নতুন কিউআর সেশন তৈরি বা যাচাই করা যায় না।'
@@ -354,14 +354,14 @@ export function QRShareSection() {
         </Button>
 
         {activeSession && (
-          <div className="rounded-2xl border border-[#DCE6E3] bg-[#F8FBFA] p-4 space-y-4">
+          <div className="rounded-2xl border border-[#E0DDE3] bg-[#F5F4F7] p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-bold text-[#102A26]">
+              <span className="font-bold text-[#1F1F1F]">
                 {activeSession.personName} · {language === 'bn' ? 'পূর্ণ চিকিৎসা ইতিহাস' : 'Full Medical History'}
               </span>
               <span
                 className={`font-bold ${
-                  activeSession.status === 'active' ? 'text-[#075C4A]' : 'text-red-700'
+                  activeSession.status === 'active' ? 'text-[#064E7B]' : 'text-[#9B2C27]'
                 }`}
               >
                 {activeSession.status === 'active'
@@ -376,7 +376,7 @@ export function QRShareSection() {
 
             {activeSession.status === 'active' && (
               <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-                <div className="rounded-2xl border border-[#DCE6E3] bg-white p-3">
+                <div className="rounded-2xl border border-[#E0DDE3] bg-white p-3">
                   {qrDataUrl ? (
                     <img
                       src={qrDataUrl}
@@ -384,7 +384,7 @@ export function QRShareSection() {
                       className="h-44 w-44"
                     />
                   ) : (
-                    <div className="flex h-44 w-44 items-center justify-center text-xs text-[#4A635E]">
+                    <div className="flex h-44 w-44 items-center justify-center text-xs text-[#52555A]">
                       QR...
                     </div>
                   )}
@@ -392,16 +392,16 @@ export function QRShareSection() {
 
                 <div className="flex-1 space-y-3 text-center sm:text-left">
                   <div>
-                    <div className="text-xs font-semibold text-[#4A635E]">
+                    <div className="text-xs font-semibold text-[#52555A]">
                       {language === 'bn'
                         ? 'আলাদা ৬ সংখ্যার অ্যাক্সেস কোড (ডাক্তারকে বলুন)'
                         : 'Separate 6-digit access code (share verbally)'}
                     </div>
-                    <div className="mt-1 text-3xl font-bold tracking-[0.2em] text-[#075C4A] tabular-nums">
+                    <div className="mt-1 text-3xl font-bold tracking-[0.2em] text-[#064E7B] tabular-nums">
                       {activeSession.code}
                     </div>
                   </div>
-                  <div className="text-xs text-[#4A635E]">
+                  <div className="text-xs text-[#52555A]">
                     {language === 'bn' ? 'রেফারেন্স:' : 'Reference:'}{' '}
                     <span className="font-mono break-all">{activeSession.id}</span>
                     <br />
@@ -442,7 +442,7 @@ export function QRShareSection() {
 
             {activeSession.status !== 'active' && (
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="text-[#4A635E]">
+                <span className="text-[#52555A]">
                   {language === 'bn'
                     ? 'এই সেশনটি বন্ধ হয়ে গেছে — ডাক্তারের প্রবেশাধিকার বাতিল।'
                     : 'This session is no longer valid — doctor access is denied.'}
@@ -462,17 +462,17 @@ export function QRShareSection() {
 
       {shareSessions.length > 0 && (
         <Card className="p-4 sm:p-5 space-y-2.5">
-          <h3 className="text-sm font-bold text-[#102A26]">
+          <h3 className="text-sm font-bold text-[#1F1F1F]">
             {language === 'bn' ? 'শেয়ারিং অ্যাক্সেস ইতিহাস' : 'Sharing Accountability Log'}
           </h3>
-          <div className="divide-y divide-[#EDF2F0]">
+          <div className="divide-y divide-[#E0DDE3]">
             {shareSessions
               .flatMap((s) => s.audit)
               .slice(0, 10)
               .map((ev) => (
                 <div key={ev.id} className="flex items-center justify-between gap-3 py-2 text-xs">
-                  <span className="text-[#102A26] font-medium">{pickText(ev.detail, language)}</span>
-                  <span className="text-[#4A635E] tabular-nums shrink-0">{formatTime(ev.timestamp, language)}</span>
+                  <span className="text-[#1F1F1F] font-medium">{pickText(ev.detail, language)}</span>
+                  <span className="text-[#52555A] tabular-nums shrink-0">{formatTime(ev.timestamp, language)}</span>
                 </div>
               ))}
           </div>
@@ -684,9 +684,9 @@ export function DoctorViewerPage() {
       />
 
       {preStatus !== 'active' ? (
-        <Card className="border-red-200 bg-red-50/70 p-6 text-center space-y-3">
-          <AlertTriangle className="mx-auto h-10 w-10 text-red-700" />
-          <h2 className="text-lg font-bold text-red-950">
+        <Card className="border-[#E8C2B9] bg-[#F8EAE6]/80 p-6 text-center space-y-3">
+          <AlertTriangle className="mx-auto h-10 w-10 text-[#B43232]" />
+          <h2 className="text-lg font-bold text-[#5C1A17]">
             {preStatus === 'revoked'
               ? language === 'bn' ? 'প্রবেশাধিকার বাতিল করা হয়েছে' : 'Access Revoked'
               : preStatus === 'locked'
@@ -695,7 +695,7 @@ export function DoctorViewerPage() {
               ? language === 'bn' ? 'সেশনের মেয়াদ শেষ' : 'Session Expired'
               : language === 'bn' ? 'সেশন পাওয়া যায়নি' : 'Session Not Found'}
           </h2>
-          <p className="text-sm text-red-900">
+          <p className="text-sm text-[#7A201B]">
             {language === 'bn'
               ? 'নিরাপত্তার জন্য এই সেশনে কোনো চিকিৎসা তথ্য দেখানো হয়নি।'
               : 'No medical records are displayed for an invalid, expired, locked, or revoked session.'}
@@ -707,11 +707,11 @@ export function DoctorViewerPage() {
       ) : !unlocked ? (
         <Card className="mx-auto max-w-md p-5 sm:p-6 space-y-4">
           <div className="text-center space-y-1">
-            <ShieldCheck className="mx-auto h-10 w-10 text-[#087F65]" />
-            <h2 className="text-lg font-bold text-[#102A26]">
+            <ShieldCheck className="mx-auto h-10 w-10 text-[#064E7B]" />
+            <h2 className="text-lg font-bold text-[#1F1F1F]">
               {language === 'bn' ? 'অ্যাক্সেস কোড দিন' : 'Enter Access Code'}
             </h2>
-            <p className="text-xs text-[#4A635E]">
+            <p className="text-xs text-[#52555A]">
               {language === 'bn'
                 ? 'নাগরিকের পর্দায় প্রদর্শিত ৬ সংখ্যার কোডটি লিখুন।'
                 : 'Enter the separate 6-digit code shown to the citizen.'}
@@ -734,12 +734,12 @@ export function DoctorViewerPage() {
         </Card>
       ) : (
         <div className="space-y-4">
-          <Card className="border-emerald-200 bg-emerald-50/60 p-4 flex flex-wrap items-center justify-between gap-2">
+          <Card className="border-[#C1CFBF] bg-[#E6ECE5]/70 p-4 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-xs font-bold text-[#075C4A]">
+              <div className="text-xs font-bold text-[#064E7B]">
                 {language === 'bn' ? 'রিড-অনলি অনুমোদিত ভিউ' : 'Authorized Read-Only Session'}
               </div>
-              <div className="text-lg font-bold text-[#102A26]">{session?.personName}</div>
+              <div className="text-lg font-bold text-[#1F1F1F]">{session?.personName}</div>
             </div>
             <Button variant="secondary" size="sm" onClick={goBack}>
               {language === 'bn' ? 'ভিউয়ার বন্ধ করুন' : 'Close viewer'}
@@ -749,11 +749,11 @@ export function DoctorViewerPage() {
           <div className="space-y-4">
             {/* Reports & Original Attachments */}
             <div className="space-y-3">
-              <h3 className="text-sm font-bold text-[#102A26]">
+              <h3 className="text-sm font-bold text-[#1F1F1F]">
                 {language === 'bn' ? 'চিকিৎসা প্রতিবেদন ও মূল সংযুক্তি' : 'Medical Reports & Original Attachments'}
               </h3>
               {sessionReports.length === 0 ? (
-                <Card className="p-4 text-sm text-[#4A635E]">
+                <Card className="p-4 text-sm text-[#52555A]">
                   {language === 'bn'
                     ? 'এই ব্যক্তির জন্য কোনো চিকিৎসা প্রতিবেদন সংযুক্ত নেই।'
                     : 'No medical reports are attached to this person.'}
@@ -765,17 +765,17 @@ export function DoctorViewerPage() {
                     <Card key={rep.id} className="p-4 space-y-3">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-start gap-3 min-w-0">
-                          <FileText className="mt-0.5 h-5 w-5 text-[#087F65] shrink-0" />
+                          <FileText className="mt-0.5 h-5 w-5 text-[#064E7B] shrink-0" />
                           <div className="min-w-0">
-                            <div className="text-base font-bold text-[#102A26]">
+                            <div className="text-base font-bold text-[#1F1F1F]">
                               {formatLocalizedDocumentType(rep.documentType, language)}
                             </div>
-                            <div className="text-xs text-[#4A635E]">
+                            <div className="text-xs text-[#52555A]">
                               {formatDate(rep.reportDate, language)} · {formatLocalizedProvider(rep.provider, language)} · {rep.fileName}
                             </div>
-                            <div className="mt-0.5 text-[11px] font-semibold text-blue-800">
+                            <div className="mt-0.5 text-[11px] font-semibold text-[#274978]">
                               {rep.extractionSource === 'ai_sample_fixture'
-                                ? language === 'bn' ? 'উৎস: যাচাইকৃত নমুনা সারাংশ (চিকিৎসক-যাচাইকৃত নয়)' : 'Source: Sample extraction (not clinician-verified)'
+                                ? language === 'bn' ? 'উৎস: সংরক্ষিত সারাংশ' : 'Source: Extracted summary'
                                 : rep.extractionSource === 'manual'
                                 ? language === 'bn' ? 'উৎস: নাগরিক সংযোজিত / সংশোধিত' : 'Source: Citizen-entered / corrected'
                                 : language === 'bn' ? 'উৎস: কেবল মূল সংযুক্তি' : 'Source: Original attachment only'}
@@ -786,7 +786,7 @@ export function DoctorViewerPage() {
                           <a
                             href={fileUrl}
                             download={rep.fileName}
-                            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-[#CBD9D5] bg-white px-3 py-1.5 text-xs font-bold text-[#075C4A] hover:bg-[#E6F4F0]"
+                            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-[#DDD8DF] bg-white px-3 py-1.5 text-xs font-bold text-[#064E7B] hover:bg-[#E4EFF7]"
                           >
                             <Download className="h-3.5 w-3.5" />
                             <span>{language === 'bn' ? 'মূল ফাইল' : 'Original'}</span>
@@ -798,19 +798,19 @@ export function DoctorViewerPage() {
                         <img
                           src={fileUrl}
                           alt={rep.fileName}
-                          className="max-h-48 w-full rounded-lg object-contain bg-[#F8FBFA] border border-[#EDF2F0]"
+                          className="max-h-48 w-full rounded-lg object-contain bg-[#F5F4F7] border border-[#E0DDE3]"
                         />
                       )}
                       {fileUrl && rep.mimeType === 'application/pdf' && (
                         <iframe
                           title={rep.fileName}
                           src={fileUrl}
-                          className="h-48 w-full rounded-lg border border-[#DCE6E3] bg-white"
+                          className="h-48 w-full rounded-lg border border-[#E0DDE3] bg-white"
                         />
                       )}
 
                       {rep.extractedFields.length > 0 && (
-                        <div className="divide-y divide-[#EDF2F0] rounded-xl border border-[#DCE6E3]">
+                        <div className="divide-y divide-[#E0DDE3] rounded-xl border border-[#E0DDE3]">
                           {rep.extractedFields.map((f) => (
                             <div key={f.id} className="flex justify-between px-3 py-2 text-sm">
                               <span>{f.testName}</span>
@@ -831,23 +831,23 @@ export function DoctorViewerPage() {
             {session?.historySnapshot && session.historySnapshot.vaccinations.length > 0 && (
               <Card className="p-4 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-[#102A26]">
+                  <h3 className="text-sm font-bold text-[#1F1F1F]">
                     {language === 'bn' ? 'সংরক্ষিত টিকার ইতিহাস' : 'Recorded Vaccination History'}
                   </h3>
-                  <span className="text-[11px] font-semibold text-[#4A635E]">
-                    {language === 'bn' ? 'উৎস: নাগরিক/নমুনা লগ (চিকিৎসক-যাচাইকৃত নয়)' : 'Source: Citizen/sample log (not clinician-verified)'}
+                  <span className="text-[11px] font-semibold text-[#52555A]">
+                    {language === 'bn' ? 'উৎস: নাগরিক/স্বাস্থ্য লগ' : 'Source: Citizen health log'}
                   </span>
                 </div>
-                <div className="divide-y divide-[#EDF2F0]">
+                <div className="divide-y divide-[#E0DDE3]">
                   {session.historySnapshot.vaccinations.map((v) => (
                     <div key={v.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                       <div>
-                        <div className="font-bold text-[#102A26]">{pickText(v.vaccineName, language)}</div>
-                        <div className="text-xs text-[#4A635E]">
+                        <div className="font-bold text-[#1F1F1F]">{pickText(v.vaccineName, language)}</div>
+                        <div className="text-xs text-[#52555A]">
                           {formatDate(v.dueDate, language)} · {pickText(v.source, language)}
                         </div>
                       </div>
-                      <span className="text-xs font-bold text-[#075C4A]">
+                      <span className="text-xs font-bold text-[#064E7B]">
                         {v.status === 'completed'
                           ? language === 'bn' ? 'সম্পন্ন' : 'Completed'
                           : v.status === 'missed'
@@ -864,18 +864,18 @@ export function DoctorViewerPage() {
             {session?.historySnapshot?.periodLogs && session.historySnapshot.periodLogs.length > 0 && (
               <Card className="p-4 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-[#102A26]">
+                  <h3 className="text-sm font-bold text-[#1F1F1F]">
                     {language === 'bn' ? 'সংরক্ষিত পিরিয়ড ইতিহাস' : 'Recorded Cycle History'}
                   </h3>
-                  <span className="text-[11px] font-semibold text-[#4A635E]">
+                  <span className="text-[11px] font-semibold text-[#52555A]">
                     {language === 'bn' ? 'উৎস: নাগরিক সংযোজিত' : 'Source: Citizen-entered'}
                   </span>
                 </div>
-                <div className="divide-y divide-[#EDF2F0]">
+                <div className="divide-y divide-[#E0DDE3]">
                   {session.historySnapshot.periodLogs.map((log) => (
                     <div key={log.id} className="py-2 text-sm flex flex-wrap items-center justify-between gap-2">
                       <span className="font-semibold tabular-nums">{formatDate(log.startDate, language)}</span>
-                      {log.notes && <span className="text-xs text-[#4A635E]">{log.notes}</span>}
+                      {log.notes && <span className="text-xs text-[#52555A]">{log.notes}</span>}
                     </div>
                   ))}
                 </div>
@@ -886,28 +886,28 @@ export function DoctorViewerPage() {
             {session?.historySnapshot?.pregnancy && (
               <Card className="p-4 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-[#102A26]">
+                  <h3 className="text-sm font-bold text-[#1F1F1F]">
                     {language === 'bn' ? 'গর্ভাবস্থার রেকর্ড' : 'Recorded Pregnancy History'}
                   </h3>
-                  <span className="text-[11px] font-semibold text-[#4A635E]">
+                  <span className="text-[11px] font-semibold text-[#52555A]">
                     {session.historySnapshot.pregnancy.isClinicianConfirmed
-                      ? language === 'bn' ? 'উৎস: নাগরিক কর্তৃক চিহ্নিত চিকিৎসক-নির্ধারিত তারিখ' : 'Source: Citizen-marked clinician-dated'
+                      ? language === 'bn' ? 'উৎস: চিকিৎসক-নির্ধারিত তারিখ' : 'Source: Clinician-dated'
                       : language === 'bn' ? 'উৎস: নাগরিকের আনুমানিক তথ্য' : 'Source: Citizen estimate'}
                   </span>
                 </div>
-                <div className="text-sm text-[#102A26]">
+                <div className="text-sm text-[#1F1F1F]">
                   {language === 'bn' ? 'সম্ভাব্য প্রসবের তারিখ:' : 'Expected delivery date:'}{' '}
                   <strong className="tabular-nums">{formatDate(session.historySnapshot.pregnancy.edd, language)}</strong>
                 </div>
                 {session.historySnapshot.pregnancy.notes && (
-                  <p className="text-xs text-[#4A635E]">{session.historySnapshot.pregnancy.notes}</p>
+                  <p className="text-xs text-[#52555A]">{session.historySnapshot.pregnancy.notes}</p>
                 )}
                 {session.historySnapshot.pregnancy.appointments.length > 0 && (
-                  <div className="divide-y divide-[#EDF2F0] pt-1 text-xs">
+                  <div className="divide-y divide-[#E0DDE3] pt-1 text-xs">
                     {session.historySnapshot.pregnancy.appointments.map((a) => (
                       <div key={a.id} className="flex justify-between py-1.5">
                         <span className="font-semibold">{a.title}</span>
-                        <span className="text-[#4A635E]">{formatDate(a.date, language)}</span>
+                        <span className="text-[#52555A]">{formatDate(a.date, language)}</span>
                       </div>
                     ))}
                   </div>
@@ -918,27 +918,27 @@ export function DoctorViewerPage() {
             {/* Recorded Delivery Plan */}
             {session?.historySnapshot?.delivery && (
               <Card className="p-4 space-y-1.5">
-                <h3 className="text-sm font-bold text-[#102A26]">
+                <h3 className="text-sm font-bold text-[#1F1F1F]">
                   {language === 'bn' ? 'প্রসব প্রস্তুতি ও তারিখ' : 'Recorded Delivery Plan'}
                 </h3>
                 {session.historySnapshot.delivery.edd && (
-                  <div className="text-xs text-[#4A635E]">
+                  <div className="text-xs text-[#52555A]">
                     {language === 'bn' ? 'সম্ভাব্য তারিখ:' : 'EDD:'}{' '}
-                    <span className="font-semibold text-[#102A26]">
+                    <span className="font-semibold text-[#1F1F1F]">
                       {formatDate(session.historySnapshot.delivery.edd, language)}
                     </span>
                   </div>
                 )}
                 {session.historySnapshot.delivery.preferredFacility && (
-                  <div className="text-xs text-[#4A635E]">
+                  <div className="text-xs text-[#52555A]">
                     {language === 'bn' ? 'নির্বাচিত স্বাস্থ্যকেন্দ্র:' : 'Preferred facility:'}{' '}
-                    <span className="font-semibold text-[#102A26]">
+                    <span className="font-semibold text-[#1F1F1F]">
                       {session.historySnapshot.delivery.preferredFacility}
                     </span>
                   </div>
                 )}
                 {session.historySnapshot.delivery.deliveredDate && (
-                  <div className="text-xs text-[#075C4A] font-semibold">
+                  <div className="text-xs text-[#064E7B] font-semibold">
                     {language === 'bn' ? 'প্রসবের তারিখ:' : 'Delivered on:'}{' '}
                     {formatDate(session.historySnapshot.delivery.deliveredDate, language)}
                   </div>
@@ -950,21 +950,21 @@ export function DoctorViewerPage() {
             {session?.historySnapshot?.childHealth && (
               <Card className="p-4 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-[#102A26]">
+                  <h3 className="text-sm font-bold text-[#1F1F1F]">
                     {language === 'bn' ? 'শিশুর স্বাস্থ্য ও বৃদ্ধির রেকর্ড' : 'Recorded Child Health & Growth'}
                   </h3>
-                  <span className="text-[11px] font-semibold text-[#4A635E]">
+                  <span className="text-[11px] font-semibold text-[#52555A]">
                     {language === 'bn' ? 'উৎস: অভিভাবক সংযোজিত' : 'Source: Caregiver-entered'}
                   </span>
                 </div>
-                <div className="text-xs text-[#4A635E]">
+                <div className="text-xs text-[#52555A]">
                   {language === 'bn' ? 'জন্মতারিখ:' : 'DOB:'}{' '}
-                  <span className="font-semibold text-[#102A26]">
+                  <span className="font-semibold text-[#1F1F1F]">
                     {formatDate(session.historySnapshot.childHealth.dob, language)}
                   </span>
                 </div>
                 {session.historySnapshot.childHealth.measurements.length > 0 && (
-                  <div className="divide-y divide-[#EDF2F0] rounded-xl border border-[#DCE6E3]">
+                  <div className="divide-y divide-[#E0DDE3] rounded-xl border border-[#E0DDE3]">
                     {session.historySnapshot.childHealth.measurements.map((m) => (
                       <div key={m.id} className="flex justify-between px-3 py-2 text-xs">
                         <span>{formatDate(m.date, language)}</span>

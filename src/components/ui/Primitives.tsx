@@ -27,11 +27,11 @@ export function Button({
     lg: 'min-h-[52px] px-6 text-base',
   }[size];
   const variants = {
-    primary: 'bg-[#066A54] text-white hover:bg-[#044E3E] active:bg-[#033C30]',
-    secondary: 'bg-white text-[#0B1F1C] border border-[#B9CBC5] hover:bg-[#EDF4F1]',
-    soft: 'bg-[#E3F3EE] text-[#044E3E] border border-[#B9E2CE] hover:bg-[#D1ECE3]',
-    ghost: 'bg-transparent text-[#044E3E] hover:bg-[#E3F3EE]',
-    danger: 'bg-[#B91C1C] text-white hover:bg-[#991B1B]',
+    primary: 'bg-[#064E7B] text-white hover:bg-[#043B5E] active:bg-[#063831]',
+    secondary: 'bg-white text-[#1F1F1F] border border-[#DDD8DF] hover:bg-[#F5F4F7]',
+    soft: 'bg-[#E6EFEA] text-[#043B5E] border border-[#C6DCD1] hover:bg-[#D7E8DF]',
+    ghost: 'bg-transparent text-[#043B5E] hover:bg-[#EDEBF0]',
+    danger: 'bg-[#B43232] text-white hover:bg-[#912424]',
   }[variant];
 
   return (
@@ -51,7 +51,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <div className={`rounded-2xl border border-[#C7D5D0] bg-white shadow-[0_1px_2px_rgba(11,31,28,0.05)] ${className}`}>
+    <div className={`rounded-2xl border border-[#E0DDE3] bg-white shadow-[0_1px_2px_rgba(31,31,31,0.04)] ${className}`}>
       {children}
     </div>
   );
@@ -74,14 +74,14 @@ export function Input({
   return (
     <div className="space-y-1.5">
       {label && (
-        <label htmlFor={inputId} className="block text-sm font-semibold text-[#0B1F1C]">
+        <label htmlFor={inputId} className="block text-sm font-semibold text-[#1F1F1F]">
           {label}
         </label>
       )}
       <input
         id={inputId}
-        className={`w-full min-h-[48px] rounded-xl border bg-white px-3.5 text-[15px] text-[#0B1F1C] placeholder:text-[#556B66] transition-colors ${
-          error ? 'border-[#B91C1C] bg-red-50/40' : 'border-[#B9CBC5] focus:border-[#066A54]'
+        className={`w-full min-h-[48px] rounded-xl border bg-white px-3.5 text-[15px] text-[#1F1F1F] placeholder:text-[#666A70] transition-colors ${
+          error ? 'border-[#B43232] bg-red-50/40' : 'border-[#D8D4DC] focus:border-[#064E7B]'
         } ${className}`}
         {...props}
       />
@@ -90,7 +90,7 @@ export function Input({
           {error}
         </p>
       )}
-      {!error && hint && <p className="text-xs font-medium text-[#314A45]">{hint}</p>}
+      {!error && hint && <p className="text-xs font-medium text-[#52555A]">{hint}</p>}
     </div>
   );
 }
@@ -110,14 +110,14 @@ export function Textarea({
   return (
     <div className="space-y-1.5">
       {label && (
-        <label htmlFor={inputId} className="block text-sm font-semibold text-[#0B1F1C]">
+        <label htmlFor={inputId} className="block text-sm font-semibold text-[#1F1F1F]">
           {label}
         </label>
       )}
       <textarea
         id={inputId}
-        className={`w-full min-h-[88px] rounded-xl border bg-white p-3.5 text-[15px] text-[#0B1F1C] placeholder:text-[#556B66] ${
-          error ? 'border-[#B91C1C]' : 'border-[#B9CBC5] focus:border-[#066A54]'
+        className={`w-full min-h-[88px] rounded-xl border bg-white p-3.5 text-[15px] text-[#1F1F1F] placeholder:text-[#666A70] ${
+          error ? 'border-[#B43232]' : 'border-[#D8D4DC] focus:border-[#064E7B]'
         } ${className}`}
         {...props}
       />
@@ -148,7 +148,7 @@ export function Select({
   return (
     <div className="space-y-1.5">
       {label && (
-        <label htmlFor={selectId} className="block text-sm font-semibold text-[#0B1F1C]">
+        <label htmlFor={selectId} className="block text-sm font-semibold text-[#1F1F1F]">
           {label}
         </label>
       )}
@@ -157,7 +157,7 @@ export function Select({
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className={`w-full min-h-[48px] rounded-xl border border-[#B9CBC5] bg-white px-3 text-[15px] text-[#0B1F1C] disabled:bg-[#EEF2F0] disabled:text-[#4A625D] ${className}`}
+        className={`w-full min-h-[48px] rounded-xl border border-[#D8D4DC] bg-white px-3 text-[15px] text-[#1F1F1F] disabled:bg-[#EFEEF1] disabled:text-[#52555A] ${className}`}
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
@@ -192,12 +192,12 @@ export function ToggleSwitch({
       className="flex min-h-[48px] w-full items-center justify-between gap-4 rounded-xl px-1 text-left transition-opacity disabled:opacity-50 cursor-pointer"
     >
       <div className="min-w-0">
-        <div className="text-[15px] font-semibold text-[#102A26]">{label}</div>
-        {description && <div className="text-xs text-[#4A635E]">{description}</div>}
+        <div className="text-[15px] font-semibold text-[#1F1F1F]">{label}</div>
+        {description && <div className="text-xs text-[#52555A]">{description}</div>}
       </div>
       <span
         className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
-          checked ? 'bg-[#087F65]' : 'bg-[#CBD9D5]'
+          checked ? 'bg-[#064E7B]' : 'bg-[#D2CED6]'
         }`}
       >
         <span
@@ -225,7 +225,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex rounded-xl bg-[#E8EFECEB] p-1 border border-[#DCE6E3]"
+      className="inline-flex rounded-xl bg-[#ECEAF0] p-1 border border-[#E0DDE3]"
     >
       {options.map((opt) => {
         const active = opt.value === value;
@@ -238,8 +238,8 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(opt.value)}
             className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-3.5 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               active
-                ? 'bg-white text-[#075C4A] shadow-sm'
-                : 'text-[#4A635E] hover:text-[#102A26]'
+                ? 'bg-white text-[#1F1F1F] shadow-sm'
+                : 'text-[#52555A] hover:text-[#1F1F1F]'
             }`}
           >
             {opt.icon}
@@ -362,7 +362,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0B231E]/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4 animate-fade-in"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#1F1F1F]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4 animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -373,32 +373,32 @@ export function Modal({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`m-0 flex max-h-[92dvh] w-full max-w-none flex-col overflow-hidden rounded-t-3xl rounded-b-none bg-white shadow-[0_-8px_36px_rgba(11,35,30,0.2)] sm:m-4 sm:max-h-[88vh] ${SM_MAX_WIDTH[maxWidth] || 'sm:max-w-lg'} sm:rounded-2xl sm:shadow-2xl animate-sheet-up outline-none`}
+        className={`m-0 flex max-h-[92dvh] w-full max-w-none flex-col overflow-hidden rounded-t-3xl rounded-b-none bg-white shadow-[0_-8px_36px_rgba(31,31,31,0.18)] sm:m-4 sm:max-h-[88vh] ${SM_MAX_WIDTH[maxWidth] || 'sm:max-w-lg'} sm:rounded-2xl sm:shadow-2xl animate-sheet-up outline-none`}
       >
         {/* Mobile drag handle indicator */}
         <div className="flex shrink-0 justify-center pt-2.5 pb-1 sm:hidden" aria-hidden="true">
-          <span className="h-1.5 w-11 rounded-full bg-[#CBD9D5]" />
+          <span className="h-1.5 w-11 rounded-full bg-[#D8D4DC]" />
         </div>
 
         {/* Sticky header */}
-        <div className="flex shrink-0 items-center justify-between gap-2.5 border-b border-[#E3ECE9] px-4 py-3 sm:px-5 sm:py-3.5">
+        <div className="flex shrink-0 items-center justify-between gap-2.5 border-b border-[#EAE7EC] px-4 py-3 sm:px-5 sm:py-3.5">
           <div className="flex min-w-0 items-center gap-2.5">
             {onBack && (
               <button
                 type="button"
                 onClick={onBack}
                 aria-label={backLabel}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DCE6E3] bg-[#F8FBFA] text-[#102A26] transition-colors hover:bg-[#E6F4F0] cursor-pointer"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E0DDE3] bg-[#F5F4F7] text-[#1F1F1F] transition-colors hover:bg-[#EBDBD3]/60 cursor-pointer"
               >
                 <ArrowLeft className="h-5 w-5" />
               </button>
             )}
             <div className="min-w-0">
-              <h2 className="truncate text-[17px] font-bold leading-snug text-[#102A26] sm:text-lg">
+              <h2 className="truncate text-[17px] font-bold leading-snug text-[#1F1F1F] sm:text-lg">
                 {title}
               </h2>
               {subtitle && (
-                <p className="truncate text-xs text-[#4A635E]">{subtitle}</p>
+                <p className="truncate text-xs text-[#52555A]">{subtitle}</p>
               )}
             </div>
           </div>
@@ -410,7 +410,7 @@ export function Modal({
                 type="button"
                 onClick={onClose}
                 aria-label={closeLabel}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#4A635E] transition-colors hover:bg-[#EEF4F2] cursor-pointer"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#52555A] transition-colors hover:bg-[#F5F4F7] hover:text-[#1F1F1F] cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -425,7 +425,7 @@ export function Modal({
 
         {/* Sticky edge-to-edge bottom footer */}
         {footer && (
-          <div className="w-full shrink-0 border-t border-[#E3ECE9] bg-[#F8FBFA] px-4 pt-3 pb-safe sm:px-5">
+          <div className="w-full shrink-0 border-t border-[#EAE7EC] bg-[#F5F4F7] px-4 pt-3 pb-safe sm:px-5">
             {footer}
           </div>
         )}
@@ -489,20 +489,20 @@ export function PageHeader({
   const backLabel = isBnDocument() ? 'পেছনে যান' : 'Back';
   if (onBack) {
     return (
-      <div className="sticky top-0 z-20 -mx-3 mb-4 border-b border-[#C7D5D0] bg-white px-3 py-3 shadow-[0_1px_2px_rgba(11,31,28,0.04)] sm:-mx-6 sm:px-6 md:rounded-2xl md:border md:mx-0 md:px-4">
+      <div className="sticky top-0 z-20 -mx-3 mb-4 border-b border-[#E0DDE3] bg-white px-3 py-3 shadow-[0_1px_2px_rgba(31,31,31,0.04)] sm:-mx-6 sm:px-6 md:rounded-2xl md:border md:mx-0 md:px-4">
         <div className="flex items-center justify-between gap-2.5">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <button
               type="button"
               onClick={onBack}
               aria-label={backLabel}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C7D5D0] bg-[#F4F7F6] text-[#0B1F1C] transition-colors hover:bg-[#E3F3EE] hover:text-[#044E3E] cursor-pointer"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E0DDE3] bg-[#F5F4F7] text-[#1F1F1F] transition-colors hover:bg-[#E5F1EE] hover:text-[#064E7B] cursor-pointer"
             >
               <ArrowLeft className="h-5 w-5" strokeWidth={2.2} />
             </button>
             <div className="min-w-0">
-              <h1 className="truncate text-lg font-bold text-[#0B1F1C] sm:text-xl">{title}</h1>
-              {subtitle && <p className="truncate text-xs font-medium text-[#314A45]">{subtitle}</p>}
+              <h1 className="truncate text-lg font-bold text-[#1F1F1F] sm:text-xl">{title}</h1>
+              {subtitle && <p className="truncate text-xs font-medium text-[#52555A]">{subtitle}</p>}
             </div>
           </div>
           {action && <div className="shrink-0">{action}</div>}
@@ -513,8 +513,8 @@ export function PageHeader({
   return (
     <div className="mb-5 flex items-start justify-between gap-2.5">
       <div className="min-w-0">
-        <h1 className="text-xl font-bold text-[#0B1F1C] sm:text-2xl text-balance">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-sm font-medium text-[#314A45]">{subtitle}</p>}
+        <h1 className="text-xl font-bold text-[#1F1F1F] sm:text-2xl text-balance">{title}</h1>
+        {subtitle && <p className="mt-0.5 text-sm font-medium text-[#52555A]">{subtitle}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </div>
@@ -533,16 +533,16 @@ export function EmptyState({
   illustration?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#CBD9D5] bg-white px-6 py-9 text-center">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#D8D4DC] bg-white px-6 py-9 text-center">
       {illustration ? (
         <div className="mb-3">{illustration}</div>
       ) : (
-        <span className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EEF4F2] text-[#4A635E]">
+        <span className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F5F4F7] text-[#52555A]">
           <Inbox className="h-6 w-6" />
         </span>
       )}
-      <h3 className="text-base font-bold text-[#102A26]">{title}</h3>
-      <p className="mt-1 max-w-sm text-sm text-[#4A635E]">{description}</p>
+      <h3 className="text-base font-bold text-[#1F1F1F]">{title}</h3>
+      <p className="mt-1 max-w-sm text-sm text-[#52555A]">{description}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -578,8 +578,8 @@ export function ErrorState({
 
 export function LoadingState({ label }: { label: string }) {
   return (
-    <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-[#DCE6E3] bg-white p-8 text-sm font-medium text-[#4A635E]">
-      <Loader2 className="h-5 w-5 animate-spin text-[#087F65]" />
+    <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-[#E0DDE3] bg-white p-8 text-sm font-medium text-[#52555A]">
+      <Loader2 className="h-5 w-5 animate-spin text-[#064E7B]" />
       <span>{label}</span>
     </div>
   );

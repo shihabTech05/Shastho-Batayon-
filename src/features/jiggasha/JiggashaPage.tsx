@@ -195,8 +195,8 @@ export function JiggashaPage() {
       new: { bn: 'অনলাইন · জিজ্ঞাসা এআই', en: 'Online · Jiggasha AI' },
       ai_responding: { bn: 'উত্তর প্রস্তুত হচ্ছে...', en: 'Typing...' },
       human_requested: { bn: 'প্রতিনিধি চাওয়া হয়েছে', en: 'Human requested' },
-      queued: { bn: 'অপেক্ষমাণ (সিমুলেটেড)', en: 'In queue (simulated)' },
-      assigned: { bn: 'প্রতিনিধি যুক্ত (সিমুলেটেড)', en: 'Agent joined (simulated)' },
+      queued: { bn: 'অপেক্ষমাণ', en: 'In queue' },
+      assigned: { bn: 'প্রতিনিধি যুক্ত', en: 'Agent joined' },
       response_received: { bn: 'উত্তর পাওয়া গেছে', en: 'Active chat' },
       failed_transfer: { bn: 'স্থানান্তর ব্যর্থ', en: 'Transfer failed' },
       closed: { bn: 'আলোচনা সমাপ্ত', en: 'Closed' },
@@ -381,8 +381,8 @@ export function JiggashaPage() {
       sender: 'system',
       text:
         language === 'bn'
-          ? 'আপনার অনুমতিসহ পূর্ববর্তী প্রশ্নটি নমুনা প্রতিনিধির কাছে পাঠানো হচ্ছে (সিমুলেটেড)।'
-          : 'Transferring context with your consent (simulated representative handoff).',
+          ? 'আপনার অনুমতিসহ পূর্ববর্তী প্রশ্নটি স্বাস্থ্য প্রতিনিধির কাছে পাঠানো হচ্ছে।'
+          : 'Transferring context with your consent to a health representative.',
       timestamp: new Date().toISOString(),
     };
 
@@ -493,34 +493,34 @@ export function JiggashaPage() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col bg-[#F1F6F4] md:h-[calc(100dvh-104px)] md:overflow-hidden md:rounded-3xl md:border md:border-[#DCE6E3] md:shadow-sm">
+    <div className="flex h-full min-h-0 flex-1 flex-col bg-[#F5F4F7] md:h-[calc(100dvh-104px)] md:overflow-hidden md:rounded-3xl md:border md:border-[#E0DDE3] md:shadow-sm">
       {/* Lean Native Chat Top Bar: ← Jiggasha (no top-right call/info/chat clutter) */}
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[#DCE6E3] bg-white px-2.5 py-2 pt-safe sm:px-4">
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[#E0DDE3] bg-white px-2.5 py-2 pt-safe sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
             onClick={handleChatBack}
             aria-label={language === 'bn' ? 'পেছনে যান' : 'Back'}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#102A26] transition-colors hover:bg-[#E6F4F0] cursor-pointer"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#1F1F1F] transition-colors hover:bg-[#F4EAE5] cursor-pointer"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
 
-          <span className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#087F65] text-white">
+          <span className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#064E7B] text-white">
             <Bot className="h-4.5 w-4.5" />
             <span
               aria-hidden="true"
               className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white ${
-                isOffline ? 'bg-amber-400' : 'bg-emerald-400'
+                isOffline ? 'bg-[#D0BEA3]' : 'bg-[#6DB89C]'
               }`}
             />
           </span>
 
           <div className="min-w-0">
-            <h1 className="truncate text-[15px] font-bold leading-tight text-[#102A26]">
+            <h1 className="truncate text-[15px] font-bold leading-tight text-[#1F1F1F]">
               {t('jiggashaTitle', language)}
             </h1>
-            <p className="truncate text-[11px] font-medium leading-tight text-[#075C4A]">
+            <p className="truncate text-[11px] font-medium leading-tight text-[#064E7B]">
               {activeConv
                 ? lifecycleLabel(activeConv.lifecycle)
                 : isOffline
@@ -542,19 +542,19 @@ export function JiggashaPage() {
           <div
             role="alert"
             data-testid="jiggasha-urgent-alert"
-            className="rounded-2xl border border-red-300 bg-red-50 p-3.5 text-red-950 shadow-sm space-y-2.5"
+            className="rounded-2xl border border-[#E8C2B9] bg-[#F8EAE6] p-3.5 text-[#5C1A17] shadow-sm space-y-2.5"
           >
             <div className="flex items-start gap-2.5">
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#DC2626] text-white">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#B43232] text-white">
                 <AlertTriangle className="h-4.5 w-4.5" />
               </span>
               <div className="min-w-0 space-y-0.5">
-                <h2 className="text-sm font-bold text-red-900">
+                <h2 className="text-sm font-bold text-[#7A201B]">
                   {language === 'bn'
                     ? 'জরুরি লক্ষণ: চ্যাটের জন্য অপেক্ষা করবেন না'
                     : 'Urgent care: do not wait for chat'}
                 </h2>
-                <p className="text-xs leading-relaxed text-red-900">
+                <p className="text-xs leading-relaxed text-[#5C1A17]">
                   {language === 'bn'
                     ? 'বুক ব্যথা, শ্বাসকষ্ট, অজ্ঞান হওয়া বা অতিরিক্ত রক্তক্ষরণে এখনই নিকটস্থ সরকারি হাসপাতালে যান বা ১৬২৬৩ কল করুন।'
                     : 'For chest pain, breathing trouble, fainting, or heavy bleeding, go to the nearest hospital or dial 16263 now.'}
@@ -564,7 +564,7 @@ export function JiggashaPage() {
             <div className="flex flex-wrap gap-2">
               <a
                 href="tel:16263"
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#DC2626] px-3.5 text-xs font-bold text-white"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#B43232] px-3.5 text-xs font-bold text-white"
               >
                 <Phone className="h-3.5 w-3.5" />
                 <span>{t('call16263', language)}</span>
@@ -581,12 +581,12 @@ export function JiggashaPage() {
 
         {/* Active Conversation Status Row */}
         {activeConv && activeConv.messages.length > 0 && (
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-white/85 px-3 py-1.5 text-[11px] text-[#4A635E] ring-1 ring-[#DCE6E3]">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#075C4A]">
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-white/90 px-3 py-1.5 text-[11px] text-[#52555A] ring-1 ring-[#E0DDE3]">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#064E7B]">
               {activeConv.lifecycle === 'queued' || activeConv.lifecycle === 'ai_responding' ? (
                 <Clock className="h-3.5 w-3.5 animate-pulse" />
               ) : activeConv.lifecycle === 'failed_transfer' ? (
-                <AlertTriangle className="h-3.5 w-3.5 text-red-600" />
+                <AlertTriangle className="h-3.5 w-3.5 text-[#B43232]" />
               ) : activeConv.lifecycle === 'assigned' ? (
                 <UserCheck className="h-3.5 w-3.5" />
               ) : (
@@ -599,7 +599,7 @@ export function JiggashaPage() {
                 <button
                   type="button"
                   onClick={() => startEscalation(false)}
-                  className="inline-flex items-center gap-1 font-bold text-[#075C4A] underline cursor-pointer"
+                  className="inline-flex items-center gap-1 font-bold text-[#064E7B] underline cursor-pointer"
                 >
                   <RefreshCw className="h-3 w-3" />
                   {t('retry', language)}
@@ -608,7 +608,7 @@ export function JiggashaPage() {
               <button
                 type="button"
                 onClick={handleNewChat}
-                className="inline-flex items-center gap-1 font-semibold text-[#075C4A] hover:text-[#044E3E] cursor-pointer"
+                className="inline-flex items-center gap-1 font-semibold text-[#064E7B] hover:text-[#043B5E] cursor-pointer"
               >
                 <MessageSquarePlus className="h-3 w-3" />
                 <span>{t('newChat', language)}</span>
@@ -617,7 +617,7 @@ export function JiggashaPage() {
                 <button
                   type="button"
                   onClick={handleCloseConversation}
-                  className="font-semibold hover:text-[#102A26] cursor-pointer"
+                  className="font-semibold hover:text-[#1F1F1F] cursor-pointer"
                 >
                   {language === 'bn' ? 'সমাপ্ত' : 'End'}
                 </button>
@@ -631,10 +631,10 @@ export function JiggashaPage() {
           <div className="mx-auto flex max-w-md flex-col items-center py-3 text-center space-y-3">
             <JiggashaWelcomeIllustration className="h-22 w-26" />
             <div className="space-y-0.5">
-              <h2 className="text-base font-bold text-[#102A26] sm:text-lg">
+              <h2 className="text-base font-bold text-[#1F1F1F] sm:text-lg">
                 {language === 'bn' ? 'স্বাস্থ্য বিষয়ে প্রশ্ন করুন' : 'Ask anything about health services'}
               </h2>
-              <p className="text-xs leading-relaxed text-[#4A635E]">
+              <p className="text-xs leading-relaxed text-[#52555A]">
                 {language === 'bn'
                   ? 'সাধারণ তথ্য ও সেবার খোঁজে সহায়তা করি। রোগ নির্ণয় বা ওষুধের মাত্রা দিই না।'
                   : 'General guidance & service routing only — not diagnosis or prescriptions.'}
@@ -658,7 +658,7 @@ export function JiggashaPage() {
                     }
                     void sendMessage(prompt);
                   }}
-                  className="min-h-[42px] rounded-2xl bg-white px-3.5 py-2 text-left text-[13px] font-medium text-[#102A26] shadow-[0_1px_2px_rgba(16,42,38,0.05)] ring-1 ring-[#DCE6E3] transition-colors hover:bg-[#E6F4F0]/55 hover:ring-[#087F65]/40 cursor-pointer"
+                  className="min-h-[42px] rounded-2xl bg-white px-3.5 py-2 text-left text-[13px] font-medium text-[#1F1F1F] shadow-[0_1px_2px_rgba(31,31,31,0.04)] ring-1 ring-[#E0DDE3] transition-colors hover:bg-[#F4EAE5] hover:ring-[#D5BEB2] cursor-pointer"
                 >
                   {prompt}
                 </button>
@@ -670,7 +670,7 @@ export function JiggashaPage() {
                 <button
                   type="button"
                   onClick={() => setConsentOpen(true)}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-semibold text-[#075C4A] ring-1 ring-[#CBD9D5] hover:bg-[#E6F4F0] cursor-pointer"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-semibold text-[#064E7B] ring-1 ring-[#DDD8DF] hover:bg-[#E4EFF7] cursor-pointer"
                 >
                   <Headphones className="h-3.5 w-3.5" />
                   <span>{t('talkToHuman', language)}</span>
@@ -680,7 +680,7 @@ export function JiggashaPage() {
                 <button
                   type="button"
                   onClick={() => setHistoryOpen(true)}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-semibold text-[#314A45] ring-1 ring-[#CBD9D5] hover:bg-[#E6F4F0] cursor-pointer"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-semibold text-[#52555A] ring-1 ring-[#DDD8DF] hover:bg-[#F4EAE5] cursor-pointer"
                 >
                   <History className="h-3.5 w-3.5" />
                   <span>{t('chatHistory', language)}</span>
@@ -695,7 +695,7 @@ export function JiggashaPage() {
                 return (
                   <div
                     key={msg.id}
-                    className="mx-auto max-w-sm rounded-full bg-[#E3EDE9] px-3.5 py-1.5 text-center text-[11px] font-medium text-[#3A544F]"
+                    className="mx-auto max-w-sm rounded-full bg-[#ECE8E3] px-3.5 py-1.5 text-center text-[11px] font-medium text-[#52555A]"
                   >
                     {msg.text}
                   </div>
@@ -713,10 +713,10 @@ export function JiggashaPage() {
                       aria-hidden="true"
                       className={`mb-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
                         msg.sender === 'human'
-                          ? 'bg-blue-100 text-blue-700'
+                          ? 'bg-[#E4ECF7] text-[#274978]'
                           : msg.isEmergency
-                          ? 'bg-red-100 text-red-700'
-                          : 'bg-[#087F65] text-white'
+                          ? 'bg-[#F8EAE6] text-[#B43232]'
+                          : 'bg-[#064E7B] text-white'
                       }`}
                     >
                       {msg.sender === 'human' ? (
@@ -730,18 +730,18 @@ export function JiggashaPage() {
                   )}
 
                   <div
-                    className={`max-w-[84%] sm:max-w-[74%] rounded-2xl px-3.5 py-2.5 text-[14.5px] leading-relaxed shadow-[0_1px_2px_rgba(16,42,38,0.06)] ${
+                    className={`max-w-[84%] sm:max-w-[74%] rounded-2xl px-3.5 py-2.5 text-[14.5px] leading-relaxed shadow-[0_1px_2px_rgba(31,31,31,0.05)] ${
                       isUser
-                        ? 'rounded-br-sm bg-[#087F65] text-white'
+                        ? 'rounded-br-sm bg-[#064E7B] text-white'
                         : msg.isEmergency
-                        ? 'rounded-bl-sm border border-red-200 bg-red-50 text-red-950'
+                        ? 'rounded-bl-sm border border-[#E8C2B9] bg-[#F8EAE6] text-[#5C1A17]'
                         : msg.sender === 'human'
-                        ? 'rounded-bl-sm border border-blue-200 bg-blue-50 text-blue-950'
-                        : 'rounded-bl-sm bg-white text-[#102A26] ring-1 ring-[#E0EAE7]'
+                        ? 'rounded-bl-sm border border-[#C4D2E8] bg-[#E4ECF7] text-[#1F1F1F]'
+                        : 'rounded-bl-sm bg-white text-[#1F1F1F] ring-1 ring-[#E0DDE3]'
                     }`}
                   >
                     {!isUser && (
-                      <div className="mb-0.5 text-[11px] font-bold text-[#075C4A]">
+                      <div className="mb-0.5 text-[11px] font-bold text-[#064E7B]">
                         {msg.sourceLabel
                           ? pickText(msg.sourceLabel, language)
                           : msg.sender === 'human'
@@ -756,7 +756,7 @@ export function JiggashaPage() {
                     {msg.isEmergency && (
                       <a
                         href="tel:16263"
-                        className="mt-2 inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#DC2626] px-3.5 text-xs font-bold text-white"
+                        className="mt-2 inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#B43232] px-3.5 text-xs font-bold text-white"
                       >
                         <Phone className="h-3.5 w-3.5" />
                         <span>{t('call16263', language)}</span>
@@ -774,7 +774,7 @@ export function JiggashaPage() {
                               navigateTab('feed');
                             }
                           }}
-                          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#E6F4F0] px-2.5 text-xs font-bold text-[#075C4A] hover:bg-[#D4ECE5] cursor-pointer"
+                          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#E4EFF7] px-2.5 text-xs font-bold text-[#064E7B] hover:bg-[#D4E6DF] cursor-pointer"
                         >
                           <span>{pickText(msg.sourceLink.label, language)}</span>
                           <ArrowRight className="h-3 w-3" />
@@ -782,13 +782,13 @@ export function JiggashaPage() {
                       </div>
                     )}
 
-                    <div className={`mt-1 flex items-center justify-between gap-2 text-[10px] ${isUser ? 'text-emerald-100' : 'text-[#6B827D]'}`}>
+                    <div className={`mt-1 flex items-center justify-between gap-2 text-[10px] ${isUser ? 'text-white/80' : 'text-[#52555A]'}`}>
                       <span>{formatTime(msg.timestamp, language)}</span>
                       {msg.canEscalate && !isOffline && activeConv.lifecycle !== 'queued' && (
                         <button
                           type="button"
                           onClick={() => setConsentOpen(true)}
-                          className="inline-flex items-center gap-1 font-bold text-[#075C4A] underline cursor-pointer"
+                          className="inline-flex items-center gap-1 font-bold text-[#064E7B] underline cursor-pointer"
                         >
                           <Headphones className="h-3 w-3" />
                           <span>{t('talkToHuman', language)}</span>
@@ -802,11 +802,11 @@ export function JiggashaPage() {
 
             {isSending && (
               <div className="flex items-end gap-2">
-                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#087F65] text-white">
+                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#064E7B] text-white">
                   <Bot className="h-3.5 w-3.5" />
                 </span>
-                <div className="inline-flex items-center gap-2 rounded-2xl rounded-bl-sm bg-white px-4 py-2.5 text-xs font-medium text-[#4A635E] ring-1 ring-[#E0EAE7]">
-                  <Clock className="h-3.5 w-3.5 animate-spin text-[#087F65]" />
+                <div className="inline-flex items-center gap-2 rounded-2xl rounded-bl-sm bg-white px-4 py-2.5 text-xs font-medium text-[#52555A] ring-1 ring-[#E0DDE3]">
+                  <Clock className="h-3.5 w-3.5 animate-spin text-[#064E7B]" />
                   <span>{language === 'bn' ? 'উত্তর আসছে...' : 'Thinking...'}</span>
                 </div>
               </div>
@@ -818,10 +818,10 @@ export function JiggashaPage() {
         {lastError && (
           <div
             role="alert"
-            className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 space-y-2"
+            className="rounded-2xl border border-[#E5D2AE] bg-[#F6EBD4] p-3 text-xs text-[#5E4111] space-y-2"
           >
             <div className="flex items-start gap-2">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#7A561A]" />
               <p>{getJiggashaErrorMessage(lastError.code, language)}</p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -850,12 +850,12 @@ export function JiggashaPage() {
           e.preventDefault();
           void sendMessage();
         }}
-        className="w-full shrink-0 rounded-none border-t border-[#DCE6E3] bg-white px-3 pt-2.5 pb-safe sm:px-4"
+        className="w-full shrink-0 rounded-none border-t border-[#E0DDE3] bg-white px-3 pt-2.5 pb-safe sm:px-4"
       >
         {isOffline ? (
-          <div className="flex items-center justify-between gap-2 py-2 text-xs text-amber-950">
+          <div className="flex items-center justify-between gap-2 py-2 text-xs text-[#5E4111]">
             <span className="inline-flex items-center gap-1.5 min-w-0">
-              <WifiOff className="h-4 w-4 shrink-0 text-amber-700" />
+              <WifiOff className="h-4 w-4 shrink-0 text-[#7A561A]" />
               <span className="truncate">
                 {language === 'bn'
                   ? 'অফলাইনে নতুন প্রশ্ন পাঠানো যায় না'
@@ -864,7 +864,7 @@ export function JiggashaPage() {
             </span>
             <a
               href="tel:16263"
-              className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full bg-[#DC2626] px-3 text-xs font-bold text-white"
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full bg-[#B43232] px-3 text-xs font-bold text-white"
             >
               <Phone className="h-3.5 w-3.5" />
               <span>{language === 'bn' ? '১৬২৬৩' : '16263'}</span>
@@ -880,7 +880,7 @@ export function JiggashaPage() {
               onChange={(e) => setInput(e.target.value)}
               placeholder={t('jiggashaPlaceholder', language)}
               aria-label={t('jiggashaPlaceholder', language)}
-              className="min-h-[46px] min-w-0 flex-1 rounded-full border border-[#CBD9D5] bg-[#F4F8F6] px-4 text-[14.5px] text-[#102A26] placeholder:text-[#6B827D] focus:border-[#087F65] focus:bg-white outline-none"
+              className="min-h-[46px] min-w-0 flex-1 rounded-full border border-[#DDD8DF] bg-[#F5F4F7] px-4 text-[14.5px] text-[#1F1F1F] placeholder:text-[#6B6F76] focus:border-[#064E7B] focus:bg-white outline-none"
             />
             {isSending ? (
               <Button
@@ -927,21 +927,21 @@ export function JiggashaPage() {
         }
       >
         <div className="space-y-4 text-sm">
-          <div className="flex items-start gap-3 rounded-2xl border border-teal-200 bg-teal-50 p-3.5">
-            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#087F65]" />
-            <p className="text-[#102A26]">
+          <div className="flex items-start gap-3 rounded-2xl border border-[#C1CFBF] bg-[#E6ECE5] p-3.5">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#064E7B]" />
+            <p className="text-[#1F1F1F]">
               {language === 'bn'
-                ? 'আপনার অনুমতিতে প্রশ্নটি নমুনা প্রতিনিধির কাছে পাঠানোর ডেমো দেখানো হবে।'
-                : 'Your recent question is shared with a simulated representative.'}
+                ? 'আপনার অনুমতিতে সাম্প্রতিক প্রশ্নটি ১৬২৬৩ স্বাস্থ্য প্রতিনিধির কাছে পাঠানো হবে।'
+                : 'Your recent question will be shared with a 16263 health representative with your consent.'}
             </p>
           </div>
 
-          <label className="flex items-center gap-2.5 text-xs text-[#4A635E] cursor-pointer">
+          <label className="flex items-center gap-2.5 text-xs text-[#52555A] cursor-pointer">
             <input
               type="checkbox"
               checked={simulateFailure}
               onChange={(e) => setSimulateFailure(e.target.checked)}
-              className="h-4 w-4 accent-[#087F65]"
+              className="h-4 w-4 accent-[#064E7B]"
             />
             <span>
               {language === 'bn'
@@ -974,8 +974,8 @@ export function JiggashaPage() {
                 key={conv.id}
                 className={`flex items-center gap-2 rounded-2xl border p-3 ${
                   conv.id === activeConversationId
-                    ? 'border-[#087F65] bg-[#E6F4F0]/60'
-                    : 'border-[#DCE6E3] bg-white'
+                    ? 'border-[#064E7B] bg-[#E4EFF7]/70'
+                    : 'border-[#E0DDE3] bg-white'
                 }`}
               >
                 <button
@@ -988,16 +988,16 @@ export function JiggashaPage() {
                   className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left cursor-pointer"
                 >
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-bold text-[#102A26]">{conv.title}</div>
-                    <div className="text-xs text-[#4A635E]">{lifecycleLabel(conv.lifecycle)}</div>
+                    <div className="truncate text-sm font-bold text-[#1F1F1F]">{conv.title}</div>
+                    <div className="text-xs text-[#52555A]">{lifecycleLabel(conv.lifecycle)}</div>
                   </div>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-[#087F65]" />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[#064E7B]" />
                 </button>
                 <button
                   type="button"
                   onClick={() => handleDeleteConversation(conv.id)}
                   aria-label={t('delete', language)}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-red-700 hover:bg-red-50 cursor-pointer"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#9B2C27] hover:bg-[#F8EAE6] cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>

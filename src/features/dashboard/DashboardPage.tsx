@@ -599,29 +599,29 @@ export function DashboardPage() {
     {
       category: 'hospital',
       label: language === 'bn' ? 'হাসপাতাল' : 'Hospital',
-      bg: 'bg-[#EFF6FF] hover:bg-[#E0EEFF]',
-      iconColor: 'text-[#1D4ED8]',
+      bg: 'bg-[#E4ECF7] hover:bg-[#D8E3F2]',
+      iconColor: 'text-[#274978]',
       Icon: Building2,
     },
     {
       category: 'doctor',
       label: language === 'bn' ? 'ডাক্তার' : 'Doctor',
-      bg: 'bg-[#ECFDF5] hover:bg-[#D9F7E9]',
-      iconColor: 'text-[#047857]',
+      bg: 'bg-[#E6ECE5] hover:bg-[#DAE3D9]',
+      iconColor: 'text-[#3F4E37]',
       Icon: Stethoscope,
     },
     {
       category: 'pharmacy',
       label: language === 'bn' ? 'ওষুধ' : 'Medicine',
-      bg: 'bg-[#FFFBEB] hover:bg-[#FEF1C4]',
-      iconColor: 'text-[#B45309]',
+      bg: 'bg-[#F6EBD4] hover:bg-[#EEE0C2]',
+      iconColor: 'text-[#7A561A]',
       Icon: Pill,
     },
     {
       category: 'ambulance',
       label: language === 'bn' ? 'অ্যাম্বুলেন্স' : 'Ambulance',
-      bg: 'bg-[#FFF1F2] hover:bg-[#FFE2E5]',
-      iconColor: 'text-[#BE123C]',
+      bg: 'bg-[#F8EAE6] hover:bg-[#F3DCD6]',
+      iconColor: 'text-[#A2302A]',
       Icon: Ambulance,
     },
   ];
@@ -635,7 +635,7 @@ export function DashboardPage() {
           onClick={() => navigateTo('profile')}
           className="flex min-w-0 items-center gap-3 text-left cursor-pointer group"
         >
-          <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#066A54] to-[#044E3E] text-lg font-bold text-white shadow-sm ring-2 ring-[#E3F3EE]">
+          <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#064E7B] to-[#1F1F1F] text-lg font-bold text-white shadow-sm ring-2 ring-[#E4EFF7]">
             {user?.avatarDataUrl ? (
               <img
                 src={user.avatarDataUrl}
@@ -647,10 +647,10 @@ export function DashboardPage() {
             )}
           </span>
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-bold tracking-tight text-[#0B1F1C] sm:text-2xl">
+            <h1 className="truncate text-xl font-bold tracking-tight text-[#1F1F1F] sm:text-2xl">
               {language === 'bn' ? `হ্যালো, ${firstName}!` : `Hi, ${firstName}!`}
             </h1>
-            <p className="truncate text-xs font-medium text-[#314A45] sm:text-sm">
+            <p className="truncate text-xs font-medium text-[#52555A] sm:text-sm">
               {user?.address || (language === 'bn' ? 'আপনার ব্যক্তিগত স্বাস্থ্য ড্যাশবোর্ড' : 'Your personal health dashboard')}
             </p>
           </div>
@@ -659,15 +659,15 @@ export function DashboardPage() {
         <button
           type="button"
           onClick={() => setManageOpen(true)}
-          className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-2xl border border-[#B9E2CE] bg-[#E3F3EE] px-3.5 text-sm font-bold text-[#044E3E] transition-colors hover:bg-[#D1ECE3] cursor-pointer"
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-2xl border border-[#DDD8DF] bg-white px-3.5 text-sm font-bold text-[#1F1F1F] shadow-2xs transition-colors hover:bg-[#F4EAE5] cursor-pointer"
         >
-          <Settings2 className="h-4 w-4" />
+          <Settings2 className="h-4 w-4 text-[#064E7B]" />
           <span>{language === 'bn' ? 'মডিউল' : 'Manage'}</span>
         </button>
       </div>
 
-      {/* Featured Soft-Sage Wellness Banner (Real Care Snapshot + Watercolor Art) */}
-      <section className="relative overflow-hidden rounded-[28px] border border-[#B9E2CE] bg-gradient-to-r from-[#E4F5EC] via-[#ECF8F1] to-[#E6F4EC] p-5 sm:p-6">
+      {/* Featured Calm Hudson & Sage Wellness Banner (Real Care Snapshot + Watercolor Art) */}
+      <section className="relative overflow-hidden rounded-[28px] border border-[#E2C8BC] bg-gradient-to-r from-[#F4EAE5] via-[#F7EFEA] to-[#E6ECE5] p-5 sm:p-6">
         <div
           className="pointer-events-none absolute inset-y-0 right-0 w-1/2 sm:w-2/5"
           aria-hidden="true"
@@ -676,30 +676,30 @@ export function DashboardPage() {
             src={ART_ASSETS.dashBannerWellness}
             alt=""
             referrerPolicy="no-referrer"
-            className="h-full w-full object-cover object-right opacity-75 mix-blend-multiply"
+            className="h-full w-full object-cover object-right opacity-80 mix-blend-multiply"
           />
-          <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#ECF8F1] to-transparent" />
+          <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#F7EFEA] to-transparent" />
         </div>
 
         <div className="relative z-10 flex max-w-[70%] flex-col space-y-2 sm:max-w-[60%]">
-          <p className="text-xs font-bold text-[#044E3E]">{careSnapshot.eyebrow}</p>
-          <h2 className="text-xl font-bold leading-tight text-[#0B1F1C] sm:text-2xl">
+          <p className="text-xs font-bold text-[#064E7B]">{careSnapshot.eyebrow}</p>
+          <h2 className="text-xl font-bold leading-tight text-[#1F1F1F] sm:text-2xl">
             {careSnapshot.headline}
           </h2>
-          <p className="text-xs font-medium text-[#27403B] sm:text-sm">{careSnapshot.subline}</p>
+          <p className="text-xs font-medium text-[#52555A] sm:text-sm">{careSnapshot.subline}</p>
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <ProgressRing
               percent={careSnapshot.percent}
               size={46}
               stroke={5}
-              color="#066A54"
-              track="#B9DEC9"
+              color="#064E7B"
+              track="#D5C8C1"
               label={careSnapshot.ringLabel}
             />
             <button
               type="button"
               onClick={() => setManageOpen(true)}
-              className="inline-flex min-h-[40px] items-center gap-1 text-sm font-bold text-[#044E3E] hover:underline cursor-pointer"
+              className="inline-flex min-h-[40px] items-center gap-1 text-sm font-bold text-[#1F1F1F] hover:text-[#064E7B] hover:underline cursor-pointer"
             >
               <span>{language === 'bn' ? 'পছন্দ পরিবর্তন' : 'Customize cards'}</span>
               <ChevronRight className="h-4 w-4" />
@@ -710,13 +710,13 @@ export function DashboardPage() {
 
       {/* First-time registration module picker banner (DASH-01) */}
       {needsModuleOnboarding && (
-        <div className="rounded-3xl bg-[#E6F4F0] p-4 sm:p-5">
+        <div className="rounded-3xl border border-[#C1CFBF] bg-[#E6ECE5] p-4 sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-base font-bold text-[#075C4A]">
+              <h2 className="text-base font-bold text-[#064E7B]">
                 {t('noModulesTitle', language)}
               </h2>
-              <p className="mt-0.5 text-sm text-[#102A26]">
+              <p className="mt-0.5 text-sm text-[#1F1F1F]">
                 {t('noModulesDesc', language)}
               </p>
             </div>
@@ -751,10 +751,10 @@ export function DashboardPage() {
       ) : (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-[#0B1F1C]">
+            <h2 className="text-base font-bold text-[#1F1F1F]">
               {language === 'bn' ? 'আমার স্বাস্থ্য মডিউল' : 'My Care Modules'}
             </h2>
-            <span className="text-xs font-semibold text-[#314A45]">
+            <span className="text-xs font-semibold text-[#52555A]">
               {language === 'bn'
                 ? `${formatDigits(visibleEnabled.length, language)}টি চালু`
                 : `${visibleEnabled.length} active`}
@@ -792,7 +792,7 @@ export function DashboardPage() {
                         />
                       ) : (
                         <span
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/80 bg-white/90 text-[#314A45]"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/80 bg-white/90 text-[#52555A]"
                           title={
                             reminderOn
                               ? language === 'bn'
@@ -812,16 +812,16 @@ export function DashboardPage() {
                       )}
                     </div>
 
-                    <h3 className="mt-3.5 text-[15px] font-bold leading-snug text-[#0B1F1C] sm:text-base">
+                    <h3 className="mt-3.5 text-[15px] font-bold leading-snug text-[#1F1F1F] sm:text-base">
                       {pickText(meta.title, language)}
                     </h3>
                     <p className={`mt-1 text-sm font-bold leading-snug tabular-nums ${style.accentText}`}>
                       {data.metric}
                     </p>
-                    <p className="mt-0.5 text-xs font-medium text-[#314A45]">{data.detail}</p>
+                    <p className="mt-0.5 text-xs font-medium text-[#52555A]">{data.detail}</p>
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between text-[11px] font-bold text-[#314A45]">
+                  <div className="mt-3 flex items-center justify-between text-[11px] font-bold text-[#52555A]">
                     <span className="truncate">
                       {reminderOn
                         ? language === 'bn'
@@ -842,7 +842,7 @@ export function DashboardPage() {
 
       {/* Quick Care Row (routes to real SearchPage categories) */}
       <section className="space-y-3">
-        <h2 className="text-base font-bold text-[#0B1F1C]">
+        <h2 className="text-base font-bold text-[#1F1F1F]">
           {language === 'bn' ? 'দ্রুত স্বাস্থ্যসেবা খুঁজুন' : 'Quick Care Lookup'}
         </h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -851,12 +851,12 @@ export function DashboardPage() {
               key={category}
               type="button"
               onClick={() => openSearchWith(category)}
-              className={`flex min-h-[68px] items-center gap-3 rounded-2xl border border-[#C7D5D0] p-3.5 text-left transition-colors cursor-pointer ${bg}`}
+              className={`flex min-h-[68px] items-center gap-3 rounded-2xl border border-[#E0DDE3] p-3.5 text-left transition-colors cursor-pointer ${bg}`}
             >
               <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-xs ${iconColor}`}>
                 <Icon className="h-5 w-5" strokeWidth={2.2} />
               </span>
-              <span className="min-w-0 truncate text-sm font-bold text-[#0B1F1C]">{label}</span>
+              <span className="min-w-0 truncate text-sm font-bold text-[#1F1F1F]">{label}</span>
             </button>
           ))}
         </div>
@@ -884,21 +884,21 @@ export function DashboardPage() {
         }
       >
         <div className="space-y-3">
-          <p className="text-xs text-[#4A635E]">
+          <p className="text-xs text-[#52555A]">
             {language === 'bn'
               ? 'মডিউল বন্ধ করলে এটি কেবল ড্যাশবোর্ড থেকে লুকানো থাকে — সংরক্ষিত তথ্য মুছে যায় না।'
               : 'Disabling a module hides it from Dashboard without deleting your saved history.'}
           </p>
 
           {user?.sex === 'male' && (
-            <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
+            <div className="rounded-xl border border-[#C4D2E8] bg-[#E4ECF7] p-3 text-xs text-[#274978]">
               {language === 'bn'
                 ? 'প্রোফাইল তথ্য অনুযায়ী ব্যক্তিগত পিরিয়ড ট্র্যাকার প্রদর্শন করা হয়নি।'
                 : 'Based on profile applicability, personal Period Tracker is not shown.'}
             </div>
           )}
 
-          <div className="divide-y divide-[#E8EFECEB] rounded-2xl border border-[#DCE6E3]">
+          <div className="divide-y divide-[#E8E5EC] rounded-2xl border border-[#E0DDE3]">
             {orderedIds.map((id, idx) => {
               const meta = MODULE_META[id];
               const enabled = moduleState.enabledModules.includes(id);
@@ -926,7 +926,7 @@ export function DashboardPage() {
                             ? `${meta.title.bn} উপরে সরান`
                             : `Move ${meta.title.en} up`
                         }
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#DCE6E3] bg-white disabled:opacity-40 cursor-pointer"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#E0DDE3] bg-white disabled:opacity-40 cursor-pointer"
                       >
                         <ArrowUp className="h-4 w-4" />
                       </button>
@@ -939,7 +939,7 @@ export function DashboardPage() {
                             ? `${meta.title.bn} নিচে সরান`
                             : `Move ${meta.title.en} down`
                         }
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#DCE6E3] bg-white disabled:opacity-40 cursor-pointer"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#E0DDE3] bg-white disabled:opacity-40 cursor-pointer"
                       >
                         <ArrowDown className="h-4 w-4" />
                       </button>
@@ -947,7 +947,7 @@ export function DashboardPage() {
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(id)}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 font-semibold text-[#9B2C27] hover:bg-[#F8EAE6] cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
                       <span>{language === 'bn' ? 'ইতিহাস মুছুন' : 'Delete history'}</span>
@@ -998,13 +998,13 @@ export function DashboardPage() {
 
             return (
               <div className="space-y-4">
-                <p className="text-sm text-[#102A26]">
+                <p className="text-sm text-[#1F1F1F]">
                   {language === 'bn'
                     ? `আপনি কি নিশ্চিতভাবে "${pickText(MODULE_META[confirmDeleteId].title, language)}" মডিউলের সব সংরক্ষিত তথ্য মুছে ফেলতে চান?`
                     : `Are you sure you want to permanently delete all saved records inside "${pickText(MODULE_META[confirmDeleteId].title, language)}"?`}
                 </p>
                 {confirmDeleteId === 'MOD-07' && (
-                  <div className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+                  <div className="space-y-1 rounded-xl border border-[#E5D2AE] bg-[#F6EBD4] p-3 text-xs text-[#5E4111]">
                     <div className="font-bold">
                       {language === 'bn'
                         ? 'নির্ভরশীল সদস্যদের সংযুক্ত তথ্যও পরিষ্কার হবে (আপনার নিজের তথ্য অক্ষত থাকবে):'

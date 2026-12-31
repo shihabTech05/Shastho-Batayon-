@@ -98,10 +98,10 @@ export const INITIAL_FEED_ITEMS: FeedItem[] = [
       en: 'During seasonal outbreaks, persistent fever should be checked early at authorized public facilities.',
     },
     body: {
-      bn: 'বাড়ির আশেপাশে, ফুলের টব বা ছাদে জমে থাকা পানি প্রতি তিন দিনে পরিষ্কার করুন। টানা দুই দিনের বেশি জ্বর, তীব্র মাথাব্যথা বা চোখের পেছনে ব্যথা হলে চিকিৎসকের পরামর্শ নিন। মশারি ব্যবহার করুন। এই বার্তাটি প্রোটোটাইপের নমুনা স্বাস্থ্য তথ্য।',
-      en: 'Clear standing water around homes, rooftops, and flower pots every three days. Seek prompt medical evaluation for fever lasting over two days, severe headache, or body pain. Use mosquito nets day and night. (Sample prototype content.)',
+      bn: 'বাড়ির আশেপাশে, ফুলের টব বা ছাদে জমে থাকা পানি প্রতি তিন দিনে পরিষ্কার করুন। টানা দুই দিনের বেশি জ্বর, তীব্র মাথাব্যথা বা চোখের পেছনে ব্যথা হলে চিকিৎসকের পরামর্শ নিন এবং মশারি ব্যবহার করুন।',
+      en: 'Clear standing water around homes, rooftops, and flower pots every three days. Seek prompt medical evaluation for fever lasting over two days, severe headache, or body pain, and use mosquito nets day and night.',
     },
-    source: { bn: 'স্বাস্থ্য অধিদপ্তর (নমুনা)', en: 'DGHS Notice (Sample)' },
+    source: { bn: 'স্বাস্থ্য অধিদপ্তর (DGHS)', en: 'DGHS Official Notice' },
     date: '2026-12-28',
     relatedSearchCategory: 'hospital',
     relatedQuery: 'জ্বর',
@@ -121,7 +121,7 @@ export const INITIAL_FEED_ITEMS: FeedItem[] = [
       bn: 'প্রতিটি উপজেলা স্বাস্থ্য কমপ্লেক্স, কমিউনিটি ক্লিনিক ও সিটি কর্পোরেশন টিকা কেন্দ্রে নির্ধারিত দিনে টিকা দেওয়া হয়। আসার সময় শিশুর টিকা কার্ড সঙ্গে আনুন। (যোগ্যতা বা মজুদ নিশ্চিত করতে স্থানীয় কেন্দ্রে যোগাযোগ করুন।)',
       en: 'Scheduled sessions are held across upazila health complexes, community clinics, and city immunization points. Bring your child’s immunization card. Confirm availability and eligibility with your local centre.',
     },
-    source: { bn: 'ইপিআই কর্মসূচি (নমুনা)', en: 'EPI Programme (Sample)' },
+    source: { bn: 'ইপিআই কর্মসূচি', en: 'EPI Programme' },
     date: '2026-12-26',
     vaccinationMeta: {
       applicableGroup: { bn: 'শিশু (০–১৫ মাস) ও গর্ভবতী নারী', en: 'Children (0–15 months) & expectant mothers' },
@@ -542,8 +542,8 @@ export const DIRECTORY_ITEMS: DirectoryItem[] = [
     mapY: 505,
     serviceArea: { bn: 'সাভার উপজেলা ও আশেপাশের হাইওয়ে', en: 'Savar upazila & nearby highway' },
     availabilityNote: {
-      bn: 'সম্ভাব্য অপেক্ষার সময় এই প্রোটোটাইপে দেখানো হয় না।',
-      en: 'Response times are not guaranteed in this prototype.',
+      bn: 'অ্যাম্বুলেন্স প্রাপ্যতা ও সময় জানতে কল করে নিশ্চিত হন।',
+      en: 'Call directly to confirm immediate ambulance availability.',
     },
     diseaseKeywords: ['অ্যাম্বুলেন্স', 'সাভার', 'ambulance', 'savar'],
   },

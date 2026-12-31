@@ -30,24 +30,24 @@ export function getFeedItemVisual(item: Pick<FeedItem, 'id' | 'category' | 'urge
     return {
       image: ART_ASSETS.urgentAlert,
       imageClass: 'object-center',
-      cardTint: 'bg-[#FEF2F2] border-[#FECACA]',
-      badgeClass: 'text-[#B91C1C]',
+      cardTint: 'bg-[#F8EAE6] border-[#E7C6BE]',
+      badgeClass: 'text-[#A2302A]',
     };
   }
   if (item.id === 'feed-3') {
     return {
       image: ART_ASSETS.modMaternalChild,
       imageClass: 'object-center',
-      cardTint: 'bg-[#F1EDFE] border-[#D7CCF9]',
-      badgeClass: 'text-[#5B21B6]',
+      cardTint: 'bg-[#EBDBD3] border-[#DAC4B9]',
+      badgeClass: 'text-[#6B4639]',
     };
   }
   if (item.id === 'feed-6') {
     return {
       image: ART_ASSETS.nationalPortal,
       imageClass: 'object-center',
-      cardTint: 'bg-[#EFF6FF] border-[#BFDBFE]',
-      badgeClass: 'text-[#0369A1]',
+      cardTint: 'bg-[#E9EFF8] border-[#C9D6EA]',
+      badgeClass: 'text-[#2D4D7C]',
     };
   }
   switch (item.category) {
@@ -55,37 +55,37 @@ export function getFeedItemVisual(item: Pick<FeedItem, 'id' | 'category' | 'urge
       return {
         image: ART_ASSETS.vaccinationDrive,
         imageClass: 'object-right-top',
-        cardTint: 'bg-[#EAF2FE] border-[#C5D9FA]',
-        badgeClass: 'text-[#1D4ED8]',
+        cardTint: 'bg-[#DCE6F5] border-[#B9C7E0]',
+        badgeClass: 'text-[#254573]',
       };
     case 'guideline':
       return {
         image: ART_ASSETS.dashBannerWellness,
         imageClass: 'object-center',
-        cardTint: 'bg-[#E6F6EE] border-[#B9E2CE]',
-        badgeClass: 'text-[#065F46]',
+        cardTint: 'bg-[#E6ECE4] border-[#C8D2C5]',
+        badgeClass: 'text-[#424E3B]',
       };
     case 'campaign':
       return {
         image: ART_ASSETS.authTrustShield,
         imageClass: 'object-center',
-        cardTint: 'bg-[#FCEEF4] border-[#F0C6D9]',
-        badgeClass: 'text-[#9D174D]',
+        cardTint: 'bg-[#F1E8DF] border-[#D0BEA3]',
+        badgeClass: 'text-[#5C4B32]',
       };
     case 'notice':
       return {
         image: ART_ASSETS.urgentAlert,
         imageClass: 'object-center',
-        cardTint: 'bg-[#FDF4E2] border-[#EBD198]',
-        badgeClass: 'text-[#92400E]',
+        cardTint: 'bg-[#F5E9D6] border-[#DFC9A6]',
+        badgeClass: 'text-[#744F1E]',
       };
     case 'news':
     default:
       return {
         image: ART_ASSETS.breakingNews,
         imageClass: 'object-center',
-        cardTint: 'bg-[#FFF3EE] border-[#F4CFC1]',
-        badgeClass: 'text-[#9A3412]',
+        cardTint: 'bg-[#EBDBD3] border-[#D8C1B6]',
+        badgeClass: 'text-[#743F2B]',
       };
   }
 }
@@ -102,60 +102,60 @@ export const MODULE_BENTO_STYLES: Record<
   }
 > = {
   'MOD-01': {
-    bg: 'bg-[#EAF2FE]',
-    hoverBg: 'hover:bg-[#DCE9FD]',
-    border: 'border-[#C5D9FA]',
-    accentText: 'text-[#1E40AF]',
-    ringColor: '#1D4ED8',
-    ringTrack: '#C7DCFB',
+    bg: 'bg-[#E4ECF7]',
+    hoverBg: 'hover:bg-[#D7E3F4]',
+    border: 'border-[#B9C7E0]',
+    accentText: 'text-[#274978]',
+    ringColor: '#365E94',
+    ringTrack: '#C5D3EB',
   },
   'MOD-02': {
-    bg: 'bg-[#F1EDFE]',
-    hoverBg: 'hover:bg-[#E7E0FD]',
-    border: 'border-[#D7CCF9]',
-    accentText: 'text-[#5B21B6]',
-    ringColor: '#6D28D9',
-    ringTrack: '#D8CEF9',
+    bg: 'bg-[#EDEAEF]',
+    hoverBg: 'hover:bg-[#E2DCE7]',
+    border: 'border-[#D1CAD9]',
+    accentText: 'text-[#4D3B6E]',
+    ringColor: '#66518E',
+    ringTrack: '#D8D1E2',
   },
   'MOD-03': {
-    bg: 'bg-[#E6F6EE]',
-    hoverBg: 'hover:bg-[#D5EFE2]',
-    border: 'border-[#B9E2CE]',
-    accentText: 'text-[#065F46]',
-    ringColor: '#047857',
-    ringTrack: '#BCE6D2',
+    bg: 'bg-[#E6ECE5]',
+    hoverBg: 'hover:bg-[#DAE4D8]',
+    border: 'border-[#C5CFC1]',
+    accentText: 'text-[#3F4E37]',
+    ringColor: '#5B6950',
+    ringTrack: '#CBD5C8',
   },
   'MOD-04': {
-    bg: 'bg-[#FCEEF4]',
-    hoverBg: 'hover:bg-[#F9E0EB]',
-    border: 'border-[#F0C6D9]',
-    accentText: 'text-[#9D174D]',
-    ringColor: '#BE185D',
-    ringTrack: '#F3C8DB',
+    bg: 'bg-[#F2E5DF]',
+    hoverBg: 'hover:bg-[#EAD8CF]',
+    border: 'border-[#DFC4B8]',
+    accentText: 'text-[#733F32]',
+    ringColor: '#945342',
+    ringTrack: '#E3CBC0',
   },
   'MOD-05': {
-    bg: 'bg-[#FDF4E2]',
-    hoverBg: 'hover:bg-[#FAEBC9]',
-    border: 'border-[#EBD198]',
-    accentText: 'text-[#92400E]',
-    ringColor: '#B45309',
-    ringTrack: '#F0D79E',
+    bg: 'bg-[#EFE9DC]',
+    hoverBg: 'hover:bg-[#E6DEC9]',
+    border: 'border-[#D0BEA3]',
+    accentText: 'text-[#5C492B]',
+    ringColor: '#8B6D3F',
+    ringTrack: '#DED1BA',
   },
   'MOD-06': {
-    bg: 'bg-[#FEEFEF]',
-    hoverBg: 'hover:bg-[#FCDFE1]',
-    border: 'border-[#F3C5CA]',
-    accentText: 'text-[#9F1239]',
-    ringColor: '#BE123C',
-    ringTrack: '#F4C6CD',
+    bg: 'bg-[#F6EBD4]',
+    hoverBg: 'hover:bg-[#EFE0BE]',
+    border: 'border-[#E2CE9F]',
+    accentText: 'text-[#6D501B]',
+    ringColor: '#A17728',
+    ringTrack: '#EBD9B2',
   },
   'MOD-07': {
-    bg: 'bg-[#E6F6F9]',
-    hoverBg: 'hover:bg-[#D4EEF3]',
-    border: 'border-[#B6DEE6]',
-    accentText: 'text-[#155E75]',
-    ringColor: '#0E7490',
-    ringTrack: '#BFE4EC',
+    bg: 'bg-[#E4EFF7]',
+    hoverBg: 'hover:bg-[#D6E7F5]',
+    border: 'border-[#C0D6CC]',
+    accentText: 'text-[#064E7B]',
+    ringColor: '#064E7B',
+    ringTrack: '#C2DBD2',
   },
 };
 
@@ -163,8 +163,8 @@ export function ProgressRing({
   percent,
   size = 44,
   stroke = 4.5,
-  color = '#087F65',
-  track = '#DCECE7',
+  color = '#064E7B',
+  track = '#D7E5E0',
   label,
 }: {
   percent: number;
@@ -200,7 +200,7 @@ export function ProgressRing({
         />
       </svg>
       {label !== undefined && (
-        <span className="absolute text-[10px] font-bold tabular-nums text-[#102A26]">{label}</span>
+        <span className="absolute text-[10px] font-bold tabular-nums text-[#1F1F1F]">{label}</span>
       )}
     </div>
   );
@@ -237,58 +237,58 @@ export function ModulePastelIllustration({
     case 'MOD-02':
       return (
         <svg viewBox="0 0 80 80" fill="none" className={className} aria-hidden="true">
-          <rect width="80" height="80" rx="20" fill="#EDE9FE" />
-          <circle cx="44" cy="36" r="18" fill="#8B5CF6" />
-          <circle cx="51" cy="31" r="16" fill="#EDE9FE" />
-          <circle cx="25" cy="54" r="5" fill="#C4B5FD" />
-          <circle cx="54" cy="57" r="4" fill="#F472B6" />
-          <path d="M26 22L28 27L33 29L28 31L26 36L24 31L19 29L24 27L26 22Z" fill="#A78BFA" />
+          <rect width="80" height="80" rx="20" fill="#EDEAEF" />
+          <circle cx="44" cy="36" r="18" fill="#635185" />
+          <circle cx="51" cy="31" r="16" fill="#EDEAEF" />
+          <circle cx="25" cy="54" r="5" fill="#B9C7E0" />
+          <circle cx="54" cy="57" r="4" fill="#EBDBD3" />
+          <path d="M26 22L28 27L33 29L28 31L26 36L24 31L19 29L24 27L26 22Z" fill="#8C7BAE" />
         </svg>
       );
     case 'MOD-03':
       return (
         <svg viewBox="0 0 80 80" fill="none" className={className} aria-hidden="true">
-          <rect width="80" height="80" rx="20" fill="#D1FAE5" />
-          <circle cx="52" cy="24" r="10" fill="#FBBF24" />
-          <path d="M20 56C20 38 35 28 54 28C54 47 42 58 24 58L20 56Z" fill="#10B981" />
-          <path d="M22 57C28 46 38 38 50 32" stroke="#ECFDF5" strokeWidth="3" strokeLinecap="round" />
-          <circle cx="24" cy="28" r="3.5" fill="#6EE7B7" />
+          <rect width="80" height="80" rx="20" fill="#E6ECE5" />
+          <circle cx="52" cy="24" r="10" fill="#E5C88B" />
+          <path d="M20 56C20 38 35 28 54 28C54 47 42 58 24 58L20 56Z" fill="#064E7B" />
+          <path d="M22 57C28 46 38 38 50 32" stroke="#F5F4F7" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="24" cy="28" r="3.5" fill="#8F917C" />
         </svg>
       );
     case 'MOD-05':
       return (
         <svg viewBox="0 0 80 80" fill="none" className={className} aria-hidden="true">
-          <rect width="80" height="80" rx="20" fill="#FEF3C7" />
-          <rect x="20" y="34" width="40" height="26" rx="8" fill="#F59E0B" />
-          <path d="M31 34V28C31 24 34 21 38 21H42C46 21 49 24 49 28V34" stroke="#B45309" strokeWidth="3.5" strokeLinecap="round" />
-          <circle cx="40" cy="47" r="7" fill="#FFFBEB" />
-          <path d="M40 43.5V50.5M36.5 47H43.5" stroke="#D97706" strokeWidth="2.5" strokeLinecap="round" />
-          <circle cx="60" cy="23" r="4" fill="#FCD34D" />
+          <rect width="80" height="80" rx="20" fill="#F3EDE2" />
+          <rect x="20" y="34" width="40" height="26" rx="8" fill="#8C6C3F" />
+          <path d="M31 34V28C31 24 34 21 38 21H42C46 21 49 24 49 28V34" stroke="#5C492B" strokeWidth="3.5" strokeLinecap="round" />
+          <circle cx="40" cy="47" r="7" fill="#F6EBD4" />
+          <path d="M40 43.5V50.5M36.5 47H43.5" stroke="#7A561A" strokeWidth="2.5" strokeLinecap="round" />
+          <circle cx="60" cy="23" r="4" fill="#D0BEA3" />
         </svg>
       );
     case 'MOD-06':
       return (
         <svg viewBox="0 0 80 80" fill="none" className={className} aria-hidden="true">
-          <rect width="80" height="80" rx="20" fill="#FFE4E6" />
+          <rect width="80" height="80" rx="20" fill="#F6EBD4" />
           <path
             d="M40 16L46.5 29.5L61.5 31.5L50.5 42L53 57L40 49.8L27 57L29.5 42L18.5 31.5L33.5 29.5L40 16Z"
-            fill="#FB7185"
+            fill="#C79244"
           />
-          <circle cx="35" cy="38" r="2.2" fill="#4C0519" />
-          <circle cx="45" cy="38" r="2.2" fill="#4C0519" />
-          <path d="M36 43.5C37.8 45.2 42.2 45.2 44 43.5" stroke="#4C0519" strokeWidth="2" strokeLinecap="round" />
-          <circle cx="61" cy="56" r="4" fill="#FDE68A" />
+          <circle cx="35" cy="38" r="2.2" fill="#1F1F1F" />
+          <circle cx="45" cy="38" r="2.2" fill="#1F1F1F" />
+          <path d="M36 43.5C37.8 45.2 42.2 45.2 44 43.5" stroke="#1F1F1F" strokeWidth="2" strokeLinecap="round" />
+          <circle cx="61" cy="56" r="4" fill="#EBDBD3" />
         </svg>
       );
     case 'MOD-07':
       return (
         <svg viewBox="0 0 80 80" fill="none" className={className} aria-hidden="true">
-          <rect width="80" height="80" rx="20" fill="#CFFAFE" />
-          <circle cx="30" cy="31" r="8" fill="#0891B2" />
-          <path d="M16 58C16 48.6 22.3 43 30 43C37.7 43 44 48.6 44 58" fill="#0891B2" />
-          <circle cx="51" cy="33" r="6.5" fill="#06B6D4" />
-          <path d="M40 58C40 50.5 44.8 45 51 45C57.2 45 62 50.5 62 58" fill="#06B6D4" />
-          <circle cx="40" cy="21" r="3" fill="#FBBF24" />
+          <rect width="80" height="80" rx="20" fill="#E4EFF7" />
+          <circle cx="30" cy="31" r="8" fill="#064E7B" />
+          <path d="M16 58C16 48.6 22.3 43 30 43C37.7 43 44 48.6 44 58" fill="#064E7B" />
+          <circle cx="51" cy="33" r="6.5" fill="#2B7A70" />
+          <path d="M40 58C40 50.5 44.8 45 51 45C57.2 45 62 50.5 62 58" fill="#2B7A70" />
+          <circle cx="40" cy="21" r="3" fill="#B9C7E0" />
         </svg>
       );
   }

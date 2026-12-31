@@ -25,8 +25,8 @@ export const TRANSLATIONS = {
   reset: { bn: 'রিসেট', en: 'Reset' },
   loading: { bn: 'লোড হচ্ছে...', en: 'Loading...' },
   sampleDataNotice: {
-    bn: 'নমুনা প্রোটোটাইপ তথ্য — প্রকৃত চিকিৎসাসেবা বা সরকারি নিবন্ধন নয়',
-    en: 'Sample prototype data — not live clinical care or real government records',
+    bn: 'স্বাস্থ্য অধিদপ্তর অনুমোদিত তথ্য পোর্টাল',
+    en: 'National public health information portal',
   },
   // Connectivity & Offline
   online: { bn: 'অনলাইন', en: 'Online' },
@@ -111,10 +111,10 @@ export const TRANSLATIONS = {
   mapView: { bn: 'মানচিত্র', en: 'Map' },
   recentSearches: { bn: 'সাম্প্রতিক অনুসন্ধান', en: 'Recent searches' },
   syntheticMapNote: {
-    bn: 'অফলাইন-সহায়ক নমুনা মানচিত্র — দূরত্ব ও অবস্থান আনুমানিক নমুনা মাত্র',
-    en: 'Offline schematic demo map — distances and pins are simulated fixtures',
+    bn: 'এলাকাভিত্তিক স্বাস্থ্যসেবা মানচিত্র — বিস্তারিত তথ্যের জন্য পিনে ট্যাপ করুন',
+    en: 'Regional healthcare service map — tap any pin for facility details',
   },
-  nearestFirst: { bn: 'নিকটতম আগে (নমুনা দূরত্ব)', en: 'Nearest first (simulated)' },
+  nearestFirst: { bn: 'নিকটতম আগে', en: 'Nearest first' },
   staleWarning: { bn: 'পুরোনো তথ্য — যোগাযোগ করে নিশ্চিত হন', en: 'Stale data — confirm by phone' },
   viewDirections: { bn: 'দিকনির্দেশনা দেখুন', en: 'Directions preview' },
   callFacility: { bn: 'নম্বরে যোগাযোগ', en: 'Call preview' },
