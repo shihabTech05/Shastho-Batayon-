@@ -771,7 +771,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
         title={language === 'bn' ? 'সংশোধিত তথ্য প্রতিস্থাপন করবেন?' : 'Replace manual corrections?'}
         maxWidth="max-w-sm"
         footer={
-          <div className="flex gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <Button variant="secondary" fullWidth onClick={() => setConfirmReprocessReport(null)}>
               {t('cancel', language)}
             </Button>
@@ -800,7 +800,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
         title={language === 'bn' ? 'প্রতিবেদন মুছে ফেলবেন?' : 'Delete this report?'}
         maxWidth="max-w-sm"
         footer={
-          <div className="flex gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <Button variant="secondary" fullWidth onClick={() => setConfirmDeleteId(null)}>
               {t('cancel', language)}
             </Button>

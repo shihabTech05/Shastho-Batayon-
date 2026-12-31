@@ -204,13 +204,13 @@ function PhoneFieldWithDemos({
   return (
     <div ref={wrapRef} className="relative space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={inputId} className="text-sm font-bold text-[#102A26]">
+        <label htmlFor={inputId} className="text-sm font-bold text-[#0B1F1C]">
           {t('mobileLabel', language)}
         </label>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-[#075C4A] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-1 text-xs font-bold text-[#044E3E] hover:underline cursor-pointer"
         >
           <span>{language === 'bn' ? 'ডেমো নম্বর' : 'Demo numbers'}</span>
           <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -219,10 +219,10 @@ function PhoneFieldWithDemos({
 
       <div
         className={`flex min-h-[54px] items-center overflow-hidden rounded-2xl border-2 bg-white transition-colors ${
-          error ? 'border-[#DC2626] bg-red-50/30' : 'border-[#CBD9D5] focus-within:border-[#087F65]'
+          error ? 'border-[#B91C1C] bg-red-50/30' : 'border-[#B9CBC5] focus-within:border-[#066A54]'
         }`}
       >
-        <span className="flex h-full items-center gap-1.5 border-r border-[#DCE6E3] bg-[#F6FAF8] px-3.5 text-sm font-bold text-[#102A26] shrink-0">
+        <span className="flex h-full items-center gap-1.5 border-r border-[#C7D5D0] bg-[#F4F7F6] px-3.5 text-sm font-bold text-[#0B1F1C] shrink-0">
           <span className="inline-flex h-4 w-6 items-center justify-center rounded-[3px] bg-[#006A4E]" aria-hidden="true">
             <span className="h-2.5 w-2.5 rounded-full bg-[#F42A41]" />
           </span>
@@ -235,15 +235,22 @@ function PhoneFieldWithDemos({
           placeholder="01XXXXXXXXX"
           maxLength={11}
           value={value}
-          onFocus={() => setOpen(true)}
-          onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 11))}
+          onFocus={() => {
+            if (!value) setOpen(true);
+          }}
+          onChange={(e) => {
+            const cleaned = e.target.value.replace(/\D/g, '').slice(0, 11);
+            onChange(cleaned);
+            if (cleaned.length >= 3) setOpen(false);
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && onSubmit) {
               e.preventDefault();
+              setOpen(false);
               onSubmit();
             }
           }}
-          className="h-full w-full bg-transparent px-3.5 text-base font-semibold tabular-nums tracking-wide text-[#102A26] placeholder:font-normal placeholder:text-[#7D9590] outline-none"
+          className="h-full w-full bg-transparent px-3.5 text-base font-semibold tabular-nums tracking-wide text-[#0B1F1C] placeholder:font-normal placeholder:text-[#556B66] outline-none"
         />
       </div>
 
@@ -251,12 +258,19 @@ function PhoneFieldWithDemos({
         <div
           role="listbox"
           aria-label={language === 'bn' ? 'দ্রুত ডেমো নম্বর তালিকা' : 'Quick demo numbers'}
-          className="absolute left-0 right-0 z-30 mt-1 overflow-hidden rounded-2xl border border-[#CBD9D5] bg-white shadow-[0_14px_34px_rgba(16,42,38,0.14)]"
+          className="absolute left-0 right-0 z-30 mt-1 overflow-hidden rounded-2xl border border-[#B9CBC5] bg-white shadow-[0_14px_34px_rgba(11,31,28,0.16)]"
         >
-          <div className="border-b border-[#EDF2F0] bg-[#F8FBFA] px-3.5 py-2 text-[11px] font-bold text-[#4A635E]">
-            {language === 'bn' ? 'ট্যাপ করে ডেমো নম্বর বসান' : 'Tap a demo number to fill'}
+          <div className="flex items-center justify-between border-b border-[#DCE6E3] bg-[#F4F7F6] px-3.5 py-2 text-[11px] font-bold text-[#314A45]">
+            <span>{language === 'bn' ? 'ট্যাপ করে ডেমো নম্বর বসান' : 'Tap a demo number to fill'}</span>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="rounded px-1.5 py-0.5 text-[#044E3E] hover:bg-[#E3F3EE] cursor-pointer"
+            >
+              {language === 'bn' ? 'বন্ধ' : 'Close'}
+            </button>
           </div>
-          <div className="max-h-60 divide-y divide-[#F1F5F3] overflow-y-auto">
+          <div className="max-h-52 divide-y divide-[#EDF2F0] overflow-y-auto">
             {demoFixtures.map((fx) => (
               <button
                 key={fx.num}
@@ -267,13 +281,13 @@ function PhoneFieldWithDemos({
                   onChange(fx.num);
                   setOpen(false);
                 }}
-                className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[#E6F4F0]/65 cursor-pointer"
+                className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[#E3F3EE]/70 cursor-pointer"
               >
                 <div className="min-w-0">
-                  <div className="text-sm font-bold tabular-nums text-[#102A26]">{fx.num}</div>
-                  <div className="truncate text-xs text-[#4A635E]">{fx.title}</div>
+                  <div className="text-sm font-bold tabular-nums text-[#0B1F1C]">{fx.num}</div>
+                  <div className="truncate text-xs font-medium text-[#314A45]">{fx.title}</div>
                 </div>
-                <span className={`shrink-0 rounded-lg px-2 py-0.5 text-[11px] font-semibold ${fx.tone}`}>
+                <span className={`shrink-0 rounded-lg px-2 py-0.5 text-[11px] font-bold ${fx.tone}`}>
                   {fx.meta}
                 </span>
               </button>
@@ -282,14 +296,14 @@ function PhoneFieldWithDemos({
         </div>
       )}
 
-      <p className="text-xs text-[#5E7671]">
+      <p className="text-xs font-medium text-[#314A45]">
         {language === 'bn'
           ? 'আপনার মোবাইল নম্বর কখনোই প্রকাশ্যে দেখানো হবে না।'
           : 'Your number will never be shown publicly.'}
       </p>
 
       {error && (
-        <p role="alert" className="text-sm font-medium text-[#B91C1C]">
+        <p role="alert" className="text-sm font-semibold text-[#991B1B]">
           {error}
         </p>
       )}
@@ -350,6 +364,15 @@ export function AuthFlowPage() {
       setCreatedProfile(null);
     }
   }, [authModalMode, authModalOpen]);
+
+  useEffect(() => {
+    if (!authModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeAuthModal();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [authModalOpen, closeAuthModal]);
 
   useEffect(() => {
     if (resendTimer <= 0) return;
@@ -608,9 +631,12 @@ export function AuthFlowPage() {
       role="dialog"
       aria-modal="true"
       aria-label={mode === 'login' ? t('login', language) : t('register', language)}
-      className="fixed inset-0 z-50 overflow-y-auto bg-gradient-to-b from-[#EDF7F4] via-white to-white md:flex md:items-center md:justify-center md:p-6 animate-fade-in"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) closeAuthModal();
+      }}
+      className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1F1C]/45 backdrop-blur-[2px] md:flex md:items-center md:justify-center md:p-6 animate-fade-in"
     >
-      <div className="flex min-h-[100dvh] w-full flex-col bg-white md:min-h-[680px] md:max-h-[92vh] md:max-w-lg md:overflow-hidden md:rounded-[32px] md:border md:border-[#DCE8E4] md:shadow-[0_24px_70px_rgba(7,92,74,0.14)]">
+      <div className="flex min-h-[100dvh] w-full flex-col bg-white md:min-h-[640px] md:max-h-[92vh] md:max-w-lg md:overflow-hidden md:rounded-[32px] md:border md:border-[#C7D5D0] md:shadow-[0_24px_70px_rgba(6,106,84,0.18)]">
         {/* Top bar — only shown cleanly inside stepper & login OTP */}
         {(mode === 'register' && signupStep !== 'success') || (mode === 'login' && loginStep === 'otp') ? (
           <div className="sticky top-0 z-20 shrink-0 border-b border-[#E7EFECEB] bg-white/95 px-4 pt-safe backdrop-blur-md">
@@ -698,12 +724,12 @@ export function AuthFlowPage() {
                 </button>
               </div>
 
-              <div className="space-y-5 px-6 pt-2 pb-4">
+              <div className="space-y-4 px-6 pt-2 pb-4">
                 <div>
-                  <h1 className="text-2xl font-extrabold tracking-tight text-[#075C4A]">
+                  <h1 className="text-2xl font-extrabold tracking-tight text-[#044E3E]">
                     {language === 'bn' ? 'স্বাস্থ্য বাতায়নে স্বাগতম' : 'Welcome to Shastho Batayon'}
                   </h1>
-                  <p className="mt-1 text-sm text-[#4A635E]">
+                  <p className="mt-1 text-sm font-medium text-[#314A45]">
                     {language === 'bn'
                       ? 'আপনার ব্যক্তিগত স্বাস্থ্য তথ্য ও রিপোর্ট সংরক্ষণ করতে লগইন করুন।'
                       : 'Log in to save your health reminders, reports, and family care.'}
@@ -711,8 +737,8 @@ export function AuthFlowPage() {
                 </div>
 
                 {isOffline && (
-                  <div className="flex items-center gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
-                    <WifiOff className="h-4 w-4 shrink-0 text-amber-700" />
+                  <div className="flex items-center gap-2.5 rounded-2xl border border-[#EBD198] bg-[#FDF4E2] px-3.5 py-2.5 text-xs font-semibold text-[#92400E]">
+                    <WifiOff className="h-4 w-4 shrink-0" />
                     <span>
                       {language === 'bn'
                         ? 'অফলাইনে লগইন বা ওটিপি যাচাই করা যায় না।'
@@ -734,21 +760,21 @@ export function AuthFlowPage() {
               </div>
             </div>
 
-            <div className="space-y-3 px-6 pt-3 pb-safe">
+            <div className="space-y-3 px-6 pt-3 pb-6">
               <button
                 type="button"
                 disabled={isOffline}
                 onClick={() => issueChallenge(mobile, 'login')}
-                className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#075C4A] px-6 text-base font-bold text-white shadow-[0_8px_22px_rgba(7,92,74,0.24)] transition-colors hover:bg-[#054A3B] disabled:opacity-50 cursor-pointer"
+                className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#066A54] px-6 text-base font-bold text-white shadow-[0_8px_22px_rgba(6,106,84,0.24)] transition-colors hover:bg-[#044E3E] disabled:opacity-50 cursor-pointer"
               >
                 <span>{language === 'bn' ? 'এগিয়ে যান' : 'Continue'}</span>
                 <ArrowRight className="h-5 w-5" />
               </button>
 
-              <div className="flex items-center gap-3 py-0.5 text-xs text-[#7B928D]">
-                <span className="h-px flex-1 bg-[#E5EDEA]" />
+              <div className="flex items-center gap-3 py-0.5 text-xs font-semibold text-[#4A625D]">
+                <span className="h-px flex-1 bg-[#DCE6E3]" />
                 <span>{language === 'bn' ? 'অথবা' : 'or'}</span>
-                <span className="h-px flex-1 bg-[#E5EDEA]" />
+                <span className="h-px flex-1 bg-[#DCE6E3]" />
               </div>
 
               <button
@@ -758,10 +784,10 @@ export function AuthFlowPage() {
                   setSignupStep('intro');
                   setError('');
                 }}
-                className="inline-flex min-h-[50px] w-full items-center justify-center gap-1.5 rounded-full border-2 border-[#DCE6E3] bg-white px-5 text-sm font-semibold text-[#102A26] transition-colors hover:border-[#087F65] hover:bg-[#F3FAF7] cursor-pointer"
+                className="inline-flex min-h-[50px] w-full items-center justify-center gap-1.5 rounded-full border-2 border-[#C7D5D0] bg-white px-5 text-sm font-semibold text-[#0B1F1C] transition-colors hover:border-[#066A54] hover:bg-[#E3F3EE] cursor-pointer"
               >
                 <span>{language === 'bn' ? 'নতুন ব্যবহারকারী?' : 'New user?'}</span>
-                <strong className="text-[#075C4A]">
+                <strong className="text-[#044E3E]">
                   {language === 'bn' ? 'অ্যাকাউন্ট খুলুন →' : 'Create account →'}
                 </strong>
               </button>
@@ -769,7 +795,7 @@ export function AuthFlowPage() {
               <button
                 type="button"
                 onClick={closeAuthModal}
-                className="inline-flex min-h-[42px] w-full items-center justify-center rounded-full text-xs font-semibold text-[#5E7671] hover:text-[#075C4A] cursor-pointer"
+                className="inline-flex min-h-[42px] w-full items-center justify-center rounded-full text-xs font-bold text-[#314A45] hover:text-[#044E3E] cursor-pointer"
               >
                 {language === 'bn' ? 'অতিথি হিসেবে চালিয়ে যান' : 'Continue as guest'}
               </button>

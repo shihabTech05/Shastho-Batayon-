@@ -959,7 +959,7 @@ export function DashboardPage() {
         title={language === 'bn' ? 'ইতিহাস মুছে ফেলার নিশ্চিতকরণ' : 'Confirm history deletion'}
         footer={
           confirmDeleteId ? (
-            <div className="flex gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <Button variant="secondary" fullWidth onClick={() => setConfirmDeleteId(null)}>
                 {t('cancel', language)}
               </Button>

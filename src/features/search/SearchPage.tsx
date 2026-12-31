@@ -482,7 +482,7 @@ export function SearchPage() {
         onClose={() => setFilterOpen(false)}
         title={language === 'bn' ? 'এলাকা ও সাজানোর নিয়ম' : 'Location & Sorting'}
         footer={
-          <div className="flex gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <Button
               variant="secondary"
               fullWidth

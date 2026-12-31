@@ -323,7 +323,7 @@ export function ProfilePage() {
         onClose={() => setConfirmLogout(false)}
         title={t('logout', language)}
         footer={
-          <div className="flex gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <Button variant="secondary" fullWidth onClick={() => setConfirmLogout(false)}>
               {t('cancel', language)}
             </Button>
@@ -659,7 +659,7 @@ export function ProfileSyncPage() {
         onClose={() => setConfirmClearData(false)}
         title={language === 'bn' ? 'অফলাইন ডেটা মুছুন' : 'Clear offline data'}
         footer={
-          <div className="flex gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <Button variant="secondary" fullWidth onClick={() => setConfirmClearData(false)}>
               {t('cancel', language)}
             </Button>
@@ -1070,7 +1070,7 @@ export function ProfileHelplinePage() {
           <div className="flex flex-col gap-2 sm:flex-row">
             <a
               href="tel:16263"
-              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#B91C1C] px-4 text-[15px] font-bold text-white hover:bg-[#991B1B]"
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#066A54] px-4 text-[15px] font-bold text-white hover:bg-[#044E3E]"
             >
               <Phone className="h-5 w-5" />
               <span>{t('openDialer', language)}</span>

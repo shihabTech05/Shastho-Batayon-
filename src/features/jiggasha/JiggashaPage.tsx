@@ -980,7 +980,7 @@ export function JiggashaPage() {
         onClose={() => setConsentOpen(false)}
         title={t('talkToHuman', language)}
         footer={
-          <div className="flex gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5">
             <Button variant="secondary" fullWidth onClick={() => setConsentOpen(false)}>
               {t('cancel', language)}
             </Button>
