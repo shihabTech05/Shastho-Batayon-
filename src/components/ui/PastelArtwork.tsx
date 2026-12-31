@@ -1,19 +1,23 @@
 import React from 'react';
-import authTrustShieldImg from '../../assets/images/auth_trust_shield_1798698408051.jpg';
-import dashBannerWellnessImg from '../../assets/images/dash_banner_wellness_1798698409436.jpg';
-import langWelcomeBdImg from '../../assets/images/lang_welcome_bd_1798698408869.jpg';
-import modMaternalChildImg from '../../assets/images/mod_maternal_child_1798698409271.jpg';
-import modVaccineCareImg from '../../assets/images/mod_vaccine_care_1798698408617.jpg';
-import splashHeroCareImg from '../../assets/images/splash_hero_care_1798698408010.jpg';
+import bdBreakingNewsImg from '../../assets/images/bd_breaking_news_1798706640949.jpg';
+import bdDigitalRecordsImg from '../../assets/images/bd_digital_records_1798706641122.jpg';
+import bdNationalPortalImg from '../../assets/images/bd_national_portal_1798706640154.jpg';
+import bdUrgentAlertImg from '../../assets/images/bd_urgent_alert_1798706642488.jpg';
+import bdVaccinationDriveImg from '../../assets/images/bd_vaccination_drive_1798706642062.jpg';
+import bdWelcomeServicesImg from '../../assets/images/bd_welcome_services_1798706639881.jpg';
 import type { ModuleId } from '../../types';
 
 export const ART_ASSETS = {
-  splashHeroCare: splashHeroCareImg,
-  langWelcomeBd: langWelcomeBdImg,
-  authTrustShield: authTrustShieldImg,
-  dashBannerWellness: dashBannerWellnessImg,
-  modMaternalChild: modMaternalChildImg,
-  modVaccineCare: modVaccineCareImg,
+  splashHeroCare: bdNationalPortalImg,
+  langWelcomeBd: bdWelcomeServicesImg,
+  authTrustShield: bdDigitalRecordsImg,
+  dashBannerWellness: bdWelcomeServicesImg,
+  modMaternalChild: bdDigitalRecordsImg,
+  modVaccineCare: bdVaccinationDriveImg,
+  breakingNews: bdBreakingNewsImg,
+  urgentAlert: bdUrgentAlertImg,
+  vaccinationDrive: bdVaccinationDriveImg,
+  nationalPortal: bdNationalPortalImg,
 } as const;
 
 export const MODULE_BENTO_STYLES: Record<

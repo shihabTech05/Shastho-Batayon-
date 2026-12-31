@@ -1,17 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Ambulance,
   ArrowRight,
   Building2,
   Calendar,
-  ChevronLeft,
   ChevronRight,
   Clock,
   Info,
   LocateFixed,
   LogIn,
   MapPin,
+  Megaphone,
   MessageCircleHeart,
   Pill,
   Search,
@@ -53,6 +53,8 @@ export function HealthFeedPage() {
   const [locationOpen, setLocationOpen] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
   const [sliderPaused, setSliderPaused] = useState(false);
+  const swipeStartX = useRef<number | null>(null);
+  const swipeDeltaX = useRef<number>(0);
 
   const selectedDiv = BANGLADESH_DIVISIONS.find((d) => d.id === location.divisionId);
   const selectedDist = selectedDiv?.districts.find((d) => d.id === location.districtId);
@@ -108,7 +110,13 @@ export function HealthFeedPage() {
   }, [feedItems, location]);
 
   const urgentItem = filtered.find((f) => f.urgent && !isExpiredDate(f.expiresAt));
+  const breakingNewsItem = filtered.find(
+    (f) => f.category === 'news' && f.id !== urgentItem?.id && !isExpiredDate(f.expiresAt)
+  );
   const vaxBannerItem = filtered.find((f) => f.category === 'vaccination' && !isExpiredDate(f.expiresAt));
+  const guidelineBannerItem = filtered.find(
+    (f) => (f.category === 'guideline' || f.category === 'campaign') && !isExpiredDate(f.expiresAt)
+  );
   const listItems = filtered.filter((f) => f.id !== urgentItem?.id);
 
   const relatedItems = useMemo(() => {
@@ -143,6 +151,7 @@ export function HealthFeedPage() {
       title: string;
       body: string;
       image: string;
+      imageClass?: string;
       cardBg: string;
       badgeBg: string;
       badgeText: string;
@@ -150,40 +159,38 @@ export function HealthFeedPage() {
       onPrimary: () => void;
       secondaryLabel?: string;
       onSecondary?: () => void;
-    }[] = [
-      {
-        id: 'gateway',
-        eyebrow: locationText,
-        title:
-          language === 'bn'
-            ? 'সরকারি স্বাস্থ্যসেবা ও জরুরি তথ্য'
-            : 'Public Healthcare & Trusted Alerts',
-        body:
-          language === 'bn'
-            ? 'হাসপাতাল, বিশেষজ্ঞ ডাক্তার, ফ্রি ওষুধ ও ২৪/৭ ১৬২৬৩ সহায়তা এক জায়গায়।'
-            : 'Find verified hospitals, doctors, free medicines, and 24/7 16263 helpline in one place.',
-        image: ART_ASSETS.splashHeroCare,
-        cardBg: 'from-[#E3F5EC] via-[#EEF9F3] to-[#DFF3EA] border-[#B5DFCB]',
-        badgeBg: 'bg-white/90 border-[#B5DFCB]',
-        badgeText: 'text-[#044E3E]',
-        primaryLabel: t('navSearch', language),
-        onPrimary: () => openSearchWith('all', ''),
-        secondaryLabel: t('navJiggasha', language),
-        onSecondary: () => navigateTab('jiggasha'),
-      },
-    ];
+    }[] = [];
+
+    if (breakingNewsItem) {
+      slides.push({
+        id: 'breaking',
+        eyebrow: language === 'bn' ? 'সর্বশেষ স্বাস্থ্য সংবাদ' : 'Breaking Health News',
+        title: pickText(breakingNewsItem.title, language),
+        body: pickText(breakingNewsItem.summary, language),
+        image: ART_ASSETS.breakingNews,
+        imageClass: 'object-center',
+        cardBg: 'from-[#FFF3EE] via-[#FFF8F5] to-[#FDECE6] border-[#F4CFC1]',
+        badgeBg: 'bg-white/95 border-[#F4CFC1]',
+        badgeText: 'text-[#9A3412]',
+        primaryLabel: language === 'bn' ? 'বিস্তারিত পড়ুন' : 'Read bulletin',
+        onPrimary: () => setSelectedItem(breakingNewsItem),
+        secondaryLabel: language === 'bn' ? 'ডাক্তার খুঁজুন' : 'Find doctor',
+        onSecondary: () => openSearchWith('doctor', breakingNewsItem.relatedQuery || ''),
+      });
+    }
 
     if (urgentItem) {
       slides.push({
         id: 'urgent',
-        eyebrow: language === 'bn' ? 'জরুরি স্বাস্থ্য সতর্কতা' : 'Urgent Health Alert',
+        eyebrow: language === 'bn' ? 'জরুরি তথ্য ও সতর্কতা' : 'Urgent Alert',
         title: pickText(urgentItem.title, language),
         body: pickText(urgentItem.summary, language),
-        image: ART_ASSETS.dashBannerWellness,
+        image: ART_ASSETS.urgentAlert,
+        imageClass: 'object-center',
         cardBg: 'from-[#FEF0EE] via-[#FFF6F5] to-[#FDE8E5] border-[#F4C4BE]',
-        badgeBg: 'bg-white/90 border-[#F4C4BE]',
+        badgeBg: 'bg-white/95 border-[#F4C4BE]',
         badgeText: 'text-[#991B1B]',
-        primaryLabel: language === 'bn' ? 'নির্দেশিকা পড়ুন' : 'Read guide',
+        primaryLabel: language === 'bn' ? 'জরুরি নির্দেশিকা' : 'Read alert',
         onPrimary: () => setSelectedItem(urgentItem),
         secondaryLabel: language === 'bn' ? 'হাসপাতাল খুঁজুন' : 'Find hospital',
         onSecondary: () => openSearchWith('hospital', ''),
@@ -193,41 +200,74 @@ export function HealthFeedPage() {
     if (vaxBannerItem) {
       slides.push({
         id: 'vaccination',
-        eyebrow: language === 'bn' ? 'টিকাদান ও শিশু সুরক্ষা' : 'Immunization & Child Care',
+        eyebrow: language === 'bn' ? 'জাতীয় টিকাদান তথ্য' : 'Vaccination Information',
         title: pickText(vaxBannerItem.title, language),
         body: pickText(vaxBannerItem.summary, language),
-        image: ART_ASSETS.modVaccineCare,
+        image: ART_ASSETS.vaccinationDrive,
+        imageClass: 'object-right-top',
         cardBg: 'from-[#EAF2FE] via-[#F2F7FF] to-[#E2EEFD] border-[#C1D7F9]',
-        badgeBg: 'bg-white/90 border-[#C1D7F9]',
+        badgeBg: 'bg-white/95 border-[#C1D7F9]',
         badgeText: 'text-[#1E40AF]',
-        primaryLabel: language === 'bn' ? 'টিকা সময়সূচি দেখুন' : 'View schedule',
+        primaryLabel: language === 'bn' ? 'টিকার সময়সূচি' : 'View schedule',
         onPrimary: () => setSelectedItem(vaxBannerItem),
-        secondaryLabel: language === 'bn' ? 'কেন্দ্র খুঁজুন' : 'Find center',
+        secondaryLabel: language === 'bn' ? 'টিকা কেন্দ্র' : 'Find center',
         onSecondary: () => openSearchWith('hospital', 'EPI'),
       });
     }
 
+    if (guidelineBannerItem) {
+      slides.push({
+        id: 'guideline',
+        eyebrow:
+          guidelineBannerItem.category === 'campaign'
+            ? language === 'bn'
+              ? 'স্বাস্থ্য ক্যাম্পেইন'
+              : 'Public Campaign'
+            : language === 'bn'
+            ? 'জনস্বাস্থ্য নির্দেশিকা'
+            : 'Health Guideline',
+        title: pickText(guidelineBannerItem.title, language),
+        body: pickText(guidelineBannerItem.summary, language),
+        image: ART_ASSETS.dashBannerWellness,
+        imageClass: 'object-center',
+        cardBg: 'from-[#E6F6EE] via-[#F1FAF5] to-[#DCF2E7] border-[#B6E0CC]',
+        badgeBg: 'bg-white/95 border-[#B6E0CC]',
+        badgeText: 'text-[#065F46]',
+        primaryLabel: language === 'bn' ? 'নির্দেশিকা পড়ুন' : 'Read guide',
+        onPrimary: () => setSelectedItem(guidelineBannerItem),
+        secondaryLabel: language === 'bn' ? 'সেবা খুঁজুন' : 'Find services',
+        onSecondary: () => openSearchWith(guidelineBannerItem.relatedSearchCategory || 'all', ''),
+      });
+    }
+
     slides.push({
-      id: 'personal',
+      id: 'portal',
       eyebrow:
-        language === 'bn' ? 'ব্যক্তিগত স্বাস্থ্য লকার' : 'Personal Health Locker',
+        user
+          ? language === 'bn'
+            ? 'জাতীয় স্বাস্থ্য পোর্টাল'
+            : 'National Health Portal'
+          : language === 'bn'
+          ? 'নিরাপদ ডিজিটাল স্বাস্থ্য কার্ড'
+          : 'Digital Health Locker',
       title: user
         ? language === 'bn'
-          ? 'টিকা, রিপোর্ট ও পরিবার যত্ন এক পর্দায়'
-          : 'Vaccines, reports & family care ready'
+          ? 'আপনার টিকা, রিপোর্ট ও পরিবার যত্ন এক পর্দায়'
+          : 'Your vaccines, reports & family care ready'
         : language === 'bn'
-        ? 'রিপোর্ট ও টিকা স্মরণিকা রাখতে লগইন করুন'
-        : 'Sign in to save reports & vaccine reminders',
+        ? 'সরকারি স্বাস্থ্যসেবা, টিকা ও রিপোর্ট এক জায়গায়'
+        : 'Public health services, vaccines & records together',
       body: user
         ? language === 'bn'
-          ? 'আপনার মডিউল, মেডিকেল রিপোর্ট এবং নিরাপদ কিউআর শেয়ারিং ড্যাশবোর্ডে দেখুন।'
-          : 'Review your care modules, medical reports, and PIN-protected QR sharing on your dashboard.'
+          ? 'ড্যাশবোর্ডে আপনার সব মডিউল, মেডিকেল রিপোর্ট এবং নিরাপদ কিউআর শেয়ারিং দেখুন।'
+          : 'Review care modules, medical reports, and PIN-protected QR sharing on your dashboard.'
         : language === 'bn'
-        ? 'বিনামূল্যে অ্যাকাউন্ট খুলে টিকা, গর্ভাবস্থা, রিপোর্ট ও পরিবারের যত্ন সংরক্ষণ করুন।'
-        : 'Create a free account to track vaccinations, maternal care, reports, and family health.',
-      image: user ? ART_ASSETS.modMaternalChild : ART_ASSETS.authTrustShield,
+        ? 'বিনামূল্যে লগইন করে টিকা স্মরণিকা, রিপোর্ট সংরক্ষণ ও ২৪/৭ ১৬২৬৩ সেবা নিন।'
+        : 'Sign in free to track vaccines, keep reports organized, and access 24/7 16263 guidance.',
+      image: ART_ASSETS.authTrustShield,
+      imageClass: 'object-center',
       cardBg: 'from-[#F1EDFE] via-[#F7F5FF] to-[#E9E3FD] border-[#D4C8F8]',
-      badgeBg: 'bg-white/90 border-[#D4C8F8]',
+      badgeBg: 'bg-white/95 border-[#D4C8F8]',
       badgeText: 'text-[#5B21B6]',
       primaryLabel: user
         ? language === 'bn'
@@ -237,10 +277,22 @@ export function HealthFeedPage() {
         ? 'লগইন / অ্যাকাউন্ট'
         : 'Log in / Sign up',
       onPrimary: () => (user ? navigateTab('dashboard') : openAuthModal('login')),
+      secondaryLabel: t('navJiggasha', language),
+      onSecondary: () => navigateTab('jiggasha'),
     });
 
     return slides;
-  }, [language, locationText, navigateTab, openAuthModal, openSearchWith, urgentItem, user, vaxBannerItem]);
+  }, [
+    breakingNewsItem,
+    guidelineBannerItem,
+    language,
+    navigateTab,
+    openAuthModal,
+    openSearchWith,
+    urgentItem,
+    user,
+    vaxBannerItem,
+  ]);
 
   useEffect(() => {
     if (activeSlide >= bannerSlides.length) {
@@ -258,101 +310,111 @@ export function HealthFeedPage() {
     }
     const id = window.setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % bannerSlides.length);
-    }, 6000);
+    }, 5500);
     return () => window.clearInterval(id);
   }, [bannerSlides.length, sliderPaused]);
+
+  const handleTouchStart = (clientX: number) => {
+    swipeStartX.current = clientX;
+    swipeDeltaX.current = 0;
+    setSliderPaused(true);
+  };
+
+  const handleTouchMove = (clientX: number) => {
+    if (swipeStartX.current === null) return;
+    swipeDeltaX.current = clientX - swipeStartX.current;
+  };
+
+  const handleTouchEnd = () => {
+    const dx = swipeDeltaX.current;
+    swipeStartX.current = null;
+    swipeDeltaX.current = 0;
+    setSliderPaused(false);
+    if (bannerSlides.length <= 1 || Math.abs(dx) < 42) return;
+    if (dx < 0) {
+      setActiveSlide((prev) => (prev + 1) % bannerSlides.length);
+    } else {
+      setActiveSlide((prev) => (prev - 1 + bannerSlides.length) % bannerSlides.length);
+    }
+  };
 
   const currentSlide = bannerSlides[activeSlide] || bannerSlides[0];
 
   return (
     <div className="space-y-5">
-      {/* Intelligent Illustrated Feature Banner Slider */}
+      {/* Swipeable National Health Portal Feature Banner Slider (No Arrow Control Buttons) */}
       <section
+        data-testid="feed-banner-slider"
         aria-label={language === 'bn' ? 'স্বাস্থ্য বাতায়ন ফিচার ব্যানার' : 'Featured health highlights'}
         onMouseEnter={() => setSliderPaused(true)}
-        onMouseLeave={() => setSliderPaused(false)}
+        onMouseLeave={() => {
+          swipeStartX.current = null;
+          setSliderPaused(false);
+        }}
         onFocus={() => setSliderPaused(true)}
         onBlur={() => setSliderPaused(false)}
-        className={`relative overflow-hidden rounded-[28px] border bg-gradient-to-br px-5 py-5 shadow-[0_6px_22px_rgba(11,31,28,0.08)] transition-colors duration-300 sm:px-7 sm:py-6 ${currentSlide.cardBg}`}
+        onTouchStart={(e) => handleTouchStart(e.touches[0].clientX)}
+        onTouchMove={(e) => handleTouchMove(e.touches[0].clientX)}
+        onTouchEnd={handleTouchEnd}
+        className={`relative overflow-hidden rounded-[28px] border bg-gradient-to-br px-5 py-5 shadow-[0_6px_22px_rgba(11,31,28,0.08)] transition-colors duration-300 select-none touch-pan-y sm:px-7 sm:py-6 ${currentSlide.cardBg}`}
       >
-        {/* Mobile-only seamless watercolor corner accent (no hard vertical edge) */}
+        {/* Mobile-only seamless corner illustration accent */}
         <div
-          className="pointer-events-none absolute -bottom-3 -right-3 h-44 w-44 overflow-hidden sm:hidden [mask-image:radial-gradient(circle_at_75%_75%,black_20%,transparent_75%)]"
+          className="pointer-events-none absolute -bottom-2 -right-2 h-40 w-44 overflow-hidden sm:hidden [mask-image:radial-gradient(circle_at_75%_75%,black_25%,transparent_78%)]"
           aria-hidden="true"
         >
           <img
             src={currentSlide.image}
             alt=""
             referrerPolicy="no-referrer"
-            className="h-full w-full object-cover object-top opacity-65"
+            className={`h-full w-full object-cover opacity-75 ${currentSlide.imageClass || 'object-center'}`}
           />
         </div>
 
-        <div className="relative z-10 flex flex-col gap-4">
-          {/* Top row: Location selector chip + Prev/Next slide arrows */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setLocationOpen(true)}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#B9CBC5] bg-white/95 px-3 text-xs font-bold text-[#044E3E] shadow-2xs transition-colors hover:bg-[#E3F3EE] cursor-pointer"
-              >
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#066A54]" />
-                <span className="max-w-[165px] truncate">{locationText}</span>
-              </button>
-              <span
-                className={`inline-flex min-h-[30px] items-center gap-1 rounded-full border px-2.5 text-[11px] font-bold ${currentSlide.badgeBg} ${currentSlide.badgeText}`}
-              >
-                {currentSlide.id === 'urgent' ? (
-                  <AlertTriangle className="h-3 w-3" />
-                ) : currentSlide.id === 'personal' ? (
-                  <ShieldCheck className="h-3 w-3" />
-                ) : null}
-                <span>{currentSlide.eyebrow}</span>
-              </span>
-            </div>
-
-            {bannerSlides.length > 1 && (
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setActiveSlide((prev) => (prev - 1 + bannerSlides.length) % bannerSlides.length)
-                  }
-                  aria-label={language === 'bn' ? 'আগের ব্যানার' : 'Previous banner'}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#C7D5D0] bg-white/95 text-[#0B1F1C] shadow-2xs hover:bg-white cursor-pointer"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSlide((prev) => (prev + 1) % bannerSlides.length)}
-                  aria-label={language === 'bn' ? 'পরবর্তী ব্যানার' : 'Next banner'}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#C7D5D0] bg-white/95 text-[#0B1F1C] shadow-2xs hover:bg-white cursor-pointer"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            )}
+        <div className="relative z-10 flex flex-col gap-3.5 sm:gap-4">
+          {/* Top row: Location selector chip + Topic badge */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setLocationOpen(true)}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#B9CBC5] bg-white/95 px-3 text-xs font-bold text-[#044E3E] shadow-2xs transition-colors hover:bg-[#E3F3EE] cursor-pointer"
+            >
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#066A54]" />
+              <span className="max-w-[165px] truncate">{locationText}</span>
+            </button>
+            <span
+              className={`inline-flex min-h-[30px] items-center gap-1 rounded-full border px-2.5 text-[11px] font-bold ${currentSlide.badgeBg} ${currentSlide.badgeText}`}
+            >
+              {currentSlide.id === 'urgent' ? (
+                <AlertTriangle className="h-3 w-3 shrink-0" />
+              ) : currentSlide.id === 'breaking' ? (
+                <Megaphone className="h-3 w-3 shrink-0" />
+              ) : currentSlide.id === 'vaccination' ? (
+                <Syringe className="h-3 w-3 shrink-0" />
+              ) : currentSlide.id === 'portal' ? (
+                <ShieldCheck className="h-3 w-3 shrink-0" />
+              ) : null}
+              <span>{currentSlide.eyebrow}</span>
+            </span>
           </div>
 
-          {/* Main row: Copy + CTAs on left, Framed Pastel Illustration Card on sm+ */}
+          {/* Main row: Copy + CTAs on left, Framed National Health Illustration on sm+ */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-            <div className="min-w-0 flex-1 space-y-2.5">
-              <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-[#0B1F1C] sm:text-[28px] text-balance">
+            <div className="min-w-0 flex-1 space-y-2">
+              <h1 className="text-[21px] font-extrabold leading-tight tracking-tight text-[#0B1F1C] sm:text-[27px] text-balance">
                 {currentSlide.title}
               </h1>
               <p className="max-w-xl text-[13px] font-medium leading-relaxed text-[#314A45] sm:text-sm line-clamp-2">
                 {currentSlide.body}
               </p>
 
-              <div className="flex flex-wrap items-center gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2 pt-1.5">
                 <button
                   type="button"
                   onClick={currentSlide.onPrimary}
                   className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#066A54] px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#044E3E] cursor-pointer"
                 >
-                  {currentSlide.id === 'personal' && !user ? (
+                  {currentSlide.id === 'portal' && !user ? (
                     <LogIn className="h-4 w-4" />
                   ) : (
                     <Search className="h-4 w-4" />
@@ -372,20 +434,20 @@ export function HealthFeedPage() {
               </div>
             </div>
 
-            <div className="hidden sm:block sm:w-[230px] md:w-[280px] shrink-0 overflow-hidden rounded-[22px] border border-white/90 bg-white/90 p-1.5 shadow-[0_8px_22px_rgba(11,31,28,0.08)]">
+            <div className="hidden sm:block sm:w-[240px] md:w-[290px] shrink-0 overflow-hidden rounded-[22px] border border-white/90 bg-white/90 p-1.5 shadow-[0_8px_22px_rgba(11,31,28,0.08)]">
               <img
                 src={currentSlide.image}
                 alt={currentSlide.eyebrow}
                 referrerPolicy="no-referrer"
-                className="h-[156px] md:h-[176px] w-full rounded-[16px] object-cover object-center"
+                className={`h-[164px] md:h-[186px] w-full rounded-[16px] object-cover ${currentSlide.imageClass || 'object-center'}`}
               />
             </div>
           </div>
 
-          {/* Interactive Slide Dots */}
+          {/* Minimal Indicator Dots (no directional arrow buttons) */}
           {bannerSlides.length > 1 && (
             <div
-              className="flex items-center gap-1.5"
+              className="flex items-center gap-1.5 pt-0.5"
               role="tablist"
               aria-label={language === 'bn' ? 'ব্যানার স্লাইডসমূহ' : 'Banner slides'}
             >
@@ -397,7 +459,7 @@ export function HealthFeedPage() {
                     type="button"
                     role="tab"
                     aria-selected={selected}
-                    aria-label={`${language === 'bn' ? 'স্লাইড' : 'Slide'} ${idx + 1}`}
+                    aria-label={`${language === 'bn' ? 'স্লাইড' : 'Slide'} ${idx + 1}: ${slide.eyebrow}`}
                     onClick={() => setActiveSlide(idx)}
                     className={`h-2 rounded-full transition-all cursor-pointer ${
                       selected ? 'w-6 bg-[#066A54]' : 'w-2 bg-[#066A54]/30 hover:bg-[#066A54]/55'

@@ -39,7 +39,7 @@ export interface JiggashaChatAdapter {
   send(
     turns: JiggashaClientTurn[],
     language: Language,
-    options: { consent: boolean; signal?: AbortSignal }
+    options?: { signal?: AbortSignal }
   ): Promise<JiggashaClientResponse>;
 }
 
@@ -48,9 +48,6 @@ const MAX_SEND_CHARS = 800;
 
 export const geminiJiggashaClient: JiggashaChatAdapter = {
   async send(turns, language, options) {
-    if (!options.consent) {
-      return { ok: false, code: 'INVALID_REQUEST' };
-    }
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       return { ok: false, code: 'OFFLINE' };
     }
@@ -70,10 +67,9 @@ export const geminiJiggashaClient: JiggashaChatAdapter = {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           language,
-          consent: true,
           messages: sanitizedTurns,
         }),
-        signal: options.signal,
+        signal: options?.signal,
       });
 
       const data = (await response.json().catch(() => null)) as {
@@ -161,8 +157,8 @@ export function getJiggashaErrorMessage(
       en: 'Request cancelled. Your draft is kept below.',
     },
     INVALID_REQUEST: {
-      bn: 'বার্তাটি পাঠানো যায়নি। অনুগ্রহ করে সম্মতি দিয়ে সংক্ষিপ্ত প্রশ্ন লিখুন।',
-      en: 'Could not send message. Please confirm consent and enter a short question.',
+      bn: 'বার্তাটি পাঠানো যায়নি। অনুগ্রহ করে সংক্ষিপ্ত প্রশ্ন লিখুন।',
+      en: 'Could not send message. Please enter a short question.',
     },
     RATE_LIMITED: {
       bn: 'অনেকগুলো অনুরোধ পাঠানো হয়েছে। অনুগ্রহ করে এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।',

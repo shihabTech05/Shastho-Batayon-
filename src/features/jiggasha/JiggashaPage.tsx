@@ -79,7 +79,6 @@ export function JiggashaPage() {
   const [input, setInput] = useState(() => readSavedDraft(user?.id || null));
   const [historyOpen, setHistoryOpen] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
-  const [aiConsentGiven, setAiConsentGiven] = useState(false);
   const [simulateFailure, setSimulateFailure] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [lastError, setLastError] = useState<{ code: JiggashaClientErrorCode; draft: string } | null>(null);
@@ -249,17 +248,6 @@ export function JiggashaPage() {
       setUrgentSafetyPrompt(text);
     }
 
-    if (!aiConsentGiven) {
-      setLastError(null);
-      showToast(
-        language === 'bn'
-          ? 'পাঠানোর আগে সম্মতি বক্সে টিক দিন।'
-          : 'Tick the consent box before sending to Gemini.',
-        'warning'
-      );
-      return;
-    }
-
     if (isOffline) {
       setLastError({ code: 'OFFLINE', draft: text });
       return;
@@ -318,7 +306,6 @@ export function JiggashaPage() {
     abortRef.current = controller;
 
     const result = await geminiJiggashaClient.send(turns, language, {
-      consent: true,
       signal: controller.signal,
     });
 
@@ -706,16 +693,6 @@ export function JiggashaPage() {
                       setLastError({ code: 'OFFLINE', draft: prompt });
                       return;
                     }
-                    if (!aiConsentGiven) {
-                      setInput(prompt);
-                      showToast(
-                        language === 'bn'
-                          ? 'পাঠাতে নিচের সম্মতি বক্সে টিক দিন'
-                          : 'Tick consent below to send',
-                        'info'
-                      );
-                      return;
-                    }
                     void sendMessage(prompt);
                   }}
                   className="min-h-[46px] rounded-2xl bg-white px-3.5 py-2.5 text-left text-[13px] font-medium text-[#102A26] shadow-[0_1px_2px_rgba(16,42,38,0.05)] ring-1 ring-[#DCE6E3] transition-colors hover:bg-[#E6F4F0]/55 hover:ring-[#087F65]/40 cursor-pointer"
@@ -919,57 +896,41 @@ export function JiggashaPage() {
             </a>
           </div>
         ) : (
-          <div className="space-y-2">
-            <label className="flex items-start gap-2 text-[11px] leading-snug text-[#4A635E] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={aiConsentGiven}
-                onChange={(e) => setAiConsentGiven(e.target.checked)}
-                className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#087F65]"
-              />
-              <span className="min-w-0">
-                {language === 'bn'
-                  ? 'Gemini AI-তে প্রশ্ন পাঠাতে সম্মতি (নাম/NID লিখবেন না)।'
-                  : 'Consent to send question to Gemini AI (no name/NID).'}
-              </span>
-            </label>
-
-            <div className="flex w-full min-w-0 items-center gap-2">
-              <input
-                type="text"
-                size={1}
-                value={input}
-                maxLength={800}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={t('jiggashaPlaceholder', language)}
-                aria-label={t('jiggashaPlaceholder', language)}
-                className="min-h-[46px] min-w-0 flex-1 rounded-full border border-[#CBD9D5] bg-[#F4F8F6] px-4 text-[14.5px] text-[#102A26] placeholder:text-[#6B827D] focus:border-[#087F65] focus:bg-white outline-none"
-              />
-              {isSending ? (
-                <Button
-                  key="jiggasha-cancel"
-                  type="button"
-                  variant="danger"
-                  onClick={handleStopSending}
-                  aria-label={t('cancel', language)}
-                  className="min-h-[46px] shrink-0 rounded-full whitespace-nowrap px-3.5"
-                >
-                  <Square className="h-4 w-4 shrink-0" />
-                  <span>{t('cancel', language)}</span>
-                </Button>
-              ) : (
-                <Button
-                  key="jiggasha-submit"
-                  type="submit"
-                  disabled={!input.trim()}
-                  aria-label={t('send', language)}
-                  className="min-h-[46px] shrink-0 rounded-full whitespace-nowrap px-3.5"
-                >
-                  <Send className="h-4 w-4 shrink-0" />
-                  <span className="hidden min-[360px]:inline">{t('send', language)}</span>
-                </Button>
-              )}
-            </div>
+          <div className="flex w-full min-w-0 items-center gap-2">
+            <input
+              type="text"
+              size={1}
+              value={input}
+              maxLength={800}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={t('jiggashaPlaceholder', language)}
+              aria-label={t('jiggashaPlaceholder', language)}
+              className="min-h-[46px] min-w-0 flex-1 rounded-full border border-[#CBD9D5] bg-[#F4F8F6] px-4 text-[14.5px] text-[#102A26] placeholder:text-[#6B827D] focus:border-[#087F65] focus:bg-white outline-none"
+            />
+            {isSending ? (
+              <Button
+                key="jiggasha-cancel"
+                type="button"
+                variant="danger"
+                onClick={handleStopSending}
+                aria-label={t('cancel', language)}
+                className="min-h-[46px] shrink-0 rounded-full whitespace-nowrap px-3.5"
+              >
+                <Square className="h-4 w-4 shrink-0" />
+                <span>{t('cancel', language)}</span>
+              </Button>
+            ) : (
+              <Button
+                key="jiggasha-submit"
+                type="submit"
+                disabled={!input.trim()}
+                aria-label={t('send', language)}
+                className="min-h-[46px] shrink-0 rounded-full whitespace-nowrap px-3.5"
+              >
+                <Send className="h-4 w-4 shrink-0" />
+                <span className="hidden min-[360px]:inline">{t('send', language)}</span>
+              </Button>
+            )}
           </div>
         )}
       </form>

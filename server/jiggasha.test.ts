@@ -2,14 +2,24 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   classifyGeminiError,
+  getChatConfigStatus,
   parseJiggashaStructuredReply,
   validateJiggashaRequest,
 } from './jiggasha.ts';
 
-test('validateJiggashaRequest accepts valid minimal consented chat turn', () => {
+test('getChatConfigStatus defaults to gemini-4-hydrogen when unset', () => {
+  const prev = process.env.GEMINI_CHAT_MODEL;
+  delete process.env.GEMINI_CHAT_MODEL;
+  try {
+    assert.equal(getChatConfigStatus().model, 'gemini-4-hydrogen');
+  } finally {
+    if (prev !== undefined) process.env.GEMINI_CHAT_MODEL = prev;
+  }
+});
+
+test('validateJiggashaRequest accepts valid minimal chat turn without consent checkbox', () => {
   const res = validateJiggashaRequest({
     language: 'bn',
-    consent: true,
     messages: [{ role: 'user', text: 'জ্বর হলে কী করব?' }],
   });
   assert.equal(res.ok, true);
@@ -19,17 +29,9 @@ test('validateJiggashaRequest accepts valid minimal consented chat turn', () => 
   }
 });
 
-test('validateJiggashaRequest rejects missing consent or unexpected PII fields', () => {
-  const noConsent = validateJiggashaRequest({
-    language: 'en',
-    consent: false,
-    messages: [{ role: 'user', text: 'Where is a hospital?' }],
-  });
-  assert.equal(noConsent.ok, false);
-
+test('validateJiggashaRequest rejects unexpected PII fields', () => {
   const piiField = validateJiggashaRequest({
     language: 'en',
-    consent: true,
     phone: '01700000000',
     messages: [{ role: 'user', text: 'Where is a hospital?' }],
   });

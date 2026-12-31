@@ -38,7 +38,7 @@ export interface JiggashaStructuredReply {
 
 const MAX_TURNS = 10;
 const MAX_MESSAGE_LEN = 800;
-const DEFAULT_CHAT_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_CHAT_MODEL = 'gemini-4-hydrogen';
 const REQUEST_TIMEOUT_MS = 30000;
 
 const ALLOWED_ROUTES = new Set(['feed', 'search']);
@@ -108,9 +108,6 @@ export function validateJiggashaRequest(
     if (!allowedKeys.has(key)) {
       return { ok: false, code: 'INVALID_REQUEST', message: 'Unexpected field in chat request.' };
     }
-  }
-  if (obj.consent !== true) {
-    return { ok: false, code: 'INVALID_REQUEST', message: 'Explicit consent is required before sending.' };
   }
 
   if (!Array.isArray(obj.messages) || obj.messages.length === 0 || obj.messages.length > MAX_TURNS) {
@@ -289,7 +286,7 @@ export async function generateJiggashaReply(
           system_instruction: SYSTEM_INSTRUCTION,
           store: false,
           generation_config: {
-            thinking_level: 'minimal',
+            thinking_level: 'low',
           },
           response_format: {
             type: 'text',
