@@ -3,21 +3,25 @@ import telehealthBannerNewsImg from '../../assets/images/telehealth_banner_news_
 import telehealthBannerTipsImg from '../../assets/images/telehealth_banner_tips_1798715478325.jpg';
 import telehealthBannerVaccineImg from '../../assets/images/telehealth_banner_vaccine_1798715474567.jpg';
 import telehealthBannerWarningImg from '../../assets/images/telehealth_banner_warning_1798715476426.jpg';
+import telehealthDashCareImg from '../../assets/images/telehealth_dash_care_1798719206904.jpg';
+import telehealthFeedClinicImg from '../../assets/images/telehealth_feed_clinic_1798719206940.jpg';
+import telehealthLangPageImg from '../../assets/images/telehealth_lang_page_1798719206560.jpg';
 import telehealthLoginCareImg from '../../assets/images/telehealth_login_care_1798715474472.jpg';
+import telehealthSignupPageImg from '../../assets/images/telehealth_signup_page_1798719205669.jpg';
 import telehealthSplashHeroImg from '../../assets/images/telehealth_splash_hero_1798714760022.jpg';
 import type { FeedItem, ModuleId } from '../../types';
 
 export const ART_ASSETS = {
   splashHeroCare: telehealthSplashHeroImg,
-  langWelcomeBd: telehealthBannerTipsImg,
-  authTrustShield: telehealthLoginCareImg,
-  signupTelehealthIntro: telehealthSplashHeroImg,
-  dashBannerWellness: telehealthBannerTipsImg,
+  langWelcomePage: telehealthLangPageImg,
+  authLoginPage: telehealthLoginCareImg,
+  authSignupPage: telehealthSignupPageImg,
+  dashWellnessCare: telehealthDashCareImg,
+  feedClinicCare: telehealthFeedClinicImg,
   breakingNews: telehealthBannerNewsImg,
   urgentAlert: telehealthBannerWarningImg,
   vaccinationDrive: telehealthBannerVaccineImg,
   healthTips: telehealthBannerTipsImg,
-  nationalPortal: telehealthSplashHeroImg,
 } as const;
 
 export function getFeedItemVisual(item: Pick<FeedItem, 'id' | 'category' | 'urgent'>): {
@@ -25,6 +29,7 @@ export function getFeedItemVisual(item: Pick<FeedItem, 'id' | 'category' | 'urge
   imageClass: string;
   cardTint: string;
   badgeClass: string;
+  seamlessWhiteBg: boolean;
 } {
   if (item.urgent) {
     return {
@@ -32,14 +37,16 @@ export function getFeedItemVisual(item: Pick<FeedItem, 'id' | 'category' | 'urge
       imageClass: 'object-center',
       cardTint: 'bg-[#F8EAE6] border-[#E7C6BE]',
       badgeClass: 'text-[#A2302A]',
+      seamlessWhiteBg: false,
     };
   }
   if (item.id === 'feed-3') {
     return {
-      image: ART_ASSETS.nationalPortal,
+      image: ART_ASSETS.feedClinicCare,
       imageClass: 'object-center',
       cardTint: 'bg-[#E4EFF7] border-[#C4D5E6]',
       badgeClass: 'text-[#064E7B]',
+      seamlessWhiteBg: true,
     };
   }
   switch (item.category) {
@@ -49,6 +56,7 @@ export function getFeedItemVisual(item: Pick<FeedItem, 'id' | 'category' | 'urge
         imageClass: 'object-center',
         cardTint: 'bg-[#DCE6F5] border-[#B9C7E0]',
         badgeClass: 'text-[#254573]',
+        seamlessWhiteBg: false,
       };
     case 'guideline':
       return {
@@ -56,13 +64,15 @@ export function getFeedItemVisual(item: Pick<FeedItem, 'id' | 'category' | 'urge
         imageClass: 'object-center',
         cardTint: 'bg-[#E6ECE4] border-[#C8D2C5]',
         badgeClass: 'text-[#424E3B]',
+        seamlessWhiteBg: false,
       };
     case 'campaign':
       return {
-        image: ART_ASSETS.authTrustShield,
+        image: ART_ASSETS.feedClinicCare,
         imageClass: 'object-center',
-        cardTint: 'bg-[#F1E8DF] border-[#D0BEA3]',
-        badgeClass: 'text-[#5C4B32]',
+        cardTint: 'bg-[#E6ECE5] border-[#C8D2C5]',
+        badgeClass: 'text-[#3F4E37]',
+        seamlessWhiteBg: true,
       };
     case 'notice':
       return {
@@ -70,6 +80,7 @@ export function getFeedItemVisual(item: Pick<FeedItem, 'id' | 'category' | 'urge
         imageClass: 'object-center',
         cardTint: 'bg-[#F5E9D6] border-[#DFC9A6]',
         badgeClass: 'text-[#744F1E]',
+        seamlessWhiteBg: false,
       };
     case 'news':
     default:
@@ -78,6 +89,7 @@ export function getFeedItemVisual(item: Pick<FeedItem, 'id' | 'category' | 'urge
         imageClass: 'object-center',
         cardTint: 'bg-[#EBDBD3] border-[#D8C1B6]',
         badgeClass: 'text-[#743F2B]',
+        seamlessWhiteBg: false,
       };
   }
 }

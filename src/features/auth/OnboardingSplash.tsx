@@ -14,8 +14,8 @@ export function OnboardingSplash() {
       <div className="min-h-[100dvh] bg-gradient-to-b from-[#F5F4F7] via-[#E4EFF7]/40 to-white flex flex-col items-center justify-between md:justify-center md:py-8 animate-page-in">
         <div className="flex min-h-[100dvh] w-full flex-col justify-between overflow-y-auto bg-white md:min-h-[680px] md:max-w-md md:overflow-hidden md:rounded-[32px] md:shadow-[0_24px_70px_rgba(31,31,31,0.10)] md:border md:border-[#E0DDE3]">
           <div>
-            {/* Clean header row — keeps Back button completely clear of artwork */}
-            <div className="flex items-center justify-between px-4 pt-4 pb-2 pt-safe">
+            {/* Clean header row */}
+            <div className="flex items-center justify-between px-4 pt-4 pb-1 pt-safe">
               <button
                 type="button"
                 onClick={() => setStage('splash')}
@@ -33,20 +33,18 @@ export function OnboardingSplash() {
               <span className="w-10" aria-hidden="true" />
             </div>
 
-            {/* Uncropped 16:9 Telehealth Family Illustration */}
-            <div className="px-4 pt-1">
-              <div className="overflow-hidden rounded-[22px] border border-[#DCE6EF] bg-[#FAF7F5] shadow-[0_6px_20px_rgba(6,78,123,0.08)]">
-                <img
-                  src={ART_ASSETS.langWelcomeBd}
-                  alt={language === 'bn' ? 'বাংলাদেশের পরিবার ও টেলিহেলথ স্বাস্থ্যসেবা চিত্র' : 'Bangladeshi family and telehealth wellness illustration'}
-                  referrerPolicy="no-referrer"
-                  className="aspect-video w-full object-cover object-center"
-                />
-              </div>
+            {/* Page-Specific Seamless 16:9 Language Illustration — blends invisibly into white background */}
+            <div className="relative mx-auto w-full bg-white px-2 pt-1">
+              <img
+                src={ART_ASSETS.langWelcomePage}
+                alt={language === 'bn' ? 'বাংলা ও ইংরেজিতে টেলিহেলথ সেবা নির্বাচন' : 'Choose your telehealth language in Bangla or English'}
+                referrerPolicy="no-referrer"
+                className="aspect-video w-full object-cover object-center mix-blend-multiply illu-blend-feather-wide"
+              />
             </div>
 
-            {/* Language heading & options cleanly placed below the image */}
-            <div className="px-6 pt-5 pb-2">
+            {/* Language heading & options cleanly placed below the blended art */}
+            <div className="px-6 pt-2 pb-2">
               <div className="space-y-1 text-center">
                 <h1 className="text-[22px] font-extrabold tracking-tight text-[#064E7B] sm:text-2xl">
                   আপনার ভাষা নির্বাচন করুন
@@ -147,14 +145,8 @@ export function OnboardingSplash() {
   return (
     <div className="min-h-[100dvh] bg-gradient-to-b from-[#F5F4F7] via-[#E4EFF7]/45 to-white flex flex-col items-center justify-center md:py-8 animate-fade-in">
       <div className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-y-auto bg-white md:min-h-[690px] md:max-w-md md:overflow-hidden md:rounded-[32px] md:shadow-[0_24px_70px_rgba(31,31,31,0.10)] md:border md:border-[#E0DDE3]">
-        {/* Top bar — keeps Language switcher clear of artwork */}
-        <div className="flex items-center justify-between px-4 pt-4 pb-2 pt-safe">
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#064E7B]" aria-hidden="true" />
-            <span className="text-[11px] font-extrabold tracking-wider text-[#064E7B] uppercase">
-              {language === 'bn' ? '২৪/৭ টেলিহেলথ · ১৬২৬৩' : '24/7 Telehealth · 16263'}
-            </span>
-          </div>
+        {/* Minimal Top Bar — Language switcher only */}
+        <div className="flex items-center justify-end px-4 pt-4 pb-1 pt-safe">
           <button
             type="button"
             onClick={toggleLanguage}
@@ -166,39 +158,28 @@ export function OnboardingSplash() {
           </button>
         </div>
 
-        {/* Uncropped 16:9 Telehealth Consultation Hero — full picture visible, zero face clipping */}
-        <div className="px-4">
-          <div className="overflow-hidden rounded-[24px] border border-[#DCE6EF] bg-[#FAF7F5] shadow-[0_8px_24px_rgba(6,78,123,0.08)]">
-            <img
-              src={ART_ASSETS.splashHeroCare}
-              alt={language === 'bn' ? 'স্বাস্থ্য বাতায়ন টেলিহেলথ চিকিৎসক ও পরিবারের পরামর্শ চিত্র' : 'Shastho Batayon telehealth doctor consultation with Bangladeshi family'}
-              referrerPolicy="no-referrer"
-              className="aspect-video w-full object-cover object-center"
-            />
-          </div>
+        {/* Seamless 16:9 Telehealth Consultation Illustration — blends directly into pure white background */}
+        <div className="relative w-full bg-white px-2">
+          <img
+            src={ART_ASSETS.splashHeroCare}
+            alt={language === 'bn' ? 'স্বাস্থ্য বাতায়ন টেলিহেলথ চিকিৎসক ও পরিবারের পরামর্শ চিত্র' : 'Shastho Batayon telehealth doctor consultation with Bangladeshi family'}
+            referrerPolicy="no-referrer"
+            className="aspect-video w-full object-cover object-center mix-blend-multiply illu-blend-feather"
+          />
         </div>
 
-        {/* Prominent Brand Seal & Wordmark cleanly below illustration (no overlapping faces) */}
-        <div className="px-6 pt-4 text-center">
-          <div className="mx-auto mb-2.5 inline-flex h-22 w-22 items-center justify-center rounded-full bg-white p-1.5 shadow-[0_8px_24px_rgba(6,78,123,0.16)] ring-2 ring-[#E4EFF7] sm:h-24 sm:w-24">
+        {/* Brand Seal, App Name & Single-Line Tagline */}
+        <div className="px-6 pt-2 text-center">
+          <div className="mx-auto mb-3.5 inline-flex h-22 w-22 items-center justify-center rounded-full bg-white p-1.5 shadow-[0_8px_24px_rgba(6,78,123,0.16)] ring-2 ring-[#E4EFF7] sm:h-24 sm:w-24">
             <BrandSymbol className="h-20 w-20 sm:h-[86px] sm:w-[86px]" />
           </div>
-          <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-[#064E7B] sm:text-[30px]">
+          <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-[#064E7B] sm:text-[32px]">
             {language === 'bn' ? 'স্বাস্থ্য বাতায়ন ১৬২৬৩' : 'Shastho Batayon 16263'}
           </h1>
-          <p className="mt-0.5 text-[11px] font-bold tracking-[0.16em] text-[#064E7B]/85 uppercase sm:text-xs">
-            {language === 'bn' ? 'জাতীয় টেলিহেলথ পোর্টাল · SHASTHO BATAYON 16263' : 'NATIONAL TELEHEALTH PORTAL · স্বাস্থ্য বাতায়ন ১৬২৬৩'}
-          </p>
-
-          <div className="mx-auto my-2.5 h-px w-14 bg-[#DDD8DF]" aria-hidden="true" />
-
-          <p className="text-sm font-bold text-[#064E7B]">
-            {language === 'bn' ? 'ডাক্তারের পরামর্শ, টিকা ও রিপোর্ট — হাতের মুঠোয়' : 'Doctor Care, Vaccines & Records — Always With You'}
-          </p>
-          <p className="mx-auto mt-1.5 max-w-xs text-[13px] leading-relaxed text-[#52555A] sm:text-sm">
+          <p className="mt-2 text-sm font-medium text-[#52555A] sm:text-[15px]">
             {language === 'bn'
-              ? '২৪/৭ ১৬২৬৩ টেলিহেলথ সহায়তা, সরকারি হাসপাতাল তথ্য, টিকা স্মরণিকা ও ডিজিটাল রিপোর্ট এক জায়গায়।'
-              : 'Access 24/7 16263 telehealth guidance, public hospitals, vaccine tracking, and digital health records.'}
+              ? 'ডাক্তারের পরামর্শ, টিকা ও রিপোর্ট — হাতের মুঠোয়'
+              : '24/7 doctor care, vaccines & health records'}
           </p>
         </div>
 

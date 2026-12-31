@@ -122,6 +122,22 @@
   display: none;
 }
 
+/* Seamless edge feathering for Telehealth editorial illustrations */
+.illu-blend-feather {
+  -webkit-mask-image: radial-gradient(ellipse 49% 49% at 50% 50%, #000 54%, rgba(0, 0, 0, 0.78) 74%, rgba(0, 0, 0, 0.22) 89%, transparent 99%);
+  mask-image: radial-gradient(ellipse 49% 49% at 50% 50%, #000 54%, rgba(0, 0, 0, 0.78) 74%, rgba(0, 0, 0, 0.22) 89%, transparent 99%);
+}
+
+.illu-blend-feather-wide {
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 66%, rgba(0, 0, 0, 0.82) 84%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 66%, rgba(0, 0, 0, 0.82) 84%, transparent 100%);
+}
+
+.illu-blend-soft {
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, rgba(0, 0, 0, 0.55) 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 62%, rgba(0, 0, 0, 0.55) 84%, transparent 100%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-sheet-up,
   .animate-fade-in,

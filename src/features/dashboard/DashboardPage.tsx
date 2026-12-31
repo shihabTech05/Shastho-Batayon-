@@ -695,12 +695,12 @@ export function DashboardPage() {
             </div>
           </div>
 
-          <div className="w-full shrink-0 overflow-hidden rounded-[20px] border border-white/90 bg-white shadow-xs sm:w-[220px] md:w-[260px]">
+          <div className="w-full shrink-0 sm:w-[230px] md:w-[270px]">
             <img
-              src={ART_ASSETS.dashBannerWellness}
-              alt={language === 'bn' ? 'পরিবারের সুস্থতা ও টেলিহেলথ পরামর্শ চিত্র' : 'Family wellness and telehealth care illustration'}
+              src={ART_ASSETS.dashWellnessCare}
+              alt={language === 'bn' ? 'ব্যক্তিগত স্বাস্থ্য স্মরণিকা ও টেলিহেলথ পরামর্শ চিত্র' : 'Personal health reminders and telehealth care illustration'}
               referrerPolicy="no-referrer"
-              className="aspect-video w-full object-cover object-center"
+              className="aspect-video w-full object-cover object-center mix-blend-multiply illu-blend-feather-wide"
             />
           </div>
         </div>

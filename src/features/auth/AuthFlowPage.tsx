@@ -723,19 +723,17 @@ export function AuthFlowPage() {
                 </button>
               </div>
 
-              {/* Uncropped 16:9 Telehealth Smartphone & Shield Illustration */}
-              <div className="px-5">
-                <div className="overflow-hidden rounded-[22px] border border-[#DCE6EF] bg-[#FAF7F5] shadow-[0_6px_18px_rgba(6,78,123,0.08)]">
-                  <img
-                    src={ART_ASSETS.authTrustShield}
-                    alt={language === 'bn' ? 'টেলিহেলথ চিকিৎসক ও সুরক্ষিত স্বাস্থ্য নথি' : 'Telehealth doctor and protected health records'}
-                    referrerPolicy="no-referrer"
-                    className="aspect-video w-full object-cover object-center"
-                  />
-                </div>
+              {/* Seamlessly Blended 16:9 Telehealth Login Illustration */}
+              <div className="relative w-full bg-white px-2">
+                <img
+                  src={ART_ASSETS.authLoginPage}
+                  alt={language === 'bn' ? 'টেলিহেলথ চিকিৎসক ও সুরক্ষিত স্বাস্থ্য নথি' : 'Telehealth doctor and protected health records'}
+                  referrerPolicy="no-referrer"
+                  className="aspect-video w-full object-cover object-center mix-blend-multiply illu-blend-feather"
+                />
               </div>
 
-              <div className="px-6 pt-4 text-center">
+              <div className="px-6 pt-2 text-center">
                 <h1 className="text-2xl font-extrabold tracking-tight text-[#064E7B] sm:text-[26px]">
                   {language === 'bn' ? 'স্বাস্থ্য বাতায়নে স্বাগতম' : 'Welcome to Shastho Batayon'}
                 </h1>
@@ -897,13 +895,13 @@ export function AuthFlowPage() {
         {mode === 'register' && signupStep === 'intro' && (
           <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-5 animate-page-in">
             <div className="space-y-4">
-              {/* Uncropped 16:9 Telehealth Family Intro Illustration */}
-              <div className="overflow-hidden rounded-[22px] border border-[#DCE6EF] bg-[#FAF7F5] shadow-[0_6px_18px_rgba(6,78,123,0.08)]">
+              {/* Page-Specific Seamless 16:9 Account Creation Illustration */}
+              <div className="relative w-full bg-white">
                 <img
-                  src={ART_ASSETS.signupTelehealthIntro}
-                  alt={language === 'bn' ? 'স্বাস্থ্য বাতায়ন টেলিহেলথ ও পরিবার সুরক্ষা চিত্র' : 'Shastho Batayon telehealth and family care'}
+                  src={ART_ASSETS.authSignupPage}
+                  alt={language === 'bn' ? 'ডিজিটাল স্বাস্থ্য অ্যাকাউন্ট তৈরি ও টেলিহেলথ পরামর্শ' : 'Digital health account registration and telehealth care'}
                   referrerPolicy="no-referrer"
-                  className="aspect-video w-full object-cover object-center"
+                  className="aspect-video w-full object-cover object-center mix-blend-multiply illu-blend-feather-wide"
                 />
               </div>
 

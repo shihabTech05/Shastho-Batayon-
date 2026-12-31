@@ -33,6 +33,8 @@ import { useApp } from '../../context/AppContext';
 import { BANGLADESH_DIVISIONS, getLocationLabel } from '../../data/locations';
 import { formatDate, isExpiredDate, pickText, t } from '../../lib/i18n';
 import type { FeedItem, SearchCategory } from '../../types';
+import { FeedNewsCard } from './FeedNewsCard';
+import { type SiteBannerSlide, SiteHeroBanner } from './SiteHeroBanner';
 
 export function HealthFeedPage() {
   const {
@@ -161,43 +163,41 @@ export function HealthFeedPage() {
       language
     );
 
-  const bannerSlides = useMemo(() => {
-    const slides: {
-      id: string;
-      eyebrow: string;
-      title: string;
-      subtitle: string;
-      image: string;
-      imageClass?: string;
-      cardBg: string;
-      eyebrowColor: string;
-      onOpen: () => void;
-    }[] = [];
-
-    if (breakingNewsItem) {
-      slides.push({
-        id: 'breaking',
-        eyebrow: language === 'bn' ? 'সর্বশেষ স্বাস্থ্য সংবাদ' : 'Breaking Health News',
-        title: pickText(breakingNewsItem.title, language),
-        subtitle: pickText(breakingNewsItem.summary, language),
+  const bannerSlides = useMemo<SiteBannerSlide[]>(() => {
+    const slides: SiteBannerSlide[] = [
+      {
+        id: 'portal',
+        eyebrow: language === 'bn' ? 'স্বাস্থ্য বাতায়ন পোর্টাল' : 'Shastho Batayon Portal',
+        title: user
+          ? language === 'bn'
+            ? 'টিকা, রিপোর্ট ও টেলিহেলথ সেবা এক পর্দায়'
+            : 'Telehealth, vaccines & reports in one place'
+          : language === 'bn'
+          ? 'সংবাদ, টিকা, সতর্কতা ও টেলিহেলথ সেবা একসাথে'
+          : 'News, vaccines, warnings & 24/7 telehealth care',
+        subtitle: user
+          ? language === 'bn'
+            ? 'ব্যক্তিগত স্বাস্থ্য মডিউল, পরিবার যত্ন ও কিউআর রিপোর্ট দেখতে ট্যাপ করুন'
+            : 'Tap to manage your health modules, family care & QR records'
+          : language === 'bn'
+          ? 'সরকারি হাসপাতাল, টিকা স্মরণিকা, স্বাস্থ্য টিপস ও ১৬২৬৩ সহায়তা — ট্যাপ করুন'
+          : 'Public hospitals, vaccine schedules, tips & 16263 doctor help — tap for details',
         image: ART_ASSETS.breakingNews,
         imageClass: 'object-center',
-        cardBg: 'from-[#F4EAE5] via-[#FAF5F2] to-[#EBDBD3] border-[#E2C8BC]',
-        eyebrowColor: 'text-[#7D412C]',
-        onOpen: () => setSelectedItem(breakingNewsItem),
-      });
-    }
+        accentGradient: 'bg-gradient-to-br from-[#064E7B] via-[#085A8D] to-[#0E6BA3]',
+        onOpen: () => setPortalDetailOpen(true),
+      },
+    ];
 
     if (urgentItem) {
       slides.push({
         id: 'urgent',
-        eyebrow: language === 'bn' ? 'জরুরি সতর্কতা' : 'Urgent Alert',
+        eyebrow: language === 'bn' ? 'জরুরি স্বাস্থ্য সতর্কতা' : 'Urgent Health Warning',
         title: pickText(urgentItem.title, language),
         subtitle: pickText(urgentItem.summary, language),
         image: ART_ASSETS.urgentAlert,
         imageClass: 'object-center',
-        cardBg: 'from-[#F8EAE6] via-[#FDF5F3] to-[#F3DDD7] border-[#E8C2B9]',
-        eyebrowColor: 'text-[#9B2C27]',
+        accentGradient: 'bg-gradient-to-br from-[#064E7B] via-[#085483] to-[#0D6296]',
         onOpen: () => setSelectedItem(urgentItem),
       });
     }
@@ -205,13 +205,12 @@ export function HealthFeedPage() {
     if (vaxBannerItem) {
       slides.push({
         id: 'vaccination',
-        eyebrow: language === 'bn' ? 'জাতীয় টিকাদান' : 'Vaccination Info',
+        eyebrow: language === 'bn' ? 'জাতীয় টিকাদান কর্মসূচি' : 'National Vaccination Info',
         title: pickText(vaxBannerItem.title, language),
         subtitle: pickText(vaxBannerItem.summary, language),
         image: ART_ASSETS.vaccinationDrive,
-        imageClass: 'object-right-top',
-        cardBg: 'from-[#E4ECF7] via-[#F2F6FC] to-[#D6E3F3] border-[#C4D2E8]',
-        eyebrowColor: 'text-[#274978]',
+        imageClass: 'object-center',
+        accentGradient: 'bg-gradient-to-br from-[#064E7B] via-[#085A8D] to-[#0E6BA3]',
         onOpen: () => setSelectedItem(vaxBannerItem),
       });
     }
@@ -225,41 +224,29 @@ export function HealthFeedPage() {
               ? 'স্বাস্থ্য ক্যাম্পেইন'
               : 'Public Campaign'
             : language === 'bn'
-            ? 'স্বাস্থ্য টিপস ও নির্দেশিকা'
-            : 'Health Tips & Guide',
+            ? 'দৈনিক স্বাস্থ্য টিপস'
+            : 'Daily Health Tips',
         title: pickText(guidelineBannerItem.title, language),
         subtitle: pickText(guidelineBannerItem.summary, language),
         image: ART_ASSETS.healthTips,
         imageClass: 'object-center',
-        cardBg: 'from-[#E6ECE5] via-[#F4F7F3] to-[#DCE5DB] border-[#C1CFBF]',
-        eyebrowColor: 'text-[#3F4E37]',
+        accentGradient: 'bg-gradient-to-br from-[#064E7B] via-[#095C8F] to-[#0D6CA6]',
         onOpen: () => setSelectedItem(guidelineBannerItem),
       });
     }
 
-    slides.push({
-      id: 'portal',
-      eyebrow: language === 'bn' ? 'স্বাস্থ্য বাতায়ন · ২৪/৭ টেলিহেলথ' : 'Shastho Batayon · 24/7 Telehealth',
-      title: user
-        ? language === 'bn'
-          ? 'টিকা, রিপোর্ট ও টেলিহেলথ সেবা এক পর্দায়'
-          : 'Telehealth, vaccines & reports in one place'
-        : language === 'bn'
-        ? 'সংবাদ, টিকা, সতর্কতা ও টেলিহেলথ সেবা একসাথে'
-        : 'News, vaccines, warnings & 24/7 telehealth care',
-      subtitle: user
-        ? language === 'bn'
-          ? 'ব্যক্তিগত স্বাস্থ্য মডিউল, পরিবার যত্ন ও কিউআর রিপোর্ট দেখতে ট্যাপ করুন'
-          : 'Tap to manage your health modules, family care & QR records'
-        : language === 'bn'
-        ? 'সরকারি হাসপাতাল, টিকা স্মরণিকা, স্বাস্থ্য টিপস ও ১৬২৬৩ সহায়তা — ট্যাপ করুন'
-        : 'Public hospitals, vaccine schedules, tips & 16263 doctor help — tap for details',
-      image: ART_ASSETS.splashHeroCare,
-      imageClass: 'object-center',
-      cardBg: 'from-[#E4EFF7] via-[#F4F8FC] to-[#DCE9F4] border-[#C2D6E8]',
-      eyebrowColor: 'text-[#064E7B]',
-      onOpen: () => setPortalDetailOpen(true),
-    });
+    if (breakingNewsItem) {
+      slides.push({
+        id: 'breaking',
+        eyebrow: language === 'bn' ? 'সর্বশেষ স্বাস্থ্য সংবাদ' : 'Breaking Health News',
+        title: pickText(breakingNewsItem.title, language),
+        subtitle: pickText(breakingNewsItem.summary, language),
+        image: ART_ASSETS.breakingNews,
+        imageClass: 'object-center',
+        accentGradient: 'bg-gradient-to-br from-[#064E7B] via-[#095C90] to-[#0E6BA3]',
+        onOpen: () => setSelectedItem(breakingNewsItem),
+      });
+    }
 
     return slides;
   }, [
@@ -342,83 +329,19 @@ export function HealthFeedPage() {
         </span>
       </div>
 
-      {/* Eye-Catchy Whole-Card Clickable Shastho Batayon Telehealth Feature Banner (Uncropped 16:9, Zero Buttons/Indicators) */}
-      <button
-        type="button"
-        data-testid="feed-banner-slider"
-        aria-label={`${currentSlide.eyebrow}: ${currentSlide.title}`}
-        onClick={() => {
-          if (didSwipe.current) {
-            didSwipe.current = false;
-            return;
-          }
-          currentSlide.onOpen();
+      {/* Unique Site Feature Banner Section (Flagship #064E7B Showcase, Distinct from News Feed Cards) */}
+      <SiteHeroBanner
+        slide={currentSlide}
+        language={language}
+        didSwipeRef={didSwipe}
+        onPauseChange={(paused) => {
+          if (!paused) swipeStartX.current = null;
+          setSliderPaused(paused);
         }}
-        onMouseEnter={() => setSliderPaused(true)}
-        onMouseLeave={() => {
-          swipeStartX.current = null;
-          setSliderPaused(false);
-        }}
-        onFocus={() => setSliderPaused(true)}
-        onBlur={() => setSliderPaused(false)}
-        onTouchStart={(e) => handleTouchStart(e.touches[0].clientX)}
-        onTouchMove={(e) => handleTouchMove(e.touches[0].clientX)}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className={`group relative flex w-full flex-col overflow-hidden rounded-[26px] border bg-gradient-to-br text-left shadow-[0_8px_26px_rgba(6,78,123,0.09)] transition-all active:scale-[0.99] select-none touch-pan-y cursor-pointer md:flex-row md:items-stretch ${currentSlide.cardBg}`}
-      >
-        <div className="p-2.5 pb-0 md:w-[46%] md:shrink-0 md:p-3 md:pr-0 lg:w-[48%]">
-          <div className="aspect-video w-full overflow-hidden rounded-[18px] border border-white/90 bg-white shadow-xs md:h-full">
-            <img
-              src={currentSlide.image}
-              alt=""
-              aria-hidden="true"
-              referrerPolicy="no-referrer"
-              className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] ${currentSlide.imageClass || 'object-center'}`}
-            />
-          </div>
-        </div>
-
-        <div className="flex min-w-0 flex-1 flex-col justify-between gap-2.5 px-4 pt-3 pb-4 md:p-6">
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className={`inline-flex items-center gap-1.5 text-[11.5px] font-extrabold ${currentSlide.eyebrowColor}`}>
-                {currentSlide.id === 'urgent' ? (
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                ) : currentSlide.id === 'breaking' ? (
-                  <Megaphone className="h-3.5 w-3.5 shrink-0" />
-                ) : currentSlide.id === 'vaccination' ? (
-                  <Syringe className="h-3.5 w-3.5 shrink-0" />
-                ) : currentSlide.id === 'portal' ? (
-                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                ) : (
-                  <Building2 className="h-3.5 w-3.5 shrink-0" />
-                )}
-                <span>{currentSlide.eyebrow}</span>
-              </div>
-              <span className="text-[10.5px] font-bold tracking-wide text-[#064E7B]/80">
-                {language === 'bn' ? 'টেলিহেলথ · ১৬২৬৩' : 'Telehealth · 16263'}
-              </span>
-            </div>
-
-            <h1 className="text-[18px] font-extrabold leading-snug tracking-tight text-[#1F1F1F] line-clamp-2 sm:text-[22px]">
-              {currentSlide.title}
-            </h1>
-
-            <p className="text-[13px] font-medium leading-[1.55] text-[#52555A] line-clamp-2 sm:text-sm">
-              {currentSlide.subtitle}
-            </p>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 border-t border-[#1F1F1F]/8 pt-2 text-[11px] font-bold text-[#064E7B]">
-            <span className="truncate">
-              {language === 'bn'
-                ? 'সংবাদ · টিকাদান · স্বাস্থ্য সতর্কতা · টিপস'
-                : 'News · Vaccines · Health Warnings · Tips'}
-            </span>
-            <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-          </div>
-        </div>
-      </button>
+      />
 
       {/* Clean 4-Service Flat Icon Strip */}
       <section aria-label={language === 'bn' ? 'দ্রুত সেবা' : 'Quick services'}>
@@ -463,107 +386,60 @@ export function HealthFeedPage() {
         </button>
       )}
 
-      {/* Clean Section Header (Offline chip shown only when offline) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <h2 className="text-[15px] font-extrabold tracking-tight text-[#1F1F1F] sm:text-base">
-          {language === 'bn' ? 'স্বাস্থ্য সংবাদ ও আপডেট' : 'Health News & Updates'}
-        </h2>
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#52555A]">
-          {isOffline && (
-            <>
-              <WifiOff className="h-3.5 w-3.5 text-[#7A561A] shrink-0" />
-              <span className="text-[#7A561A]">
-                {language === 'bn' ? 'অফলাইন সংরক্ষিত' : 'Offline cached'}
-              </span>
-              <span aria-hidden="true">·</span>
-            </>
-          )}
-          <span>{formatDate(feedCachedAt, language)}</span>
+      {/* Reusable Generic News & Updates Section */}
+      <section aria-label={language === 'bn' ? 'স্বাস্থ্য সংবাদ ও আপডেট' : 'Health News & Updates'} className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <h2 className="text-[15px] font-extrabold tracking-tight text-[#1F1F1F] sm:text-base">
+            {language === 'bn' ? 'স্বাস্থ্য সংবাদ ও আপডেট' : 'Health News & Updates'}
+          </h2>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#52555A]">
+            {isOffline && (
+              <>
+                <WifiOff className="h-3.5 w-3.5 text-[#7A561A] shrink-0" />
+                <span className="text-[#7A561A]">
+                  {language === 'bn' ? 'অফলাইন সংরক্ষিত' : 'Offline cached'}
+                </span>
+                <span aria-hidden="true">·</span>
+              </>
+            )}
+            <span>{formatDate(feedCachedAt, language)}</span>
+          </div>
         </div>
-      </div>
 
-      {/* Editorial Vertical Media-Top News & Updates Cards (Bigger Images, Simple, Attractive, No Footer/Button) */}
-      {filtered.length === 0 ? (
-        <EmptyState
-          title={t('noFeedMatches', language)}
-          description={
-            language === 'bn'
-              ? 'সারা বাংলাদেশের বার্তা দেখতে এলাকা বদলান।'
-              : 'Switch area to view national updates.'
-          }
-          action={
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setLocation({ divisionId: '', districtId: '', upazilaId: '' });
-              }}
-            >
-              {t('showNational', language)}
-            </Button>
-          }
-        />
-      ) : (
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:gap-4">
-          {listItems.map((item) => {
-            const expired = isExpiredDate(item.expiresAt);
-            const visual = getFeedItemVisual(item);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                data-testid={`feed-card-${item.id}`}
-                onClick={() => setSelectedItem(item)}
-                className={`group flex flex-col overflow-hidden rounded-[24px] bg-white text-left shadow-[0_2px_10px_rgba(31,31,31,0.04)] ring-1 transition-all active:scale-[0.99] cursor-pointer ${
-                  expired
-                    ? 'ring-[#E0DDE3] opacity-75'
-                    : 'ring-[#E0DDE3] hover:ring-[#064E7B]/45 hover:shadow-md'
-                }`}
+        {filtered.length === 0 ? (
+          <EmptyState
+            title={t('noFeedMatches', language)}
+            description={
+              language === 'bn'
+                ? 'সারা বাংলাদেশের বার্তা দেখতে এলাকা বদলান।'
+                : 'Switch area to view national updates.'
+            }
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setLocation({ divisionId: '', districtId: '', upazilaId: '' });
+                }}
               >
-                {/* Uncropped 16:9 Telehealth Illustration Frame */}
-                <div className="p-2.5 pb-0">
-                  <div className={`aspect-video w-full overflow-hidden rounded-[18px] border ${visual.cardTint}`}>
-                    <img
-                      src={visual.image}
-                      alt=""
-                      aria-hidden="true"
-                      referrerPolicy="no-referrer"
-                      className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] ${visual.imageClass}`}
-                    />
-                  </div>
-                </div>
-
-                {/* Clean Editorial Text Body */}
-                <div className="flex flex-1 flex-col justify-between space-y-1.5 px-4 pt-3 pb-4">
-                  <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] font-semibold text-[#52555A]">
-                    <span className={`font-extrabold ${visual.badgeClass}`}>
-                      {categoryLabel(item.category)}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>{formatDate(item.date, language)}</span>
-                    {expired && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-bold text-[#9B2C27]">
-                          {t('expiredNotice', language)}
-                        </span>
-                      </>
-                    )}
-                  </div>
-
-                  <h3 className="text-[16px] font-extrabold leading-snug tracking-tight text-[#1F1F1F] line-clamp-2 sm:text-[17px]">
-                    {pickText(item.title, language)}
-                  </h3>
-
-                  <p className="text-[13px] leading-[1.6] text-[#52555A] line-clamp-2">
-                    {pickText(item.summary, language)}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      )}
+                {t('showNational', language)}
+              </Button>
+            }
+          />
+        ) : (
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:gap-4">
+            {listItems.map((item) => (
+              <FeedNewsCard
+                key={item.id}
+                item={item}
+                language={language}
+                categoryLabel={categoryLabel(item.category)}
+                onSelect={setSelectedItem}
+              />
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Location Selector Sheet */}
       <BottomSheet
@@ -694,13 +570,21 @@ export function HealthFeedPage() {
       >
         {selectedItem && selectedVisual && (
           <div className="space-y-4">
-            {/* Uncropped 16:9 Illustrated Hero Header */}
-            <div className={`aspect-video w-full overflow-hidden rounded-[22px] border ${selectedVisual.cardTint}`}>
+            {/* Seamlessly Blended 16:9 Illustrated Hero Header */}
+            <div className="relative aspect-video w-full overflow-hidden bg-white">
               <img
                 src={selectedVisual.image}
                 alt={pickText(selectedItem.title, language)}
                 referrerPolicy="no-referrer"
-                className={`h-full w-full object-cover ${selectedVisual.imageClass}`}
+                className={`h-full w-full object-cover ${
+                  selectedVisual.seamlessWhiteBg
+                    ? 'mix-blend-multiply illu-blend-feather'
+                    : 'illu-blend-soft'
+                } ${selectedVisual.imageClass}`}
+              />
+              <div
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent"
+                aria-hidden="true"
               />
             </div>
 
@@ -870,12 +754,16 @@ export function HealthFeedPage() {
         }
       >
         <div className="space-y-4">
-          <div className="aspect-video w-full overflow-hidden rounded-[22px] border border-[#C2D6E8] bg-[#FAF7F5]">
+          <div className="relative aspect-video w-full overflow-hidden bg-white">
             <img
-              src={ART_ASSETS.splashHeroCare}
+              src={ART_ASSETS.breakingNews}
               alt={language === 'bn' ? 'স্বাস্থ্য বাতায়ন ১৬২৬৩ টেলিহেলথ সেবা' : 'Shastho Batayon 16263 telehealth care'}
               referrerPolicy="no-referrer"
-              className="h-full w-full object-cover object-center"
+              className="h-full w-full object-cover object-center illu-blend-soft"
+            />
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent"
+              aria-hidden="true"
             />
           </div>
 
