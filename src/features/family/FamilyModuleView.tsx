@@ -263,7 +263,7 @@ export function FamilyModuleView() {
           ? {
               ...inv,
               status,
-              scopes: status === 'accepted' ? scopes || inv.scopes : status === 'pending' ? [] : inv.scopes,
+              scopes: status === 'accepted' ? scopes || inv.scopes : [],
               updatedAt: today,
               respondedByFixture: respondedByFixture ?? inv.respondedByFixture,
               sharedSummary:
@@ -825,6 +825,7 @@ export function FamilyModuleView() {
                       return;
                     }
                     const today = localTodayIso();
+                    const entryId = `vac-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
                     setModuleState((prev) => ({
                       ...prev,
                       setupDone: { ...prev.setupDone, 'MOD-01': true },
@@ -834,7 +835,7 @@ export function FamilyModuleView() {
                         entries: [
                           ...prev.vaccination.entries,
                           {
-                            id: `vac-${Date.now()}`,
+                            id: entryId,
                             personId: selectedDep.id,
                             vaccineName: { bn: depVacName.trim(), en: depVacName.trim() },
                             dueDate: depVacDate,
@@ -855,6 +856,7 @@ export function FamilyModuleView() {
                         fieldKey: 'other',
                         localPayload: {
                           action: 'dependent_vaccine_add',
+                          entryId,
                           personId: selectedDep.id,
                           vaccineName: depVacName.trim(),
                           dueDate: depVacDate,

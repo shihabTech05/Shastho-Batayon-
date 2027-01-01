@@ -13,9 +13,12 @@ import {
   countUniqueSucceededSyncOps,
   enqueueDeduplicatedSync,
   extractReportFixture,
+  getSyncDedupKey,
   normalizeStrandedConversations,
   normalizeStrandedSyncQueue,
+  reconcileDeletedReportInSnapshot,
   removeSyncQueueItemsForPerson,
+  revokeShareSessionsForDeletedReport,
 } from '../lib/domainLogic';
 import {
   buildInitialRouteStack,
@@ -35,7 +38,7 @@ import {
   clearOwnerStorage,
   deleteOwnerOriginalBlobs,
   getOriginalBlob,
-  ownerStorageKey,
+  ownerSnapshotKey,
   readStorage,
   removeStorage,
   writeStorage,
@@ -164,7 +167,7 @@ function buildOwnerInitialSnapshot(profile: UserProfile, isNewRegistration = fal
 
 function loadOwnerSnapshot(profile: UserProfile, isNewRegistration = false): OwnerPrivateSnapshot {
   const fallback = buildOwnerInitialSnapshot(profile, isNewRegistration);
-  const key = ownerStorageKey(profile.id, 'data');
+  const key = ownerSnapshotKey(profile.id);
   const saved = readStorage<OwnerPrivateSnapshot | null>(key, null);
   if (!saved || !saved.moduleState) return fallback;
   // OFF-02, REC-03 & CHAT-03: Recover stranded 'syncing' queue items, interrupted 'processing' reports, and stranded 'ai_responding' chats on reload
@@ -204,7 +207,7 @@ function loadOwnerSnapshot(profile: UserProfile, isNewRegistration = false): Own
 }
 
 function saveOwnerSnapshot(ownerId: string, snapshot: OwnerPrivateSnapshot): boolean {
-  return writeStorage(ownerStorageKey(ownerId, 'data'), snapshot);
+  return writeStorage(ownerSnapshotKey(ownerId), snapshot);
 }
 
 interface AppContextValue {
@@ -247,6 +250,7 @@ interface AppContextValue {
   queueSyncChange: (item: Omit<SyncQueueItem, 'id' | 'createdAt' | 'status' | 'retryCount' | 'ownerId'>) => void;
   removeSyncItemsByEntity: (entityId: string) => void;
   removeSyncItemsForPerson: (personId: string) => void;
+  reconcileDeletedReportForOwner: (targetOwnerId: string, reportId: string, personId: string) => boolean;
   runSyncNow: () => void;
   resolveConflict: (id: string, resolution: 'keep_local' | 'accept_remote') => void;
   simulateConflictDemo: () => void;
@@ -710,15 +714,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const queueSyncChange = useCallback(
     (item: Omit<SyncQueueItem, 'id' | 'createdAt' | 'status' | 'retryCount' | 'ownerId'>) => {
       const ownerId = activeOwnerIdRef.current || undefined;
-      const revKey = `${item.entityType}:${item.entityId}:${item.personId || ''}`;
+      const tempId = `sq-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+      const draftItem: SyncQueueItem = {
+        ...item,
+        ownerId,
+        id: tempId,
+        createdAt: new Date().toISOString(),
+        status: 'pending',
+        retryCount: 0,
+      };
+      const revKey = getSyncDedupKey(draftItem);
       setSyncQueue((prev) => {
         const prevMax = prev.reduce((max, q) => {
-          if (
-            q.ownerId === ownerId &&
-            q.entityType === item.entityType &&
-            q.entityId === item.entityId &&
-            q.personId === item.personId
-          ) {
+          if (getSyncDedupKey(q) === revKey) {
             return Math.max(max, q.revision ?? 1);
           }
           return max;
@@ -729,14 +737,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           [revKey]: Math.max(entityRevisionsRef.current[revKey] || 0, nextRev),
         };
         const next: SyncQueueItem = {
-          ...item,
-          ownerId,
-          id: `sq-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-          createdAt: new Date().toISOString(),
+          ...draftItem,
           baseRevision: item.baseRevision ?? prevMax,
           revision: nextRev,
-          status: 'pending',
-          retryCount: 0,
         };
         return enqueueDeduplicatedSync(prev, next);
       });
@@ -745,12 +748,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const removeSyncItemsByEntity = useCallback((entityId: string) => {
-    setSyncQueue((prev) => prev.filter((q) => q.entityId !== entityId));
+    setSyncQueue((prev) => prev.filter((q) => q.entityId !== entityId && q.localPayload?.reportId !== entityId));
   }, []);
 
   const removeSyncItemsForPerson = useCallback((personId: string) => {
     setSyncQueue((prev) => removeSyncQueueItemsForPerson(prev, personId));
   }, []);
+
+  // REC-06 / SHARE-04 / OFF-03: Canonical owner-scoped deleted-report reconciliation.
+  // Handles same owner, unmounted route, A->B, A->guest, AND A->B->A without stale overwrites.
+  const reconcileDeletedReportForOwner = useCallback(
+    (targetOwnerId: string, reportId: string, personId: string): boolean => {
+      const nowIso = new Date().toISOString();
+      if (targetOwnerId && activeOwnerIdRef.current === targetOwnerId) {
+        setReports((prev) => prev.filter((r) => r.id !== reportId));
+        setSyncQueue((prev) =>
+          prev.filter((q) => q.entityId !== reportId && q.localPayload?.reportId !== reportId)
+        );
+        setShareSessions((prev) => revokeShareSessionsForDeletedReport(prev, reportId, personId, nowIso));
+        return true;
+      }
+      if (!targetOwnerId || targetOwnerId === 'guest') return true;
+      const snapKey = ownerSnapshotKey(targetOwnerId);
+      const snap = readStorage<OwnerPrivateSnapshot | null>(snapKey, null);
+      if (!snap) return true;
+      const reconciled = reconcileDeletedReportInSnapshot(snap, reportId, personId, nowIso);
+      const ok = writeStorage(snapKey, reconciled);
+      if (!ok) setStorageWarning(true);
+      return ok;
+    },
+    []
+  );
 
   const syncInFlightRef = useRef(false);
   const syncEpochRef = useRef(0);
@@ -1344,6 +1372,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       queueSyncChange,
       removeSyncItemsByEntity,
       removeSyncItemsForPerson,
+      reconcileDeletedReportForOwner,
       runSyncNow,
       resolveConflict,
       simulateConflictDemo,
@@ -1433,6 +1462,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       queueSyncChange,
       removeSyncItemsByEntity,
       removeSyncItemsForPerson,
+      reconcileDeletedReportForOwner,
       reports,
       resolveConflict,
       route,

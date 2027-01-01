@@ -8,6 +8,10 @@ export function ownerStorageKey(ownerId: string, bucket: string): string {
   return `sb_owner_${safeOwner}_${bucket}_v2`;
 }
 
+export function ownerSnapshotKey(ownerId: string): string {
+  return ownerStorageKey(ownerId, 'data');
+}
+
 export function buildBlobKey(ownerId: string, reportId: string): string {
   const safeOwner = ownerId.replace(/[^a-zA-Z0-9_-]/g, '_');
   return `${safeOwner}::${reportId}`;

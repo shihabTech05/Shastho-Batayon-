@@ -21,6 +21,7 @@ import {
   isModuleApplicableForUser,
   normalizeStrandedConversations,
   normalizeStrandedSyncQueue,
+  reconcileDeletedReportInSnapshot,
   removeSyncQueueItemsForPerson,
   searchFeedItems,
   validateShareCodeAttempt,
@@ -29,7 +30,8 @@ import { DIRECTORY_ITEMS, INITIAL_FEED_ITEMS, createInitialModuleState } from '.
 import { findLocationCoords } from '../data/locations';
 import { isValidRealDateIso, localTodayIso } from './dates';
 import { authAdapter } from './mockServices';
-import { geminiJiggashaClient } from './jiggashaClient';
+import { geminiJiggashaClient, probeJiggashaAvailability } from './jiggashaClient';
+import { ownerSnapshotKey, ownerStorageKey } from './storage';
 import {
   createSampleReportFile,
   detectVerifiedSampleKeyFromBlob,
@@ -790,6 +792,157 @@ test('REC-01: rejects truncated JPEG without EOI and magic-only WebP without VP8
     { valid: true }
   );
 });
+
+test('REC-06 / SHARE-04: canonical ownerSnapshotKey matches data bucket and reconcileDeletedReportInSnapshot removes report, queue, and revokes active share', () => {
+  assert.equal(ownerSnapshotKey('user-rahima'), ownerStorageKey('user-rahima', 'data'));
+  assert.notEqual(ownerSnapshotKey('user-rahima'), ownerStorageKey('user-rahima', 'private'));
+
+  const snapshot = {
+    reports: [
+      { id: 'rep-del', personId: 'user-rahima' },
+      { id: 'rep-keep', personId: 'user-rahima' },
+    ],
+    syncQueue: [
+      { entityId: 'rep-del', localPayload: { action: 'report_upload_queued', reportId: 'rep-del' } },
+      { entityId: 'MOD-01', localPayload: { action: 'vaccine_add', reportId: 'rep-del' } },
+      { entityId: 'rep-keep', localPayload: { action: 'report_upload_queued', reportId: 'rep-keep' } },
+    ],
+    shareSessions: [
+      {
+        id: 'sb_qr_active',
+        ownerId: 'user-rahima',
+        code: '123456',
+        personId: 'user-rahima',
+        personName: 'Rahima',
+        scope: 'full_history' as const,
+        createdAt: '2026-12-30T00:00:00Z',
+        expiresAt: '2027-01-30T00:00:00Z',
+        status: 'active' as const,
+        failedAttempts: 0,
+        reportIds: ['rep-del', 'rep-keep'],
+        audit: [],
+      },
+      {
+        id: 'sb_qr_other_person',
+        ownerId: 'user-rahima',
+        code: '654321',
+        personId: 'dep-child-1',
+        personName: 'Child',
+        scope: 'full_history' as const,
+        createdAt: '2026-12-30T00:00:00Z',
+        expiresAt: '2027-01-30T00:00:00Z',
+        status: 'active' as const,
+        failedAttempts: 0,
+        reportIds: ['rep-child'],
+        audit: [],
+      },
+    ],
+  };
+
+  const reconciled = reconcileDeletedReportInSnapshot(snapshot, 'rep-del', 'user-rahima', '2027-01-01T00:00:00Z');
+  assert.deepEqual(reconciled.reports.map((r) => r.id), ['rep-keep']);
+  assert.deepEqual(reconciled.syncQueue.map((q) => q.entityId), ['rep-keep']);
+  const affectedSession = reconciled.shareSessions.find((s) => s.id === 'sb_qr_active');
+  assert.equal(affectedSession?.status, 'revoked');
+  assert.deepEqual(affectedSession?.reportIds, ['rep-keep']);
+  assert.equal(affectedSession?.audit.length, 1);
+  assert.equal(reconciled.shareSessions.find((s) => s.id === 'sb_qr_other_person')?.status, 'active');
+});
+
+test('OFF-03: enqueueDeduplicatedSync preserves distinct dependent_vaccine_add operations while coalescing same record edits', () => {
+  // Case A: Two distinct dependent_vaccine_add operations WITHOUT entryId
+  const noIdA: SyncQueueItem = {
+    id: 'sq-a',
+    ownerId: 'uA',
+    personId: 'dep-1',
+    entityType: 'module',
+    entityId: 'MOD-01',
+    fieldKey: 'other',
+    localPayload: { action: 'dependent_vaccine_add', personId: 'dep-1', vaccineName: 'Polio', dueDate: '2027-01-10' },
+    summary: { bn: 'পোলিও', en: 'Polio' },
+    createdAt: '2027-01-01T00:00:00Z',
+    status: 'pending',
+    retryCount: 0,
+  };
+  const noIdB: SyncQueueItem = {
+    ...noIdA,
+    id: 'sq-b',
+    localPayload: { action: 'dependent_vaccine_add', personId: 'dep-1', vaccineName: 'Measles', dueDate: '2027-02-10' },
+    summary: { bn: 'হাম', en: 'Measles' },
+    createdAt: '2027-01-01T00:01:00Z',
+  };
+  const preservedNoId = enqueueDeduplicatedSync(enqueueDeduplicatedSync([], noIdA), noIdB);
+  assert.equal(preservedNoId.length, 2);
+
+  // Case B: Two distinct dependent_vaccine_add operations WITH distinct entryIds + edit to first entryId
+  const withIdA: SyncQueueItem = { ...noIdA, id: 'sq-1', localPayload: { action: 'dependent_vaccine_add', entryId: 'vac-1', vaccineName: 'Polio' } };
+  const withIdB: SyncQueueItem = { ...noIdB, id: 'sq-2', localPayload: { action: 'dependent_vaccine_add', entryId: 'vac-2', vaccineName: 'Measles' } };
+  const editIdA: SyncQueueItem = { ...withIdA, id: 'sq-3', localPayload: { action: 'vaccine_edit', entryId: 'vac-1', vaccineName: 'Polio Dose 2' } };
+  const qWithIds = enqueueDeduplicatedSync(
+    enqueueDeduplicatedSync(enqueueDeduplicatedSync([], withIdA), withIdB),
+    editIdA
+  );
+  assert.equal(qWithIds.length, 2);
+  assert.deepEqual(qWithIds.map((q) => q.id).sort(), ['sq-2', 'sq-3']);
+
+  // Case C: Two distinct child measurements for the SAME childId both survive
+  const meas1: SyncQueueItem = {
+    id: 'sq-m1',
+    ownerId: 'uA',
+    personId: 'dep-1',
+    entityType: 'module',
+    entityId: 'MOD-06',
+    fieldKey: 'other',
+    localPayload: { action: 'child_measurement_add', childId: 'child-1', measurementId: 'm-1', weightKg: 8.1 },
+    summary: { bn: 'ওজন ১', en: 'Weight 1' },
+    createdAt: '2027-01-01T00:00:00Z',
+    status: 'pending',
+    retryCount: 0,
+  };
+  const meas2: SyncQueueItem = {
+    ...meas1,
+    id: 'sq-m2',
+    localPayload: { action: 'child_measurement_add', childId: 'child-1', measurementId: 'm-2', weightKg: 8.4 },
+    summary: { bn: 'ওজন ২', en: 'Weight 2' },
+  };
+  assert.equal(enqueueDeduplicatedSync(enqueueDeduplicatedSync([], meas1), meas2).length, 2);
+});
+
+test('CHAT-01: probeJiggashaAvailability truthfully distinguishes gemini_ready, unconfigured, and static_guide', async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ ok: true, chatConfigured: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+    assert.equal(await probeJiggashaAvailability(), 'gemini_ready');
+
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ ok: true, chatConfigured: false }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+    assert.equal(await probeJiggashaAvailability(), 'unconfigured');
+
+    globalThis.fetch = (async () =>
+      new Response('<!doctype html><html></html>', {
+        status: 404,
+        headers: { 'Content-Type': 'text/html' },
+      })) as typeof fetch;
+    assert.equal(await probeJiggashaAvailability(), 'static_guide');
+
+    globalThis.fetch = (async () =>
+      new Response('<!doctype html><html></html>', {
+        status: 200,
+        headers: { 'Content-Type': 'text/html' },
+      })) as typeof fetch;
+    assert.equal(await probeJiggashaAvailability(), 'static_guide');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 
 
 

@@ -51,13 +51,10 @@ import {
   buildBlobKey,
   deleteOriginalBlob,
   getOriginalBlob,
-  ownerStorageKey,
-  readStorage,
   saveOriginalBlob,
-  writeStorage,
 } from '../../lib/storage';
 import { MAX_REPORT_SIZE_BYTES } from '../../lib/validation';
-import type { ExtractedField, MedicalReport, ShareSession } from '../../types';
+import type { ExtractedField, MedicalReport } from '../../types';
 
 type ReportsViewMode = 'list' | 'add' | 'detail' | 'edit';
 
@@ -107,8 +104,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
     dependents,
     reports,
     setReports,
-    setShareSessions,
-    removeSyncItemsByEntity,
+    reconcileDeletedReportForOwner,
     getOwnerEpoch,
     isOffline,
     queueSyncChange,
@@ -655,79 +651,26 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
       }
     }
 
-    const nowIso = new Date().toISOString();
-    const revokeReferencingSessions = (sessions: ShareSession[]) =>
-      sessions.map((s) => {
-        const referencesReport =
-          s.reportIds.includes(target.id) ||
-          (s.scope === 'full_history' && s.personId === target.personId);
-        if (s.status === 'active' && referencesReport) {
-          return {
-            ...s,
-            status: 'revoked' as const,
-            reportIds: s.reportIds.filter((rid) => rid !== target.id),
-            audit: [
-              ...s.audit,
-              {
-                id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-                sessionId: s.id,
-                timestamp: nowIso,
-                action: 'revoked' as const,
-                detail: {
-                  bn: 'সংশ্লিষ্ট চিকিৎসা প্রতিবেদন মুছে ফেলায় শেয়ার সেশন স্বয়ংক্রিয়ভাবে বাতিল হয়েছে',
-                  en: 'Share session automatically revoked after a shared report was deleted',
-                },
-              },
-            ],
-          };
-        }
-        return {
-          ...s,
-          reportIds: s.reportIds.filter((rid) => rid !== target.id),
-        };
-      });
+    const targetOwnerId = target.ownerId || ownerAtStart;
+    const reconciled = reconcileDeletedReportForOwner(targetOwnerId, target.id, target.personId);
 
-    // REC-06: If owner changed while blob delete was in flight, reconcile the originating owner snapshot on disk so metadata never diverges from deleted blob
-    if (activeOwnerRef.current !== ownerAtStart || getOwnerEpoch() !== ownerEpochAtStart) {
-      const targetOwnerId = target.ownerId || ownerAtStart;
-      if (targetOwnerId && targetOwnerId !== 'guest') {
-        const snapKey = ownerStorageKey(targetOwnerId, 'private');
-        const snap = readStorage<{
-          reports?: MedicalReport[];
-          syncQueue?: { entityId: string }[];
-          shareSessions?: ShareSession[];
-          [k: string]: unknown;
-        } | null>(snapKey, null);
-        if (snap) {
-          writeStorage(snapKey, {
-            ...snap,
-            reports: Array.isArray(snap.reports) ? snap.reports.filter((r) => r.id !== target.id) : snap.reports,
-            syncQueue: Array.isArray(snap.syncQueue)
-              ? snap.syncQueue.filter((q) => q.entityId !== target.id)
-              : snap.syncQueue,
-            shareSessions: Array.isArray(snap.shareSessions)
-              ? revokeReferencingSessions(snap.shareSessions)
-              : snap.shareSessions,
-          });
-        }
-      }
-      return;
-    }
-
-    // Same owner is still active: always commit metadata, sync queue, and share revocation even if ReportsSection unmounted mid-delete
-    setReports((prev) => prev.filter((r) => r.id !== target.id));
-    removeSyncItemsByEntity(target.id);
-    setShareSessions((prev) => revokeReferencingSessions(prev));
-
-    if (asyncEpochRef.current === epochAtStart) {
+    if (
+      activeOwnerRef.current === ownerAtStart &&
+      asyncEpochRef.current === epochAtStart &&
+      getOwnerEpoch() === ownerEpochAtStart
+    ) {
       setConfirmDeleteId(null);
       setSelectedReport(null);
       setViewMode('list');
       showToast(
-        language === 'bn'
-          ? 'প্রতিবেদন ও মূল ফাইল মুছে ফেলা হয়েছে'
-          : 'Report and original attachment deleted',
-        'info'
+        reconciled
+          ? language === 'bn'
+            ? 'প্রতিবেদন ও মূল ফাইল মুছে ফেলা হয়েছে'
+            : 'Report and original attachment deleted'
+          : language === 'bn'
+          ? 'মূল ফাইল মুছে গেছে কিন্তু তালিকা হালনাগাদ ব্যর্থ হয়েছে — পুনরায় যাচাই করুন'
+          : 'Original removed, but metadata reconciliation failed — please refresh and verify',
+        reconciled ? 'info' : 'error'
       );
     }
   };

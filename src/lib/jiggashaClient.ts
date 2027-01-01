@@ -35,6 +35,53 @@ export interface JiggashaClientError {
 
 export type JiggashaClientResponse = JiggashaClientResult | JiggashaClientError;
 
+export type JiggashaProviderStatus =
+  | 'checking'
+  | 'gemini_ready'
+  | 'unconfigured'
+  | 'static_guide'
+  | 'offline';
+
+export async function probeJiggashaAvailability(
+  signal?: AbortSignal
+): Promise<JiggashaProviderStatus> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return 'offline';
+  }
+  try {
+    const response = await fetch('./api/health', {
+      method: 'GET',
+      cache: 'no-store',
+      signal,
+    });
+    const contentType = response.headers.get('content-type') || '';
+    if (
+      response.status === 404 ||
+      response.status === 405 ||
+      response.status === 501 ||
+      !contentType.includes('application/json')
+    ) {
+      return 'static_guide';
+    }
+    if (!response.ok) {
+      return 'unconfigured';
+    }
+    const data = (await response.json().catch(() => null)) as {
+      ok?: boolean;
+      chatConfigured?: boolean;
+    } | null;
+    if (data && data.ok && data.chatConfigured === true) {
+      return 'gemini_ready';
+    }
+    return 'unconfigured';
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      return 'checking';
+    }
+    return 'unconfigured';
+  }
+}
+
 export interface JiggashaChatAdapter {
   send(
     turns: JiggashaClientTurn[],

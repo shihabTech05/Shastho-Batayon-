@@ -342,22 +342,77 @@ export function estimateNextPeriodDate(lastStartIso: string, cycleLength: number
 }
 
 /**
- * OFF-03: Deduplicate sync queue by ownerId + personId + entityType + entityId
- * keeping latest pending mutation without clobbering syncing/conflict items.
+ * OFF-03: Stable deduplication & revision key for a sync queue item.
+ * - Independent record operations (vaccine entries, period logs, appointments, measurements,
+ *   family members, invitations, reports) keep distinct keys via their record ID.
+ * - Append-only actions without an explicit record ID fall back to item.id so two distinct
+ *   pending adds never overwrite each other under the same owner/person/module.
+ * - Module- or field-level replacement edits coalesce to the latest pending change.
+ */
+export function getSyncDedupKey(item: SyncQueueItem): string {
+  const base = `${item.ownerId || ''}::${item.personId || ''}::${item.entityType}::${item.entityId}`;
+  const payload = item.localPayload;
+  const action = typeof payload?.action === 'string' ? payload.action : '';
+  const recordId =
+    payload?.measurementId ??
+    payload?.appointmentId ??
+    payload?.entryId ??
+    payload?.logId ??
+    payload?.childId ??
+    payload?.reportId ??
+    payload?.dependentId ??
+    payload?.invitationId ??
+    payload?.recordId;
+
+  if (recordId !== undefined && recordId !== null && String(recordId).trim() !== '') {
+    return `${base}::rec:${String(recordId).trim()}`;
+  }
+
+  if (
+    action === 'dependent_vaccine_add' ||
+    action === 'vaccine_add' ||
+    action === 'vaccine_edit' ||
+    action === 'vaccine_toggle' ||
+    action === 'vaccine_delete' ||
+    action === 'pregnancy_appointment_add' ||
+    action === 'child_measurement_add' ||
+    action === 'child_profile_add' ||
+    action === 'dependent_add' ||
+    action === 'invite_send' ||
+    action.endsWith('_add')
+  ) {
+    return `${base}::op:${item.id}`;
+  }
+
+  if (action === 'reminder_update') {
+    return `${base}::action:reminder_update`;
+  }
+  if (action === 'toggle_module' || action === 'reorder_modules' || action === 'history_cleared') {
+    return `${base}::action:${action}`;
+  }
+
+  if (item.fieldKey && item.fieldKey !== 'other') {
+    return `${base}::field:${item.fieldKey}`;
+  }
+
+  if (action) {
+    return `${base}::action:${action}`;
+  }
+
+  return `${base}::field:default`;
+}
+
+/**
+ * OFF-03: Deduplicate sync queue by getSyncDedupKey(item),
+ * keeping latest pending mutation without clobbering independent records or syncing/conflict items.
  */
 export function enqueueDeduplicatedSync(
   queue: SyncQueueItem[],
   item: SyncQueueItem
 ): SyncQueueItem[] {
+  const itemKey = getSyncDedupKey(item);
   const filtered = queue.filter(
-    (q) =>
-      !(
-        q.entityType === item.entityType &&
-        q.entityId === item.entityId &&
-        (q.ownerId || '') === (item.ownerId || '') &&
-        (q.personId || '') === (item.personId || '') &&
-        q.status === 'pending'
-      )
+    (q) => !(q.status === 'pending' && getSyncDedupKey(q) === itemKey)
   );
   return [item, ...filtered];
 }
@@ -800,4 +855,66 @@ export function countUniqueSucceededSyncOps(
   return keys.size;
 }
 
+/**
+ * REC-06 / SHARE-04: Pure helper to remove a deleted report from metadata, sync queue,
+ * and revoke active share sessions referencing that report or full history for that person.
+ */
+export function revokeShareSessionsForDeletedReport(
+  sessions: ShareSession[],
+  reportId: string,
+  personId: string,
+  nowIso = new Date().toISOString()
+): ShareSession[] {
+  return sessions.map((s) => {
+    const referencesReport =
+      s.reportIds.includes(reportId) ||
+      (s.scope === 'full_history' && s.personId === personId);
+    if (s.status === 'active' && referencesReport) {
+      return {
+        ...s,
+        status: 'revoked' as const,
+        reportIds: s.reportIds.filter((rid) => rid !== reportId),
+        audit: [
+          ...s.audit,
+          {
+            id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            sessionId: s.id,
+            timestamp: nowIso,
+            action: 'revoked' as const,
+            detail: {
+              bn: 'সংশ্লিষ্ট চিকিৎসা প্রতিবেদন মুছে ফেলায় শেয়ার সেশন স্বয়ংক্রিয়ভাবে বাতিল হয়েছে',
+              en: 'Share session automatically revoked after a shared report was deleted',
+            },
+          },
+        ],
+      };
+    }
+    return {
+      ...s,
+      reportIds: s.reportIds.filter((rid) => rid !== reportId),
+    };
+  });
+}
 
+export function reconcileDeletedReportInSnapshot<
+  T extends {
+    reports?: { id: string }[];
+    syncQueue?: { entityId: string; localPayload?: Record<string, unknown> }[];
+    shareSessions?: ShareSession[];
+  }
+>(snapshot: T, reportId: string, personId: string, nowIso = new Date().toISOString()): T {
+  return {
+    ...snapshot,
+    reports: Array.isArray(snapshot.reports)
+      ? snapshot.reports.filter((r) => r.id !== reportId)
+      : snapshot.reports,
+    syncQueue: Array.isArray(snapshot.syncQueue)
+      ? snapshot.syncQueue.filter(
+          (q) => q.entityId !== reportId && q.localPayload?.reportId !== reportId
+        )
+      : snapshot.syncQueue,
+    shareSessions: Array.isArray(snapshot.shareSessions)
+      ? revokeShareSessionsForDeletedReport(snapshot.shareSessions, reportId, personId, nowIso)
+      : snapshot.shareSessions,
+  };
+}

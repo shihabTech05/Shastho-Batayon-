@@ -1095,6 +1095,7 @@ export function ModuleDetailView() {
                     disabled={!pregApptTitle.trim() || !isValidRealDateIso(pregApptDate)}
                     onClick={() => {
                       if (!pregApptTitle.trim() || !isValidRealDateIso(pregApptDate)) return;
+                      const appointmentId = `ap-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
                       setModuleState((prev) => ({
                         ...prev,
                         pregnancy: {
@@ -1102,7 +1103,7 @@ export function ModuleDetailView() {
                           appointments: [
                             ...prev.pregnancy.appointments,
                             {
-                              id: `ap-${Date.now()}`,
+                              id: appointmentId,
                               title: pregApptTitle.trim(),
                               date: pregApptDate,
                               facility: moduleState.delivery.preferredFacility,
@@ -1117,6 +1118,7 @@ export function ModuleDetailView() {
                       markQueue('চেকআপ সংযুক্ত', 'Antenatal checkup added', {
                         localPayload: {
                           action: 'pregnancy_appointment_add',
+                          appointmentId,
                           title: pregApptTitle.trim(),
                           date: pregApptDate,
                         },
@@ -1508,6 +1510,7 @@ export function ModuleDetailView() {
                             );
                             return;
                           }
+                          const measurementId = `m-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
                           setModuleState((prev) => ({
                             ...prev,
                             child: {
@@ -1519,7 +1522,7 @@ export function ModuleDetailView() {
                                       measurements: [
                                         ...p.measurements,
                                         {
-                                          id: `m-${Date.now()}`,
+                                          id: measurementId,
                                           date: localTodayIso(),
                                           weightKg: w && w.ok ? w.value : undefined,
                                           heightCm: h && h.ok ? h.value : undefined,
@@ -1539,6 +1542,7 @@ export function ModuleDetailView() {
                             personId: selectedChild.linkedDependentId || selectedChild.id,
                             localPayload: {
                               action: 'child_measurement_add',
+                              measurementId,
                               childId: selectedChild.id,
                               weightKg: w && w.ok ? w.value : undefined,
                               heightCm: h && h.ok ? h.value : undefined,

@@ -29,7 +29,9 @@ import { formatTime, pickText, t } from '../../lib/i18n';
 import {
   geminiJiggashaClient,
   getJiggashaErrorMessage,
+  probeJiggashaAvailability,
   type JiggashaClientErrorCode,
+  type JiggashaProviderStatus,
 } from '../../lib/jiggashaClient';
 import { detectUrgentHealthSignal, normalizeStrandedConversations } from '../../lib/domainLogic';
 import { jiggashaSimulationAdapter } from '../../lib/mockServices';
@@ -80,6 +82,9 @@ export function JiggashaPage() {
   const [consentOpen, setConsentOpen] = useState(false);
   const [simulateFailure, setSimulateFailure] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [providerStatus, setProviderStatus] = useState<JiggashaProviderStatus>(
+    isOffline ? 'offline' : 'checking'
+  );
   const [lastError, setLastError] = useState<{ code: JiggashaClientErrorCode; draft: string } | null>(null);
   const [urgentSafetyPrompt, setUrgentSafetyPrompt] = useState<string | null>(null);
 
@@ -201,9 +206,36 @@ export function JiggashaPage() {
     }
   }, [user?.id]);
 
+  // Probe actual backend Gemini configuration on mount & when returning online (CHAT-01)
+  useEffect(() => {
+    if (isOffline) {
+      setProviderStatus('offline');
+      return;
+    }
+    const controller = new AbortController();
+    setProviderStatus('checking');
+    probeJiggashaAvailability(controller.signal).then((status) => {
+      if (!controller.signal.aborted && status !== 'checking') {
+        setProviderStatus(status);
+      }
+    });
+    return () => controller.abort();
+  }, [isOffline]);
+
+  const providerStatusLabel = (): string => {
+    const map: Record<JiggashaProviderStatus, { bn: string; en: string }> = {
+      offline: { bn: 'অফলাইন', en: 'Offline' },
+      checking: { bn: 'AI অবস্থা যাচাই হচ্ছে...', en: 'Checking AI status...' },
+      gemini_ready: { bn: 'অনলাইন · জিজ্ঞাসা AI (Gemini)', en: 'Online · Jiggasha AI (Gemini)' },
+      unconfigured: { bn: 'Gemini অনুপলব্ধ · প্রতিনিধি সহায়তা', en: 'Gemini unavailable · Human help ready' },
+      static_guide: { bn: 'সেবা নির্দেশিকা · লাইভ AI নয়', en: 'Service guide · Not live AI' },
+    };
+    return map[isOffline ? 'offline' : providerStatus][language];
+  };
+
   const lifecycleLabel = (state: ChatLifecycleState): string => {
-    const map: Record<ChatLifecycleState, { bn: string; en: string }> = {
-      new: { bn: 'অনলাইন · জিজ্ঞাসা এআই', en: 'Online · Jiggasha AI' },
+    if (state === 'new') return providerStatusLabel();
+    const map: Record<Exclude<ChatLifecycleState, 'new'>, { bn: string; en: string }> = {
       ai_responding: { bn: 'উত্তর প্রস্তুত হচ্ছে...', en: 'Typing...' },
       human_requested: { bn: 'প্রতিনিধি চাওয়া হয়েছে', en: 'Human requested' },
       queued: { bn: 'অপেক্ষমাণ', en: 'In queue' },
@@ -326,6 +358,13 @@ export function JiggashaPage() {
     setIsSending(false);
 
     if (!result.ok) {
+      if (
+        result.code === 'MISSING_KEY' ||
+        result.code === 'AUTH_ERROR' ||
+        result.code === 'MODEL_NOT_FOUND'
+      ) {
+        setProviderStatus('unconfigured');
+      }
       setInput(text);
       writeSavedDraft(ownerAtStart, text);
       setLastError({ code: result.code, draft: text });
@@ -347,6 +386,7 @@ export function JiggashaPage() {
       return;
     }
 
+    setProviderStatus(result.model === 'shastho-batayon-guide' ? 'static_guide' : 'gemini_ready');
     writeSavedDraft(ownerAtStart, '');
     setConversations((prev) =>
       prev.map((c) =>
@@ -528,7 +568,13 @@ export function JiggashaPage() {
             <span
               aria-hidden="true"
               className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white ${
-                isOffline ? 'bg-[#D0BEA3]' : 'bg-[#6DB89C]'
+                isOffline
+                  ? 'bg-[#D0BEA3]'
+                  : providerStatus === 'gemini_ready'
+                  ? 'bg-[#6DB89C]'
+                  : providerStatus === 'checking'
+                  ? 'bg-[#C7D2DE]'
+                  : 'bg-[#E5A94C]'
               }`}
             />
           </span>
@@ -537,16 +583,15 @@ export function JiggashaPage() {
             <h1 className="truncate text-[15px] font-bold leading-tight text-[#1F1F1F]">
               {t('jiggashaTitle', language)}
             </h1>
-            <p className="truncate text-[11px] font-medium leading-tight text-[#064E7B]">
-              {activeConv
-                ? lifecycleLabel(activeConv.lifecycle)
-                : isOffline
-                ? language === 'bn'
-                  ? 'অফলাইন'
-                  : 'Offline'
-                : language === 'bn'
-                ? 'অনলাইন · জিজ্ঞাসা এআই'
-                : 'Online · Jiggasha AI'}
+            <p
+              data-testid="jiggasha-provider-status"
+              className={`truncate text-[11px] font-medium leading-tight ${
+                !isOffline && (providerStatus === 'unconfigured' || providerStatus === 'static_guide')
+                  ? 'text-[#7A561A]'
+                  : 'text-[#064E7B]'
+              }`}
+            >
+              {activeConv ? lifecycleLabel(activeConv.lifecycle) : providerStatusLabel()}
             </p>
           </div>
         </div>
