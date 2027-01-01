@@ -368,11 +368,17 @@ export function AuthFlowPage() {
   useEffect(() => {
     if (!authModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeAuthModal();
+      if (e.key === 'Escape') {
+        if (mode === 'register' && signupStep === 'success' && createdProfile) {
+          loginUser(createdProfile, true, chosenModules);
+        } else {
+          closeAuthModal();
+        }
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [authModalOpen, closeAuthModal]);
+  }, [authModalOpen, chosenModules, closeAuthModal, createdProfile, loginUser, mode, signupStep]);
 
   useEffect(() => {
     if (resendTimer <= 0) return;
@@ -632,7 +638,13 @@ export function AuthFlowPage() {
       aria-modal="true"
       aria-label={mode === 'login' ? t('login', language) : t('register', language)}
       onClick={(e) => {
-        if (e.target === e.currentTarget) closeAuthModal();
+        if (e.target === e.currentTarget) {
+          if (mode === 'register' && signupStep === 'success' && createdProfile) {
+            loginUser(createdProfile, true, chosenModules);
+          } else {
+            closeAuthModal();
+          }
+        }
       }}
       className="fixed inset-0 z-50 overflow-y-auto bg-[#1F1F1F]/45 backdrop-blur-[2px] md:flex md:items-center md:justify-center md:p-6 animate-fade-in"
     >

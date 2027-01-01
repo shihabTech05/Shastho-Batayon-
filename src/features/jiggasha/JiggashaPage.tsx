@@ -127,17 +127,21 @@ export function JiggashaPage() {
     pendingTurnRef.current = null;
     if (pending) {
       if (opts?.rollbackTurn !== false && pending.ownerId === activeOwnerRef.current) {
+        let emptiedActive = false;
         setConversations((prev) =>
-          prev.map((c) =>
-            c.id === pending.convId
-              ? {
-                  ...c,
-                  lifecycle: pending.prevLifecycle,
-                  messages: c.messages.filter((m) => m.id !== pending.userMsgId && !m.pending),
-                }
-              : c
-          )
+          prev.flatMap((c) => {
+            if (c.id !== pending.convId) return [c];
+            const remaining = c.messages.filter((m) => m.id !== pending.userMsgId && !m.pending);
+            if (remaining.length === 0) {
+              emptiedActive = true;
+              return [];
+            }
+            return [{ ...c, lifecycle: pending.prevLifecycle, messages: remaining }];
+          })
         );
+        if (emptiedActive && activeConversationId === pending.convId) {
+          setActiveConversationId(null);
+        }
       }
       if (opts?.persistDraftOnUnmount) {
         writeSavedDraft(pending.ownerId, pending.draft);
@@ -319,17 +323,21 @@ export function JiggashaPage() {
       setInput(text);
       writeSavedDraft(ownerAtStart, text);
       setLastError({ code: result.code, draft: text });
+      let emptiedActive = false;
       setConversations((prev) =>
-        prev.map((c) =>
-          c.id === conv.id
-            ? {
-                ...c,
-                lifecycle: prevLifecycle,
-                messages: c.messages.filter((m) => m.id !== userMsg.id && !m.pending),
-              }
-            : c
-        )
+        prev.flatMap((c) => {
+          if (c.id !== conv.id) return [c];
+          const remaining = c.messages.filter((m) => m.id !== userMsg.id && !m.pending);
+          if (remaining.length === 0) {
+            emptiedActive = true;
+            return [];
+          }
+          return [{ ...c, lifecycle: prevLifecycle, messages: remaining }];
+        })
       );
+      if (emptiedActive && activeConversationId === conv.id) {
+        setActiveConversationId(null);
+      }
       return;
     }
 
@@ -470,10 +478,12 @@ export function JiggashaPage() {
   };
 
   const handleDeleteConversation = (id: string) => {
-    setConversations((prev) => prev.filter((c) => c.id !== id));
     if (activeConversationId === id) {
+      cancelPendingAsync({ rollbackTurn: false });
+      setLastError(null);
       setActiveConversationId(null);
     }
+    setConversations((prev) => prev.filter((c) => c.id !== id));
     showToast(
       language === 'bn' ? 'আলোচনা মুছে ফেলা হয়েছে' : 'Conversation deleted',
       'info'

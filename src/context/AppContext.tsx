@@ -649,16 +649,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const openSplash = useCallback(() => {
     setSplashOpen(true);
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && !window.history.state?.splash) {
       window.history.pushState({ splash: true }, '', window.location.hash || '#/dashboard');
     }
   }, []);
-  const closeSplash = useCallback(() => setSplashOpen(false), []);
+  const closeSplash = useCallback(() => {
+    setSplashOpen(false);
+    if (typeof window !== 'undefined' && window.history.state?.splash) {
+      window.history.back();
+    }
+  }, []);
 
   const openAuthModal = useCallback((mode: 'login' | 'register' = 'login') => {
     setSplashOpen(false);
     setOnboardingComplete(true);
     writeStorage(GLOBAL_KEYS.onboardingDone, true);
+    if (typeof window !== 'undefined' && window.history.state?.splash) {
+      window.history.replaceState(null, '', window.location.hash || '#/feed');
+    }
     setAuthModalMode(mode);
     setAuthModalOpen(true);
   }, []);
@@ -669,6 +677,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setSplashOpen(false);
       setOnboardingComplete(true);
       writeStorage(GLOBAL_KEYS.onboardingDone, true);
+      if (typeof window !== 'undefined' && window.history.state?.splash) {
+        if (openAuthMode && !user) {
+          window.history.replaceState(null, '', window.location.hash || '#/feed');
+        } else {
+          window.history.back();
+        }
+      }
       if (openAuthMode && !user) {
         setAuthModalMode(openAuthMode);
         setAuthModalOpen(true);
