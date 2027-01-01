@@ -62,6 +62,12 @@ import {
   formatPersonAgeLabel,
   getVaccineGuideInfo,
 } from './vaccineGuide';
+import {
+  getPregnancyStageGuide,
+  getPregnancyWeekDetails,
+  getTrimesterGuide,
+  isBpElevated,
+} from './pregnancyGuide';
 import type { ChatConversation, FamilyInvitation, ShareSession, SyncQueueItem, UserProfile, VaccinationEntry } from '../types';
 
 test('BD mobile and Bengali digit validation', () => {
@@ -1579,4 +1585,49 @@ test('MOD-01: computeVaccinationStats, formatPersonAgeLabel, and buildVaccinatio
   assert.match(csv, /"Person","DOB","Vaccine \(EN\)"/);
   assert.match(csv, /"TT ""Dose"" 1"/);
 });
+
+test('MOD-04: pregnancyGuide calculates week+day, trimester, size stage (weeks 1-42), and BP threshold cleanly', () => {
+  assert.equal(getPregnancyWeekDetails('invalid', '2027-01-01'), null);
+  assert.equal(getPregnancyWeekDetails('', '2027-01-01'), null);
+
+  // Rahima sample EDD 2027-06-20 on 2027-01-01 => 170 days remaining => 110 elapsed days => Week 15, +5 days (Trimester 2)
+  const w15 = getPregnancyWeekDetails('2027-06-20', '2027-01-01');
+  assert.ok(w15);
+  assert.equal(w15.week, 15);
+  assert.equal(w15.extraDays, 5);
+  assert.equal(w15.daysRemaining, 170);
+  assert.equal(w15.weeksRemaining, 25);
+  assert.equal(w15.trimester, 2);
+  assert.equal(w15.lmpApproxIso, '2026-09-13');
+
+  // Trimester 1 boundary (250 days remaining => 30 elapsed => Week 4 +2 days)
+  const w4 = getPregnancyWeekDetails('2027-09-08', '2027-01-01');
+  assert.ok(w4);
+  assert.equal(w4.week, 4);
+  assert.equal(w4.trimester, 1);
+
+  // Trimester 3 boundary (50 days remaining => 230 elapsed => Week 32 +6 days)
+  const w32 = getPregnancyWeekDetails('2027-02-20', '2027-01-01');
+  assert.ok(w32);
+  assert.equal(w32.week, 32);
+  assert.equal(w32.extraDays, 6);
+  assert.equal(w32.trimester, 3);
+
+  // Stage guide coverage 1..42
+  for (let wk = 1; wk <= 42; wk++) {
+    const stage = getPregnancyStageGuide(wk);
+    assert.ok(stage.fruitLabel.en.length > 0 && stage.fruitLabel.bn.length > 0);
+    assert.ok(stage.babyHighlight.en.length > 0 && stage.momTip.bn.length > 0);
+  }
+  assert.equal(getPregnancyStageGuide(15).fruitKey, 'orange');
+  assert.equal(getPregnancyStageGuide(99).fruitKey, 'watermelon');
+
+  assert.equal(getTrimesterGuide(1).checklist.length, 3);
+  assert.equal(getTrimesterGuide(3).trimester, 3);
+
+  assert.equal(isBpElevated(120, 80), false);
+  assert.equal(isBpElevated(140, 85), true);
+  assert.equal(isBpElevated(130, 92), true);
+});
+
 

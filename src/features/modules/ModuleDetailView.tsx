@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import {
-  AlertTriangle,
   Bell,
   BellOff,
   Calendar,
-  Check,
   CheckCircle2,
   Edit3,
   Plus,
@@ -23,6 +21,7 @@ import {
 } from '../../components/ui/Primitives';
 import { ModulePersonBar } from '../../components/ui/ModulePersonBar';
 import { PeriodTrackerView } from '../../components/ui/PeriodTrackerView';
+import { PregnancyTrackerView } from '../../components/ui/PregnancyTrackerView';
 import { VaccinationTrackerView } from '../../components/ui/VaccinationTrackerView';
 import { useApp } from '../../context/AppContext';
 import { DAILY_HEALTH_TIPS, MODULE_META } from '../../data/fixtures';
@@ -103,14 +102,6 @@ export function ModuleDetailView() {
   const personReminderKey = moduleId === 'MOD-01' ? `MOD-01:${selectedVacPersonId}` : null;
   const reminder = getPersonReminderSetting(moduleState, moduleId, selectedVacPersonId, language);
   const [reminderSheetOpen, setReminderSheetOpen] = useState(false);
-
-  // MOD-04 Pregnancy EDD & appointment editor sheets
-  const [pregEditOpen, setPregEditOpen] = useState(false);
-  const [draftPregEdd, setDraftPregEdd] = useState(moduleState.pregnancy.edd);
-  const [draftPregConfirmed, setDraftPregConfirmed] = useState(moduleState.pregnancy.isClinicianConfirmed);
-  const [pregApptSheetOpen, setPregApptSheetOpen] = useState(false);
-  const [pregApptTitle, setPregApptTitle] = useState('');
-  const [pregApptDate, setPregApptDate] = useState('');
 
   // MOD-05 Delivery plan editor sheet + delivery completion
   const [deliveryPlanOpen, setDeliveryPlanOpen] = useState(false);
@@ -577,7 +568,6 @@ export function ModuleDetailView() {
         const pregPersonId = effectiveFemalePersonId || (isMaleUser ? '' : 'self');
         const pregData = pregPersonId ? getPregnancyDataForPerson(moduleState, pregPersonId) : null;
         const deliveryDataForPerson = pregPersonId ? getDeliveryDataForPerson(moduleState, pregPersonId) : null;
-        const prog = pregData && pregData.edd ? computePregnancyProgress(pregData.edd) : null;
 
         const updatePregForPerson = (updater: (cur: NonNullable<typeof pregData>) => NonNullable<typeof pregData>) => {
           if (!pregPersonId) return;
@@ -618,263 +608,31 @@ export function ModuleDetailView() {
             />
 
             {pregData && (
-              <>
-                <Card className="border-[#E2C8BC] bg-[#F4EAE5]/80 p-4 sm:p-5 space-y-3">
-                  {prog ? (
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <div>
-                        <div className="text-xs font-bold text-[#7D412C]">
-                          {pregData.isClinicianConfirmed
-                            ? language === 'bn' ? 'চিকিৎসক নিশ্চিতকৃত তারিখ' : 'Clinician-confirmed date'
-                            : language === 'bn' ? 'আনুমানিক তারিখ (নিজে দেওয়া)' : 'Estimated date (user-entered)'}
-                        </div>
-                        <div className="text-2xl font-bold text-[#1F1F1F] tabular-nums">
-                          {language === 'bn'
-                            ? `সপ্তাহ ${formatDigits(prog.weeks, language)} · ট্রাইমেস্টার ${formatDigits(prog.trimester, language)}`
-                            : `Week ${prog.weeks} · Trimester ${prog.trimester}`}
-                        </div>
-                      </div>
-                      <div className="text-sm font-semibold text-[#7D412C] tabular-nums">
-                        {language === 'bn'
-                          ? `${formatDigits(prog.daysRemaining, language)} দিন বাকি`
-                          : `${prog.daysRemaining} days left`}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <div className="text-sm font-bold text-[#7D412C]">
-                          {language === 'bn'
-                            ? 'সম্ভাব্য প্রসবের তারিখ (EDD) যোগ করুন'
-                            : 'Add Expected Delivery Date (EDD)'}
-                        </div>
-                        <p className="text-xs text-[#52555A]">
-                          {language === 'bn'
-                            ? 'তারিখ বসালেই সপ্তাহ, ট্রাইমেস্টার ও কাউন্টডাউন স্বয়ংক্রিয়ভাবে দেখানো হবে।'
-                            : 'Enter a date to see week, trimester, and countdown.'}
-                        </p>
-                      </div>
-                      <Button
-                        size="sm"
-                        onClick={() => {
-                          setDraftPregEdd('');
-                          setDraftPregConfirmed(false);
-                          setPregEditOpen(true);
-                        }}
-                      >
-                        <Plus className="h-4 w-4" />
-                        <span>{language === 'bn' ? 'তারিখ যোগ' : 'Add EDD'}</span>
-                      </Button>
-                    </div>
-                  )}
-                  <div className="flex items-start gap-2 rounded-xl bg-white/85 p-3 text-xs text-[#5C1A17]">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B43232]" />
-                    <span>
-                      {language === 'bn'
-                        ? 'তীব্র পেটব্যথা, রক্তপাত, জ্বর বা মাথা ঘোরার মতো লক্ষণে দ্রুত চিকিৎসকের কাছে যান বা ১৬২৬৩ কল করুন।'
-                        : 'Seek prompt antenatal/emergency care for severe abdominal pain, bleeding, fever, or dizziness.'}
-                    </span>
-                  </div>
-                </Card>
-
-                <Card className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="text-xs font-semibold text-[#52555A]">
-                      {language === 'bn' ? 'সম্ভাব্য প্রসবের তারিখ (EDD)' : 'Expected Delivery Date'}
-                    </div>
-                    <div className="text-base font-bold text-[#1F1F1F] tabular-nums">
-                      {pregData.edd ? formatDate(pregData.edd, language) : '—'}
-                    </div>
-                  </div>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      setDraftPregEdd(pregData.edd);
-                      setDraftPregConfirmed(pregData.isClinicianConfirmed);
-                      setPregEditOpen(true);
-                    }}
-                  >
-                    <Edit3 className="h-4 w-4" />
-                    <span>{language === 'bn' ? 'সম্পাদনা' : 'Edit'}</span>
-                  </Button>
-                </Card>
-
-                <Card className="p-4 sm:p-5 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-[#1F1F1F]">
-                      {language === 'bn' ? 'নির্ধারিত চেকআপ তালিকা' : 'Planned Appointments'}
-                    </h3>
-                    <Button
-                      variant="soft"
-                      size="sm"
-                      onClick={() => {
-                        setPregApptTitle('');
-                        setPregApptDate('');
-                        setPregApptSheetOpen(true);
-                      }}
-                    >
-                      <Plus className="h-4 w-4" />
-                      <span>{language === 'bn' ? 'চেকআপ যোগ' : 'Add'}</span>
-                    </Button>
-                  </div>
-                  {pregData.appointments.length === 0 ? (
-                    <p className="text-xs text-[#52555A]">
-                      {language === 'bn' ? 'এখনও কোনো চেকআপ যোগ করা হয়নি।' : 'No appointments scheduled yet.'}
-                    </p>
-                  ) : (
-                    <div className="divide-y divide-[#E0DDE3]">
-                      {pregData.appointments.map((ap) => (
-                        <div key={ap.id} className="flex items-center justify-between gap-2 py-2.5 text-sm">
-                          <div>
-                            <div className={`font-semibold ${ap.done ? 'line-through text-[#52555A]' : 'text-[#1F1F1F]'}`}>
-                              {ap.title}
-                            </div>
-                            <div className="text-xs text-[#52555A]">
-                              {formatDate(ap.date, language)} · {ap.facility || '—'}
-                            </div>
-                          </div>
-                          <Button
-                            variant={ap.done ? 'secondary' : 'soft'}
-                            size="sm"
-                            onClick={() =>
-                              updatePregForPerson((cur) => ({
-                                ...cur,
-                                appointments: cur.appointments.map((x) =>
-                                  x.id === ap.id ? { ...x, done: !x.done } : x
-                                ),
-                              }))
-                            }
-                          >
-                            <Check className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </Card>
-
-                <BottomSheet
-                  open={pregEditOpen}
-                  onClose={() => setPregEditOpen(false)}
-                  title={language === 'bn' ? 'গর্ভাবস্থার তারিখ সম্পাদনা' : 'Edit pregnancy date'}
-                  footer={(() => {
-                    const isDirty =
-                      draftPregEdd !== pregData.edd ||
-                      draftPregConfirmed !== pregData.isClinicianConfirmed;
-                    const canSave = isDirty && isValidRealDateIso(draftPregEdd);
-                    return (
-                      <div className="grid grid-cols-2 gap-2.5">
-                        <Button variant="secondary" fullWidth onClick={() => setPregEditOpen(false)}>
-                          {t('cancel', language)}
-                        </Button>
-                        <Button
-                          fullWidth
-                          disabled={!canSave}
-                          onClick={() => {
-                            updatePregForPerson((cur) => ({
-                              ...cur,
-                              edd: draftPregEdd,
-                              isClinicianConfirmed: draftPregConfirmed,
-                            }));
-                            markQueue('গর্ভাবস্থার তারিখ পরিবর্তন', 'Pregnancy EDD updated', {
-                              fieldKey: pregPersonId === 'self' ? 'pregnancy.edd' : 'other',
-                              localValue: draftPregEdd,
-                              localPayload: {
-                                personId: pregPersonId,
-                                edd: draftPregEdd,
-                                isClinicianConfirmed: draftPregConfirmed,
-                              },
-                            });
-                            setPregEditOpen(false);
-                            showToast(language === 'bn' ? 'তথ্য সংরক্ষিত হয়েছে' : 'Pregnancy date updated', 'success');
-                          }}
-                        >
-                          {t('save', language)}
-                        </Button>
-                      </div>
-                    );
-                  })()}
-                >
-                  <div className="space-y-4">
-                    <Input
-                      label={language === 'bn' ? 'সম্ভাব্য প্রসবের তারিখ (EDD)' : 'Expected Delivery Date'}
-                      type="date"
-                      value={draftPregEdd}
-                      onChange={(e) => setDraftPregEdd(e.target.value)}
-                    />
-                    <ToggleSwitch
-                      checked={draftPregConfirmed}
-                      onChange={setDraftPregConfirmed}
-                      label={language === 'bn' ? 'চিকিৎসক নিশ্চিত করেছেন?' : 'Clinician-confirmed?'}
-                    />
-                  </div>
-                </BottomSheet>
-
-                <BottomSheet
-                  open={pregApptSheetOpen}
-                  onClose={() => setPregApptSheetOpen(false)}
-                  title={language === 'bn' ? 'নতুন চেকআপ যোগ করুন' : 'Add antenatal checkup'}
-                  footer={
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <Button variant="secondary" fullWidth onClick={() => setPregApptSheetOpen(false)}>
-                        {t('cancel', language)}
-                      </Button>
-                      <Button
-                        fullWidth
-                        disabled={!pregApptTitle.trim() || !isValidRealDateIso(pregApptDate)}
-                        onClick={() => {
-                          if (!pregApptTitle.trim() || !isValidRealDateIso(pregApptDate)) return;
-                          const appointmentId = `ap-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
-                          updatePregForPerson((cur) => ({
-                            ...cur,
-                            appointments: [
-                              ...cur.appointments,
-                              {
-                                id: appointmentId,
-                                title: pregApptTitle.trim(),
-                                date: pregApptDate,
-                                facility: deliveryDataForPerson?.preferredFacility || '',
-                                done: false,
-                              },
-                            ],
-                          }));
-                          setPregApptTitle('');
-                          setPregApptDate('');
-                          setPregApptSheetOpen(false);
-                          markQueue('চেকআপ সংযুক্ত', 'Antenatal checkup added', {
-                            localPayload: {
-                              action: 'pregnancy_appointment_add',
-                              personId: pregPersonId,
-                              appointmentId,
-                              title: pregApptTitle.trim(),
-                              date: pregApptDate,
-                            },
-                          });
-                          showToast(language === 'bn' ? 'চেকআপ যোগ হয়েছে' : 'Appointment added', 'success');
-                        }}
-                      >
-                        {language === 'bn' ? 'যোগ করুন' : 'Add'}
-                      </Button>
-                    </div>
+              <PregnancyTrackerView
+                key={pregPersonId}
+                language={language}
+                personId={pregPersonId}
+                personLabel={
+                  pregPersonId !== 'self' && activeCaregiverDependent
+                    ? activeCaregiverDependent.name
+                    : undefined
+                }
+                pregnancyData={pregData}
+                preferredFacility={deliveryDataForPerson?.preferredFacility}
+                onUpdatePregnancy={(updater, options) => {
+                  updatePregForPerson(updater);
+                  if (options) {
+                    markQueue(options.queueLabelBn, options.queueLabelEn, {
+                      fieldKey: options.fieldKey || 'other',
+                      localValue: options.localValue,
+                      localPayload: options.localPayload,
+                    });
                   }
-                >
-                  <div className="space-y-3.5">
-                    <Input
-                      label={language === 'bn' ? 'চেকআপের নাম' : 'Appointment title'}
-                      placeholder={language === 'bn' ? 'যেমন: ৩য় এএনসি চেকআপ' : 'e.g. 3rd ANC checkup'}
-                      value={pregApptTitle}
-                      onChange={(e) => setPregApptTitle(e.target.value)}
-                    />
-                    <Input
-                      label={language === 'bn' ? 'তারিখ' : 'Date'}
-                      type="date"
-                      value={pregApptDate}
-                      onChange={(e) => setPregApptDate(e.target.value)}
-                    />
-                  </div>
-                </BottomSheet>
-              </>
+                }}
+                onOpenReports={() => navigateTo('profile_reports')}
+                onOpenSearchFacility={() => openSearchWith('hospital', 'প্রসূতি')}
+                showToast={showToast}
+              />
             )}
           </div>
         );

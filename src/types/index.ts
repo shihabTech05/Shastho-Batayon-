@@ -167,11 +167,42 @@ export interface PeriodLogEntry {
   notes?: string;
 }
 
+export type PregnancySymptom =
+  | 'nausea'
+  | 'fatigue'
+  | 'backache'
+  | 'swelling'
+  | 'heartburn'
+  | 'headache'
+  | 'insomnia'
+  | 'cramping';
+
+export interface PregnancyBpLog {
+  id: string;
+  systolic: number;
+  diastolic: number;
+  recordedAt: string;
+}
+
+export interface PregnancyWeightLog {
+  id: string;
+  weightKg: number;
+  date: string;
+}
+
 export interface PregnancyData {
   edd: string; // Expected delivery date
   isClinicianConfirmed: boolean;
   notes?: string;
   appointments: { id: string; date: string; title: string; facility: string; done: boolean }[];
+  kickCount?: number;
+  kickDate?: string;
+  kickUpdatedAt?: string;
+  bpLogs?: PregnancyBpLog[];
+  weightLogs?: PregnancyWeightLog[];
+  mood?: PeriodMood;
+  moodUpdatedAt?: string;
+  symptoms?: PregnancySymptom[];
 }
 
 export interface DeliveryData {
