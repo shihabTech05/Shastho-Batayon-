@@ -17,10 +17,14 @@ import {
   formatLocalizedSharedSummaryText,
   getApplicableModuleIds,
   getAuthorizedSharedSummary,
+  getLegacySyncRevisionKey,
   getPersonReminderSetting,
+  getSyncRevisionKey,
   isModuleApplicableForUser,
+  migrateLegacySyncRevisions,
   normalizeStrandedConversations,
   normalizeStrandedSyncQueue,
+  readSyncRevisionForItem,
   reconcileDeletedReportInSnapshot,
   removeSyncQueueItemsForPerson,
   searchFeedItems,
@@ -942,6 +946,205 @@ test('CHAT-01: probeJiggashaAvailability truthfully distinguishes gemini_ready, 
     globalThis.fetch = originalFetch;
   }
 });
+
+test('OFF-03 (Checkpoint 3): canonical revision keys stay coherent across queue, conflict resolution, and legacy migration without conflating siblings', () => {
+  const vacA: SyncQueueItem = {
+    id: 'sq-v1',
+    ownerId: 'user-rahima',
+    personId: 'dep-1',
+    entityType: 'module',
+    entityId: 'MOD-01',
+    fieldKey: 'other',
+    baseRevision: 1,
+    revision: 2,
+    localPayload: { action: 'dependent_vaccine_add', entryId: 'vac-1', vaccineName: 'Polio' },
+    summary: { bn: 'পোলিও', en: 'Polio' },
+    createdAt: '2027-01-01T00:00:00Z',
+    status: 'pending',
+    retryCount: 0,
+  };
+  const vacB: SyncQueueItem = {
+    ...vacA,
+    id: 'sq-v2',
+    localPayload: { action: 'dependent_vaccine_add', entryId: 'vac-2', vaccineName: 'Measles' },
+    summary: { bn: 'হাম', en: 'Measles' },
+  };
+
+  // Canonical keys for distinct records never collide, and legacy key is NOT used for multi-record module entries
+  assert.notEqual(getSyncRevisionKey(vacA), getSyncRevisionKey(vacB));
+  const revisionsWithNewRecord = {
+    [getSyncRevisionKey(vacA)]: 2,
+    [getLegacySyncRevisionKey(vacA)]: 9, // obsolete module-level legacy key must NOT conflate vac-2
+  };
+  assert.equal(readSyncRevisionForItem(revisionsWithNewRecord, vacA), 2);
+  assert.equal(readSyncRevisionForItem(revisionsWithNewRecord, vacB), 0);
+
+  // Stale conflict against canonical profile revision 3 must be detected as stale (3 > 2), NOT miss as 0
+  const profileEdit: SyncQueueItem = {
+    id: 'sq-p1',
+    ownerId: 'user-rahima',
+    personId: 'user-rahima',
+    entityType: 'profile',
+    entityId: 'user-rahima',
+    fieldKey: 'address',
+    baseRevision: 1,
+    revision: 2,
+    localPayload: { address: 'New Address' },
+    summary: { bn: 'ঠিকানা', en: 'Address' },
+    createdAt: '2027-01-01T00:00:00Z',
+    status: 'conflict',
+    retryCount: 1,
+  };
+  const canonicalProfileKey = getSyncRevisionKey(profileEdit);
+  assert.equal(readSyncRevisionForItem({ [canonicalProfileKey]: 3 }, profileEdit), 3);
+  assert.equal((profileEdit.revision ?? 1) < readSyncRevisionForItem({ [canonicalProfileKey]: 3 }, profileEdit), true);
+
+  // Legacy 1:1 profile revision key migrates cleanly to canonical address key without resetting revision
+  const migrated = migrateLegacySyncRevisions(
+    { 'profile:user-rahima:user-rahima': 4, 'module:MOD-01:dep-1': 5 },
+    [vacA, vacB]
+  );
+  assert.equal(migrated[canonicalProfileKey], 4);
+  assert.equal(migrated[getSyncRevisionKey(vacA)], undefined);
+  assert.equal(migrated[getSyncRevisionKey(vacB)], undefined);
+});
+
+test('OFF-03 (Checkpoint 3): composeSameRecordPendingSync preserves creation fields across add->edit->done, add->delete, multi-field edits, and independent dependents', () => {
+  const addOp: SyncQueueItem = {
+    id: 'sq-1',
+    ownerId: 'user-rahima',
+    personId: 'dep-1',
+    entityType: 'module',
+    entityId: 'MOD-01',
+    fieldKey: 'other',
+    baseRevision: 0,
+    revision: 1,
+    localPayload: {
+      action: 'vaccine_add',
+      entryId: 'vac-100',
+      vaccineName: 'TT-3',
+      dueDate: '2027-02-01',
+      status: 'upcoming',
+    },
+    summary: { bn: 'টিটি-৩', en: 'TT-3' },
+    createdAt: '2027-01-01T00:00:00Z',
+    status: 'pending',
+    retryCount: 0,
+  };
+
+  // add -> done retains creation fields AND updated status AND ordered operations
+  const toggleOp: SyncQueueItem = {
+    ...addOp,
+    id: 'sq-2',
+    baseRevision: 1,
+    revision: 2,
+    localPayload: {
+      action: 'vaccine_toggle',
+      entryId: 'vac-100',
+      status: 'completed',
+      completedDate: '2027-02-02',
+    },
+    summary: { bn: 'টিটি-৩ সম্পন্ন', en: 'TT-3 done' },
+    createdAt: '2027-01-01T00:01:00Z',
+  };
+  const qAddDone = enqueueDeduplicatedSync(enqueueDeduplicatedSync([], addOp), toggleOp);
+  assert.equal(qAddDone.length, 1);
+  assert.equal(qAddDone[0].baseRevision, 0);
+  assert.equal(qAddDone[0].revision, 2);
+  assert.equal(qAddDone[0].localPayload?.action, 'vaccine_add');
+  assert.equal(qAddDone[0].localPayload?.latestAction, 'vaccine_toggle');
+  assert.equal(qAddDone[0].localPayload?.vaccineName, 'TT-3');
+  assert.equal(qAddDone[0].localPayload?.dueDate, '2027-02-01');
+  assert.equal(qAddDone[0].localPayload?.status, 'completed');
+  assert.equal(qAddDone[0].localPayload?.completedDate, '2027-02-02');
+  assert.equal((qAddDone[0].localPayload?.operations as unknown[]).length, 2);
+
+  // add -> edit -> done preserves edited field + original dueDate + final completed status
+  const editDueOp: SyncQueueItem = {
+    ...addOp,
+    id: 'sq-edit',
+    baseRevision: 1,
+    revision: 2,
+    localPayload: { action: 'vaccine_edit', entryId: 'vac-100', notes: 'Upazila clinic' },
+  };
+  const toggleAfterEdit: SyncQueueItem = {
+    ...toggleOp,
+    id: 'sq-done',
+    baseRevision: 2,
+    revision: 3,
+  };
+  const qAddEditDone = enqueueDeduplicatedSync(
+    enqueueDeduplicatedSync(enqueueDeduplicatedSync([], addOp), editDueOp),
+    toggleAfterEdit
+  );
+  assert.equal(qAddEditDone.length, 1);
+  assert.equal(qAddEditDone[0].baseRevision, 0);
+  assert.equal(qAddEditDone[0].revision, 3);
+  assert.equal(qAddEditDone[0].localPayload?.vaccineName, 'TT-3');
+  assert.equal(qAddEditDone[0].localPayload?.notes, 'Upazila clinic');
+  assert.equal(qAddEditDone[0].localPayload?.status, 'completed');
+  assert.equal((qAddEditDone[0].localPayload?.operations as unknown[]).length, 3);
+
+  // Edit two different fields on same existing record retains BOTH fields
+  const editFieldA: SyncQueueItem = {
+    ...addOp,
+    id: 'sq-fa',
+    localPayload: { action: 'vaccine_edit', entryId: 'vac-200', dueDate: '2027-04-01' },
+  };
+  const editFieldB: SyncQueueItem = {
+    ...addOp,
+    id: 'sq-fb',
+    revision: 2,
+    localPayload: { action: 'vaccine_edit', entryId: 'vac-200', notes: 'Morning slot' },
+  };
+  const qTwoFields = enqueueDeduplicatedSync(enqueueDeduplicatedSync([], editFieldA), editFieldB);
+  assert.equal(qTwoFields.length, 1);
+  assert.equal(qTwoFields[0].localPayload?.dueDate, '2027-04-01');
+  assert.equal(qTwoFields[0].localPayload?.notes, 'Morning slot');
+
+  // add -> delete preserves durable delete action + deleted flag + ordered operations
+  const deleteOp: SyncQueueItem = {
+    ...addOp,
+    id: 'sq-del',
+    revision: 3,
+    localPayload: { action: 'vaccine_delete', entryId: 'vac-100' },
+  };
+  const qAddDelete = enqueueDeduplicatedSync(qAddDone, deleteOp);
+  assert.equal(qAddDelete.length, 1);
+  assert.equal(qAddDelete[0].localPayload?.action, 'vaccine_delete');
+  assert.equal(qAddDelete[0].localPayload?.deleted, true);
+  assert.equal(qAddDelete[0].localPayload?.initialAction, 'vaccine_add');
+  assert.equal((qAddDelete[0].localPayload?.operations as unknown[]).length, 3);
+
+  // Two distinct dependents stay completely separate
+  const dep2Op: SyncQueueItem = { ...addOp, id: 'sq-dep2', personId: 'dep-2' };
+  assert.equal(enqueueDeduplicatedSync(qAddDone, dep2Op).length, 2);
+
+  // Pure profile replacement coalesces cleanly without unbounded operations array
+  const prof1: SyncQueueItem = {
+    id: 'p1',
+    ownerId: 'uA',
+    personId: 'uA',
+    entityType: 'profile',
+    entityId: 'uA',
+    fieldKey: 'address',
+    baseRevision: 1,
+    revision: 2,
+    localPayload: { address: 'Old' },
+    summary: { bn: '১', en: '1' },
+    createdAt: '2027-01-01T00:00:00Z',
+    status: 'pending',
+    retryCount: 0,
+  };
+  const prof2: SyncQueueItem = { ...prof1, id: 'p2', baseRevision: 2, revision: 3, localPayload: { address: 'New' } };
+  const qProf = enqueueDeduplicatedSync(enqueueDeduplicatedSync([], prof1), prof2);
+  assert.equal(qProf.length, 1);
+  assert.equal(qProf[0].baseRevision, 1);
+  assert.equal(qProf[0].revision, 3);
+  assert.equal(qProf[0].localPayload?.address, 'New');
+  assert.equal(qProf[0].localPayload?.operations, undefined);
+});
+
 
 
 

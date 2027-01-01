@@ -403,18 +403,218 @@ export function getSyncDedupKey(item: SyncQueueItem): string {
 }
 
 /**
- * OFF-03: Deduplicate sync queue by getSyncDedupKey(item),
- * keeping latest pending mutation without clobbering independent records or syncing/conflict items.
+ * OFF-03: Canonical revision-key helper (single source of truth shared by queueSyncChange,
+ * resolveConflict, and conflict simulation).
+ */
+export function getSyncRevisionKey(item: SyncQueueItem): string {
+  return getSyncDedupKey(item);
+}
+
+/**
+ * Legacy pre-Checkpoint-3 revision key format retained ONLY for safe read/migration compatibility.
+ */
+export function getLegacySyncRevisionKey(item: SyncQueueItem): string {
+  return `${item.entityType}:${item.entityId}:${item.personId || ''}`;
+}
+
+function isMultiRecordModuleEntity(item: SyncQueueItem): boolean {
+  if (item.entityType !== 'module') return false;
+  const payload = item.localPayload;
+  return Boolean(
+    payload?.measurementId ??
+      payload?.appointmentId ??
+      payload?.entryId ??
+      payload?.logId ??
+      payload?.childId ??
+      payload?.recordId
+  );
+}
+
+/**
+ * OFF-03: Reads the highest saved revision for an item across its canonical key and
+ * (when unambiguous) legacy key so saved revisions never reset to 0 after migration.
+ */
+export function readSyncRevisionForItem(
+  revisions: Record<string, number> | undefined,
+  item: SyncQueueItem
+): number {
+  if (!revisions) return 0;
+  const canonicalKey = getSyncRevisionKey(item);
+  const canonicalRev = revisions[canonicalKey] || 0;
+  // Never conflate sibling record entries under MOD-01/MOD-06 with a shared legacy module key
+  if (isMultiRecordModuleEntity(item)) {
+    return canonicalRev;
+  }
+  const legacyKey = getLegacySyncRevisionKey(item);
+  const legacyRev = revisions[legacyKey] || 0;
+  return Math.max(canonicalRev, legacyRev);
+}
+
+/**
+ * OFF-03: Migrates legacy revision keys (`entityType:entityId:personId`) into canonical keys
+ * without resetting revisions or conflating independent sibling records.
+ */
+export function migrateLegacySyncRevisions(
+  revisions: Record<string, number> | undefined,
+  queue: SyncQueueItem[]
+): Record<string, number> {
+  const next: Record<string, number> = { ...(revisions || {}) };
+  for (const item of queue) {
+    const legacyKey = getLegacySyncRevisionKey(item);
+    const legacyRev = next[legacyKey];
+    if (!legacyRev || isMultiRecordModuleEntity(item)) continue;
+    const canonicalKey = getSyncRevisionKey(item);
+    if ((next[canonicalKey] || 0) < legacyRev) {
+      next[canonicalKey] = legacyRev;
+    }
+  }
+  // Migrate unambiguous 1:1 profile legacy keys (`profile:<id>:<personId>`) to address field key
+  // while keeping legacy keys untouched for safe fallback of other profile fields.
+  for (const [key, value] of Object.entries(revisions || {})) {
+    if (key.includes('::') || typeof value !== 'number' || value <= 0) continue;
+    const parts = key.split(':');
+    if (parts.length === 3 && parts[0] === 'profile' && parts[1]) {
+      const entityId = parts[1];
+      const personId = parts[2];
+      const canonicalProfileKey = `${entityId}::${personId}::profile::${entityId}::field:address`;
+      if ((next[canonicalProfileKey] || 0) < value) {
+        next[canonicalProfileKey] = value;
+      }
+    }
+  }
+  return next;
+}
+
+const PURE_REPLACEMENT_ACTIONS = new Set([
+  'reminder_update',
+  'toggle_module',
+  'reorder_modules',
+  'history_cleared',
+]);
+
+function extractSyncOperationRecord(item: SyncQueueItem): Record<string, unknown> {
+  const payload = item.localPayload || {};
+  const { operations: _ops, initialAction: _init, latestAction: _latest, ...rest } = payload;
+  return {
+    id: item.id,
+    revision: item.revision,
+    baseRevision: item.baseRevision,
+    createdAt: item.createdAt,
+    fieldKey: item.fieldKey,
+    ...rest,
+  };
+}
+
+function stripUndefinedFields(obj: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined) out[k] = v;
+  }
+  return out;
+}
+
+/**
+ * OFF-03: Compose two pending mutations that share the same canonical dedup key.
+ * - Preserves creation fields across add -> edit -> toggle sequences.
+ * - Preserves both edited fields when editing different fields on the same record.
+ * - Preserves durable delete semantics and ordered operation history on add -> delete.
+ * - Coalesces true replacements (e.g. same profile field or module toggle) cleanly.
+ */
+export function composeSameRecordPendingSync(
+  prev: SyncQueueItem,
+  next: SyncQueueItem
+): SyncQueueItem {
+  const baseRevision = prev.baseRevision ?? next.baseRevision;
+  const revision =
+    prev.revision !== undefined || next.revision !== undefined
+      ? Math.max(next.revision ?? 0, (prev.revision ?? 0) + (next.revision !== undefined ? 0 : 1))
+      : undefined;
+
+  const prevPayload = prev.localPayload;
+  const nextPayload = next.localPayload;
+  if (!prevPayload || !nextPayload) {
+    return {
+      ...next,
+      baseRevision,
+      revision,
+    };
+  }
+
+  const prevAction = typeof prevPayload.action === 'string' ? prevPayload.action : '';
+  const nextAction = typeof nextPayload.action === 'string' ? nextPayload.action : '';
+  const isPureReplacement =
+    PURE_REPLACEMENT_ACTIONS.has(nextAction) ||
+    (prev.entityType === 'profile' &&
+      next.entityType === 'profile' &&
+      prev.fieldKey === next.fieldKey &&
+      !prevAction &&
+      !nextAction);
+
+  if (isPureReplacement) {
+    return {
+      ...next,
+      baseRevision,
+      revision,
+    };
+  }
+
+  const initialAction =
+    typeof prevPayload.initialAction === 'string'
+      ? prevPayload.initialAction
+      : prevAction || nextAction;
+  const latestAction = nextAction || prevAction;
+
+  const prevOps = Array.isArray(prevPayload.operations)
+    ? (prevPayload.operations as Record<string, unknown>[])
+    : [extractSyncOperationRecord(prev)];
+  const nextOps = [...prevOps, extractSyncOperationRecord(next)];
+
+  const { operations: _po, initialAction: _pi, latestAction: _pl, ...prevRest } = prevPayload;
+  const { operations: _no, initialAction: _ni, latestAction: _nl, ...nextRest } = nextPayload;
+  const mergedFields: Record<string, unknown> = {
+    ...stripUndefinedFields(prevRest),
+    ...stripUndefinedFields(nextRest),
+    initialAction,
+    latestAction,
+    operations: nextOps,
+  };
+
+  if (latestAction.endsWith('_delete')) {
+    mergedFields.action = latestAction;
+    mergedFields.deleted = true;
+  } else if (initialAction.endsWith('_add')) {
+    // Keep creation action + all creation fields intact while applying latest edits/status
+    mergedFields.action = initialAction;
+    mergedFields.deleted = false;
+  } else if (latestAction) {
+    mergedFields.action = latestAction;
+  }
+
+  return {
+    ...next,
+    baseRevision,
+    revision,
+    localPayload: mergedFields,
+  };
+}
+
+/**
+ * OFF-03: Deduplicate and safely compose pending sync queue items by getSyncDedupKey(item),
+ * without clobbering independent records, creation fields, or syncing/conflict items.
  */
 export function enqueueDeduplicatedSync(
   queue: SyncQueueItem[],
   item: SyncQueueItem
 ): SyncQueueItem[] {
   const itemKey = getSyncDedupKey(item);
+  const existingPending = queue.find(
+    (q) => q.status === 'pending' && getSyncDedupKey(q) === itemKey
+  );
+  const composed = existingPending ? composeSameRecordPendingSync(existingPending, item) : item;
   const filtered = queue.filter(
     (q) => !(q.status === 'pending' && getSyncDedupKey(q) === itemKey)
   );
-  return [item, ...filtered];
+  return [composed, ...filtered];
 }
 
 /**

@@ -13,9 +13,11 @@ import {
   countUniqueSucceededSyncOps,
   enqueueDeduplicatedSync,
   extractReportFixture,
-  getSyncDedupKey,
+  getSyncRevisionKey,
+  migrateLegacySyncRevisions,
   normalizeStrandedConversations,
   normalizeStrandedSyncQueue,
+  readSyncRevisionForItem,
   reconcileDeletedReportInSnapshot,
   removeSyncQueueItemsForPerson,
   revokeShareSessionsForDeletedReport,
@@ -202,7 +204,7 @@ function loadOwnerSnapshot(profile: UserProfile, isNewRegistration = false): Own
     conversations: normalizedChatResult.conversations,
     reports: recoveredReports,
     syncQueue: recoveredQueue,
-    entityRevisions: saved.entityRevisions || {},
+    entityRevisions: migrateLegacySyncRevisions(saved.entityRevisions, recoveredQueue),
   };
 }
 
@@ -723,14 +725,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         status: 'pending',
         retryCount: 0,
       };
-      const revKey = getSyncDedupKey(draftItem);
+      const revKey = getSyncRevisionKey(draftItem);
       setSyncQueue((prev) => {
         const prevMax = prev.reduce((max, q) => {
-          if (getSyncDedupKey(q) === revKey) {
+          if (getSyncRevisionKey(q) === revKey) {
             return Math.max(max, q.revision ?? 1);
           }
           return max;
-        }, entityRevisionsRef.current[revKey] || 0);
+        }, readSyncRevisionForItem(entityRevisionsRef.current, draftItem));
         const nextRev = item.revision ?? prevMax + 1;
         entityRevisionsRef.current = {
           ...entityRevisionsRef.current,
@@ -995,8 +997,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const revKey = `${item.entityType}:${item.entityId}:${item.personId || ''}`;
-      const currentRev = entityRevisionsRef.current[revKey] || 0;
+      const revKey = getSyncRevisionKey(item);
+      const currentRev = readSyncRevisionForItem(entityRevisionsRef.current, item);
       const itemRev = item.revision ?? 1;
       if (item.baseRevision !== undefined && itemRev < currentRev) {
         showToast(
@@ -1046,30 +1048,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const remoteAddr = 'থানা স্ট্যান্ড, সাভার (পূর্ববর্তী সার্ভার)';
     const entityId = user?.id || 'self';
     const personId = user?.id;
-    const revKey = `profile:${entityId}:${personId || ''}`;
-    const baseRev = Math.max(1, entityRevisionsRef.current[revKey] || 1);
+    const conflictDraft: SyncQueueItem = {
+      id: `conflict-${Date.now()}`,
+      ownerId: user?.id,
+      personId,
+      entityType: 'profile',
+      entityId,
+      fieldKey: 'address',
+      summary: {
+        bn: 'ঠিকানা পরিবর্তনে দ্বন্দ্ব শনাক্ত হয়েছে',
+        en: 'Conflict detected in saved address',
+      },
+      createdAt: new Date().toISOString(),
+      status: 'conflict',
+      retryCount: 1,
+      localValue: localAddr,
+      remoteValue: remoteAddr,
+      localPayload: { address: localAddr },
+      remotePayload: { address: remoteAddr },
+    };
+    const baseRev = Math.max(1, readSyncRevisionForItem(entityRevisionsRef.current, conflictDraft) || 1);
     const nextRev = baseRev + 1;
     setSyncQueue((prev) => [
       {
-        id: `conflict-${Date.now()}`,
-        ownerId: user?.id,
-        personId,
-        entityType: 'profile',
-        entityId,
-        fieldKey: 'address',
+        ...conflictDraft,
         baseRevision: baseRev,
         revision: nextRev,
-        summary: {
-          bn: 'ঠিকানা পরিবর্তনে দ্বন্দ্ব শনাক্ত হয়েছে',
-          en: 'Conflict detected in saved address',
-        },
-        createdAt: new Date().toISOString(),
-        status: 'conflict',
-        retryCount: 1,
-        localValue: localAddr,
-        remoteValue: remoteAddr,
-        localPayload: { address: localAddr },
-        remotePayload: { address: remoteAddr },
       },
       ...prev,
     ]);

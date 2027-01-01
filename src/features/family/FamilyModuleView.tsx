@@ -753,6 +753,25 @@ export function FamilyModuleView() {
                                   },
                                 };
                               });
+                              if (isOffline) {
+                                queueSyncChange({
+                                  entityType: 'module',
+                                  entityId: 'MOD-01',
+                                  personId: selectedDep.id,
+                                  fieldKey: 'other',
+                                  localPayload: {
+                                    action: 'dependent_vaccine_toggle',
+                                    entryId: entry.id,
+                                    personId: selectedDep.id,
+                                    status: togglingToDone ? 'completed' : 'upcoming',
+                                    completedDate: togglingToDone ? today : undefined,
+                                  },
+                                  summary: {
+                                    bn: `${selectedDep.name}-এর টিকা হালনাগাদ`,
+                                    en: `Updated vaccine for ${selectedDep.name}`,
+                                  },
+                                });
+                              }
                               if (stoppedReminder) {
                                 showToast(
                                   language === 'bn'
@@ -782,6 +801,23 @@ export function FamilyModuleView() {
                                   entries: prev.vaccination.entries.filter((e) => e.id !== entry.id),
                                 },
                               }));
+                              if (isOffline) {
+                                queueSyncChange({
+                                  entityType: 'module',
+                                  entityId: 'MOD-01',
+                                  personId: selectedDep.id,
+                                  fieldKey: 'other',
+                                  localPayload: {
+                                    action: 'dependent_vaccine_delete',
+                                    entryId: entry.id,
+                                    personId: selectedDep.id,
+                                  },
+                                  summary: {
+                                    bn: `${selectedDep.name}-এর টিকা মুছে ফেলা`,
+                                    en: `Removed vaccine for ${selectedDep.name}`,
+                                  },
+                                });
+                              }
                             }}
                             className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#E8C2B9] text-[#9B2C27] hover:bg-[#F8EAE6] cursor-pointer"
                           >
