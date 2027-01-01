@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import {
+  Baby,
   Bell,
   Check,
+  Droplets,
   FileText,
+  HeartPulse,
   Plus,
   ShieldCheck,
   Trash2,
@@ -43,6 +46,7 @@ export function FamilyModuleView() {
     language,
     goBack,
     navigateTo,
+    openModule,
     user,
     dependents,
     setDependents,
@@ -545,6 +549,7 @@ export function FamilyModuleView() {
               value={depForm.relationship}
               onChange={(v) => setDepForm((f) => ({ ...f, relationship: v }))}
               options={[
+                { value: 'spouse', label: formatRelationship('spouse', language) },
                 { value: 'child', label: formatRelationship('child', language) },
                 { value: 'parent', label: formatRelationship('parent', language) },
                 { value: 'grandparent', label: formatRelationship('grandparent', language) },
@@ -686,6 +691,55 @@ export function FamilyModuleView() {
                   </div>
                 </div>
               </div>
+
+              {/* Conditional Maternal & Cycle Trackers for Female Dependents / Spouse */}
+              {selectedDep.sex === 'female' && (
+                <div className="space-y-2 rounded-xl border border-[#E6DCEB] bg-[#FAF7FC] p-3.5">
+                  <div className="text-xs font-bold text-[#1F1F1F]">
+                    {language === 'bn'
+                      ? `${selectedDep.name}-এর জন্য বিশেষ ট্র্যাকার`
+                      : `Dedicated trackers for ${selectedDep.name}`}
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        const depId = selectedDep.id;
+                        setSelectedDep(null);
+                        openModule('MOD-02', depId);
+                      }}
+                    >
+                      <Droplets className="h-3.5 w-3.5 text-[#7A3F93]" />
+                      <span>{language === 'bn' ? 'পিরিয়ড' : 'Period'}</span>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        const depId = selectedDep.id;
+                        setSelectedDep(null);
+                        openModule('MOD-04', depId);
+                      }}
+                    >
+                      <HeartPulse className="h-3.5 w-3.5 text-[#A63A32]" />
+                      <span>{language === 'bn' ? 'গর্ভাবস্থা' : 'Pregnancy'}</span>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        const depId = selectedDep.id;
+                        setSelectedDep(null);
+                        openModule('MOD-05', depId);
+                      }}
+                    >
+                      <Baby className="h-3.5 w-3.5 text-[#7A561A]" />
+                      <span>{language === 'bn' ? 'ডেলিভারি' : 'Delivery'}</span>
+                    </Button>
+                  </div>
+                </div>
+              )}
 
               {/* Person-scoped Vaccinations */}
               <div className="space-y-2.5 rounded-xl border border-[#E0DDE3] p-3.5">

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   MAX_SHARE_CODE_ATTEMPTS,
   applyConflictResolution,
+  canTrackModuleForPerson,
   computePregnancyProgress,
   computeSchematicDistanceKm,
   countUniqueSucceededSyncOps,
@@ -17,8 +18,13 @@ import {
   formatLocalizedSharedSummaryText,
   getApplicableModuleIds,
   getAuthorizedSharedSummary,
+  getCycleVisualSummary,
+  getDeliveryDataForPerson,
+  getEligibleCaregiverDependents,
   getLegacySyncRevisionKey,
+  getPeriodDataForPerson,
   getPersonReminderSetting,
+  getPregnancyDataForPerson,
   getSyncRevisionKey,
   hydrateSyncRecordState,
   isModuleApplicableForUser,
@@ -1362,8 +1368,121 @@ test('OFF-03 (Checkpoint 4): existing self & dependent vaccine done->undo and st
   assert.equal(afterDel.filter((q) => q.personId !== 'dep-1').length, 2);
 });
 
+test('MOD-02: getCycleVisualSummary computes phases, 7-day strip, ring dots, and safe fallback', () => {
+  const menstrual = getCycleVisualSummary('2027-01-01', 28, 5, '2027-01-03');
+  assert.ok(menstrual.nextPeriodDate);
+  assert.equal(menstrual.cycleDay, 3);
+  assert.equal(menstrual.phase, 'menstrual');
+  assert.equal(menstrual.weekStrip.length, 7);
+  assert.equal(menstrual.ringDots.length, 28);
+  assert.equal(menstrual.weekStrip.filter((d) => d.isToday).length, 1);
 
+  const follicular = getCycleVisualSummary('2027-01-01', 28, 5, '2027-01-08');
+  assert.equal(follicular.phase, 'follicular');
 
+  const ovulation = getCycleVisualSummary('2027-01-01', 28, 5, '2027-01-14');
+  assert.equal(ovulation.phase, 'ovulation');
+  assert.match(ovulation.pregnancyChanceLabel.en, /Higher/i);
 
+  const luteal = getCycleVisualSummary('2027-01-01', 28, 5, '2027-01-22');
+  assert.equal(luteal.phase, 'luteal');
+  assert.match(luteal.pregnancyChanceLabel.en, /Low/i);
 
+  const empty = getCycleVisualSummary('', 28, 5, '2027-01-03');
+  assert.equal(empty.nextPeriodDate, null);
+  assert.equal(empty.weekStrip.length, 7);
+  assert.equal(empty.ringDots.length, 28);
+});
 
+test('DASH-04 / Caregiver: male self MOD-02 stays blocked while wife/female dependent tracking works in isolated records', () => {
+  const wife = {
+    id: 'dep-wife-1',
+    kind: 'dependent' as const,
+    name: 'ফারজানা আক্তার',
+    relationship: 'spouse',
+    dob: '1995-05-10',
+    sex: 'female' as const,
+    authorizedNote: 'Spouse',
+    enabledModules: ['MOD-02', 'MOD-04', 'MOD-05'] as const,
+    vaccineCount: 0,
+    reportCount: 0,
+    createdAt: '2027-01-01',
+  };
+  const wifeDep = { ...wife, enabledModules: [...wife.enabledModules] };
+  const sonDep = {
+    id: 'dep-son-1',
+    kind: 'dependent' as const,
+    name: 'রাফি',
+    relationship: 'child',
+    dob: '2022-03-01',
+    sex: 'male' as const,
+    authorizedNote: 'Child',
+    enabledModules: ['MOD-01', 'MOD-06'] as import('../types').ModuleId[],
+    vaccineCount: 0,
+    reportCount: 0,
+    createdAt: '2027-01-01',
+  };
+
+  // Male personal MOD-02 remains strictly excluded
+  assert.equal(isModuleApplicableForUser('MOD-02', 'male'), false);
+  assert.equal(canTrackModuleForPerson('male', 'MOD-02', 'self', [wifeDep, sonDep]), false);
+
+  // Male caregiver CAN track wife's MOD-02, MOD-04, and MOD-05
+  assert.equal(canTrackModuleForPerson('male', 'MOD-02', wifeDep.id, [wifeDep, sonDep]), true);
+  assert.equal(canTrackModuleForPerson('male', 'MOD-04', wifeDep.id, [wifeDep, sonDep]), true);
+  assert.equal(canTrackModuleForPerson('male', 'MOD-05', wifeDep.id, [wifeDep, sonDep]), true);
+
+  // Male caregiver CANNOT track male dependent for MOD-02 / MOD-04 / MOD-05
+  assert.equal(canTrackModuleForPerson('male', 'MOD-02', sonDep.id, [wifeDep, sonDep]), false);
+  assert.equal(canTrackModuleForPerson('male', 'MOD-04', sonDep.id, [wifeDep, sonDep]), false);
+  assert.equal(canTrackModuleForPerson('male', 'MOD-05', sonDep.id, [wifeDep, sonDep]), false);
+
+  assert.deepEqual(
+    getEligibleCaregiverDependents([wifeDep, sonDep], 'MOD-04').map((d) => d.id),
+    [wifeDep.id]
+  );
+
+  // Per-person isolation for period, pregnancy, and delivery
+  const state = createInitialModuleState('male');
+  state.period.lastPeriodStart = '2026-12-01';
+  state.periodByPerson = {
+    [wifeDep.id]: {
+      lastPeriodStart: '2026-12-20',
+      cycleLength: 30,
+      periodLength: 5,
+      logs: [],
+    },
+  };
+  assert.equal(getPeriodDataForPerson(state, wifeDep.id).lastPeriodStart, '2026-12-20');
+  assert.equal(getPeriodDataForPerson(state, 'self').lastPeriodStart, '2026-12-01');
+  assert.equal(getPeriodDataForPerson(state, 'dep-other').lastPeriodStart, '');
+
+  state.pregnancyByPerson = {
+    [wifeDep.id]: {
+      edd: '2027-07-15',
+      isClinicianConfirmed: false,
+      appointments: [],
+      notes: 'Wife antenatal note',
+    },
+  };
+  assert.equal(getPregnancyDataForPerson(state, wifeDep.id).edd, '2027-07-15');
+  assert.notEqual(getPregnancyDataForPerson(state, 'self').notes, 'Wife antenatal note');
+
+  state.deliveryByPerson = {
+    [wifeDep.id]: {
+      edd: '2027-07-15',
+      preferredFacility: 'Rajshahi Medical College Hospital',
+      emergencyContact: '16263',
+      reusedFromPregnancy: true,
+      checklist: [],
+    },
+  };
+  assert.equal(
+    getDeliveryDataForPerson(state, wifeDep.id).preferredFacility,
+    'Rajshahi Medical College Hospital'
+  );
+  assert.notEqual(
+    getDeliveryDataForPerson(state, 'self').preferredFacility,
+    'Rajshahi Medical College Hospital'
+  );
+});

@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { BrandSymbol, ModuleIcon } from '../../components/ui/Icons';
 import { ART_ASSETS } from '../../components/ui/PastelArtwork';
-import { Button, Input, Select } from '../../components/ui/Primitives';
+import { Button, Input, Select, useBodyScrollLock } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
 import { DEMO_OTP, MODULE_META } from '../../data/fixtures';
 import { BANGLADESH_DIVISIONS } from '../../data/locations';
@@ -335,6 +335,8 @@ export function AuthFlowPage() {
     showToast,
   } = useApp();
 
+  useBodyScrollLock(authModalOpen);
+
   const [mode, setMode] = useState<'login' | 'register'>(authModalMode);
   const [loginStep, setLoginStep] = useState<LoginStep>('mobile');
   const [signupStep, setSignupStep] = useState<SignupStep>('intro');
@@ -646,9 +648,9 @@ export function AuthFlowPage() {
           }
         }
       }}
-      className="fixed inset-0 z-50 overflow-y-auto bg-[#1F1F1F]/45 backdrop-blur-[2px] md:flex md:items-center md:justify-center md:p-6 animate-fade-in"
+      className="fixed inset-0 z-50 overflow-hidden overscroll-none bg-[#1F1F1F]/45 backdrop-blur-[2px] md:flex md:items-center md:justify-center md:p-6 animate-fade-in"
     >
-      <div className="flex min-h-[100dvh] w-full flex-col bg-white md:min-h-[640px] md:max-h-[92vh] md:max-w-lg md:overflow-hidden md:rounded-[32px] md:border md:border-[#DDD8DF] md:shadow-[0_24px_70px_rgba(31,31,31,0.18)]">
+      <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-white md:h-auto md:min-h-[640px] md:max-h-[92dvh] md:max-w-lg md:rounded-[32px] md:border md:border-[#DDD8DF] md:shadow-[0_24px_70px_rgba(31,31,31,0.18)]">
         {/* Top bar — only shown cleanly inside stepper & login OTP */}
         {(mode === 'register' && signupStep !== 'success') || (mode === 'login' && loginStep === 'otp') ? (
           <div className="sticky top-0 z-20 shrink-0 border-b border-[#E8E5EC] bg-white/95 px-4 pb-3 pt-header-safe backdrop-blur-md sm:px-5 md:pt-3">
@@ -707,7 +709,7 @@ export function AuthFlowPage() {
 
         {/* LOGIN — MOBILE LANDING (Uncropped 16:9 Telehealth Hero + Clear Brand Seal) */}
         {mode === 'login' && loginStep === 'mobile' && (
-          <div className="flex flex-1 flex-col justify-between overflow-y-auto animate-page-in">
+          <div className="flex min-h-0 flex-1 flex-col justify-between overflow-y-auto overscroll-contain animate-page-in">
             <div>
               {/* Clean Header Row clear of artwork */}
               <div className="flex items-center justify-between px-4 pb-3 pt-header-safe sm:px-5 md:pt-3">
@@ -827,7 +829,7 @@ export function AuthFlowPage() {
 
         {/* OTP SCREEN (shared clean look for Login & Signup Step 3) */}
         {((mode === 'login' && loginStep === 'otp') || (mode === 'register' && signupStep === 'otp')) && (
-          <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-6 animate-page-in">
+          <div className="flex min-h-0 flex-1 flex-col justify-between overflow-y-auto overscroll-contain px-6 py-6 animate-page-in">
             <div className="space-y-6">
               <div>
                 <h1 className="text-2xl font-extrabold text-[#1F1F1F]">
@@ -905,7 +907,7 @@ export function AuthFlowPage() {
 
         {/* CREATE ACCOUNT — STEP 1: INTRO */}
         {mode === 'register' && signupStep === 'intro' && (
-          <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-5 animate-page-in">
+          <div className="flex min-h-0 flex-1 flex-col justify-between overflow-y-auto overscroll-contain px-6 py-5 animate-page-in">
             <div className="space-y-4">
               {/* Page-Specific Seamless 16:9 Account Creation Illustration */}
               <div className="relative w-full bg-white">
@@ -993,7 +995,7 @@ export function AuthFlowPage() {
 
         {/* CREATE ACCOUNT — STEP 2: PHONE */}
         {mode === 'register' && signupStep === 'phone' && (
-          <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-6 animate-page-in">
+          <div className="flex min-h-0 flex-1 flex-col justify-between overflow-y-auto overscroll-contain px-6 py-6 animate-page-in">
             <div className="space-y-5">
               <div>
                 <h1 className="text-2xl font-extrabold text-[#1F1F1F]">
@@ -1034,7 +1036,7 @@ export function AuthFlowPage() {
 
         {/* CREATE ACCOUNT — STEP 4: PRIOR CALLER */}
         {mode === 'register' && signupStep === 'prior_caller' && (
-          <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-6 animate-page-in">
+          <div className="flex min-h-0 flex-1 flex-col justify-between overflow-y-auto overscroll-contain px-6 py-6 animate-page-in">
             <div className="space-y-6">
               <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E4ECF7] text-[#274978]">
                 <Phone className="h-7 w-7" />
@@ -1089,7 +1091,7 @@ export function AuthFlowPage() {
 
         {/* CREATE ACCOUNT — SAFE MATCH NOTICE */}
         {mode === 'register' && signupStep === 'match_notice' && (
-          <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-6 animate-page-in">
+          <div className="flex min-h-0 flex-1 flex-col justify-between overflow-y-auto overscroll-contain px-6 py-6 animate-page-in">
             <div className="space-y-5">
               <div className="flex items-start gap-3 rounded-2xl border border-[#E5D2AE] bg-[#F6EBD4] p-4 text-[#5E4111]">
                 <AlertCircle className="mt-0.5 h-6 w-6 shrink-0 text-[#7A561A]" />
@@ -1316,7 +1318,7 @@ export function AuthFlowPage() {
 
         {/* CREATE ACCOUNT — STEP 6: CHOOSE HEALTH MODULES (real optional personalization) */}
         {mode === 'register' && signupStep === 'modules' && (
-          <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-5 animate-page-in">
+          <div className="flex min-h-0 flex-1 flex-col justify-between overflow-y-auto overscroll-contain px-6 py-5 animate-page-in">
             <div className="space-y-4">
               <div>
                 <h1 className="text-2xl font-extrabold text-[#1F1F1F]">

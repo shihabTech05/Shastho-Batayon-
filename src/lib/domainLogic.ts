@@ -1,13 +1,17 @@
 import type {
   ChatConversation,
+  DeliveryData,
   DirectoryItem,
   ExtractedField,
+  FamilyDependent,
   FamilyInvitation,
   FeedItem,
   Language,
+  LocalizedText,
   LocationSelection,
   ModuleId,
   ModuleState,
+  PregnancyData,
   ReminderSetting,
   SearchCategory,
   ShareSession,
@@ -1238,4 +1242,278 @@ export function reconcileDeletedReportInSnapshot<
       ? revokeShareSessionsForDeletedReport(snapshot.shareSessions, reportId, personId, nowIso)
       : snapshot.shareSessions,
   };
+}
+
+export type CyclePhase = 'menstrual' | 'follicular' | 'ovulation' | 'luteal';
+
+export interface CycleWeekDay {
+  iso: string;
+  dayNum: number;
+  weekdayIndex: number; // 0 = Sun .. 6 = Sat
+  cycleDay: number | null;
+  isToday: boolean;
+  isPeriod: boolean;
+  isFertile: boolean;
+  isPredictedNext: boolean;
+}
+
+export interface CycleRingDot {
+  day: number;
+  phase: CyclePhase;
+  isCurrentDay: boolean;
+  isOvulationDay: boolean;
+  isPredictedNext: boolean;
+}
+
+export interface CycleVisualSummary {
+  cycleDay: number;
+  cycleLength: number;
+  periodLength: number;
+  daysUntilNext: number;
+  nextPeriodDate: string | null;
+  ovulationDay: number;
+  fertileStartDay: number;
+  fertileEndDay: number;
+  daysUntilOvulation: number;
+  phase: CyclePhase;
+  phaseLabel: LocalizedText;
+  phaseShortLabel: LocalizedText;
+  phaseDescription: LocalizedText;
+  phaseTips: LocalizedText[];
+  pregnancyChanceLabel: LocalizedText;
+  weekStrip: CycleWeekDay[];
+  ringDots: CycleRingDot[];
+}
+
+export function getCycleVisualSummary(
+  lastPeriodStart: string,
+  cycleLengthRaw: number,
+  periodLengthRaw: number,
+  todayIso: string = localTodayIso()
+): CycleVisualSummary {
+  const cycleLength = Math.max(20, Math.min(45, Math.round(Number(cycleLengthRaw) || 28)));
+  const periodLength = Math.max(2, Math.min(10, Math.round(Number(periodLengthRaw) || 5)));
+
+  const hasStart = isValidRealDateIso(lastPeriodStart);
+  const effectiveToday = isValidRealDateIso(todayIso) ? todayIso : localTodayIso();
+  const rawDiff = hasStart ? (diffDaysIso(lastPeriodStart, effectiveToday) ?? 0) : 0;
+  // Normalize into current 1..cycleLength cycle day even if last period was >1 cycle ago
+  const zeroBased = ((rawDiff % cycleLength) + cycleLength) % cycleLength;
+  const cycleDay = hasStart ? zeroBased + 1 : 1;
+
+  const ovulationDay = Math.max(periodLength + 2, Math.min(cycleLength - 8, cycleLength - 14));
+  const fertileStartDay = Math.max(periodLength + 1, ovulationDay - 4);
+  const fertileEndDay = Math.min(cycleLength - 1, ovulationDay + 1);
+
+  const daysUntilNext = hasStart
+    ? cycleDay === 1 && rawDiff >= cycleLength
+      ? 0
+      : cycleLength - cycleDay + 1
+    : cycleLength;
+  const nextPeriodDate = hasStart
+    ? addDaysIso(effectiveToday, daysUntilNext % cycleLength || cycleLength)
+    : null;
+
+  const daysUntilOvulation =
+    cycleDay <= ovulationDay ? ovulationDay - cycleDay : cycleLength - cycleDay + ovulationDay;
+
+  const phaseForDay = (day: number): CyclePhase => {
+    if (day <= periodLength) return 'menstrual';
+    if (day >= fertileStartDay && day <= fertileEndDay) return 'ovulation';
+    if (day < fertileStartDay) return 'follicular';
+    return 'luteal';
+  };
+
+  const phase = phaseForDay(cycleDay);
+
+  const phaseMeta: Record<
+    CyclePhase,
+    {
+      label: LocalizedText;
+      shortLabel: LocalizedText;
+      desc: LocalizedText;
+      chance: LocalizedText;
+      tips: LocalizedText[];
+    }
+  > = {
+    menstrual: {
+      label: { bn: 'মাসিক / রজঃস্রাব ধাপ', en: 'Menstrual Phase' },
+      shortLabel: { bn: 'পিরিয়ড', en: 'Period' },
+      desc: {
+        bn: 'এই সময়ে শরীর বিশ্রাম ও পর্যাপ্ত তরল চায়। হালকা গরম সেঁক ও পুষ্টিকর খাবার স্বস্তি দিতে পারে।',
+        en: 'Your body benefits from gentle rest, fluids, and warmth during bleeding days.',
+      },
+      chance: { bn: 'কম সম্ভাবনা', en: 'Low chance' },
+      tips: [
+        { bn: 'আয়রনসমৃদ্ধ খাবার (পালংশাক, ডাল, খেজুর) ও পর্যাপ্ত পানি খান।', en: 'Include iron-rich foods (lentils, greens, dates) and stay hydrated.' },
+        { bn: 'পরিষ্কার স্যানিটারি প্যাড/কাপড় প্রতি ৪–৬ ঘণ্টায় পরিবর্তন করুন।', en: 'Change sanitary protection regularly every 4–6 hours for hygiene.' },
+        { bn: 'তীব্র ব্যথা বা অস্বাভাবিক বেশি রক্তপাত হলে চিকিৎসকের পরামর্শ নিন।', en: 'Consult a doctor if cramps are severe or bleeding is unusually heavy.' },
+      ],
+    },
+    follicular: {
+      label: { bn: 'ফলিকুলার ধাপ (পুনর্গঠন)', en: 'Follicular Phase' },
+      shortLabel: { bn: 'পুনর্গঠন', en: 'Follicular' },
+      desc: {
+        bn: 'পিরিয়ড শেষে শক্তি ধীরে ধীরে বাড়ে। হালকা হাঁটা ও সুষম খাবার এই সময়ে খুব উপকারী।',
+        en: 'Energy typically rises after bleeding ends; balanced meals and light walks feel supportive.',
+      },
+      chance: { bn: 'কম–মাঝারি সম্ভাবনা', en: 'Low–moderate chance' },
+      tips: [
+        { bn: 'প্রতিদিন সকালের নাস্তায় প্রোটিন ও মৌসুমি ফল রাখুন।', en: 'Add protein and seasonal fruits to daily meals for steady energy.' },
+        { bn: 'নিয়মিত ২০–৩০ মিনিট হালকা হাঁটা বা স্ট্রেচিং করুন।', en: 'Aim for 20–30 minutes of comfortable walking or stretching.' },
+        { bn: 'যথেষ্ট ঘুম (৭–৮ ঘণ্টা) হরমোনের ভারসাম্যে সাহায্য করে।', en: 'Aim for 7–8 hours of sleep to support steady cycle rhythms.' },
+      ],
+    },
+    ovulation: {
+      label: { bn: 'ডিম্বস্ফোটন ও উর্বর সময়', en: 'Fertile / Ovulation Window' },
+      shortLabel: { bn: 'উর্বর সময়', en: 'Fertile' },
+      desc: {
+        bn: 'চক্রের আনুমানিক উর্বর ধাপ। মনে রাখবেন — এটি কেবল হিসাবভিত্তিক ধারণা, গর্ভনিরোধক নয়।',
+        en: 'Estimated fertile window based on average length — not a medical guarantee or contraception.',
+      },
+      chance: { bn: 'তুলনামূলক বেশি (আনুমানিক)', en: 'Higher (estimate)' },
+      tips: [
+        { bn: 'পর্যাপ্ত পানি পান করুন ও তাজা শাকসবজি খান।', en: 'Drink plenty of water and enjoy fresh vegetables.' },
+        { bn: 'শরীরের সামান্য পরিবর্তন (তাপমাত্রা বা হালকা টান) নোট করে রাখুন।', en: 'Log mild body changes, mood shifts, or notes for future visits.' },
+        { bn: 'পরিবার পরিকল্পনা বা স্বাস্থ্য জিজ্ঞাসায় চিকিৎসক বা ১৬২৬৩-এর পরামর্শ নিন।', en: 'For family planning advice, consult a clinician or call 16263.' },
+      ],
+    },
+    luteal: {
+      label: { bn: 'লুটিয়াল ধাপ (পিরিয়ড পূর্ববর্তী)', en: 'Luteal Phase' },
+      shortLabel: { bn: 'লুটিয়াল', en: 'Luteal' },
+      desc: {
+        bn: 'পরবর্তী পিরিয়ডের আগে হালকা ক্লান্তি, মেজাজের ওঠানামা বা পেট ফাঁপা হতে পারে।',
+        en: 'Mild fatigue, bloating, or mood shifts can occur in the days leading up to a period.',
+      },
+      chance: { bn: 'কম সম্ভাবনা', en: 'Low chance' },
+      tips: [
+        { bn: 'অতিরিক্ত লবণ, ভাজাপোড়া ও ক্যাফেইন কিছুটা কমানো আরামদায়ক হতে পারে।', en: 'Reducing excess salt, fried foods, and caffeine can ease bloating.' },
+        { bn: 'মন খারাপ বা অস্থির লাগলে পর্যাপ্ত বিশ্রাম ও হালকা শ্বাস-প্রশ্বাস নিন।', en: 'Prioritize rest and calm breathing if mood feels low or anxious.' },
+        { bn: 'সম্ভাব্য তারিখের জন্য প্রয়োজনীয় স্বাস্থ্য সামগ্রী হাতের কাছে রাখুন।', en: 'Keep menstrual hygiene supplies handy as the estimated date nears.' },
+      ],
+    },
+  };
+
+  const currentMeta = phaseMeta[phase];
+
+  const weekStrip: CycleWeekDay[] = [];
+  for (let offset = -3; offset <= 3; offset++) {
+    const iso = addDaysIso(effectiveToday, offset) || effectiveToday;
+    const [yy, mm, dd] = iso.split('-').map(Number);
+    const weekdayIndex = new Date(yy, mm - 1, dd).getDay();
+    const dDiff = hasStart ? diffDaysIso(lastPeriodStart, iso) : null;
+    const dCycleDay = dDiff !== null ? (((dDiff % cycleLength) + cycleLength) % cycleLength) + 1 : null;
+    const dPhase = dCycleDay ? phaseForDay(dCycleDay) : null;
+    weekStrip.push({
+      iso,
+      dayNum: dd,
+      weekdayIndex,
+      cycleDay: dCycleDay,
+      isToday: offset === 0,
+      isPeriod: dPhase === 'menstrual',
+      isFertile: dPhase === 'ovulation',
+      isPredictedNext: dCycleDay === 1 && dDiff !== null && dDiff > 0,
+    });
+  }
+
+  const ringDots: CycleRingDot[] = [];
+  for (let day = 1; day <= cycleLength; day++) {
+    ringDots.push({
+      day,
+      phase: phaseForDay(day),
+      isCurrentDay: day === cycleDay,
+      isOvulationDay: day === ovulationDay,
+      isPredictedNext: day === cycleLength,
+    });
+  }
+
+  return {
+    cycleDay,
+    cycleLength,
+    periodLength,
+    daysUntilNext: daysUntilNext > cycleLength ? daysUntilNext - cycleLength : daysUntilNext,
+    nextPeriodDate,
+    ovulationDay,
+    fertileStartDay,
+    fertileEndDay,
+    daysUntilOvulation,
+    phase,
+    phaseLabel: currentMeta.label,
+    phaseShortLabel: currentMeta.shortLabel,
+    phaseDescription: currentMeta.desc,
+    phaseTips: currentMeta.tips,
+    pregnancyChanceLabel: currentMeta.chance,
+    weekStrip,
+    ringDots,
+  };
+}
+
+export function getEligibleCaregiverDependents(
+  dependents: FamilyDependent[],
+  moduleId: ModuleId
+): FamilyDependent[] {
+  if (moduleId === 'MOD-02' || moduleId === 'MOD-04' || moduleId === 'MOD-05') {
+    return dependents.filter((d) => d.sex === 'female');
+  }
+  return dependents;
+}
+
+export function canTrackModuleForPerson(
+  userSex: UserProfile['sex'],
+  moduleId: ModuleId,
+  personId: string,
+  dependents: FamilyDependent[]
+): boolean {
+  if (personId === 'self') {
+    return isModuleApplicableForUser(moduleId, userSex);
+  }
+  const eligible = getEligibleCaregiverDependents(dependents, moduleId);
+  return eligible.some((d) => d.id === personId);
+}
+
+export function createEmptyPeriodData(): ModuleState['period'] {
+  return {
+    lastPeriodStart: '',
+    cycleLength: 28,
+    periodLength: 5,
+    logs: [],
+  };
+}
+
+export function createEmptyPregnancyData(): PregnancyData {
+  return {
+    edd: '',
+    isClinicianConfirmed: false,
+    notes: '',
+    appointments: [],
+  };
+}
+
+export function createEmptyDeliveryData(): DeliveryData {
+  return {
+    edd: '',
+    preferredFacility: '',
+    emergencyContact: '16263',
+    reusedFromPregnancy: false,
+    checklist: [
+      { id: 'dc-1', label: { bn: 'প্রয়োজনীয় মেডিকেল রিপোর্ট ও আইডি কার্ড', en: 'Medical reports and ID card' }, done: false },
+      { id: 'dc-2', label: { bn: 'মা ও নবজাতকের পরিষ্কার কাপড়', en: 'Clean clothes for mother and baby' }, done: false },
+      { id: 'dc-3', label: { bn: 'জরুরি অ্যাম্বুলেন্স ও ১৬২৬৩ নম্বর সংরক্ষণ', en: 'Save ambulance and 16263 numbers' }, done: false },
+    ],
+  };
+}
+
+export function getPeriodDataForPerson(moduleState: ModuleState, personId: string): ModuleState['period'] {
+  if (personId === 'self') return moduleState.period;
+  return moduleState.periodByPerson?.[personId] || createEmptyPeriodData();
+}
+
+export function getPregnancyDataForPerson(moduleState: ModuleState, personId: string): PregnancyData {
+  if (personId === 'self') return moduleState.pregnancy;
+  return moduleState.pregnancyByPerson?.[personId] || createEmptyPregnancyData();
+}
+
+export function getDeliveryDataForPerson(moduleState: ModuleState, personId: string): DeliveryData {
+  if (personId === 'self') return moduleState.delivery;
+  return moduleState.deliveryByPerson?.[personId] || createEmptyDeliveryData();
 }

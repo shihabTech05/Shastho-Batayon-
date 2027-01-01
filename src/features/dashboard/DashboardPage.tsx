@@ -3,15 +3,19 @@ import {
   Ambulance,
   ArrowDown,
   ArrowUp,
+  Baby,
   Bell,
   BellOff,
   Building2,
   CheckCircle2,
   ChevronRight,
+  Droplets,
+  HeartPulse,
   Info,
   Pill,
   SlidersHorizontal,
   Stethoscope,
+  UserPlus,
 } from 'lucide-react';
 import { ModuleIcon } from '../../components/ui/Icons';
 import {
@@ -31,9 +35,10 @@ import {
   computePregnancyProgress,
   estimateNextPeriodDate,
   getApplicableModuleIds,
+  getEligibleCaregiverDependents,
   getPersonReminderSetting,
 } from '../../lib/domainLogic';
-import { formatDate, formatDigits, pickText, t } from '../../lib/i18n';
+import { formatDate, formatDigits, formatRelationship, pickText, t } from '../../lib/i18n';
 import type { ModuleId, SearchCategory } from '../../types';
 
 export function DashboardPage() {
@@ -707,6 +712,113 @@ export function DashboardPage() {
           </div>
         </section>
       )}
+
+      {/* Conditional Caregiver / Spouse Trackers (keeps male personal MOD-02 separate while enabling wife/female family tracking) */}
+      {(user?.sex === 'male' || getEligibleCaregiverDependents(dependents, 'MOD-04').length > 0) && (() => {
+        const femaleDeps = getEligibleCaregiverDependents(dependents, 'MOD-04');
+        const primaryWife = femaleDeps.find((d) => d.relationship === 'spouse') || femaleDeps[0] || null;
+        return (
+          <section className="space-y-3" data-testid="caregiver-trackers-section">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-[#1F1F1F]">
+                {user?.sex === 'male'
+                  ? language === 'bn'
+                    ? 'স্ত্রী ও পরিবারের যত্ন ট্র্যাকার'
+                    : "Wife & Family Care Trackers"
+                  : language === 'bn'
+                  ? 'পরিবারের সদস্যের ট্র্যাকার'
+                  : 'Family Member Trackers'}
+              </h2>
+              {primaryWife && (
+                <span className="truncate text-xs font-semibold text-[#52555A]">
+                  {primaryWife.name} ({formatRelationship(primaryWife.relationship, language)})
+                </span>
+              )}
+            </div>
+
+            {primaryWife ? (
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <button
+                  type="button"
+                  onClick={() => openModule('MOD-02', primaryWife.id)}
+                  className="flex min-h-[68px] items-center gap-3 rounded-2xl border border-[#E6DCEB] bg-[#F5F1F8] p-3.5 text-left transition-colors hover:bg-[#ECE5F1] cursor-pointer"
+                >
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#7A3F93] shadow-xs">
+                    <Droplets className="h-5 w-5" strokeWidth={2.2} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-bold text-[#1F1F1F]">
+                      {language === 'bn' ? 'পিরিয়ড ট্র্যাকার' : 'Period Tracker'}
+                    </span>
+                    <span className="block truncate text-xs font-medium text-[#6C517A]">
+                      {language === 'bn' ? `${primaryWife.name}-এর জন্য` : `For ${primaryWife.name}`}
+                    </span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openModule('MOD-04', primaryWife.id)}
+                  className="flex min-h-[68px] items-center gap-3 rounded-2xl border border-[#EBD2CC] bg-[#F9EFEC] p-3.5 text-left transition-colors hover:bg-[#F3E2DD] cursor-pointer"
+                >
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#A63A32] shadow-xs">
+                    <HeartPulse className="h-5 w-5" strokeWidth={2.2} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-bold text-[#1F1F1F]">
+                      {language === 'bn' ? 'গর্ভাবস্থা ট্র্যাকার' : 'Pregnancy Tracker'}
+                    </span>
+                    <span className="block truncate text-xs font-medium text-[#7A3B35]">
+                      {language === 'bn' ? `${primaryWife.name}-এর জন্য` : `For ${primaryWife.name}`}
+                    </span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openModule('MOD-05', primaryWife.id)}
+                  className="flex min-h-[68px] items-center gap-3 rounded-2xl border border-[#E5D2AE] bg-[#F8F1E1] p-3.5 text-left transition-colors hover:bg-[#F0E5CC] cursor-pointer"
+                >
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#7A561A] shadow-xs">
+                    <Baby className="h-5 w-5" strokeWidth={2.2} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-bold text-[#1F1F1F]">
+                      {language === 'bn' ? 'ডেলিভারি প্রস্তুতি' : 'Delivery Alerts'}
+                    </span>
+                    <span className="block truncate text-xs font-medium text-[#7A561A]">
+                      {language === 'bn' ? `${primaryWife.name}-এর জন্য` : `For ${primaryWife.name}`}
+                    </span>
+                  </span>
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3 rounded-2xl border border-[#DCE5F0] bg-[#F4F8FC] p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-0.5">
+                  <div className="text-sm font-bold text-[#1F1F1F]">
+                    {language === 'bn'
+                      ? 'স্ত্রীর গর্ভাবস্থা বা পিরিয়ড ট্র্যাকার যুক্ত করুন'
+                      : "Set up your wife's pregnancy or period tracker"}
+                  </div>
+                  <p className="text-xs font-medium text-[#52555A]">
+                    {language === 'bn'
+                      ? 'স্ত্রী বা নারী সদস্যের প্রোফাইল যুক্ত করলে তার রেকর্ড সম্পূর্ণ আলাদা রেখে একই চার্ট ও তথ্য দেখতে পারবেন।'
+                      : 'Add your wife or a female family member to view the exact same charts and insights in a separate record.'}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  onClick={() => openModule('MOD-04')}
+                  className="shrink-0"
+                >
+                  <UserPlus className="h-4 w-4" />
+                  <span>{language === 'bn' ? 'স্ত্রী যুক্ত করুন' : 'Add wife'}</span>
+                </Button>
+              </div>
+            )}
+          </section>
+        );
+      })()}
 
       {/* Quick Care Row (routes to real SearchPage categories) */}
       <section className="space-y-3">

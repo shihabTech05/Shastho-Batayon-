@@ -69,6 +69,14 @@
     line-height: 1.5;
   }
 
+  /* Global scroll lock for modals, bottom sheets, auth dialog, and full-screen mobile editors.
+     Explicitly overrides overflow-x: clip on both html and body so no background scrollbar shows. */
+  html.sb-scroll-locked,
+  html.sb-scroll-locked body {
+    overflow: hidden !important;
+    overscroll-behavior: none;
+  }
+
   /* High-contrast accessible focus ring for keyboard & screen-reader users */
   :focus-visible {
     outline: 3px solid #064E7B;

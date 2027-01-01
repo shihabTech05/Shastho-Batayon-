@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, ArrowLeft, Inbox, Loader2, RefreshCw, X } from 'lucide-react';
 
 function isBnDocument(): boolean {
@@ -259,6 +259,69 @@ const SM_MAX_WIDTH: Record<string, string> = {
   'max-w-2xl': 'sm:max-w-2xl',
 };
 
+let scrollLockCount = 0;
+let savedHtmlStyle = { overflow: '', overflowY: '', overscrollBehavior: '' };
+let savedBodyStyle = { overflow: '', overflowY: '', overscrollBehavior: '', paddingRight: '' };
+
+function acquireBodyScrollLock() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+  if (scrollLockCount === 0) {
+    const html = document.documentElement;
+    const body = document.body;
+    savedHtmlStyle = {
+      overflow: html.style.overflow,
+      overflowY: html.style.overflowY,
+      overscrollBehavior: html.style.overscrollBehavior,
+    };
+    savedBodyStyle = {
+      overflow: body.style.overflow,
+      overflowY: body.style.overflowY,
+      overscrollBehavior: body.style.overscrollBehavior,
+      paddingRight: body.style.paddingRight,
+    };
+    const scrollbarWidth = window.innerWidth - html.clientWidth;
+    html.classList.add('sb-scroll-locked');
+    html.style.overflow = 'hidden';
+    html.style.overflowY = 'hidden';
+    html.style.overscrollBehavior = 'none';
+    body.style.overflow = 'hidden';
+    body.style.overflowY = 'hidden';
+    body.style.overscrollBehavior = 'none';
+    if (scrollbarWidth > 0) {
+      const currentPadding = parseFloat(window.getComputedStyle(body).paddingRight) || 0;
+      body.style.paddingRight = `${currentPadding + scrollbarWidth}px`;
+    }
+  }
+  scrollLockCount += 1;
+}
+
+function releaseBodyScrollLock() {
+  if (typeof document === 'undefined') return;
+  scrollLockCount = Math.max(0, scrollLockCount - 1);
+  if (scrollLockCount === 0) {
+    const html = document.documentElement;
+    const body = document.body;
+    html.classList.remove('sb-scroll-locked');
+    html.style.overflow = savedHtmlStyle.overflow;
+    html.style.overflowY = savedHtmlStyle.overflowY;
+    html.style.overscrollBehavior = savedHtmlStyle.overscrollBehavior;
+    body.style.overflow = savedBodyStyle.overflow;
+    body.style.overflowY = savedBodyStyle.overflowY;
+    body.style.overscrollBehavior = savedBodyStyle.overscrollBehavior;
+    body.style.paddingRight = savedBodyStyle.paddingRight;
+  }
+}
+
+export function useBodyScrollLock(locked: boolean) {
+  useEffect(() => {
+    if (!locked) return;
+    acquireBodyScrollLock();
+    return () => {
+      releaseBodyScrollLock();
+    };
+  }, [locked]);
+}
+
 export function Modal({
   open,
   onClose,
@@ -288,11 +351,11 @@ export function Modal({
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
+  useBodyScrollLock(open);
+
   useEffect(() => {
     if (!open) return;
     previousFocusRef.current = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
 
     const getFocusable = (): HTMLElement[] => {
       const root = panelRef.current;
@@ -347,7 +410,6 @@ export function Modal({
     return () => {
       window.clearTimeout(focusTimer);
       document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
       const prev = previousFocusRef.current;
       if (prev && typeof prev.focus === 'function' && document.contains(prev)) {
         prev.focus();
@@ -361,7 +423,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#1F1F1F]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4 animate-fade-in"
+      className="fixed inset-0 z-50 flex items-end justify-center overflow-hidden overscroll-none bg-[#1F1F1F]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4 animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -413,7 +475,7 @@ export function Modal({
         </div>
 
         {/* Scrollable body */}
-        <div className={`flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 ${bodyClassName}`}>
+        <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 ${bodyClassName}`}>
           {children}
         </div>
 
@@ -491,11 +553,27 @@ export function EditorPageShell({
 }) {
   const backLabel = isBnDocument() ? 'পেছনে যান' : 'Back';
   const closeLabel = isBnDocument() ? 'বন্ধ করুন' : 'Close';
+  const [isMobileOverlay, setIsMobileOverlay] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 767px)').matches
+      : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => setIsMobileOverlay(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
+
+  useBodyScrollLock(isMobileOverlay);
 
   return (
     <div
       data-testid="editor-page-shell"
-      className={`fixed inset-0 z-40 flex flex-col bg-[#F5F7FB] animate-page-in md:static md:z-auto md:mx-auto md:h-[calc(100dvh-7.5rem)] md:w-full ${maxWidth} md:overflow-hidden md:rounded-3xl md:border md:border-[#E0DDE3] md:bg-[#F5F7FB] md:shadow-xs`}
+      className={`fixed inset-0 z-40 flex flex-col overflow-hidden overscroll-none bg-[#F5F7FB] animate-page-in md:static md:z-auto md:mx-auto md:h-[calc(100dvh-7.5rem)] md:w-full ${maxWidth} md:overflow-hidden md:rounded-3xl md:border md:border-[#E0DDE3] md:bg-[#F5F7FB] md:shadow-xs`}
     >
       {/* Top Bar: Back + Header + Optional Cross only */}
       <header className="flex shrink-0 items-center justify-between gap-2.5 border-b border-[#E0DDE3] bg-white px-4 pb-3 pt-header-safe shadow-[0_1px_2px_rgba(31,31,31,0.04)] sm:px-5 md:py-3">
@@ -525,7 +603,7 @@ export function EditorPageShell({
       </header>
 
       {/* Scrollable Middle Content Body */}
-      <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 sm:py-5">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 sm:py-5">
         {children}
       </div>
 

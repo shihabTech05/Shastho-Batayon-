@@ -10,6 +10,7 @@ import {
 } from '../data/fixtures';
 import {
   applyConflictResolution,
+  canTrackModuleForPerson,
   countUniqueSucceededSyncOps,
   enqueueDeduplicatedSync,
   extractReportFixture,
@@ -222,11 +223,13 @@ interface AppContextValue {
   route: AppRoute;
   activeTab: MainTab;
   activeModuleId: ModuleId | null;
+  activeCaregiverTarget: { moduleId: ModuleId; personId: string } | null;
+  setActiveCaregiverTarget: (target: { moduleId: ModuleId; personId: string } | null) => void;
   activeDoctorSessionId: string | null;
   navigateTab: (tab: MainTab) => void;
   navigateTo: (route: AppRoute) => void;
   goBack: () => void;
-  openModule: (id: ModuleId) => void;
+  openModule: (id: ModuleId, caregiverPersonId?: string) => void;
   openSearchWith: (category: SearchCategory | 'all', query?: string) => void;
   openDoctorView: (sessionId: string) => void;
 
@@ -443,6 +446,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Track ownerId, user sex, and monotonic owner epoch to prevent stale async completions across account switches
   const activeOwnerIdRef = useRef<string | null>(user?.id || null);
   const activeUserSexRef = useRef<UserProfile['sex'] | null>(user?.sex || null);
+  const dependentsRef = useRef<FamilyDependent[]>(dependents);
+  const [activeCaregiverTarget, setActiveCaregiverTarget] = useState<{
+    moduleId: ModuleId;
+    personId: string;
+  } | null>(null);
   const ownerEpochRef = useRef(0);
   const syncRunTokenRef = useRef(0);
   const getOwnerEpoch = useCallback(() => ownerEpochRef.current, []);
@@ -450,6 +458,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     activeUserSexRef.current = user?.sex || null;
   }, [user?.sex]);
+
+  useEffect(() => {
+    dependentsRef.current = dependents;
+  }, [dependents]);
+
+  useEffect(() => {
+    setActiveCaregiverTarget(null);
+  }, [user?.id]);
 
   // Persist global UI preferences
   useEffect(() => {
@@ -615,16 +631,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [user]);
 
   const openModule = useCallback(
-    (id: ModuleId) => {
-      if (!isModuleAllowedForSex(id, activeUserSexRef.current)) {
+    (id: ModuleId, caregiverPersonId?: string) => {
+      const targetPersonId = caregiverPersonId || 'self';
+      const userSex = activeUserSexRef.current || 'female';
+      const isCaregiverAuthorized =
+        targetPersonId !== 'self' &&
+        canTrackModuleForPerson(userSex, id, targetPersonId, dependentsRef.current);
+
+      if (targetPersonId !== 'self' && !isCaregiverAuthorized) {
         showToast(
           language === 'bn'
-            ? 'প্রোফাইল তথ্য অনুযায়ী এই মডিউলটি প্রযোজ্য নয়।'
-            : 'This module is not applicable for your profile.',
+            ? 'নির্বাচিত পরিবারের সদস্যের জন্য এই মডিউলটি প্রযোজ্য নয়।'
+            : 'This module is not applicable for the selected family member.',
           'info'
         );
         return;
       }
+
+      if (targetPersonId === 'self' && !isModuleAllowedForSex(id, activeUserSexRef.current)) {
+        showToast(
+          language === 'bn'
+            ? 'ব্যক্তিগত প্রোফাইলে এই মডিউলটি প্রযোজ্য নয় — স্ত্রী বা পরিবারের সদস্য যুক্ত করে ট্র্যাক করুন।'
+            : 'Not applicable to your personal profile — add a spouse or family member to track for them.',
+          'info'
+        );
+        return;
+      }
+
+      setActiveCaregiverTarget(targetPersonId !== 'self' ? { moduleId: id, personId: targetPersonId } : null);
       setSplashOpen(false);
       const entry = id === 'MOD-07' ? makeRouteEntry('family', 'MOD-07') : makeRouteEntry('module_detail', id);
       setRouteStack((prev) => pushRouteEntry(prev, entry, Boolean(activeOwnerIdRef.current)));
@@ -1348,6 +1382,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       route,
       activeTab,
       activeModuleId,
+      activeCaregiverTarget,
+      setActiveCaregiverTarget,
       activeDoctorSessionId,
       navigateTab,
       navigateTo,
@@ -1420,6 +1456,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       feedItems: INITIAL_FEED_ITEMS,
     }),
     [
+      activeCaregiverTarget,
       activeConversationId,
       activeDoctorSessionId,
       activeModuleId,

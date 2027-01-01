@@ -151,10 +151,19 @@ export interface VaccinationEntry {
   source: LocalizedText;
 }
 
+export type PeriodMood = 'calm' | 'happy' | 'tired' | 'anxious' | 'sad';
+export type PeriodSymptom = 'headache' | 'cramps' | 'bloating' | 'backache' | 'fatigue' | 'acne';
+export type PeriodFlowLevel = 'light' | 'medium' | 'heavy';
+export type PeriodSpottingLevel = 'none' | 'light' | 'heavy';
+
 export interface PeriodLogEntry {
   id: string;
   startDate: string;
   endDate?: string;
+  mood?: PeriodMood;
+  symptoms?: PeriodSymptom[];
+  flow?: PeriodFlowLevel;
+  spotting?: PeriodSpottingLevel;
   notes?: string;
 }
 
@@ -215,6 +224,9 @@ export interface ModuleState {
     selectedChildId: string | null;
     profiles: ChildProfile[];
   };
+  periodByPerson?: Record<string, ModuleState['period']>;
+  pregnancyByPerson?: Record<string, PregnancyData>;
+  deliveryByPerson?: Record<string, DeliveryData>;
 }
 
 export type FamilyPermissionScope = 'view_basic' | 'view_reports' | 'view_reminders';
