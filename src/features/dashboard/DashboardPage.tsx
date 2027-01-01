@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Ambulance,
   ArrowDown,
@@ -79,6 +79,16 @@ export function DashboardPage() {
     const missing = applicableIds.filter((id) => !base.includes(id));
     return [...base, ...missing];
   }, [applicableIds, moduleState.moduleOrder]);
+
+  const [draftEnabledModules, setDraftEnabledModules] = useState<ModuleId[]>(moduleState.enabledModules);
+  const [draftModuleOrder, setDraftModuleOrder] = useState<ModuleId[]>(orderedIds);
+
+  useEffect(() => {
+    if (manageOpen) {
+      setDraftEnabledModules(moduleState.enabledModules);
+      setDraftModuleOrder(orderedIds);
+    }
+  }, [manageOpen, moduleState.enabledModules, orderedIds]);
 
   const visibleEnabled = orderedIds.filter((id) => moduleState.enabledModules.includes(id));
 
@@ -180,70 +190,95 @@ export function DashboardPage() {
     visibleEnabled,
   ]);
 
-  const toggleModule = (id: ModuleId, enabled: boolean) => {
-    const alreadySetup = Boolean(moduleState.setupDone[id]);
-    setModuleState((prev) => {
-      const exists = prev.enabledModules.includes(id);
-      const nextEnabled = enabled
-        ? exists
-          ? prev.enabledModules
-          : [...prev.enabledModules, id]
-        : prev.enabledModules.filter((m) => m !== id);
-      return {
-        ...prev,
-        enabledModules: nextEnabled,
-      };
+  const toggleDraftModule = (id: ModuleId, enabled: boolean) => {
+    setDraftEnabledModules((prev) => {
+      const exists = prev.includes(id);
+      if (enabled) return exists ? prev : [...prev, id];
+      return prev.filter((m) => m !== id);
     });
-    if (isOffline) {
-      queueSyncChange({
-        entityType: 'module',
-        entityId: id,
-        fieldKey: 'other',
-        localPayload: { action: 'toggle_module', enabled },
-        localValue: String(enabled),
-        summary: {
-          bn: `${MODULE_META[id].title.bn} পছন্দ পরিবর্তন`,
-          en: `${MODULE_META[id].title.en} preference updated`,
-        },
-      });
-    }
-    showToast(
-      enabled
-        ? language === 'bn'
-          ? `${pickText(MODULE_META[id].title, language)} চালু হয়েছে`
-          : `${pickText(MODULE_META[id].title, language)} enabled`
-        : language === 'bn'
-        ? `${pickText(MODULE_META[id].title, language)} লুকানো হয়েছে (ইতিহাস সংরক্ষিত)`
-        : `${pickText(MODULE_META[id].title, language)} hidden (history preserved)`,
-      'info'
-    );
-    // DASH-02: Enabling an unconfigured module launches its setup screen immediately
-    if (enabled && !alreadySetup) {
-      setManageOpen(false);
-      setNeedsModuleOnboarding(false);
-      openModule(id);
-    }
   };
 
-  const moveModule = (id: ModuleId, direction: -1 | 1) => {
-    const list = [...orderedIds];
-    const idx = list.indexOf(id);
-    const target = idx + direction;
-    if (idx < 0 || target < 0 || target >= list.length) return;
-    [list[idx], list[target]] = [list[target], list[idx]];
-    setModuleState((prev) => ({ ...prev, moduleOrder: list }));
+  const moveDraftModule = (id: ModuleId, direction: -1 | 1) => {
+    setDraftModuleOrder((prev) => {
+      const list = [...prev];
+      const idx = list.indexOf(id);
+      const target = idx + direction;
+      if (idx < 0 || target < 0 || target >= list.length) return prev;
+      [list[idx], list[target]] = [list[target], list[idx]];
+      return list;
+    });
+  };
+
+  const currentEnabledApplicable = useMemo(
+    () => applicableIds.filter((id) => moduleState.enabledModules.includes(id)),
+    [applicableIds, moduleState.enabledModules]
+  );
+  const draftEnabledApplicable = useMemo(
+    () => applicableIds.filter((id) => draftEnabledModules.includes(id)),
+    [applicableIds, draftEnabledModules]
+  );
+  const hasManageChanges =
+    currentEnabledApplicable.join(',') !== draftEnabledApplicable.join(',') ||
+    orderedIds.join(',') !== draftModuleOrder.join(',');
+
+  const handleSaveManageModules = () => {
+    const newlyEnabledUnconfigured = draftEnabledApplicable.filter(
+      (id) => !moduleState.enabledModules.includes(id) && !moduleState.setupDone[id]
+    );
+    const enabledChangedIds = applicableIds.filter(
+      (id) => moduleState.enabledModules.includes(id) !== draftEnabledModules.includes(id)
+    );
+    const orderChanged = orderedIds.join(',') !== draftModuleOrder.join(',');
+
+    setModuleState((prev) => ({
+      ...prev,
+      enabledModules: draftEnabledModules,
+      moduleOrder: draftModuleOrder,
+    }));
+
     if (isOffline) {
-      queueSyncChange({
-        entityType: 'module',
-        entityId: 'module_order',
-        fieldKey: 'other',
-        localPayload: { action: 'reorder_modules', moduleOrder: list },
-        localValue: list.join(','),
-        summary: {
-          bn: 'ড্যাশবোর্ড মডিউল ক্রম পরিবর্তন',
-          en: 'Dashboard module order updated',
-        },
+      enabledChangedIds.forEach((id) => {
+        const enabled = draftEnabledModules.includes(id);
+        queueSyncChange({
+          entityType: 'module',
+          entityId: id,
+          fieldKey: 'other',
+          localPayload: { action: 'toggle_module', enabled },
+          localValue: String(enabled),
+          summary: {
+            bn: `${MODULE_META[id].title.bn} পছন্দ পরিবর্তন`,
+            en: `${MODULE_META[id].title.en} preference updated`,
+          },
+        });
       });
+      if (orderChanged) {
+        queueSyncChange({
+          entityType: 'module',
+          entityId: 'module_order',
+          fieldKey: 'other',
+          localPayload: { action: 'reorder_modules', moduleOrder: draftModuleOrder },
+          localValue: draftModuleOrder.join(','),
+          summary: {
+            bn: 'ড্যাশবোর্ড মডিউল ক্রম পরিবর্তন',
+            en: 'Dashboard module order updated',
+          },
+        });
+      }
+    }
+
+    setManageOpen(false);
+    setNeedsModuleOnboarding(false);
+
+    if (hasManageChanges) {
+      showToast(
+        language === 'bn' ? 'ড্যাশবোর্ড মডিউল হালনাগাদ হয়েছে' : 'Dashboard modules updated',
+        'success'
+      );
+    }
+
+    // DASH-02: Enabling an unconfigured module launches its setup screen immediately
+    if (newlyEnabledUnconfigured.length === 1) {
+      openModule(newlyEnabledUnconfigured[0]);
     }
   };
 
@@ -627,7 +662,7 @@ export function DashboardPage() {
   ];
 
   return (
-    <div className="space-y-5 animate-page-in">
+    <div className="space-y-4 sm:space-y-5 animate-page-in">
       {/* Personal Greeting Row */}
       <div className="flex items-center justify-between gap-3">
         <button
@@ -659,52 +694,63 @@ export function DashboardPage() {
         <button
           type="button"
           onClick={() => setManageOpen(true)}
-          className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-2xl border border-[#DDD8DF] bg-white px-3.5 text-sm font-bold text-[#1F1F1F] shadow-2xs transition-colors hover:bg-[#F4EAE5] cursor-pointer"
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-2xl border border-[#DCE5F0] bg-white px-3.5 text-sm font-bold text-[#1F1F1F] shadow-2xs transition-colors hover:bg-[#E4EFF7]/60 cursor-pointer"
         >
           <Settings2 className="h-4 w-4 text-[#064E7B]" />
           <span>{language === 'bn' ? 'মডিউল' : 'Manage'}</span>
         </button>
       </div>
 
-      {/* Featured Calm Telehealth Wellness Banner (Real Care Snapshot + Uncropped 16:9 Telehealth Art) */}
-      <section className="overflow-hidden rounded-[28px] border border-[#DCE6EF] bg-gradient-to-r from-[#F4EAE5] via-[#FAF6F4] to-[#E6ECE5] p-4 sm:p-6">
-        <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-          <div className="flex flex-1 flex-col space-y-2">
-            <p className="text-xs font-bold text-[#064E7B]">{careSnapshot.eyebrow}</p>
-            <h2 className="text-xl font-bold leading-tight text-[#1F1F1F] sm:text-2xl">
+      {/* Compact Horizontal Telehealth Care Snapshot Banner */}
+      <button
+        type="button"
+        onClick={() => setManageOpen(true)}
+        data-testid="dashboard-wellness-banner"
+        className="group relative block w-full overflow-hidden rounded-[24px] border border-[#D8E5F0] bg-gradient-to-br from-white via-[#F6FAFD] to-[#EBF4F0] px-4 py-3.5 text-left shadow-[0_2px_10px_rgba(6,78,123,0.05)] transition-colors hover:border-[#B9CFE2] sm:px-6 sm:py-4 cursor-pointer"
+      >
+        <div className="flex items-center justify-between gap-3 sm:gap-6">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex items-center gap-1.5 text-[11.5px] font-bold text-[#064E7B]">
+              <span className="truncate">{careSnapshot.eyebrow}</span>
+              <span className="text-[#9AB5CC]" aria-hidden="true">·</span>
+              <span className="shrink-0 tabular-nums">{careSnapshot.ringLabel}</span>
+            </div>
+
+            <h2 className="truncate text-[17px] font-bold leading-snug text-[#1F1F1F] sm:text-[21px]">
               {careSnapshot.headline}
             </h2>
-            <p className="text-xs font-medium text-[#52555A] sm:text-sm">{careSnapshot.subline}</p>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <ProgressRing
-                percent={careSnapshot.percent}
-                size={46}
-                stroke={5}
-                color="#064E7B"
-                track="#D5C8C1"
-                label={careSnapshot.ringLabel}
-              />
-              <button
-                type="button"
-                onClick={() => setManageOpen(true)}
-                className="inline-flex min-h-[40px] items-center gap-1 text-sm font-bold text-[#1F1F1F] hover:text-[#064E7B] hover:underline cursor-pointer"
+
+            <p className="truncate text-xs font-medium text-[#52555A] sm:text-[13.5px]">
+              {careSnapshot.subline}
+            </p>
+
+            <div className="flex items-center gap-3 pt-1.5">
+              <div
+                className="h-1.5 flex-1 max-w-[128px] sm:max-w-[200px] overflow-hidden rounded-full bg-[#DCE6F0]"
+                aria-hidden="true"
               >
-                <span>{language === 'bn' ? 'পছন্দ পরিবর্তন' : 'Customize cards'}</span>
-                <ChevronRight className="h-4 w-4" />
-              </button>
+                <div
+                  className="h-full rounded-full bg-[#064E7B] transition-all duration-300"
+                  style={{ width: `${Math.max(4, Math.min(100, careSnapshot.percent))}%` }}
+                />
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-bold text-[#064E7B] group-hover:underline">
+                <span>{language === 'bn' ? 'পছন্দ পরিবর্তন' : 'Customize'}</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </span>
             </div>
           </div>
 
-          <div className="w-full shrink-0 sm:w-[230px] md:w-[270px]">
+          <div className="w-[114px] shrink-0 sm:w-[184px] md:w-[216px]">
             <img
               src={ART_ASSETS.dashWellnessCare}
               alt={language === 'bn' ? 'ব্যক্তিগত স্বাস্থ্য স্মরণিকা ও টেলিহেলথ পরামর্শ চিত্র' : 'Personal health reminders and telehealth care illustration'}
               referrerPolicy="no-referrer"
-              className="aspect-video w-full object-cover object-center mix-blend-multiply illu-blend-feather-wide"
+              className="h-[90px] w-full object-cover object-center mix-blend-multiply illu-blend-feather sm:h-[112px] md:h-[120px]"
             />
           </div>
         </div>
-      </section>
+      </button>
 
       {/* First-time registration module picker banner (DASH-01) */}
       {needsModuleOnboarding && (
@@ -869,16 +915,26 @@ export function DashboardPage() {
         }}
         title={t('manageModules', language)}
         footer={
-          <Button
-            fullWidth
-            onClick={() => {
-              setManageOpen(false);
-              setNeedsModuleOnboarding(false);
-            }}
-          >
-            <CheckCircle2 className="h-4.5 w-4.5" />
-            <span>{t('confirm', language)}</span>
-          </Button>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Button
+              variant="secondary"
+              fullWidth
+              onClick={() => {
+                setManageOpen(false);
+                setNeedsModuleOnboarding(false);
+              }}
+            >
+              {t('cancel', language)}
+            </Button>
+            <Button
+              fullWidth
+              disabled={!hasManageChanges && !needsModuleOnboarding}
+              onClick={handleSaveManageModules}
+            >
+              <CheckCircle2 className="h-4.5 w-4.5" />
+              <span>{t('save', language)}</span>
+            </Button>
+          </div>
         }
       >
         <div className="space-y-3">
@@ -897,9 +953,9 @@ export function DashboardPage() {
           )}
 
           <div className="divide-y divide-[#E8E5EC] rounded-2xl border border-[#E0DDE3]">
-            {orderedIds.map((id, idx) => {
+            {draftModuleOrder.map((id, idx) => {
               const meta = MODULE_META[id];
-              const enabled = moduleState.enabledModules.includes(id);
+              const enabled = draftEnabledModules.includes(id);
               return (
                 <div key={id} className="space-y-2 p-3.5">
                   <div className="flex items-start gap-3">
@@ -907,7 +963,7 @@ export function DashboardPage() {
                     <div className="min-w-0 flex-1">
                       <ToggleSwitch
                         checked={enabled}
-                        onChange={(v) => toggleModule(id, v)}
+                        onChange={(v) => toggleDraftModule(id, v)}
                         label={pickText(meta.title, language)}
                         description={pickText(meta.desc, language)}
                       />
@@ -918,7 +974,7 @@ export function DashboardPage() {
                       <button
                         type="button"
                         disabled={idx === 0}
-                        onClick={() => moveModule(id, -1)}
+                        onClick={() => moveDraftModule(id, -1)}
                         aria-label={
                           language === 'bn'
                             ? `${meta.title.bn} উপরে সরান`
@@ -930,8 +986,8 @@ export function DashboardPage() {
                       </button>
                       <button
                         type="button"
-                        disabled={idx === orderedIds.length - 1}
-                        onClick={() => moveModule(id, 1)}
+                        disabled={idx === draftModuleOrder.length - 1}
+                        onClick={() => moveDraftModule(id, 1)}
                         aria-label={
                           language === 'bn'
                             ? `${meta.title.bn} নিচে সরান`

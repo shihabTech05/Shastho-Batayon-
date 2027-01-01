@@ -79,7 +79,7 @@ export function InteractiveMap({
             type="button"
             onClick={() => setZoom((z) => Math.min(2.4, Math.round((z + 0.35) * 100) / 100))}
             aria-label={language === 'bn' ? 'মানচিত্র জুম ইন' : 'Zoom in'}
-            className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#DDD8DF] bg-white text-[#1F1F1F] shadow-xs hover:bg-[#F5F4F7] cursor-pointer"
+            className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#DDD8DF] bg-white text-[#1F1F1F] shadow-xs hover:bg-[#F5F7FB] cursor-pointer"
           >
             <Plus className="h-5 w-5" />
           </button>
@@ -87,7 +87,7 @@ export function InteractiveMap({
             type="button"
             onClick={() => setZoom((z) => Math.max(0.85, Math.round((z - 0.35) * 100) / 100))}
             aria-label={language === 'bn' ? 'মানচিত্র জুম আউট' : 'Zoom out'}
-            className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#DDD8DF] bg-white text-[#1F1F1F] shadow-xs hover:bg-[#F5F4F7] cursor-pointer"
+            className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#DDD8DF] bg-white text-[#1F1F1F] shadow-xs hover:bg-[#F5F7FB] cursor-pointer"
           >
             <Minus className="h-5 w-5" />
           </button>
@@ -95,7 +95,7 @@ export function InteractiveMap({
             type="button"
             onClick={resetView}
             aria-label={language === 'bn' ? 'মানচিত্র রিসেট করুন' : 'Reset map view'}
-            className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#DDD8DF] bg-white text-[#1F1F1F] shadow-xs hover:bg-[#F5F4F7] cursor-pointer"
+            className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#DDD8DF] bg-white text-[#1F1F1F] shadow-xs hover:bg-[#F5F7FB] cursor-pointer"
           >
             <RotateCcw className="h-4.5 w-4.5" />
           </button>
@@ -129,7 +129,7 @@ export function InteractiveMap({
             {/* Original simplified Bangladesh land silhouette */}
             <path
               d="M270,120 L355,140 L435,215 L520,250 L625,245 L750,285 L815,345 L755,425 L685,480 L670,565 L750,645 L805,745 L770,840 L710,805 L675,705 L615,675 L575,765 L495,825 L415,815 L340,790 L290,710 L265,595 L235,495 L185,410 L205,315 L240,210 Z"
-              fill="#F5F4F7"
+              fill="#F5F7FB"
               stroke="#064E7B"
               strokeWidth="4"
               strokeLinejoin="round"

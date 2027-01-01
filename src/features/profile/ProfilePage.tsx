@@ -28,6 +28,7 @@ import {
   BottomSheet,
   Button,
   Card,
+  EditorPageShell,
   Input,
   Select,
   ToggleSwitch,
@@ -46,7 +47,6 @@ import { QRShareSection } from '../sharing/QRShareSection';
  */
 function ChildPageBar({
   title,
-  subtitle,
   onBack,
   action,
 }: {
@@ -57,23 +57,18 @@ function ChildPageBar({
 }) {
   const { language } = useApp();
   return (
-    <div className="sticky top-0 z-20 -mx-3 mb-4 border-b border-[#E0DDE3] bg-white px-3 py-3 shadow-[0_1px_2px_rgba(31,31,31,0.05)] sm:-mx-6 sm:px-6 md:mx-0 md:rounded-2xl md:border md:px-4">
+    <div className="sticky top-0 z-20 -mx-3 mb-4 border-b border-[#E0DDE3] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(31,31,31,0.04)] sm:-mx-6 sm:px-6 md:mx-0 md:rounded-2xl md:border md:px-5">
       <div className="flex items-center justify-between gap-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
             onClick={onBack}
             aria-label={language === 'bn' ? 'পেছনে যান' : 'Back'}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F4F7] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
           >
             <ArrowLeft className="h-5 w-5" strokeWidth={2.2} />
           </button>
-          <div className="min-w-0">
-            <h1 className="truncate text-lg font-bold text-[#1F1F1F] sm:text-xl">{title}</h1>
-            {subtitle && (
-              <p className="truncate text-xs font-medium text-[#52555A]">{subtitle}</p>
-            )}
-          </div>
+          <h1 className="min-w-0 truncate text-lg font-bold text-[#1F1F1F] sm:text-xl">{title}</h1>
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>
@@ -147,10 +142,19 @@ export function ProfilePage() {
 
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [photoSheetOpen, setPhotoSheetOpen] = useState(false);
+  const [draftAvatarUrl, setDraftAvatarUrl] = useState<string | undefined>(undefined);
   const [shareProfileOpen, setShareProfileOpen] = useState(false);
   const [profileQrUrl, setProfileQrUrl] = useState('');
   const [copiedProfile, setCopiedProfile] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (photoSheetOpen) {
+      setDraftAvatarUrl(user?.avatarDataUrl);
+    }
+  }, [photoSheetOpen, user?.avatarDataUrl]);
+
+  const avatarDirty = draftAvatarUrl !== user?.avatarDataUrl;
 
   const pendingCount = syncQueue.filter((q) => q.status === 'pending' || q.status === 'failed').length;
   const activeShareCount = shareSessions.filter((s) => s.status === 'active').length;
@@ -194,12 +198,7 @@ export function ProfilePage() {
     if (!file) return;
     try {
       const dataUrl = await compressAvatarFile(file);
-      updateUserProfile({ avatarDataUrl: dataUrl });
-      setPhotoSheetOpen(false);
-      showToast(
-        language === 'bn' ? 'প্রোফাইল ছবি হালনাগাদ হয়েছে' : 'Profile photo updated',
-        'success'
-      );
+      setDraftAvatarUrl(dataUrl);
     } catch (err) {
       const code = err instanceof Error ? err.message : '';
       showToast(
@@ -345,7 +344,7 @@ export function ProfilePage() {
       {/* Spacious Umbra-Teal Profile Hero (+20% height for comfortable visual presence) */}
       <section
         data-testid="profile-hero-banner"
-        className="relative -mx-3 -mt-4 overflow-hidden rounded-b-[28px] bg-gradient-to-br from-[#182433] via-[#0D3859] to-[#064E7B] px-4 pt-5 pb-7 text-white shadow-sm sm:mx-0 sm:mt-0 sm:rounded-[28px] sm:px-6 sm:pt-7 sm:pb-9"
+        className="relative -mx-3 -mt-4 overflow-hidden rounded-b-[28px] bg-gradient-to-br from-[#182433] via-[#0D3859] to-[#064E7B] px-4 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-7 text-white shadow-sm sm:mx-0 sm:mt-0 sm:rounded-[28px] sm:px-6 sm:pt-7 sm:pb-9"
       >
         <div
           className="pointer-events-none absolute -top-12 -right-10 h-44 w-44 rounded-full bg-[#EBDBD3]/10"
@@ -597,41 +596,55 @@ export function ProfilePage() {
         </button>
       </div>
 
-      {/* Profile Picture Editor Sheet */}
+      {/* Profile Picture Editor Sheet — staged selection with dirty-gated Save */}
       <BottomSheet
         open={photoSheetOpen}
         onClose={() => setPhotoSheetOpen(false)}
         title={language === 'bn' ? 'প্রোফাইল ছবি পরিবর্তন' : 'Change Profile Picture'}
         footer={
-          <div className={user?.avatarDataUrl ? 'grid grid-cols-2 gap-2.5' : ''}>
-            {user?.avatarDataUrl && (
+          <div className="grid grid-cols-2 gap-2.5">
+            {draftAvatarUrl ? (
               <Button
                 variant="secondary"
                 fullWidth
-                onClick={() => {
-                  updateUserProfile({ avatarDataUrl: undefined });
-                  setPhotoSheetOpen(false);
-                  showToast(
-                    language === 'bn' ? 'প্রোফাইল ছবি সরানো হয়েছে' : 'Profile photo removed',
-                    'info'
-                  );
-                }}
+                onClick={() => setDraftAvatarUrl(undefined)}
               >
                 <Trash2 className="h-4 w-4" />
                 <span>{language === 'bn' ? 'ছবি সরান' : 'Remove'}</span>
               </Button>
+            ) : (
+              <Button variant="secondary" fullWidth onClick={() => setPhotoSheetOpen(false)}>
+                {t('cancel', language)}
+              </Button>
             )}
-            <Button fullWidth onClick={() => setPhotoSheetOpen(false)}>
-              {t('close', language)}
+            <Button
+              fullWidth
+              disabled={!avatarDirty}
+              onClick={() => {
+                updateUserProfile({ avatarDataUrl: draftAvatarUrl });
+                setPhotoSheetOpen(false);
+                showToast(
+                  draftAvatarUrl
+                    ? language === 'bn'
+                      ? 'প্রোফাইল ছবি হালনাগাদ হয়েছে'
+                      : 'Profile photo updated'
+                    : language === 'bn'
+                    ? 'প্রোফাইল ছবি সরানো হয়েছে'
+                    : 'Profile photo removed',
+                  draftAvatarUrl ? 'success' : 'info'
+                );
+              }}
+            >
+              {t('save', language)}
             </Button>
           </div>
         }
       >
         <div className="space-y-4">
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#E0DDE3] bg-[#F5F4F7] p-4">
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#E0DDE3] bg-[#F5F7FB] p-4">
             <span className="inline-flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-[#064E7B] text-2xl font-bold text-white shadow-sm">
-              {user?.avatarDataUrl ? (
-                <img src={user.avatarDataUrl} alt={user.name} className="h-full w-full object-cover" />
+              {draftAvatarUrl ? (
+                <img src={draftAvatarUrl} alt={user?.name || ''} className="h-full w-full object-cover" />
               ) : (
                 initial
               )}
@@ -660,19 +673,12 @@ export function ProfilePage() {
             </div>
             <div className="grid grid-cols-4 gap-2.5">
               {PRESET_AVATARS.map((preset) => {
-                const selected = user?.avatarDataUrl === preset.url;
+                const selected = draftAvatarUrl === preset.url;
                 return (
                   <button
                     key={preset.id}
                     type="button"
-                    onClick={() => {
-                      updateUserProfile({ avatarDataUrl: preset.url });
-                      setPhotoSheetOpen(false);
-                      showToast(
-                        language === 'bn' ? 'প্রোফাইল ছবি হালনাগাদ হয়েছে' : 'Profile photo updated',
-                        'success'
-                      );
-                    }}
+                    onClick={() => setDraftAvatarUrl(preset.url)}
                     className={`flex flex-col items-center gap-1.5 rounded-2xl border p-2.5 transition-all cursor-pointer ${
                       selected
                         ? 'border-[#064E7B] bg-[#E4EFF7]'
@@ -829,7 +835,7 @@ export function ProfilePage() {
 }
 
 /**
- * Full-page child view: Personal Info
+ * Full-page child view: Personal Info (Unified EditorPageShell + dirty-gated Save)
  */
 export function ProfileInfoPage() {
   const { language, user, updateUserProfile, goBack, showToast } = useApp();
@@ -837,17 +843,30 @@ export function ProfileInfoPage() {
   const [name, setName] = useState(user?.name || '');
   const [address, setAddress] = useState(user?.address || '');
   const [bloodGroup, setBloodGroup] = useState(user?.bloodGroup || '');
+  const [sex, setSex] = useState(user?.sex || 'female');
+  const [avatarDataUrl, setAvatarDataUrl] = useState<string | undefined>(user?.avatarDataUrl);
   const infoPhotoRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setName(user?.name || '');
     setAddress(user?.address || '');
     setBloodGroup(user?.bloodGroup || '');
-  }, [user?.address, user?.bloodGroup, user?.name]);
+    setSex(user?.sex || 'female');
+    setAvatarDataUrl(user?.avatarDataUrl);
+  }, [user?.address, user?.avatarDataUrl, user?.bloodGroup, user?.name, user?.sex]);
 
   if (!user) return null;
 
   const infoInitial = ((user.name || 'S').trim()[0] || 'S').toUpperCase();
+
+  const isDirty =
+    name.trim() !== (user.name || '').trim() ||
+    address.trim() !== (user.address || '').trim() ||
+    bloodGroup !== (user.bloodGroup || '') ||
+    sex !== user.sex ||
+    avatarDataUrl !== user.avatarDataUrl;
+
+  const canSave = isDirty && Boolean(name.trim());
 
   const handleInfoPhotoPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -855,11 +874,7 @@ export function ProfileInfoPage() {
     if (!file) return;
     try {
       const dataUrl = await compressAvatarFile(file);
-      updateUserProfile({ avatarDataUrl: dataUrl });
-      showToast(
-        language === 'bn' ? 'প্রোফাইল ছবি হালনাগাদ হয়েছে' : 'Profile photo updated',
-        'success'
-      );
+      setAvatarDataUrl(dataUrl);
     } catch {
       showToast(
         language === 'bn' ? 'সঠিক ছবির ফাইল বেছে নিন' : 'Please choose a valid image file',
@@ -868,13 +883,23 @@ export function ProfileInfoPage() {
     }
   };
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
+  const handleReset = () => {
+    setName(user.name || '');
+    setAddress(user.address || '');
+    setBloodGroup(user.bloodGroup || '');
+    setSex(user.sex);
+    setAvatarDataUrl(user.avatarDataUrl);
+  };
+
+  const handleSave = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!canSave) return;
     updateUserProfile({
       name: name.trim(),
       address: address.trim() || undefined,
       bloodGroup: bloodGroup || undefined,
+      sex,
+      avatarDataUrl,
     });
     showToast(
       language === 'bn' ? 'প্রোফাইল তথ্য সংরক্ষিত হয়েছে' : 'Profile saved',
@@ -883,19 +908,39 @@ export function ProfileInfoPage() {
   };
 
   return (
-    <div className="animate-page-in">
-      <ChildPageBar
-        title={t('personalInfo', language)}
-        subtitle={user.mobile}
-        onBack={goBack}
-      />
-
-      <Card className="mx-auto max-w-xl p-5 sm:p-6">
-        <div className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-[#E0DDE3] bg-[#F5F4F7] p-3.5">
+    <EditorPageShell
+      title={t('personalInfo', language)}
+      subtitle={user.mobile}
+      onBack={goBack}
+      maxWidth="max-w-xl"
+      footer={
+        <div className="grid grid-cols-2 gap-2.5">
+          <Button
+            type="button"
+            variant="secondary"
+            fullWidth
+            disabled={!isDirty}
+            onClick={handleReset}
+          >
+            {t('reset', language)}
+          </Button>
+          <Button
+            type="button"
+            fullWidth
+            disabled={!canSave}
+            onClick={() => handleSave()}
+          >
+            {t('save', language)}
+          </Button>
+        </div>
+      }
+    >
+      <Card className="p-5 sm:p-6">
+        <div className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-[#E0DDE3] bg-[#F5F7FB] p-3.5">
           <div className="flex items-center gap-3">
             <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#064E7B] text-xl font-bold text-white">
-              {user.avatarDataUrl ? (
-                <img src={user.avatarDataUrl} alt={user.name} className="h-full w-full object-cover" />
+              {avatarDataUrl ? (
+                <img src={avatarDataUrl} alt={user.name} className="h-full w-full object-cover" />
               ) : (
                 infoInitial
               )}
@@ -960,20 +1005,17 @@ export function ProfileInfoPage() {
           />
           <Select
             label={language === 'bn' ? 'লিঙ্গ (মডিউল প্রযোজ্যতা)' : 'Sex (module applicability)'}
-            value={user.sex}
-            onChange={(v) => updateUserProfile({ sex: v as typeof user.sex })}
+            value={sex}
+            onChange={(v) => setSex(v as typeof user.sex)}
             options={[
               { value: 'female', label: language === 'bn' ? 'নারী' : 'Female' },
               { value: 'male', label: language === 'bn' ? 'পুরুষ' : 'Male' },
               { value: 'other', label: language === 'bn' ? 'অন্যান্য' : 'Other' },
             ]}
           />
-          <Button type="submit" fullWidth>
-            {t('save', language)}
-          </Button>
         </form>
       </Card>
-    </div>
+    </EditorPageShell>
   );
 }
 
@@ -1326,15 +1368,67 @@ export function ProfilePrivacyPage() {
         )}
       </div>
 
-      {/* Verified Mobile Number Change Sheet (AUTH-05) */}
+      {/* Verified Mobile Number Change Sheet (AUTH-05) — pinned footer & valid-gated CTA */}
       <BottomSheet
         open={numberChangeOpen}
         onClose={() => setNumberChangeOpen(false)}
+        onBack={mobileChallenge ? () => { setMobileChallenge(null); setMobileOtpInput(''); setMobileChangeError(''); } : undefined}
         title={language === 'bn' ? 'যাচাইকৃত মোবাইল নম্বর পরিবর্তন' : 'Verified Mobile Number Change'}
+        footer={
+          !mobileChallenge ? (
+            <div className="grid grid-cols-2 gap-2.5">
+              <Button variant="secondary" fullWidth onClick={() => setNumberChangeOpen(false)}>
+                {t('cancel', language)}
+              </Button>
+              <Button
+                type="submit"
+                form="profile-mobile-send-form"
+                fullWidth
+                disabled={
+                  isOffline ||
+                  !isValidBdMobile(normalizeBdMobile(newMobileInput)) ||
+                  normalizeBdMobile(newMobileInput) === user.mobile
+                }
+              >
+                {language === 'bn' ? 'যাচাই ওটিপি পাঠান' : 'Send OTP'}
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2.5">
+              <Button
+                type="button"
+                variant="secondary"
+                fullWidth
+                disabled={isOffline}
+                onClick={() => {
+                  const next = authAdapter.createOtpChallenge(mobileChallenge.mobile);
+                  if (next.ok) setMobileChallenge(next.challenge);
+                  setMobileOtpInput('');
+                  setMobileChangeError('');
+                  showToast(
+                    language === 'bn' ? `নতুন ডেমো ওটিপি: ${DEMO_OTP}` : `New demo OTP: ${DEMO_OTP}`,
+                    'info'
+                  );
+                }}
+              >
+                {language === 'bn' ? 'আবার পাঠান' : 'Resend OTP'}
+              </Button>
+              <Button
+                type="submit"
+                form="profile-mobile-verify-form"
+                fullWidth
+                disabled={isOffline || mobileOtpInput.length !== 6}
+              >
+                {t('confirm', language)}
+              </Button>
+            </div>
+          )
+        }
       >
         <div className="space-y-4">
           {!mobileChallenge ? (
             <form
+              id="profile-mobile-send-form"
               className="space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1388,15 +1482,16 @@ export function ProfilePrivacyPage() {
                 inputMode="tel"
                 placeholder="017XXXXXXXX"
                 value={newMobileInput}
-                onChange={(e) => setNewMobileInput(e.target.value)}
+                onChange={(e) => {
+                  setNewMobileInput(e.target.value);
+                  setMobileChangeError('');
+                }}
                 error={mobileChangeError}
               />
-              <Button type="submit" fullWidth disabled={isOffline}>
-                {language === 'bn' ? 'যাচাই ওটিপি পাঠান' : 'Send verification OTP'}
-              </Button>
             </form>
           ) : (
             <form
+              id="profile-mobile-verify-form"
               className="space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1458,32 +1553,13 @@ export function ProfilePrivacyPage() {
                 inputMode="numeric"
                 maxLength={6}
                 value={mobileOtpInput}
-                onChange={(e) => setMobileOtpInput(normalizeOtp(e.target.value))}
+                onChange={(e) => {
+                  setMobileOtpInput(normalizeOtp(e.target.value));
+                  setMobileChangeError('');
+                }}
                 error={mobileChangeError}
                 className="text-center text-lg font-bold tracking-[0.3em] tabular-nums"
               />
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  fullWidth
-                  onClick={() => {
-                    const next = authAdapter.createOtpChallenge(mobileChallenge.mobile);
-                    if (next.ok) setMobileChallenge(next.challenge);
-                    setMobileOtpInput('');
-                    setMobileChangeError('');
-                    showToast(
-                      language === 'bn' ? `নতুন ডেমো ওটিপি: ${DEMO_OTP}` : `New demo OTP: ${DEMO_OTP}`,
-                      'info'
-                    );
-                  }}
-                >
-                  {language === 'bn' ? 'আবার পাঠান' : 'Resend OTP'}
-                </Button>
-                <Button type="submit" fullWidth disabled={isOffline}>
-                  {t('confirm', language)}
-                </Button>
-              </div>
             </form>
           )}
         </div>
@@ -1616,7 +1692,7 @@ export function ProfileHelplinePage() {
               <div
                 key={item.key}
                 className={`flex items-center gap-3 px-3.5 py-3 text-sm ${
-                  item.unassigned ? 'bg-[#F5F4F7] text-[#52555A]' : 'bg-white text-[#1F1F1F]'
+                  item.unassigned ? 'bg-[#F5F7FB] text-[#52555A]' : 'bg-white text-[#1F1F1F]'
                 }`}
               >
                 <span className="inline-flex min-w-[46px] shrink-0 items-center justify-center rounded-lg border border-[#B9CFE2] bg-[#E4EFF7] px-2 py-1 text-xs font-bold tabular-nums text-[#064E7B]">

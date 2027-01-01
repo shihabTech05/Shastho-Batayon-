@@ -10,7 +10,6 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { ModuleIcon } from '../../components/ui/Icons';
 import {
   BottomSheet,
   Button,
@@ -304,7 +303,6 @@ export function FamilyModuleView() {
             : 'Every person keeps separate records — an invitation does not grant access'
         }
         onBack={goBack}
-        action={<ModuleIcon moduleId="MOD-07" size="md" />}
       />
 
       <div className="flex flex-wrap gap-2">
@@ -388,7 +386,7 @@ export function FamilyModuleView() {
                 {inv.status === 'accepted' ? (() => {
                   const summary = getAuthorizedSharedSummary(inv);
                   return (
-                    <div className="rounded-xl bg-[#F5F4F7] p-3 text-xs space-y-1">
+                    <div className="rounded-xl bg-[#F5F7FB] p-3 text-xs space-y-1">
                       <div className="font-semibold text-[#064E7B]">
                         {language === 'bn' ? 'প্রাপকের অনুমোদিত পরিসর:' : 'Recipient-granted scopes:'}{' '}
                         {inv.scopes.map(scopeLabel).join(', ') || '—'}
@@ -496,8 +494,23 @@ export function FamilyModuleView() {
         open={addDepOpen}
         onClose={() => setAddDepOpen(false)}
         title={language === 'bn' ? 'নতুন নির্ভরশীল প্রোফাইল' : 'Add Managed Dependent'}
+        footer={
+          <div className="grid grid-cols-2 gap-2.5">
+            <Button variant="secondary" fullWidth onClick={() => setAddDepOpen(false)}>
+              {t('cancel', language)}
+            </Button>
+            <Button
+              type="submit"
+              form="add-dependent-form"
+              fullWidth
+              disabled={!depForm.name.trim() || !isValidDobIso(depForm.dob)}
+            >
+              {t('save', language)}
+            </Button>
+          </div>
+        }
       >
-        <form onSubmit={handleAddDependent} className="space-y-3.5">
+        <form id="add-dependent-form" onSubmit={handleAddDependent} className="space-y-3.5">
           <Input
             label={language === 'bn' ? 'নাম *' : 'Full name *'}
             value={depForm.name}
@@ -544,9 +557,6 @@ export function FamilyModuleView() {
             value={depForm.notes}
             onChange={(e) => setDepForm((f) => ({ ...f, notes: e.target.value }))}
           />
-          <Button type="submit" fullWidth>
-            {t('save', language)}
-          </Button>
         </form>
       </BottomSheet>
 
@@ -555,8 +565,23 @@ export function FamilyModuleView() {
         open={inviteOpen}
         onClose={() => setInviteOpen(false)}
         title={language === 'bn' ? 'পরিবারের সদস্যকে আমন্ত্রণ জানান' : 'Invite Family Member'}
+        footer={
+          <div className="grid grid-cols-2 gap-2.5">
+            <Button variant="secondary" fullWidth onClick={() => setInviteOpen(false)}>
+              {t('cancel', language)}
+            </Button>
+            <Button
+              type="submit"
+              form="invite-member-form"
+              fullWidth
+              disabled={!isValidBdMobile(normalizeBdMobile(invForm.mobile))}
+            >
+              {language === 'bn' ? 'আমন্ত্রণ পাঠান' : 'Send invitation'}
+            </Button>
+          </div>
+        }
       >
-        <form onSubmit={handleSendInvite} className="space-y-3.5">
+        <form id="invite-member-form" onSubmit={handleSendInvite} className="space-y-3.5">
           <Input
             label={language === 'bn' ? 'সদস্যের নাম' : 'Member name'}
             value={invForm.name}
@@ -586,9 +611,6 @@ export function FamilyModuleView() {
               ? 'আমন্ত্রণ গ্রহণ করে সদস্য নিজেই কোন তথ্য শেয়ার করবেন তা নির্ধারণ করবেন।'
               : 'The recipient must accept and choose which scopes to share.'}
           </p>
-          <Button type="submit" fullWidth>
-            {language === 'bn' ? 'আমন্ত্রণ পাঠান' : 'Send invitation'}
-          </Button>
         </form>
       </BottomSheet>
 
@@ -772,6 +794,7 @@ export function FamilyModuleView() {
                 {depVacError && <p className="text-xs font-medium text-[#9B2C27]">{depVacError}</p>}
                 <Button
                   size="sm"
+                  disabled={!depVacName.trim() || !isValidRealDateIso(depVacDate)}
                   onClick={() => {
                     if (!depVacName.trim() || !isValidRealDateIso(depVacDate)) {
                       setDepVacError(
@@ -873,6 +896,7 @@ export function FamilyModuleView() {
                   <Button
                     size="sm"
                     variant="secondary"
+                    disabled={!depWeight.trim() && !depHeight.trim()}
                     onClick={() => {
                       const w = depWeight.trim() ? isValidMeasurementValue(depWeight, 0.5, 120) : null;
                       const h = depHeight.trim() ? isValidMeasurementValue(depHeight, 20, 220) : null;
@@ -999,7 +1023,7 @@ export function FamilyModuleView() {
                   </p>
                 ) : (
                   depReports.map((r) => (
-                    <div key={r.id} className="rounded-xl border border-[#E0DDE3] bg-[#F5F4F7] p-2.5">
+                    <div key={r.id} className="rounded-xl border border-[#E0DDE3] bg-[#F5F7FB] p-2.5">
                       <div className="font-bold text-xs text-[#1F1F1F]">
                         {formatLocalizedDocumentType(r.documentType, language)}
                       </div>
@@ -1062,7 +1086,7 @@ export function FamilyModuleView() {
                   return (
                     <div
                       key={sc}
-                      className="flex min-h-[48px] items-center justify-between gap-3 rounded-xl border border-[#E0DDE3] bg-[#F5F4F7] px-3.5 py-2"
+                      className="flex min-h-[48px] items-center justify-between gap-3 rounded-xl border border-[#E0DDE3] bg-[#F5F7FB] px-3.5 py-2"
                     >
                       <span className="text-sm font-semibold text-[#1F1F1F]">{scopeLabel(sc)}</span>
                       <span className={`text-xs font-bold ${granted ? 'text-[#064E7B]' : 'text-[#52555A]'}`}>
@@ -1089,48 +1113,53 @@ export function FamilyModuleView() {
             : 'Simulated Recipient View (Demo)'
         }
         footer={
-          recipientModalInv ? (
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <Button
-                variant="secondary"
-                fullWidth
-                onClick={() =>
-                  updateInviteStatus(
-                    recipientModalInv.id,
-                    recipientModalInv.status === 'accepted' ? 'revoked' : 'declined',
-                    [],
-                    recipientModalInv.name
-                  )
-                }
-              >
-                <X className="h-4 w-4" />
-                <span>
-                  {recipientModalInv.status === 'accepted'
-                    ? language === 'bn' ? 'শেয়ারিং বাতিল করুন' : 'Revoke sharing'
-                    : language === 'bn' ? 'প্রত্যাখ্যান' : 'Decline'}
-                </span>
-              </Button>
-              <Button
-                fullWidth
-                disabled={recipientScopes.length === 0}
-                onClick={() =>
-                  updateInviteStatus(
-                    recipientModalInv.id,
-                    'accepted',
-                    recipientScopes,
-                    recipientModalInv.name
-                  )
-                }
-              >
-                <Check className="h-4 w-4" />
-                <span>
-                  {recipientModalInv.status === 'accepted'
-                    ? language === 'bn' ? 'অনুমতি হালনাগাদ' : 'Save permissions'
-                    : language === 'bn' ? 'সম্মতিসহ গ্রহণ' : 'Accept with scopes'}
-                </span>
-              </Button>
-            </div>
-          ) : undefined
+          recipientModalInv ? (() => {
+            const scopesChanged =
+              recipientModalInv.status !== 'accepted' ||
+              [...recipientScopes].sort().join(',') !== [...recipientModalInv.scopes].sort().join(',');
+            return (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <Button
+                  variant="secondary"
+                  fullWidth
+                  onClick={() =>
+                    updateInviteStatus(
+                      recipientModalInv.id,
+                      recipientModalInv.status === 'accepted' ? 'revoked' : 'declined',
+                      [],
+                      recipientModalInv.name
+                    )
+                  }
+                >
+                  <X className="h-4 w-4" />
+                  <span>
+                    {recipientModalInv.status === 'accepted'
+                      ? language === 'bn' ? 'শেয়ারিং বাতিল করুন' : 'Revoke sharing'
+                      : language === 'bn' ? 'প্রত্যাখ্যান' : 'Decline'}
+                  </span>
+                </Button>
+                <Button
+                  fullWidth
+                  disabled={recipientScopes.length === 0 || !scopesChanged}
+                  onClick={() =>
+                    updateInviteStatus(
+                      recipientModalInv.id,
+                      'accepted',
+                      recipientScopes,
+                      recipientModalInv.name
+                    )
+                  }
+                >
+                  <Check className="h-4 w-4" />
+                  <span>
+                    {recipientModalInv.status === 'accepted'
+                      ? language === 'bn' ? 'অনুমতি হালনাগাদ' : 'Save permissions'
+                      : language === 'bn' ? 'সম্মতিসহ গ্রহণ' : 'Accept with scopes'}
+                  </span>
+                </Button>
+              </div>
+            );
+          })() : undefined
         }
       >
         {recipientModalInv && (

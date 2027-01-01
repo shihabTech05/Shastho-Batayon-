@@ -327,12 +327,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div
-      className={`bg-[#F5F4F7] text-[#1F1F1F] flex flex-col ${
+      className={`bg-[#F5F7FB] text-[#1F1F1F] flex flex-col ${
         isChatRoute ? 'h-[100dvh] overflow-hidden md:h-auto md:min-h-screen md:overflow-visible' : 'min-h-screen'
       }`}
     >
       {/* Fixed height spacer on scrollable main routes so hiding header causes zero layout shift */}
-      {enableScrollCompactNav && <div className="h-16 pt-safe shrink-0" aria-hidden="true" />}
+      {enableScrollCompactNav && <div className="h-16 sm:h-[68px] pt-safe shrink-0" aria-hidden="true" />}
 
       {/* Compact Top App Bar — auto-hides smoothly on scroll down, returns on scroll up */}
       <header
@@ -342,16 +342,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           hideMobileHeader ? 'hidden md:block' : ''
         } ${isHeaderHidden ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'}`}
       >
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           {/* Zone 1: Prominent Official Seal + Wordmark — click opens Splash Screen */}
           <button
             type="button"
             onClick={openSplash}
             data-testid="brand-splash-trigger"
-            className="flex min-w-0 items-center gap-2 text-left whitespace-nowrap cursor-pointer rounded-xl py-1 sm:gap-2.5 sm:shrink-0"
+            className="flex min-w-0 items-center gap-2 text-left whitespace-nowrap cursor-pointer rounded-xl sm:gap-2.5 sm:shrink-0"
             aria-label={t('appName', language)}
           >
-            <BrandSymbol className="h-10 w-10 sm:h-12 sm:w-12 shrink-0" />
+            <BrandSymbol className="h-10 w-10 sm:h-11 sm:w-11 shrink-0" />
             <span className="truncate text-[15px] sm:text-xl font-extrabold tracking-tight text-[#064E7B]">
               {t('appName', language)}
             </span>
@@ -374,7 +374,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
                       ? 'bg-[#E4EFF7] text-[#064E7B] ring-1 ring-[#B9CFE2]/70'
-                      : 'text-[#52555A] hover:bg-[#F5F4F7] hover:text-[#1F1F1F]'
+                      : 'text-[#52555A] hover:bg-[#F5F7FB] hover:text-[#1F1F1F]'
                   }`}
                 >
                   <Icon className="h-4 w-4" strokeWidth={2.2} />
@@ -392,7 +392,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={() => setNotificationsOpen(true)}
                   aria-label={language === 'bn' ? 'বিজ্ঞপ্তি দেখুন' : 'Notifications'}
-                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#E0DDE3] bg-[#F5F4F7] text-[#1F1F1F] hover:bg-[#EBDBD3]/60 hover:text-[#064E7B] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#E0DDE3] bg-[#F5F7FB] text-[#1F1F1F] hover:bg-[#EBDBD3]/60 hover:text-[#064E7B] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Bell className="h-4.5 w-4.5" strokeWidth={2.2} />
                   {unreadCount > 0 && (
@@ -431,7 +431,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   onClick={toggleLanguage}
                   data-testid="header-lang-switch"
                   aria-label={language === 'bn' ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন'}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#E0DDE3] bg-[#F5F4F7] px-3 text-xs font-bold text-[#1F1F1F] hover:bg-[#EBDBD3]/60 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#E0DDE3] bg-[#F5F7FB] px-3 text-xs font-bold text-[#1F1F1F] hover:bg-[#EBDBD3]/60 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Globe className="h-4 w-4 text-[#064E7B]" strokeWidth={2.2} />
                   <span>{language === 'bn' ? 'EN' : 'বাংলা'}</span>
@@ -732,8 +732,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   }}
                   className={`flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-colors cursor-pointer ${
                     isRead
-                      ? 'border-[#E5E2E7] bg-[#F5F4F7] opacity-80'
-                      : 'border-[#DDD8DF] bg-white hover:bg-[#F5F4F7]'
+                      ? 'border-[#E5E2E7] bg-[#F5F7FB] opacity-80'
+                      : 'border-[#DDD8DF] bg-white hover:bg-[#F5F7FB]'
                   }`}
                 >
                   <span
@@ -865,7 +865,7 @@ function CallCenterModal() {
               <div
                 key={item.key}
                 className={`flex items-center gap-3 px-3.5 py-2.5 text-sm ${
-                  item.unassigned ? 'bg-[#F5F4F7] text-[#52555A]' : 'bg-white text-[#1F1F1F]'
+                  item.unassigned ? 'bg-[#F5F7FB] text-[#52555A]' : 'bg-white text-[#1F1F1F]'
                 }`}
               >
                 <span className="inline-flex min-w-[46px] shrink-0 items-center justify-center rounded-lg border border-[#B9C7E0] bg-[#E9EFF8] px-2 py-1 text-xs font-bold tabular-nums text-[#274978]">

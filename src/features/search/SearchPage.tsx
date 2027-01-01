@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Clock,
@@ -45,11 +45,25 @@ export function SearchPage() {
   } = useApp();
 
   const [filterOpen, setFilterOpen] = useState(false);
+  const [draftLocation, setDraftLocation] = useState(location);
+  const [draftOriginMode, setDraftOriginMode] = useState(locationOriginMode);
   const [directionsPreview, setDirectionsPreview] = useState<DirectoryItem | null>(null);
   const [selectedFeedResult, setSelectedFeedResult] = useState<FeedItem | null>(null);
 
-  const selectedDiv = BANGLADESH_DIVISIONS.find((d) => d.id === location.divisionId);
-  const selectedDist = selectedDiv?.districts.find((d) => d.id === location.districtId);
+  useEffect(() => {
+    if (filterOpen) {
+      setDraftLocation(location);
+      setDraftOriginMode(locationOriginMode);
+    }
+  }, [filterOpen, location, locationOriginMode]);
+
+  const draftDiv = BANGLADESH_DIVISIONS.find((d) => d.id === draftLocation.divisionId);
+  const draftDist = draftDiv?.districts.find((d) => d.id === draftLocation.districtId);
+  const isFilterDirty =
+    draftLocation.divisionId !== location.divisionId ||
+    draftLocation.districtId !== location.districtId ||
+    draftLocation.upazilaId !== location.upazilaId ||
+    draftOriginMode !== locationOriginMode;
 
   const hasExplicitOrigin =
     locationOriginMode === 'demo_origin' ||
@@ -239,7 +253,7 @@ export function SearchPage() {
               type="button"
               onClick={() => setSearchState((prev) => ({ ...prev, query: '' }))}
               aria-label={language === 'bn' ? 'অনুসন্ধান মুছুন' : 'Clear search'}
-              className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#52555A] hover:bg-[#F5F4F7] cursor-pointer"
+              className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#52555A] hover:bg-[#F5F7FB] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -486,6 +500,12 @@ export function SearchPage() {
             <Button
               variant="secondary"
               fullWidth
+              disabled={
+                !location.divisionId &&
+                !draftLocation.divisionId &&
+                searchState.category === 'all' &&
+                !searchState.sortNearest
+              }
               onClick={() => {
                 setLocation({ divisionId: '', districtId: '', upazilaId: '' });
                 setLocationOriginMode('none');
@@ -495,14 +515,44 @@ export function SearchPage() {
             >
               {t('reset', language)}
             </Button>
-            <Button fullWidth onClick={() => setFilterOpen(false)}>
+            <Button
+              fullWidth
+              disabled={!isFilterDirty}
+              onClick={() => {
+                setLocation(draftLocation);
+                setLocationOriginMode(draftLocation.divisionId ? draftOriginMode : 'none');
+                if (draftOriginMode === 'demo_origin') {
+                  setSearchState((prev) => ({ ...prev, sortNearest: true }));
+                  showToast(
+                    language === 'bn'
+                      ? 'নমুনা অবস্থান: সাভার (নিকটতম আগে সাজানো; প্রকৃত জিপিএস নয়)'
+                      : 'Demo origin set: Savar (sorted nearest first; not real GPS)',
+                    'info'
+                  );
+                }
+                setFilterOpen(false);
+              }}
+            >
               {t('confirm', language)}
             </Button>
           </div>
         }
       >
         <div className="space-y-4">
-          <Button variant="soft" fullWidth onClick={handleUseLocation}>
+          <Button
+            variant="soft"
+            fullWidth
+            disabled={
+              draftLocation.divisionId === 'dhaka' &&
+              draftLocation.districtId === 'dhaka_d' &&
+              draftLocation.upazilaId === 'savar' &&
+              draftOriginMode === 'demo_origin'
+            }
+            onClick={() => {
+              setDraftLocation({ divisionId: 'dhaka', districtId: 'dhaka_d', upazilaId: 'savar' });
+              setDraftOriginMode('demo_origin');
+            }}
+          >
             <LocateFixed className="h-4.5 w-4.5" />
             <span>
               {language === 'bn'
@@ -513,10 +563,10 @@ export function SearchPage() {
           <Select
             id="srch-div"
             label={language === 'bn' ? 'বিভাগ' : 'Division'}
-            value={location.divisionId}
+            value={draftLocation.divisionId}
             onChange={(divisionId) => {
-              setLocation({ divisionId, districtId: '', upazilaId: '' });
-              setLocationOriginMode(divisionId ? 'manual' : 'none');
+              setDraftLocation({ divisionId, districtId: '', upazilaId: '' });
+              setDraftOriginMode(divisionId ? 'manual' : 'none');
             }}
             options={[
               { value: '', label: t('allBangladesh', language) },
@@ -526,29 +576,29 @@ export function SearchPage() {
           <Select
             id="srch-dist"
             label={language === 'bn' ? 'জেলা' : 'District'}
-            value={location.districtId}
-            disabled={!selectedDiv}
+            value={draftLocation.districtId}
+            disabled={!draftDiv}
             onChange={(districtId) => {
-              setLocation({ divisionId: location.divisionId, districtId, upazilaId: '' });
-              setLocationOriginMode('manual');
+              setDraftLocation({ divisionId: draftLocation.divisionId, districtId, upazilaId: '' });
+              setDraftOriginMode('manual');
             }}
             options={[
               { value: '', label: language === 'bn' ? 'সব জেলা' : 'All districts' },
-              ...(selectedDiv?.districts.map((d) => ({ value: d.id, label: pickText(d.name, language) })) || []),
+              ...(draftDiv?.districts.map((d) => ({ value: d.id, label: pickText(d.name, language) })) || []),
             ]}
           />
           <Select
             id="srch-upz"
             label={language === 'bn' ? 'উপজেলা' : 'Upazila'}
-            value={location.upazilaId}
-            disabled={!selectedDist}
+            value={draftLocation.upazilaId}
+            disabled={!draftDist}
             onChange={(upazilaId) => {
-              setLocation({ ...location, upazilaId });
-              setLocationOriginMode('manual');
+              setDraftLocation({ ...draftLocation, upazilaId });
+              setDraftOriginMode('manual');
             }}
             options={[
               { value: '', label: language === 'bn' ? 'সব উপজেলা' : 'All upazilas' },
-              ...(selectedDist?.upazilas.map((u) => ({ value: u.id, label: pickText(u.name, language) })) || []),
+              ...(draftDist?.upazilas.map((u) => ({ value: u.id, label: pickText(u.name, language) })) || []),
             ]}
           />
         </div>
@@ -600,7 +650,7 @@ export function SearchPage() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E0DDE3] bg-[#F5F4F7] p-4 text-sm sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E0DDE3] bg-[#F5F7FB] p-4 text-sm sm:grid-cols-2">
               <div>
                 <div className="text-xs text-[#52555A]">{language === 'bn' ? 'যোগাযোগ' : 'Contact'}</div>
                 <div className="font-bold tabular-nums text-[#1F1F1F]">{selectedItem.contact}</div>

@@ -55,14 +55,27 @@ export function HealthFeedPage() {
   const [selectedItem, setSelectedItem] = useState<FeedItem | null>(null);
   const [portalDetailOpen, setPortalDetailOpen] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
+  const [draftLocation, setDraftLocation] = useState(location);
+  const [draftOriginMode, setDraftOriginMode] = useState<'none' | 'manual' | 'demo_origin'>('manual');
   const [activeSlide, setActiveSlide] = useState(0);
   const [sliderPaused, setSliderPaused] = useState(false);
   const swipeStartX = useRef<number | null>(null);
   const swipeDeltaX = useRef<number>(0);
   const didSwipe = useRef(false);
 
-  const selectedDiv = BANGLADESH_DIVISIONS.find((d) => d.id === location.divisionId);
-  const selectedDist = selectedDiv?.districts.find((d) => d.id === location.districtId);
+  useEffect(() => {
+    if (locationOpen) {
+      setDraftLocation(location);
+      setDraftOriginMode(location.divisionId ? 'manual' : 'none');
+    }
+  }, [locationOpen, location]);
+
+  const draftDiv = BANGLADESH_DIVISIONS.find((d) => d.id === draftLocation.divisionId);
+  const draftDist = draftDiv?.districts.find((d) => d.id === draftLocation.districtId);
+  const isLocationDirty =
+    draftLocation.divisionId !== location.divisionId ||
+    draftLocation.districtId !== location.districtId ||
+    draftLocation.upazilaId !== location.upazilaId;
 
   const quickServices: {
     id: SearchCategory;
@@ -450,6 +463,7 @@ export function HealthFeedPage() {
           <div className="grid grid-cols-2 gap-2.5">
             <Button
               variant="secondary"
+              disabled={!location.divisionId && !draftLocation.divisionId}
               onClick={() => {
                 setLocation({ divisionId: '', districtId: '', upazilaId: '' });
                 setLocationOriginMode('none');
@@ -459,7 +473,23 @@ export function HealthFeedPage() {
             >
               {t('allBangladesh', language)}
             </Button>
-            <Button onClick={() => setLocationOpen(false)} fullWidth>
+            <Button
+              disabled={!isLocationDirty}
+              onClick={() => {
+                setLocation(draftLocation);
+                setLocationOriginMode(draftLocation.divisionId ? draftOriginMode : 'none');
+                setLocationOpen(false);
+                if (draftOriginMode === 'demo_origin') {
+                  showToast(
+                    language === 'bn'
+                      ? 'নমুনা এলাকা নির্ধারিত: সাভার, ঢাকা'
+                      : 'Demo area set: Savar, Dhaka',
+                    'info'
+                  );
+                }
+              }}
+              fullWidth
+            >
               {t('confirm', language)}
             </Button>
           </div>
@@ -469,9 +499,14 @@ export function HealthFeedPage() {
           <Button
             variant="soft"
             fullWidth
+            disabled={
+              draftLocation.divisionId === 'dhaka' &&
+              draftLocation.districtId === 'dhaka_d' &&
+              draftLocation.upazilaId === 'savar'
+            }
             onClick={() => {
-              handleUseDemoOrigin();
-              setLocationOpen(false);
+              setDraftLocation({ divisionId: 'dhaka', districtId: 'dhaka_d', upazilaId: 'savar' });
+              setDraftOriginMode('demo_origin');
             }}
           >
             <LocateFixed className="h-4.5 w-4.5" />
@@ -490,10 +525,10 @@ export function HealthFeedPage() {
           <Select
             id="feed-div"
             label={language === 'bn' ? 'বিভাগ' : 'Division'}
-            value={location.divisionId}
+            value={draftLocation.divisionId}
             onChange={(divisionId) => {
-              setLocation({ divisionId, districtId: '', upazilaId: '' });
-              setLocationOriginMode(divisionId ? 'manual' : 'none');
+              setDraftLocation({ divisionId, districtId: '', upazilaId: '' });
+              setDraftOriginMode(divisionId ? 'manual' : 'none');
             }}
             options={[
               { value: '', label: t('allBangladesh', language) },
@@ -503,29 +538,29 @@ export function HealthFeedPage() {
           <Select
             id="feed-dist"
             label={language === 'bn' ? 'জেলা' : 'District'}
-            value={location.districtId}
-            disabled={!selectedDiv}
+            value={draftLocation.districtId}
+            disabled={!draftDiv}
             onChange={(districtId) => {
-              setLocation({ divisionId: location.divisionId, districtId, upazilaId: '' });
-              setLocationOriginMode('manual');
+              setDraftLocation({ divisionId: draftLocation.divisionId, districtId, upazilaId: '' });
+              setDraftOriginMode('manual');
             }}
             options={[
               { value: '', label: language === 'bn' ? 'সব জেলা' : 'All districts' },
-              ...(selectedDiv?.districts.map((d) => ({ value: d.id, label: pickText(d.name, language) })) || []),
+              ...(draftDiv?.districts.map((d) => ({ value: d.id, label: pickText(d.name, language) })) || []),
             ]}
           />
           <Select
             id="feed-upz"
             label={language === 'bn' ? 'উপজেলা' : 'Upazila'}
-            value={location.upazilaId}
-            disabled={!selectedDist}
+            value={draftLocation.upazilaId}
+            disabled={!draftDist}
             onChange={(upazilaId) => {
-              setLocation({ ...location, upazilaId });
-              setLocationOriginMode('manual');
+              setDraftLocation({ ...draftLocation, upazilaId });
+              setDraftOriginMode('manual');
             }}
             options={[
               { value: '', label: language === 'bn' ? 'সব উপজেলা' : 'All upazilas' },
-              ...(selectedDist?.upazilas.map((u) => ({ value: u.id, label: pickText(u.name, language) })) || []),
+              ...(draftDist?.upazilas.map((u) => ({ value: u.id, label: pickText(u.name, language) })) || []),
             ]}
           />
         </div>
@@ -601,7 +636,7 @@ export function HealthFeedPage() {
               <h2 className="text-[19px] font-extrabold leading-snug tracking-tight text-[#1F1F1F] sm:text-xl">
                 {pickText(selectedItem.title, language)}
               </h2>
-              <p className="rounded-2xl border border-[#E0DDE3] bg-[#F5F4F7] px-3.5 py-2.5 text-[13.5px] font-semibold leading-relaxed text-[#1F1F1F]">
+              <p className="rounded-2xl border border-[#E0DDE3] bg-[#F5F7FB] px-3.5 py-2.5 text-[13.5px] font-semibold leading-relaxed text-[#1F1F1F]">
                 {pickText(selectedItem.summary, language)}
               </p>
             </div>
@@ -687,7 +722,7 @@ export function HealthFeedPage() {
                         key={rel.id}
                         type="button"
                         onClick={() => setSelectedItem(rel)}
-                        className="flex w-full items-center gap-3 rounded-2xl border border-[#E0DDE3] bg-white p-2.5 text-left transition-colors hover:bg-[#F5F4F7] cursor-pointer"
+                        className="flex w-full items-center gap-3 rounded-2xl border border-[#E0DDE3] bg-white p-2.5 text-left transition-colors hover:bg-[#F5F7FB] cursor-pointer"
                       >
                         <img
                           src={relVisual.image}

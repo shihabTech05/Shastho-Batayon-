@@ -296,7 +296,7 @@ export function QRShareSection() {
           </label>
         )}
 
-        <div className="rounded-xl border border-[#E0DDE3] bg-[#F5F4F7] p-3 text-xs text-[#1F1F1F] space-y-1">
+        <div className="rounded-xl border border-[#E0DDE3] bg-[#F5F7FB] p-3 text-xs text-[#1F1F1F] space-y-1">
           <div className="font-bold text-[#064E7B]">
             {language === 'bn'
               ? 'শেয়ার করা পূর্ণ ইতিহাসের পরিসর (শুধু নির্বাচিত ব্যক্তির তথ্য):'
@@ -340,7 +340,11 @@ export function QRShareSection() {
           </div>
         )}
 
-        <Button fullWidth disabled={isOffline} onClick={handleGenerateSession}>
+        <Button
+          fullWidth
+          disabled={isOffline || (isDependentSelected && !dependentConsent)}
+          onClick={handleGenerateSession}
+        >
           <QrCode className="h-4.5 w-4.5" />
           <span>
             {activeSession?.status === 'active'
@@ -354,7 +358,7 @@ export function QRShareSection() {
         </Button>
 
         {activeSession && (
-          <div className="rounded-2xl border border-[#E0DDE3] bg-[#F5F4F7] p-4 space-y-4">
+          <div className="rounded-2xl border border-[#E0DDE3] bg-[#F5F7FB] p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-bold text-[#1F1F1F]">
                 {activeSession.personName} · {language === 'bn' ? 'পূর্ণ চিকিৎসা ইতিহাস' : 'Full Medical History'}
@@ -727,7 +731,7 @@ export function DoctorViewerPage() {
               error={errorMsg}
               className="text-center text-xl font-bold tracking-[0.35em] tabular-nums"
             />
-            <Button type="submit" fullWidth disabled={isOffline}>
+            <Button type="submit" fullWidth disabled={isOffline || codeInput.length !== 6}>
               {language === 'bn' ? 'ইতিহাস খুলুন' : 'Unlock read-only history'}
             </Button>
           </form>
@@ -798,7 +802,7 @@ export function DoctorViewerPage() {
                         <img
                           src={fileUrl}
                           alt={rep.fileName}
-                          className="max-h-48 w-full rounded-lg object-contain bg-[#F5F4F7] border border-[#E0DDE3]"
+                          className="max-h-48 w-full rounded-lg object-contain bg-[#F5F7FB] border border-[#E0DDE3]"
                         />
                       )}
                       {fileUrl && rep.mimeType === 'application/pdf' && (

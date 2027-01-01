@@ -24,7 +24,7 @@ import { localTodayIso } from '../../lib/dates';
 import { getApplicableModuleIds } from '../../lib/domainLogic';
 import { formatDigits, pickText, t } from '../../lib/i18n';
 import { authAdapter, type OtpChallenge } from '../../lib/mockServices';
-import { isValidDobIso, normalizeBdMobile, normalizeOtp } from '../../lib/validation';
+import { isValidBdMobile, isValidDobIso, normalizeBdMobile, normalizeOtp } from '../../lib/validation';
 import type { ModuleId, UserProfile } from '../../types';
 
 type LoginStep = 'mobile' | 'otp';
@@ -197,7 +197,7 @@ function PhoneFieldWithDemos({
       num: '01700000003',
       title: language === 'bn' ? 'কোনো মিল নেই' : 'No match',
       meta: language === 'bn' ? 'ফাঁকা ফর্ম' : 'Blank form',
-      tone: 'bg-[#F5F4F7] text-[#52555A]',
+      tone: 'bg-[#F5F7FB] text-[#52555A]',
     },
   ];
 
@@ -222,7 +222,7 @@ function PhoneFieldWithDemos({
           error ? 'border-[#B43232] bg-[#F8EAE6]/40' : 'border-[#D4CFD8] focus-within:border-[#064E7B]'
         }`}
       >
-        <span className="flex h-full items-center gap-1.5 border-r border-[#E0DDE3] bg-[#F5F4F7] px-3.5 text-sm font-bold text-[#1F1F1F] shrink-0">
+        <span className="flex h-full items-center gap-1.5 border-r border-[#E0DDE3] bg-[#F5F7FB] px-3.5 text-sm font-bold text-[#1F1F1F] shrink-0">
           <span className="inline-flex h-4 w-6 items-center justify-center rounded-[3px] bg-[#006A4E]" aria-hidden="true">
             <span className="h-2.5 w-2.5 rounded-full bg-[#F42A41]" />
           </span>
@@ -260,7 +260,7 @@ function PhoneFieldWithDemos({
           aria-label={language === 'bn' ? 'দ্রুত ডেমো নম্বর তালিকা' : 'Quick demo numbers'}
           className="absolute left-0 right-0 z-30 mt-1 overflow-hidden rounded-2xl border border-[#DDD8DF] bg-white shadow-[0_14px_34px_rgba(31,31,31,0.16)]"
         >
-          <div className="flex items-center justify-between border-b border-[#E0DDE3] bg-[#F5F4F7] px-3.5 py-2 text-[11px] font-bold text-[#52555A]">
+          <div className="flex items-center justify-between border-b border-[#E0DDE3] bg-[#F5F7FB] px-3.5 py-2 text-[11px] font-bold text-[#52555A]">
             <span>{language === 'bn' ? 'ট্যাপ করে ডেমো নম্বর বসান' : 'Tap a demo number to fill'}</span>
             <button
               type="button"
@@ -281,7 +281,7 @@ function PhoneFieldWithDemos({
                   onChange(fx.num);
                   setOpen(false);
                 }}
-                className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[#F5F4F7] cursor-pointer"
+                className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[#F5F7FB] cursor-pointer"
               >
                 <div className="min-w-0">
                   <div className="text-sm font-bold tabular-nums text-[#1F1F1F]">{fx.num}</div>
@@ -639,25 +639,25 @@ export function AuthFlowPage() {
       <div className="flex min-h-[100dvh] w-full flex-col bg-white md:min-h-[640px] md:max-h-[92vh] md:max-w-lg md:overflow-hidden md:rounded-[32px] md:border md:border-[#DDD8DF] md:shadow-[0_24px_70px_rgba(31,31,31,0.18)]">
         {/* Top bar — only shown cleanly inside stepper & login OTP */}
         {(mode === 'register' && signupStep !== 'success') || (mode === 'login' && loginStep === 'otp') ? (
-          <div className="sticky top-0 z-20 shrink-0 border-b border-[#E8E5EC] bg-white/95 px-4 pt-safe backdrop-blur-md">
-            <div className="flex h-14 items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-3">
+          <div className="sticky top-0 z-20 shrink-0 border-b border-[#E8E5EC] bg-white/95 px-4 pb-3 pt-header-safe backdrop-blur-md sm:px-5 md:pt-3">
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex min-w-0 items-center gap-2.5">
                 <button
                   type="button"
                   onClick={handleBack}
                   aria-label={t('back', language)}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F5F4F7] text-[#1F1F1F] hover:bg-[#E4EFF7] cursor-pointer"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
                 >
-                  <ArrowLeft className="h-5 w-5" />
+                  <ArrowLeft className="h-5 w-5" strokeWidth={2.2} />
                 </button>
-                <span className="truncate text-sm font-bold text-[#52555A]">
+                <span className="truncate text-base font-bold text-[#1F1F1F]">
                   {mode === 'login' ? t('login', language) : language === 'bn' ? 'অ্যাকাউন্ট তৈরি' : 'Create account'}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={toggleLanguage}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#DDD8DF] bg-[#F5F4F7] px-2.5 text-xs font-semibold text-[#1F1F1F] cursor-pointer"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] px-3 text-xs font-bold text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] cursor-pointer"
               >
                 <Globe className="h-3.5 w-3.5 text-[#064E7B]" />
                 <span>{language === 'bn' ? 'EN' : 'বাংলা'}</span>
@@ -665,7 +665,7 @@ export function AuthFlowPage() {
             </div>
 
             {mode === 'register' && (
-              <div className="pb-3">
+              <div className="mt-3">
                 <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[#52555A]">
                   <span>
                     {language === 'bn'
@@ -698,14 +698,14 @@ export function AuthFlowPage() {
           <div className="flex flex-1 flex-col justify-between overflow-y-auto animate-page-in">
             <div>
               {/* Clean Header Row clear of artwork */}
-              <div className="flex items-center justify-between px-4 pt-3.5 pb-2 pt-safe">
+              <div className="flex items-center justify-between px-4 pb-3 pt-header-safe sm:px-5 md:pt-3">
                 <button
                   type="button"
                   onClick={closeAuthModal}
                   aria-label={t('back', language)}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#F5F4F7] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] cursor-pointer"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
                 >
-                  <ArrowLeft className="h-5 w-5" />
+                  <ArrowLeft className="h-5 w-5" strokeWidth={2.2} />
                 </button>
                 <div className="flex items-center gap-2">
                   <BrandSymbol className="h-8 w-8" />
@@ -716,7 +716,7 @@ export function AuthFlowPage() {
                 <button
                   type="button"
                   onClick={toggleLanguage}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#DDD8DF] bg-[#F5F4F7] px-3 text-xs font-bold text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] cursor-pointer"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] px-3 text-xs font-bold text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] cursor-pointer"
                 >
                   <Globe className="h-3.5 w-3.5 text-[#064E7B]" />
                   <span>{language === 'bn' ? 'EN' : 'বাংলা'}</span>
@@ -773,7 +773,7 @@ export function AuthFlowPage() {
             <div className="space-y-2.5 px-6 pt-3 pb-6">
               <button
                 type="button"
-                disabled={isOffline}
+                disabled={isOffline || !isValidBdMobile(normalizeBdMobile(mobile))}
                 onClick={() => issueChallenge(mobile, 'login')}
                 className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#064E7B] px-6 text-base font-bold text-white shadow-[0_10px_24px_rgba(6,78,123,0.28)] transition-colors hover:bg-[#043B5E] disabled:opacity-50 cursor-pointer"
               >
@@ -881,7 +881,7 @@ export function AuthFlowPage() {
             <div className="pt-4 pb-safe">
               <button
                 type="button"
-                disabled={isOffline || expirySeconds <= 0}
+                disabled={isOffline || expirySeconds <= 0 || otp.length !== 6}
                 onClick={handleVerifyOtp}
                 className="inline-flex min-h-[54px] w-full items-center justify-center rounded-full bg-[#064E7B] px-6 text-base font-bold text-white shadow-[0_8px_22px_rgba(6,78,123,0.24)] hover:bg-[#043B5E] disabled:opacity-50 cursor-pointer"
               >
@@ -1009,7 +1009,7 @@ export function AuthFlowPage() {
             <div className="pt-6 pb-safe">
               <button
                 type="button"
-                disabled={isOffline}
+                disabled={isOffline || !isValidBdMobile(normalizeBdMobile(mobile))}
                 onClick={() => issueChallenge(mobile, 'register')}
                 className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#064E7B] px-6 text-base font-bold text-white shadow-[0_8px_22px_rgba(6,78,123,0.24)] hover:bg-[#043B5E] disabled:opacity-50 cursor-pointer"
               >
@@ -1114,178 +1114,193 @@ export function AuthFlowPage() {
         )}
 
         {/* CREATE ACCOUNT — STEP 5: PERSONAL DETAILS */}
-        {mode === 'register' && signupStep === 'details' && (
-          <div className="flex flex-1 flex-col justify-between overflow-y-auto px-6 py-5 animate-page-in">
-            <div className="space-y-4">
-              <div>
-                <h1 className="text-2xl font-extrabold text-[#1F1F1F]">
-                  {language === 'bn' ? 'ব্যক্তিগত তথ্য' : 'Your details'}
-                </h1>
-                <p className="mt-0.5 text-xs text-[#52555A]">
-                  {language === 'bn' ? 'প্রয়োজনীয় তথ্য যাচাই ও সম্মতি নিশ্চিত করুন।' : 'Confirm your basic details and privacy consents.'}
-                </p>
+        {mode === 'register' && signupStep === 'details' && (() => {
+          const isDetailsReady =
+            Boolean(form.name.trim()) &&
+            isValidDobIso(form.dob) &&
+            Boolean(form.sex) &&
+            Boolean(form.divisionId) &&
+            Boolean(form.districtId) &&
+            Boolean(form.upazilaId) &&
+            form.consentTerms &&
+            form.consentRecords;
+
+          return (
+            <div className="flex min-h-0 flex-1 flex-col animate-page-in">
+              <div className="flex-1 overflow-y-auto overscroll-contain px-6 py-5">
+                <div className="space-y-4">
+                  <div>
+                    <h1 className="text-2xl font-extrabold text-[#1F1F1F]">
+                      {language === 'bn' ? 'ব্যক্তিগত তথ্য' : 'Your details'}
+                    </h1>
+                    <p className="mt-0.5 text-xs text-[#52555A]">
+                      {language === 'bn' ? 'প্রয়োজনীয় তথ্য যাচাই ও সম্মতি নিশ্চিত করুন।' : 'Confirm your basic details and privacy consents.'}
+                    </p>
+                  </div>
+
+                  {matchStatus === 'matched' && (
+                    <div className="flex items-center gap-2 rounded-2xl bg-[#E6ECE5] px-3.5 py-2.5 text-xs font-medium text-[#3F4E37]">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#064E7B]" />
+                      <span>
+                        {language === 'bn'
+                          ? 'নমুনা কলার রেকর্ড থেকে তথ্য বসানো হয়েছে — যাচাই করুন।'
+                          : 'Sample details pre-filled — please review and confirm.'}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="space-y-3">
+                    <Input
+                      id="reg-mobile-ro"
+                      label={t('mobileLabel', language)}
+                      value={mobile}
+                      readOnly
+                      className="bg-[#ECEBE9] text-[#52555A] tabular-nums"
+                    />
+                    <Input
+                      id="reg-name"
+                      label={language === 'bn' ? 'পূর্ণ নাম *' : 'Full name *'}
+                      value={form.name}
+                      onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                    />
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <Input
+                        id="reg-dob"
+                        label={language === 'bn' ? 'জন্মতারিখ *' : 'Date of birth *'}
+                        type="date"
+                        max={localTodayIso()}
+                        value={form.dob}
+                        onChange={(e) => setForm((f) => ({ ...f, dob: e.target.value }))}
+                      />
+                      <Select
+                        id="reg-sex"
+                        label={language === 'bn' ? 'লিঙ্গ *' : 'Sex *'}
+                        value={form.sex}
+                        onChange={(v) => setForm((f) => ({ ...f, sex: v as '' | UserProfile['sex'] }))}
+                        options={[
+                          { value: '', label: language === 'bn' ? 'নির্বাচন করুন...' : 'Select sex...' },
+                          { value: 'female', label: language === 'bn' ? 'নারী' : 'Female' },
+                          { value: 'male', label: language === 'bn' ? 'পুরুষ' : 'Male' },
+                          { value: 'other', label: language === 'bn' ? 'অন্যান্য' : 'Other' },
+                        ]}
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <Select
+                        id="reg-div"
+                        label={language === 'bn' ? 'বিভাগ *' : 'Division *'}
+                        value={form.divisionId}
+                        onChange={(divisionId) =>
+                          setForm((f) => ({ ...f, divisionId, districtId: '', upazilaId: '' }))
+                        }
+                        options={[
+                          { value: '', label: language === 'bn' ? 'নির্বাচন...' : 'Select...' },
+                          ...BANGLADESH_DIVISIONS.map((d) => ({ value: d.id, label: pickText(d.name, language) })),
+                        ]}
+                      />
+                      <Select
+                        id="reg-dist"
+                        label={language === 'bn' ? 'জেলা *' : 'District *'}
+                        value={form.districtId}
+                        disabled={!form.divisionId}
+                        onChange={(districtId) => setForm((f) => ({ ...f, districtId, upazilaId: '' }))}
+                        options={[
+                          { value: '', label: language === 'bn' ? 'নির্বাচন...' : 'Select...' },
+                          ...(selectedDiv?.districts || []).map((d) => ({
+                            value: d.id,
+                            label: pickText(d.name, language),
+                          })),
+                        ]}
+                      />
+                      <Select
+                        id="reg-upz"
+                        label={language === 'bn' ? 'উপজেলা *' : 'Upazila *'}
+                        value={form.upazilaId}
+                        disabled={!form.districtId}
+                        onChange={(upazilaId) => setForm((f) => ({ ...f, upazilaId }))}
+                        options={[
+                          { value: '', label: language === 'bn' ? 'নির্বাচন...' : 'Select...' },
+                          ...(selectedDist?.upazilas || []).map((u) => ({
+                            value: u.id,
+                            label: pickText(u.name, language),
+                          })),
+                        ]}
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <Input
+                        id="reg-address"
+                        label={language === 'bn' ? 'ঠিকানা (ঐচ্ছিক)' : 'Address (optional)'}
+                        value={form.address}
+                        onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
+                      />
+                      <Select
+                        id="reg-blood"
+                        label={language === 'bn' ? 'রক্তের গ্রুপ (ঐচ্ছিক)' : 'Blood group (optional)'}
+                        value={form.bloodGroup}
+                        onChange={(bloodGroup) => setForm((f) => ({ ...f, bloodGroup }))}
+                        options={[
+                          { value: '', label: language === 'bn' ? 'জানা নেই' : 'Not sure' },
+                          ...['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((g) => ({
+                            value: g,
+                            label: g,
+                          })),
+                        ]}
+                      />
+                    </div>
+
+                    <div className="space-y-2.5 rounded-2xl border border-[#E0DDE3] bg-[#F5F7FB] p-4 text-xs text-[#1F1F1F]">
+                      <label className="flex items-start gap-2.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={form.consentTerms}
+                          onChange={(e) => setForm((f) => ({ ...f, consentTerms: e.target.checked }))}
+                          className="mt-0.5 h-4 w-4 accent-[#064E7B]"
+                        />
+                        <span>
+                          {language === 'bn'
+                            ? 'আমি স্বাস্থ্য বাতায়ন অ্যাকাউন্টের শর্তাবলি মেনে নিচ্ছি। *'
+                            : 'I accept the Shastho Batayon account terms. *'}
+                        </span>
+                      </label>
+                      <label className="flex items-start gap-2.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={form.consentRecords}
+                          onChange={(e) => setForm((f) => ({ ...f, consentRecords: e.target.checked }))}
+                          className="mt-0.5 h-4 w-4 accent-[#064E7B]"
+                        />
+                        <span>
+                          {language === 'bn'
+                            ? 'এই ডিভাইসে আমার স্বাস্থ্য তথ্য সংরক্ষণে সম্মতি দিচ্ছি। *'
+                            : 'I consent to storing my health records locally on this device. *'}
+                        </span>
+                      </label>
+                    </div>
+
+                    {error && (
+                      <p role="alert" className="text-sm font-medium text-[#9B2C27]">
+                        {error}
+                      </p>
+                    )}
+                  </div>
+                </div>
               </div>
 
-              {matchStatus === 'matched' && (
-                <div className="flex items-center gap-2 rounded-2xl bg-[#E6ECE5] px-3.5 py-2.5 text-xs font-medium text-[#3F4E37]">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#064E7B]" />
-                  <span>
-                    {language === 'bn'
-                      ? 'নমুনা কলার রেকর্ড থেকে তথ্য বসানো হয়েছে — যাচাই করুন।'
-                      : 'Sample details pre-filled — please review and confirm.'}
-                  </span>
-                </div>
-              )}
-
-              <div className="space-y-3">
-                <Input
-                  id="reg-mobile-ro"
-                  label={t('mobileLabel', language)}
-                  value={mobile}
-                  readOnly
-                  className="bg-[#ECEBE9] text-[#52555A] tabular-nums"
-                />
-                <Input
-                  id="reg-name"
-                  label={language === 'bn' ? 'পূর্ণ নাম *' : 'Full name *'}
-                  value={form.name}
-                  onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                />
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <Input
-                    id="reg-dob"
-                    label={language === 'bn' ? 'জন্মতারিখ *' : 'Date of birth *'}
-                    type="date"
-                    max={localTodayIso()}
-                    value={form.dob}
-                    onChange={(e) => setForm((f) => ({ ...f, dob: e.target.value }))}
-                  />
-                  <Select
-                    id="reg-sex"
-                    label={language === 'bn' ? 'লিঙ্গ *' : 'Sex *'}
-                    value={form.sex}
-                    onChange={(v) => setForm((f) => ({ ...f, sex: v as '' | UserProfile['sex'] }))}
-                    options={[
-                      { value: '', label: language === 'bn' ? 'নির্বাচন করুন...' : 'Select sex...' },
-                      { value: 'female', label: language === 'bn' ? 'নারী' : 'Female' },
-                      { value: 'male', label: language === 'bn' ? 'পুরুষ' : 'Male' },
-                      { value: 'other', label: language === 'bn' ? 'অন্যান্য' : 'Other' },
-                    ]}
-                  />
-                </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <Select
-                    id="reg-div"
-                    label={language === 'bn' ? 'বিভাগ *' : 'Division *'}
-                    value={form.divisionId}
-                    onChange={(divisionId) =>
-                      setForm((f) => ({ ...f, divisionId, districtId: '', upazilaId: '' }))
-                    }
-                    options={[
-                      { value: '', label: language === 'bn' ? 'নির্বাচন...' : 'Select...' },
-                      ...BANGLADESH_DIVISIONS.map((d) => ({ value: d.id, label: pickText(d.name, language) })),
-                    ]}
-                  />
-                  <Select
-                    id="reg-dist"
-                    label={language === 'bn' ? 'জেলা *' : 'District *'}
-                    value={form.districtId}
-                    disabled={!form.divisionId}
-                    onChange={(districtId) => setForm((f) => ({ ...f, districtId, upazilaId: '' }))}
-                    options={[
-                      { value: '', label: language === 'bn' ? 'নির্বাচন...' : 'Select...' },
-                      ...(selectedDiv?.districts || []).map((d) => ({
-                        value: d.id,
-                        label: pickText(d.name, language),
-                      })),
-                    ]}
-                  />
-                  <Select
-                    id="reg-upz"
-                    label={language === 'bn' ? 'উপজেলা *' : 'Upazila *'}
-                    value={form.upazilaId}
-                    disabled={!form.districtId}
-                    onChange={(upazilaId) => setForm((f) => ({ ...f, upazilaId }))}
-                    options={[
-                      { value: '', label: language === 'bn' ? 'নির্বাচন...' : 'Select...' },
-                      ...(selectedDist?.upazilas || []).map((u) => ({
-                        value: u.id,
-                        label: pickText(u.name, language),
-                      })),
-                    ]}
-                  />
-                </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <Input
-                    id="reg-address"
-                    label={language === 'bn' ? 'ঠিকানা (ঐচ্ছিক)' : 'Address (optional)'}
-                    value={form.address}
-                    onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
-                  />
-                  <Select
-                    id="reg-blood"
-                    label={language === 'bn' ? 'রক্তের গ্রুপ (ঐচ্ছিক)' : 'Blood group (optional)'}
-                    value={form.bloodGroup}
-                    onChange={(bloodGroup) => setForm((f) => ({ ...f, bloodGroup }))}
-                    options={[
-                      { value: '', label: language === 'bn' ? 'জানা নেই' : 'Not sure' },
-                      ...['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((g) => ({
-                        value: g,
-                        label: g,
-                      })),
-                    ]}
-                  />
-                </div>
-
-                <div className="space-y-2.5 rounded-2xl border border-[#E0DDE3] bg-[#F5F4F7] p-4 text-xs text-[#1F1F1F]">
-                  <label className="flex items-start gap-2.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={form.consentTerms}
-                      onChange={(e) => setForm((f) => ({ ...f, consentTerms: e.target.checked }))}
-                      className="mt-0.5 h-4 w-4 accent-[#064E7B]"
-                    />
-                    <span>
-                      {language === 'bn'
-                        ? 'আমি স্বাস্থ্য বাতায়ন অ্যাকাউন্টের শর্তাবলি মেনে নিচ্ছি। *'
-                        : 'I accept the Shastho Batayon account terms. *'}
-                    </span>
-                  </label>
-                  <label className="flex items-start gap-2.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={form.consentRecords}
-                      onChange={(e) => setForm((f) => ({ ...f, consentRecords: e.target.checked }))}
-                      className="mt-0.5 h-4 w-4 accent-[#064E7B]"
-                    />
-                    <span>
-                      {language === 'bn'
-                        ? 'এই ডিভাইসে আমার স্বাস্থ্য তথ্য সংরক্ষণে সম্মতি দিচ্ছি। *'
-                        : 'I consent to storing my health records locally on this device. *'}
-                    </span>
-                  </label>
-                </div>
-
-                {error && (
-                  <p role="alert" className="text-sm font-medium text-[#9B2C27]">
-                    {error}
-                  </p>
-                )}
+              <div className="shrink-0 border-t border-[#E0DDE3] bg-white px-6 pt-3 pb-safe">
+                <button
+                  type="button"
+                  disabled={!isDetailsReady}
+                  onClick={handleDetailsNext}
+                  className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#064E7B] px-6 text-base font-bold text-white hover:bg-[#043B5E] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  <span>{t('next', language)}</span>
+                  <ArrowRight className="h-5 w-5" />
+                </button>
               </div>
             </div>
-
-            <div className="pt-5 pb-safe">
-              <button
-                type="button"
-                onClick={handleDetailsNext}
-                className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#064E7B] px-6 text-base font-bold text-white hover:bg-[#043B5E] cursor-pointer"
-              >
-                <span>{t('next', language)}</span>
-                <ArrowRight className="h-5 w-5" />
-              </button>
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* CREATE ACCOUNT — STEP 6: CHOOSE HEALTH MODULES (real optional personalization) */}
         {mode === 'register' && signupStep === 'modules' && (

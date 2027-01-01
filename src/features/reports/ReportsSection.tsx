@@ -20,6 +20,7 @@ import { EmptyRecordsIllustration } from '../../components/ui/Illustrations';
 import {
   Button,
   Card,
+  EditorPageShell,
   EmptyState,
   Input,
   Modal,
@@ -62,7 +63,6 @@ type ReportsViewMode = 'list' | 'add' | 'detail' | 'edit';
  */
 function ReportsTopBar({
   title,
-  subtitle,
   onBack,
   action,
 }: {
@@ -73,23 +73,18 @@ function ReportsTopBar({
 }) {
   const { language } = useApp();
   return (
-    <div className="sticky top-0 z-20 -mx-3 mb-4 border-b border-[#E0DDE3] bg-white px-3 py-3 shadow-[0_1px_2px_rgba(31,31,31,0.05)] sm:-mx-6 sm:px-6 md:mx-0 md:rounded-2xl md:border md:px-4">
+    <div className="sticky top-0 z-20 -mx-3 mb-4 border-b border-[#E0DDE3] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(31,31,31,0.04)] sm:-mx-6 sm:px-6 md:mx-0 md:rounded-2xl md:border md:px-5">
       <div className="flex items-center justify-between gap-2.5">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <button
             type="button"
             onClick={onBack}
             aria-label={language === 'bn' ? 'পেছনে যান' : 'Back'}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F4F7] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
           >
             <ArrowLeft className="h-5 w-5" strokeWidth={2.2} />
           </button>
-          <div className="min-w-0">
-            <h1 className="truncate text-lg font-bold text-[#1F1F1F] sm:text-xl">{title}</h1>
-            {subtitle && (
-              <p className="truncate text-xs font-medium text-[#52555A]">{subtitle}</p>
-            )}
-          </div>
+          <h1 className="min-w-0 truncate text-lg font-bold text-[#1F1F1F] sm:text-xl">{title}</h1>
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>
@@ -136,6 +131,8 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
   const [originalMissing, setOriginalMissing] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [isUploading, setIsUploading] = useState(false);
+  const [stagedFile, setStagedFile] = useState<File | null>(null);
+  const [stagedSampleKey, setStagedSampleKey] = useState<VerifiedSampleFixtureKey | 'unknown' | null>(null);
   const [editFields, setEditFields] = useState<ExtractedField[]>([]);
   const [editDocType, setEditDocType] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -149,6 +146,9 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
     setViewMode('list');
     setTargetPersonId(user?.id || 'self');
     setSelectedReport(null);
+    setStagedFile(null);
+    setStagedSampleKey(null);
+    setUploadError('');
     setConfirmDeleteId(null);
     setConfirmReprocessReport(null);
     setFilterPersonId('all');
@@ -490,7 +490,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
       canvas.height = 180;
       const ctx = canvas.getContext('2d');
       if (ctx) {
-        ctx.fillStyle = '#F5F4F7';
+        ctx.fillStyle = '#F5F7FB';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.strokeStyle = '#DDD8DF';
         ctx.lineWidth = 2;
@@ -747,7 +747,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
       deleted: {
         bn: 'মুছে ফেলা',
         en: 'Deleted',
-        badgeCls: 'bg-[#F5F4F7] text-[#52555A] border-[#E0DDE3]',
+        badgeCls: 'bg-[#F5F7FB] text-[#52555A] border-[#E0DDE3]',
       },
     };
     return map[status];
@@ -820,247 +820,382 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
   );
 
   // =========================================================================
-  // STATE 2: ADD NEW REPORT (dedicated, uncluttered full-page upload flow)
+  // STATE 2: ADD NEW REPORT (unified editor shell with staged upload)
   // =========================================================================
   if (viewMode === 'add') {
+    const sampleOptions: {
+      key: VerifiedSampleFixtureKey | 'unknown';
+      label: { bn: string; en: string };
+      fileLabel: string;
+    }[] = [
+      { key: 'cbc', label: { bn: 'সিবিসি PDF', en: 'CBC PDF' }, fileLabel: 'CBC_Report_Sample.pdf' },
+      {
+        key: 'sugar',
+        label: { bn: 'ব্লাড সুগার PDF', en: 'Glucose PDF' },
+        fileLabel: 'Blood_Sugar_Sample.pdf',
+      },
+      {
+        key: 'prescription',
+        label: { bn: 'প্রেসক্রিপশন', en: 'Prescription' },
+        fileLabel: 'Prescription_Sample.pdf',
+      },
+      {
+        key: 'unknown',
+        label: { bn: 'অজানা স্ক্যান', en: 'Unknown scan' },
+        fileLabel: 'unverified_CBC_scan.png',
+      },
+    ];
+    const hasStagedUpload = Boolean(stagedFile || stagedSampleKey);
+    const activeSampleMeta = sampleOptions.find((s) => s.key === stagedSampleKey) || null;
+
+    const closeAddView = () => {
+      setUploadError('');
+      setStagedFile(null);
+      setStagedSampleKey(null);
+      setViewMode('list');
+    };
+
+    const handleConfirmAddUpload = async () => {
+      if (isUploading || !hasStagedUpload) return;
+      if (stagedFile) {
+        const fileToUpload = stagedFile;
+        await handleUploadFile(fileToUpload);
+        setStagedFile(null);
+        return;
+      }
+      if (stagedSampleKey === 'unknown') {
+        setStagedSampleKey(null);
+        await handleUnknownSampleTrigger();
+        return;
+      }
+      if (stagedSampleKey) {
+        const keyToUpload = stagedSampleKey;
+        setStagedSampleKey(null);
+        await handleSampleTrigger(keyToUpload);
+      }
+    };
+
     return (
-      <div className="animate-page-in">
-        {onBack && (
-          <ReportsTopBar
-            title={language === 'bn' ? 'নতুন প্রতিবেদন যোগ করুন' : 'Add new report'}
-            subtitle={
-              language === 'bn'
-                ? 'মূল ফাইল নিরাপদে ব্রাউজারে সংরক্ষিত থাকবে'
-                : 'Original file saved privately in your browser'
-            }
-            onBack={() => {
-              setUploadError('');
-              setViewMode('list');
-            }}
-          />
-        )}
-
-        <div className="mx-auto max-w-xl space-y-4">
-          {isOffline && (
-            <div className="flex items-center gap-2 rounded-2xl border border-[#E5D2AE] bg-[#F6EBD4] p-3.5 text-sm font-semibold text-[#5E4111]">
-              <WifiOff className="h-4.5 w-4.5 shrink-0" />
-              <span>
-                {language === 'bn'
-                  ? 'অফলাইনে মূল ফাইল সংরক্ষিত হবে; ইন্টারনেট এলে বিশ্লেষণ হবে।'
-                  : 'Offline: original file saves now and processes when online.'}
-              </span>
-            </div>
-          )}
-
-          <Card className="space-y-4 p-5 sm:p-6">
-            <Select
-              id="rep-person"
-              label={language === 'bn' ? 'কার প্রতিবেদন?' : 'Whose report is this?'}
-              value={targetPersonId}
-              onChange={setTargetPersonId}
-              options={personOptions}
-            />
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".pdf,image/jpeg,image/png,image/webp"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void handleUploadFile(file);
-                e.target.value = '';
-              }}
-            />
-
-            <button
-              type="button"
-              disabled={isUploading}
-              onClick={() => fileInputRef.current?.click()}
-              className="flex w-full flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed border-[#064E7B]/45 bg-[#E4EFF7]/55 px-5 py-8 text-center transition-colors hover:border-[#064E7B] hover:bg-[#E4EFF7] disabled:opacity-60 cursor-pointer"
-            >
-              <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#064E7B] text-white shadow-sm">
-                <Upload className="h-6 w-6" />
-              </span>
-              <span className="text-base font-bold text-[#1F1F1F]">
+      <>
+        <EditorPageShell
+          title={language === 'bn' ? 'নতুন প্রতিবেদন যোগ করুন' : 'Add new report'}
+          subtitle={
+            language === 'bn'
+              ? 'মূল ফাইল নিরাপদে ব্রাউজারে সংরক্ষিত থাকবে'
+              : 'Original file saved privately in your browser'
+          }
+          onBack={closeAddView}
+          onClose={closeAddView}
+          maxWidth="max-w-xl"
+          footer={
+            <div className="grid grid-cols-2 gap-2.5">
+              <Button variant="secondary" fullWidth onClick={closeAddView} disabled={isUploading}>
+                {t('cancel', language)}
+              </Button>
+              <Button
+                fullWidth
+                disabled={!hasStagedUpload || isUploading}
+                onClick={() => void handleConfirmAddUpload()}
+              >
                 {isUploading
                   ? language === 'bn'
-                    ? 'ফাইল সংরক্ষণ হচ্ছে...'
-                    : 'Saving file...'
+                    ? 'সংরক্ষণ হচ্ছে...'
+                    : 'Saving...'
                   : language === 'bn'
-                  ? 'ফাইল বা ছবি নির্বাচন করুন'
-                  : 'Choose PDF or image'}
-              </span>
-              <span className="text-xs font-medium text-[#52555A]">
-                {language === 'bn'
-                  ? 'PDF, JPG, PNG বা WEBP · সর্বোচ্চ ১০ মেগাবাইট'
-                  : 'PDF, JPG, PNG or WEBP · Max 10 MB'}
-              </span>
-            </button>
-
-            {uploadError && (
-              <p role="alert" className="rounded-xl border border-[#E8C2B9] bg-[#F8EAE6] p-3 text-sm font-semibold text-[#9B2C27]">
-                {uploadError}
-              </p>
+                  ? 'সংরক্ষণ করুন'
+                  : 'Save report'}
+              </Button>
+            </div>
+          }
+        >
+          <div className="space-y-4">
+            {isOffline && (
+              <div className="flex items-center gap-2 rounded-2xl border border-[#E5D2AE] bg-[#F6EBD4] p-3.5 text-sm font-semibold text-[#5E4111]">
+                <WifiOff className="h-4.5 w-4.5 shrink-0" />
+                <span>
+                  {language === 'bn'
+                    ? 'অফলাইনে মূল ফাইল সংরক্ষিত হবে; ইন্টারনেট এলে বিশ্লেষণ হবে।'
+                    : 'Offline: original file saves now and processes when online.'}
+                </span>
+              </div>
             )}
-          </Card>
 
-          <Card className="space-y-3 p-4 sm:p-5">
-            <div>
-              <h2 className="text-sm font-bold text-[#1F1F1F]">
-                {language === 'bn' ? 'নমুনা ফাইল দিয়ে পরীক্ষা করুন' : 'Try with a sample file'}
-              </h2>
-              <p className="text-xs font-medium text-[#52555A]">
-                {language === 'bn'
-                  ? 'যাচাইকৃত PDF অথবা একটি অজানা স্ক্যান পরীক্ষা করে দেখুন'
-                  : 'Load a verified sample PDF or test an unverified scan'}
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <Button variant="secondary" size="sm" onClick={() => void handleSampleTrigger('cbc')}>
-                {language === 'bn' ? 'সিবিসি PDF' : 'CBC PDF'}
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => void handleSampleTrigger('sugar')}>
-                {language === 'bn' ? 'ব্লাড সুগার PDF' : 'Glucose PDF'}
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => void handleSampleTrigger('prescription')}>
-                {language === 'bn' ? 'প্রেসক্রিপশন' : 'Prescription'}
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => void handleUnknownSampleTrigger()}>
-                {language === 'bn' ? 'অজানা স্ক্যান' : 'Unknown scan'}
-              </Button>
-            </div>
-          </Card>
-        </div>
+            <Card className="space-y-4 p-5 sm:p-6">
+              <Select
+                id="rep-person"
+                label={language === 'bn' ? 'কার প্রতিবেদন?' : 'Whose report is this?'}
+                value={targetPersonId}
+                onChange={setTargetPersonId}
+                options={personOptions}
+              />
 
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".pdf,image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    setStagedFile(file);
+                    setStagedSampleKey(null);
+                    setUploadError('');
+                  }
+                  e.target.value = '';
+                }}
+              />
+
+              <button
+                type="button"
+                disabled={isUploading}
+                onClick={() => fileInputRef.current?.click()}
+                className="flex w-full flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed border-[#064E7B]/45 bg-[#E4EFF7]/55 px-5 py-7 text-center transition-colors hover:border-[#064E7B] hover:bg-[#E4EFF7] disabled:opacity-60 cursor-pointer"
+              >
+                <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#064E7B] text-white shadow-sm">
+                  <Upload className="h-6 w-6" />
+                </span>
+                <span className="text-base font-bold text-[#1F1F1F]">
+                  {stagedFile
+                    ? language === 'bn'
+                      ? 'অন্য ফাইল বা ছবি পরিবর্তন করুন'
+                      : 'Choose a different file'
+                    : language === 'bn'
+                    ? 'ফাইল বা ছবি নির্বাচন করুন'
+                    : 'Choose PDF or image'}
+                </span>
+                <span className="text-xs font-medium text-[#52555A]">
+                  {language === 'bn'
+                    ? 'PDF, JPG, PNG বা WEBP · সর্বোচ্চ ১০ মেগাবাইট'
+                    : 'PDF, JPG, PNG or WEBP · Max 10 MB'}
+                </span>
+              </button>
+
+              {(stagedFile || activeSampleMeta) && (
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#C4D6E4] bg-[#EBF3F9] p-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[#064E7B] border border-[#C4D6E4]">
+                      <FileText className="h-4.5 w-4.5" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-[#1F1F1F]">
+                        {stagedFile ? stagedFile.name : activeSampleMeta?.fileLabel}
+                      </p>
+                      <p className="text-xs font-medium text-[#52555A]">
+                        {stagedFile
+                          ? formatFileSize(stagedFile.size, language)
+                          : language === 'bn'
+                          ? `নমুনা নির্বাচিত · ${activeSampleMeta?.label.bn}`
+                          : `Sample selected · ${activeSampleMeta?.label.en}`}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStagedFile(null);
+                      setStagedSampleKey(null);
+                      setUploadError('');
+                    }}
+                    aria-label={language === 'bn' ? 'নির্বাচিত ফাইল সরান' : 'Clear selected file'}
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#DDD8DF] bg-white text-[#52555A] hover:bg-[#F8EAE6] hover:text-[#9B2C27] cursor-pointer"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+
+              {uploadError && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-[#E8C2B9] bg-[#F8EAE6] p-3 text-sm font-semibold text-[#9B2C27]"
+                >
+                  {uploadError}
+                </p>
+              )}
+            </Card>
+
+            <Card className="space-y-3 p-4 sm:p-5">
+              <div>
+                <h2 className="text-sm font-bold text-[#1F1F1F]">
+                  {language === 'bn' ? 'নমুনা ফাইল দিয়ে পরীক্ষা করুন' : 'Try with a sample file'}
+                </h2>
+                <p className="text-xs font-medium text-[#52555A]">
+                  {language === 'bn'
+                    ? 'একটি নমুনা বেছে নিয়ে নিচের সংরক্ষণ বাটনে ট্যাপ করুন'
+                    : 'Select a sample below, then tap Save report in the footer'}
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                {sampleOptions.map((sample) => {
+                  const isSelected = stagedSampleKey === sample.key;
+                  return (
+                    <button
+                      key={sample.key}
+                      type="button"
+                      onClick={() => {
+                        setStagedSampleKey(isSelected ? null : sample.key);
+                        setStagedFile(null);
+                        setUploadError('');
+                      }}
+                      className={`min-h-[44px] rounded-xl border px-3 py-2 text-sm font-bold transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'border-[#064E7B] bg-[#064E7B] text-white'
+                          : 'border-[#DDD8DF] bg-white text-[#1F1F1F] hover:border-[#064E7B]/50 hover:bg-[#F5F7FB]'
+                      }`}
+                    >
+                      {pickText(sample.label, language)}
+                    </button>
+                  );
+                })}
+              </div>
+            </Card>
+          </div>
+        </EditorPageShell>
         {dialogs}
-      </div>
+      </>
     );
   }
 
   // =========================================================================
-  // STATE 1b: EDIT MODE (editing a selected report's fields)
+  // STATE 1b: EDIT MODE (unified editor shell with dirty-state save footer)
   // =========================================================================
   if (viewMode === 'edit' && selectedReport) {
+    const normalizedCurrentFields = editFields.map((f) => ({
+      id: f.id,
+      testName: f.testName.trim(),
+      value: f.value.trim(),
+      unit: f.unit.trim(),
+    }));
+    const normalizedOriginalFields = selectedReport.extractedFields.map((f) => ({
+      id: f.id,
+      testName: f.testName.trim(),
+      value: f.value.trim(),
+      unit: f.unit.trim(),
+    }));
+    const isEditDirty =
+      editDocType.trim() !== selectedReport.documentType.trim() ||
+      JSON.stringify(normalizedCurrentFields) !== JSON.stringify(normalizedOriginalFields);
+    const canSaveEdit = isEditDirty && Boolean(editDocType.trim());
+
     return (
-      <div className="animate-page-in">
-        {onBack && (
-          <ReportsTopBar
-            title={language === 'bn' ? 'তথ্য সম্পাদনা' : 'Edit report'}
-            subtitle={selectedReport.personName}
-            onBack={() => setViewMode('detail')}
-          />
-        )}
-
-        <Card className="mx-auto max-w-2xl space-y-4 p-5 sm:p-6">
-          <Input
-            label={language === 'bn' ? 'রিপোর্টের ধরন' : 'Document type'}
-            value={editDocType}
-            onChange={(e) => setEditDocType(e.target.value)}
-          />
-
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#1F1F1F]">
-                {language === 'bn' ? 'পরীক্ষার মানসমূহ' : 'Test results'}
-              </h2>
-              <Button
-                variant="soft"
-                size="sm"
-                onClick={() =>
-                  setEditFields((prev) => [
-                    ...prev,
-                    {
-                      id: `ef-${Date.now()}`,
-                      testName: '',
-                      value: '',
-                      unit: '',
-                      referenceRange: '—',
-                    },
-                  ])
-                }
-              >
-                <Plus className="h-4 w-4" />
-                <span>{language === 'bn' ? 'মান যোগ করুন' : 'Add row'}</span>
+      <>
+        <EditorPageShell
+          title={language === 'bn' ? 'তথ্য সম্পাদনা' : 'Edit report'}
+          subtitle={selectedReport.personName}
+          onBack={() => setViewMode('detail')}
+          onClose={() => setViewMode('detail')}
+          maxWidth="max-w-2xl"
+          footer={
+            <div className="grid grid-cols-2 gap-2.5">
+              <Button variant="secondary" fullWidth onClick={() => setViewMode('detail')}>
+                {t('cancel', language)}
+              </Button>
+              <Button fullWidth disabled={!canSaveEdit} onClick={handleSaveEdit}>
+                {t('save', language)}
               </Button>
             </div>
+          }
+        >
+          <Card className="space-y-4 p-5 sm:p-6">
+            <Input
+              label={language === 'bn' ? 'রিপোর্টের ধরন' : 'Document type'}
+              value={editDocType}
+              onChange={(e) => setEditDocType(e.target.value)}
+            />
 
-            {editFields.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[#DDD8DF] bg-[#F5F4F7] p-4 text-center text-xs font-medium text-[#52555A]">
-                {language === 'bn'
-                  ? 'উপরের বাটন থেকে পরীক্ষার নাম ও মান যোগ করুন।'
-                  : 'Tap "Add row" above to record test values.'}
-              </p>
-            ) : (
-              <div className="space-y-2.5">
-                {editFields.map((f, idx) => (
-                  <div
-                    key={f.id}
-                    className="grid grid-cols-[1fr_1fr_auto] gap-2 rounded-xl border border-[#DDD8DF] bg-[#F5F4F7] p-3 sm:grid-cols-[1.6fr_0.9fr_0.8fr_auto]"
-                  >
-                    <div className="col-span-3 sm:col-span-1">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold text-[#1F1F1F]">
+                  {language === 'bn' ? 'পরীক্ষার মানসমূহ' : 'Test results'}
+                </h2>
+                <Button
+                  variant="soft"
+                  size="sm"
+                  onClick={() =>
+                    setEditFields((prev) => [
+                      ...prev,
+                      {
+                        id: `ef-${Date.now()}`,
+                        testName: '',
+                        value: '',
+                        unit: '',
+                        referenceRange: '—',
+                      },
+                    ])
+                  }
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>{language === 'bn' ? 'মান যোগ করুন' : 'Add row'}</span>
+                </Button>
+              </div>
+
+              {editFields.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-[#DDD8DF] bg-[#F5F7FB] p-4 text-center text-xs font-medium text-[#52555A]">
+                  {language === 'bn'
+                    ? 'উপরের বাটন থেকে পরীক্ষার নাম ও মান যোগ করুন।'
+                    : 'Tap "Add row" above to record test values.'}
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {editFields.map((f, idx) => (
+                    <div
+                      key={f.id}
+                      className="grid grid-cols-[1fr_1fr_auto] gap-2 rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] p-3 sm:grid-cols-[1.6fr_0.9fr_0.8fr_auto]"
+                    >
+                      <div className="col-span-3 sm:col-span-1">
+                        <Input
+                          value={f.testName}
+                          aria-label={language === 'bn' ? 'পরীক্ষার নাম' : 'Test name'}
+                          placeholder={language === 'bn' ? 'পরীক্ষা' : 'Test'}
+                          onChange={(e) => {
+                            const copy = [...editFields];
+                            copy[idx] = { ...f, testName: e.target.value };
+                            setEditFields(copy);
+                          }}
+                        />
+                      </div>
                       <Input
-                        value={f.testName}
-                        aria-label={language === 'bn' ? 'পরীক্ষার নাম' : 'Test name'}
-                        placeholder={language === 'bn' ? 'পরীক্ষা' : 'Test'}
+                        value={f.value}
+                        aria-label={language === 'bn' ? 'মান' : 'Value'}
+                        placeholder={language === 'bn' ? 'মান' : 'Value'}
                         onChange={(e) => {
                           const copy = [...editFields];
-                          copy[idx] = { ...f, testName: e.target.value };
+                          const num = Number(e.target.value.replace(/,/g, ''));
+                          copy[idx] = {
+                            ...f,
+                            value: e.target.value,
+                            numericValue: Number.isNaN(num) ? undefined : num,
+                          };
                           setEditFields(copy);
                         }}
                       />
+                      <Input
+                        value={f.unit}
+                        aria-label={language === 'bn' ? 'একক' : 'Unit'}
+                        placeholder={language === 'bn' ? 'একক' : 'Unit'}
+                        onChange={(e) => {
+                          const copy = [...editFields];
+                          copy[idx] = { ...f, unit: e.target.value };
+                          setEditFields(copy);
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setEditFields((prev) => prev.filter((_, i) => i !== idx))}
+                        aria-label={language === 'bn' ? 'সারি মুছুন' : 'Remove row'}
+                        className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#E8C2B9] bg-white text-[#9B2C27] hover:bg-[#F8EAE6] cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
-                    <Input
-                      value={f.value}
-                      aria-label={language === 'bn' ? 'মান' : 'Value'}
-                      placeholder={language === 'bn' ? 'মান' : 'Value'}
-                      onChange={(e) => {
-                        const copy = [...editFields];
-                        const num = Number(e.target.value.replace(/,/g, ''));
-                        copy[idx] = {
-                          ...f,
-                          value: e.target.value,
-                          numericValue: Number.isNaN(num) ? undefined : num,
-                        };
-                        setEditFields(copy);
-                      }}
-                    />
-                    <Input
-                      value={f.unit}
-                      aria-label={language === 'bn' ? 'একক' : 'Unit'}
-                      placeholder={language === 'bn' ? 'একক' : 'Unit'}
-                      onChange={(e) => {
-                        const copy = [...editFields];
-                        copy[idx] = { ...f, unit: e.target.value };
-                        setEditFields(copy);
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setEditFields((prev) => prev.filter((_, i) => i !== idx))}
-                      aria-label={language === 'bn' ? 'সারি মুছুন' : 'Remove row'}
-                      className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#E8C2B9] bg-white text-[#9B2C27] hover:bg-[#F8EAE6] cursor-pointer"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5 pt-2">
-            <Button variant="secondary" fullWidth onClick={() => setViewMode('detail')}>
-              {t('cancel', language)}
-            </Button>
-            <Button fullWidth onClick={handleSaveEdit}>
-              {t('save', language)}
-            </Button>
-          </div>
-        </Card>
-
+                  ))}
+                </div>
+              )}
+            </div>
+          </Card>
+        </EditorPageShell>
         {dialogs}
-      </div>
+      </>
     );
   }
 
@@ -1160,7 +1295,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
             </div>
 
             {selectedReport.extractedFields.length === 0 ? (
-              <p className="rounded-xl bg-[#F5F4F7] p-4 text-sm font-medium text-[#52555A]">
+              <p className="rounded-xl bg-[#F5F7FB] p-4 text-sm font-medium text-[#52555A]">
                 {language === 'bn'
                   ? 'কোনো মান নিষ্কাশিত হয়নি। "সংশোধন" বাটনে ট্যাপ করে নিজে তথ্য যোগ করতে পারেন।'
                   : 'No structured values extracted yet. Tap "Edit" to add results manually.'}
@@ -1220,7 +1355,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
               <img
                 src={previewUrl}
                 alt={selectedReport.fileName}
-                className="max-h-64 w-full rounded-xl border border-[#DDD8DF] bg-[#F5F4F7] object-contain"
+                className="max-h-64 w-full rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] object-contain"
               />
             )}
             {previewUrl && selectedReport.mimeType === 'application/pdf' && (
@@ -1340,7 +1475,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
               className={`inline-flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-sm font-bold transition-colors cursor-pointer ${
                 filtersOpen || activeFilterCount > 0
                   ? 'border-[#064E7B] bg-[#E4EFF7] text-[#064E7B]'
-                  : 'border-[#DDD8DF] bg-white text-[#1F1F1F] hover:bg-[#F5F4F7]'
+                  : 'border-[#DDD8DF] bg-white text-[#1F1F1F] hover:bg-[#F5F7FB]'
               }`}
             >
               <Filter className="h-4 w-4" />
@@ -1363,7 +1498,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                   type="button"
                   onClick={() => setFiltersOpen(false)}
                   aria-label={language === 'bn' ? 'ফিল্টার বন্ধ করুন' : 'Close filters'}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#52555A] hover:bg-[#F5F4F7] cursor-pointer"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#52555A] hover:bg-[#F5F7FB] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>

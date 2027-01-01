@@ -11,18 +11,18 @@ export function OnboardingSplash() {
 
   if (stage === 'language') {
     return (
-      <div className="min-h-[100dvh] bg-gradient-to-b from-[#F5F4F7] via-[#E4EFF7]/40 to-white flex flex-col items-center justify-between md:justify-center md:py-8 animate-page-in">
+      <div className="min-h-[100dvh] bg-gradient-to-b from-[#F5F7FB] via-[#E4EFF7]/40 to-white flex flex-col items-center justify-between md:justify-center md:py-8 animate-page-in">
         <div className="flex min-h-[100dvh] w-full flex-col justify-between overflow-y-auto bg-white md:min-h-[680px] md:max-w-md md:overflow-hidden md:rounded-[32px] md:shadow-[0_24px_70px_rgba(31,31,31,0.10)] md:border md:border-[#E0DDE3]">
           <div>
             {/* Clean header row */}
-            <div className="flex items-center justify-between px-4 pt-4 pb-1 pt-safe">
+            <div className="flex items-center justify-between px-4 pb-3 pt-header-safe sm:px-5 md:pt-3">
               <button
                 type="button"
                 onClick={() => setStage('splash')}
                 aria-label={t('back', language)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#F5F4F7] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] cursor-pointer"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
               >
-                <ArrowLeft className="h-5 w-5" />
+                <ArrowLeft className="h-5 w-5" strokeWidth={2.2} />
               </button>
               <div className="flex items-center gap-2">
                 <BrandSymbol className="h-8 w-8" />
@@ -126,7 +126,7 @@ export function OnboardingSplash() {
             <button
               type="button"
               onClick={() => (user ? closeSplash() : completeOnboarding())}
-              className="inline-flex min-h-[40px] w-full items-center justify-center rounded-full px-4 text-sm font-semibold text-[#52555A] transition-colors hover:bg-[#F5F4F7] hover:text-[#1F1F1F] cursor-pointer"
+              className="inline-flex min-h-[40px] w-full items-center justify-center rounded-full px-4 text-sm font-semibold text-[#52555A] transition-colors hover:bg-[#F5F7FB] hover:text-[#1F1F1F] cursor-pointer"
             >
               {user
                 ? language === 'bn'
@@ -143,15 +143,15 @@ export function OnboardingSplash() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-gradient-to-b from-[#F5F4F7] via-[#E4EFF7]/45 to-white flex flex-col items-center justify-center md:py-8 animate-fade-in">
+    <div className="min-h-[100dvh] bg-gradient-to-b from-[#F5F7FB] via-[#E4EFF7]/45 to-white flex flex-col items-center justify-center md:py-8 animate-fade-in">
       <div className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-y-auto bg-white md:min-h-[690px] md:max-w-md md:overflow-hidden md:rounded-[32px] md:shadow-[0_24px_70px_rgba(31,31,31,0.10)] md:border md:border-[#E0DDE3]">
         {/* Minimal Top Bar — Language switcher only */}
-        <div className="flex items-center justify-end px-4 pt-4 pb-1 pt-safe">
+        <div className="flex items-center justify-end px-4 pb-3 pt-header-safe sm:px-5 md:pt-3">
           <button
             type="button"
             onClick={toggleLanguage}
             aria-label={language === 'bn' ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন'}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#DDD8DF] bg-[#F5F4F7] px-3 text-xs font-bold text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] cursor-pointer"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] px-3 text-xs font-bold text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] cursor-pointer"
           >
             <Globe className="h-3.5 w-3.5 text-[#064E7B]" />
             <span>{language === 'bn' ? 'EN' : 'বাংলা'}</span>
@@ -197,7 +197,7 @@ export function OnboardingSplash() {
           <button
             type="button"
             onClick={() => (user ? closeSplash() : completeOnboarding())}
-            className="inline-flex min-h-[42px] w-full items-center justify-center rounded-full px-4 text-sm font-semibold text-[#52555A] transition-colors hover:bg-[#F5F4F7] hover:text-[#1F1F1F] cursor-pointer"
+            className="inline-flex min-h-[42px] w-full items-center justify-center rounded-full px-4 text-sm font-semibold text-[#52555A] transition-colors hover:bg-[#F5F7FB] hover:text-[#1F1F1F] cursor-pointer"
           >
             {user
               ? language === 'bn'

@@ -262,7 +262,7 @@ export function ModulePastelIllustration({
           <rect width="80" height="80" rx="20" fill="#E6ECE5" />
           <circle cx="52" cy="24" r="10" fill="#E5C88B" />
           <path d="M20 56C20 38 35 28 54 28C54 47 42 58 24 58L20 56Z" fill="#064E7B" />
-          <path d="M22 57C28 46 38 38 50 32" stroke="#F5F4F7" strokeWidth="3" strokeLinecap="round" />
+          <path d="M22 57C28 46 38 38 50 32" stroke="#F5F7FB" strokeWidth="3" strokeLinecap="round" />
           <circle cx="24" cy="28" r="3.5" fill="#8F917C" />
         </svg>
       );

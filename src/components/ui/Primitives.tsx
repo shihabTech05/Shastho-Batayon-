@@ -28,7 +28,7 @@ export function Button({
   }[size];
   const variants = {
     primary: 'bg-[#064E7B] text-white hover:bg-[#043B5E] active:bg-[#063831]',
-    secondary: 'bg-white text-[#1F1F1F] border border-[#DDD8DF] hover:bg-[#F5F4F7]',
+    secondary: 'bg-white text-[#1F1F1F] border border-[#DDD8DF] hover:bg-[#F5F7FB]',
     soft: 'bg-[#E6EFEA] text-[#043B5E] border border-[#C6DCD1] hover:bg-[#D7E8DF]',
     ghost: 'bg-transparent text-[#043B5E] hover:bg-[#EDEBF0]',
     danger: 'bg-[#B43232] text-white hover:bg-[#912424]',
@@ -263,7 +263,6 @@ export function Modal({
   open,
   onClose,
   title,
-  subtitle,
   children,
   footer,
   maxWidth = 'max-w-lg',
@@ -381,26 +380,21 @@ export function Modal({
         </div>
 
         {/* Sticky header */}
-        <div className="flex shrink-0 items-center justify-between gap-2.5 border-b border-[#EAE7EC] px-4 py-3 sm:px-5 sm:py-3.5">
+        <div className="flex shrink-0 items-center justify-between gap-2.5 border-b border-[#EAE7EC] px-4 py-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             {onBack && (
               <button
                 type="button"
                 onClick={onBack}
                 aria-label={backLabel}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E0DDE3] bg-[#F5F4F7] text-[#1F1F1F] transition-colors hover:bg-[#EBDBD3]/60 cursor-pointer"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
               >
-                <ArrowLeft className="h-5 w-5" />
+                <ArrowLeft className="h-5 w-5" strokeWidth={2.2} />
               </button>
             )}
-            <div className="min-w-0">
-              <h2 className="truncate text-[17px] font-bold leading-snug text-[#1F1F1F] sm:text-lg">
-                {title}
-              </h2>
-              {subtitle && (
-                <p className="truncate text-xs text-[#52555A]">{subtitle}</p>
-              )}
-            </div>
+            <h2 className="min-w-0 truncate text-[17px] font-bold leading-snug text-[#1F1F1F] sm:text-lg">
+              {title}
+            </h2>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
@@ -410,9 +404,9 @@ export function Modal({
                 type="button"
                 onClick={onClose}
                 aria-label={closeLabel}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#52555A] transition-colors hover:bg-[#F5F4F7] hover:text-[#1F1F1F] cursor-pointer"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
               >
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5" strokeWidth={2.2} />
               </button>
             )}
           </div>
@@ -425,7 +419,7 @@ export function Modal({
 
         {/* Sticky edge-to-edge bottom footer */}
         {footer && (
-          <div className="w-full shrink-0 border-t border-[#EAE7EC] bg-[#F5F4F7] px-4 pt-3 pb-safe sm:px-5">
+          <div className="w-full shrink-0 border-t border-[#EAE7EC] bg-[#F5F7FB] px-4 pt-3 pb-footer-safe sm:px-5 sm:py-3">
             {footer}
           </div>
         )}
@@ -438,7 +432,6 @@ export function BottomSheet({
   open,
   onClose,
   title,
-  subtitle,
   children,
   footer,
   onBack,
@@ -462,7 +455,6 @@ export function BottomSheet({
       open={open}
       onClose={onClose}
       title={title}
-      subtitle={subtitle}
       footer={footer}
       onBack={onBack}
       headerAction={headerAction}
@@ -475,37 +467,118 @@ export function BottomSheet({
   );
 }
 
+/**
+ * Unified full-page Editor / Add / Change shell:
+ * 1. Top bar: Back button + Page header (+ optional Cross button on right, nothing else)
+ * 2. Middle body: dedicated scrollable viewport
+ * 3. Bottom footer: pinned primary + optional secondary button group
+ */
+export function EditorPageShell({
+  title,
+  onBack,
+  onClose,
+  footer,
+  children,
+  maxWidth = 'max-w-2xl',
+}: {
+  title: string;
+  subtitle?: string;
+  onBack: () => void;
+  onClose?: () => void;
+  footer: React.ReactNode;
+  children: React.ReactNode;
+  maxWidth?: string;
+}) {
+  const backLabel = isBnDocument() ? 'পেছনে যান' : 'Back';
+  const closeLabel = isBnDocument() ? 'বন্ধ করুন' : 'Close';
+
+  return (
+    <div
+      data-testid="editor-page-shell"
+      className={`fixed inset-0 z-40 flex flex-col bg-[#F5F7FB] animate-page-in md:static md:z-auto md:mx-auto md:h-[calc(100dvh-7.5rem)] md:w-full ${maxWidth} md:overflow-hidden md:rounded-3xl md:border md:border-[#E0DDE3] md:bg-[#F5F7FB] md:shadow-xs`}
+    >
+      {/* Top Bar: Back + Header + Optional Cross only */}
+      <header className="flex shrink-0 items-center justify-between gap-2.5 border-b border-[#E0DDE3] bg-white px-4 pb-3 pt-header-safe shadow-[0_1px_2px_rgba(31,31,31,0.04)] sm:px-5 md:py-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label={backLabel}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
+          >
+            <ArrowLeft className="h-5 w-5" strokeWidth={2.2} />
+          </button>
+          <h1 className="min-w-0 truncate text-[17px] font-bold leading-snug text-[#1F1F1F] sm:text-xl">
+            {title}
+          </h1>
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={closeLabel}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
+          >
+            <X className="h-5 w-5" strokeWidth={2.2} />
+          </button>
+        )}
+      </header>
+
+      {/* Scrollable Middle Content Body */}
+      <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 sm:py-5">
+        {children}
+      </div>
+
+      {/* Pinned Bottom Action Footer */}
+      <footer className="shrink-0 border-t border-[#E0DDE3] bg-white px-4 pt-3 pb-footer-safe shadow-[0_-4px_16px_rgba(31,31,31,0.04)] sm:px-5 sm:py-3">
+        {footer}
+      </footer>
+    </div>
+  );
+}
+
 export function PageHeader({
   title,
   subtitle,
   onBack,
+  onClose,
   action,
 }: {
   title: string;
   subtitle?: string;
   onBack?: () => void;
+  onClose?: () => void;
   action?: React.ReactNode;
 }) {
   const backLabel = isBnDocument() ? 'পেছনে যান' : 'Back';
+  const closeLabel = isBnDocument() ? 'বন্ধ করুন' : 'Close';
   if (onBack) {
     return (
-      <div className="sticky top-0 z-20 -mx-3 mb-4 border-b border-[#E0DDE3] bg-white px-3 py-3 shadow-[0_1px_2px_rgba(31,31,31,0.04)] sm:-mx-6 sm:px-6 md:rounded-2xl md:border md:mx-0 md:px-4">
+      <div className="sticky top-0 z-20 -mx-3 mb-4 border-b border-[#E0DDE3] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(31,31,31,0.04)] sm:-mx-6 sm:px-6 md:mx-0 md:rounded-2xl md:border md:px-5">
         <div className="flex items-center justify-between gap-2.5">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <button
               type="button"
               onClick={onBack}
               aria-label={backLabel}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E0DDE3] bg-[#F5F4F7] text-[#1F1F1F] transition-colors hover:bg-[#E5F1EE] hover:text-[#064E7B] cursor-pointer"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
             >
               <ArrowLeft className="h-5 w-5" strokeWidth={2.2} />
             </button>
-            <div className="min-w-0">
-              <h1 className="truncate text-lg font-bold text-[#1F1F1F] sm:text-xl">{title}</h1>
-              {subtitle && <p className="truncate text-xs font-medium text-[#52555A]">{subtitle}</p>}
-            </div>
+            <h1 className="min-w-0 truncate text-lg font-bold text-[#1F1F1F] sm:text-xl">{title}</h1>
           </div>
-          {action && <div className="shrink-0">{action}</div>}
+          {onClose ? (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={closeLabel}
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
+            >
+              <X className="h-5 w-5" strokeWidth={2.2} />
+            </button>
+          ) : (
+            action && <div className="shrink-0">{action}</div>
+          )}
         </div>
       </div>
     );
@@ -537,7 +610,7 @@ export function EmptyState({
       {illustration ? (
         <div className="mb-3">{illustration}</div>
       ) : (
-        <span className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F5F4F7] text-[#52555A]">
+        <span className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F5F7FB] text-[#52555A]">
           <Inbox className="h-6 w-6" />
         </span>
       )}

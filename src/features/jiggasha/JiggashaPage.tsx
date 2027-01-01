@@ -493,17 +493,17 @@ export function JiggashaPage() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col bg-[#F5F4F7] md:h-[calc(100dvh-104px)] md:overflow-hidden md:rounded-3xl md:border md:border-[#E0DDE3] md:shadow-sm">
+    <div className="flex h-full min-h-0 flex-1 flex-col bg-[#F5F7FB] md:h-[calc(100dvh-104px)] md:overflow-hidden md:rounded-3xl md:border md:border-[#E0DDE3] md:shadow-sm">
       {/* Lean Native Chat Top Bar: ← Jiggasha (no top-right call/info/chat clutter) */}
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[#E0DDE3] bg-white px-2.5 py-2 pt-safe sm:px-4">
-        <div className="flex min-w-0 items-center gap-2">
+      <header className="flex shrink-0 items-center justify-between gap-2.5 border-b border-[#E0DDE3] bg-white px-4 pb-3 pt-header-safe sm:px-5 md:py-3">
+        <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
             onClick={handleChatBack}
             aria-label={language === 'bn' ? 'পেছনে যান' : 'Back'}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#1F1F1F] transition-colors hover:bg-[#F4EAE5] cursor-pointer"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-5 w-5" strokeWidth={2.2} />
           </button>
 
           <span className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#064E7B] text-white">
@@ -880,7 +880,7 @@ export function JiggashaPage() {
               onChange={(e) => setInput(e.target.value)}
               placeholder={t('jiggashaPlaceholder', language)}
               aria-label={t('jiggashaPlaceholder', language)}
-              className="min-h-[46px] min-w-0 flex-1 rounded-full border border-[#DDD8DF] bg-[#F5F4F7] px-4 text-[14.5px] text-[#1F1F1F] placeholder:text-[#6B6F76] focus:border-[#064E7B] focus:bg-white outline-none"
+              className="min-h-[46px] min-w-0 flex-1 rounded-full border border-[#DDD8DF] bg-[#F5F7FB] px-4 text-[14.5px] text-[#1F1F1F] placeholder:text-[#6B6F76] focus:border-[#064E7B] focus:bg-white outline-none"
             />
             {isSending ? (
               <Button
