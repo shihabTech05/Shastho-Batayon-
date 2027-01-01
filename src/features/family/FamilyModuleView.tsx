@@ -764,7 +764,8 @@ export function FamilyModuleView() {
                                     entryId: entry.id,
                                     personId: selectedDep.id,
                                     status: togglingToDone ? 'completed' : 'upcoming',
-                                    completedDate: togglingToDone ? today : undefined,
+                                    completedDate: togglingToDone ? today : null,
+                                    ...(togglingToDone ? {} : { clearedFields: ['completedDate'] }),
                                   },
                                   summary: {
                                     bn: `${selectedDep.name}-এর টিকা হালনাগাদ`,
@@ -896,6 +897,7 @@ export function FamilyModuleView() {
                           personId: selectedDep.id,
                           vaccineName: depVacName.trim(),
                           dueDate: depVacDate,
+                          status: 'upcoming',
                         },
                         summary: {
                           bn: `${selectedDep.name}-এর টিকা যোগ`,

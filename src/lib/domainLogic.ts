@@ -492,30 +492,102 @@ const PURE_REPLACEMENT_ACTIONS = new Set([
   'history_cleared',
 ]);
 
+const SYNC_META_KEYS = new Set(['operations', 'initialAction', 'latestAction', 'clearedFields']);
+
+function collectExplicitClears(payload: Record<string, unknown>): Set<string> {
+  const cleared = new Set<string>();
+  if (Array.isArray(payload.clearedFields)) {
+    for (const k of payload.clearedFields) {
+      if (typeof k === 'string' && k && !SYNC_META_KEYS.has(k)) {
+        cleared.add(k);
+      }
+    }
+  }
+  for (const key of Object.keys(payload)) {
+    if (SYNC_META_KEYS.has(key)) continue;
+    const val = payload[key];
+    if (val === null || val === undefined) {
+      cleared.add(key);
+    }
+  }
+  // Defense-in-depth: a vaccine toggle back to upcoming/missed without a concrete completedDate
+  // explicitly clears completedDate even if undefined was stripped by JSON serialization.
+  const action = typeof payload.action === 'string' ? payload.action : '';
+  const status = typeof payload.status === 'string' ? payload.status : '';
+  const hasConcreteCompletedDate =
+    typeof payload.completedDate === 'string' && payload.completedDate.trim().length > 0;
+  if (
+    (action === 'vaccine_toggle' || action === 'dependent_vaccine_toggle') &&
+    (status === 'upcoming' || status === 'missed') &&
+    !hasConcreteCompletedDate
+  ) {
+    cleared.add('completedDate');
+  }
+  return cleared;
+}
+
+function normalizeSyncPayloadForStorage(payload: Record<string, unknown>): Record<string, unknown> {
+  const cleared = collectExplicitClears(payload);
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(payload)) {
+    if (SYNC_META_KEYS.has(k)) continue;
+    if (cleared.has(k)) {
+      out[k] = null;
+    } else if (v !== undefined) {
+      out[k] = v;
+    }
+  }
+  for (const k of cleared) {
+    out[k] = null;
+  }
+  if (cleared.size > 0) {
+    out.clearedFields = Array.from(cleared).sort();
+  }
+  return out;
+}
+
 function extractSyncOperationRecord(item: SyncQueueItem): Record<string, unknown> {
   const payload = item.localPayload || {};
-  const { operations: _ops, initialAction: _init, latestAction: _latest, ...rest } = payload;
+  const normalized = normalizeSyncPayloadForStorage(payload);
   return {
     id: item.id,
     revision: item.revision,
     baseRevision: item.baseRevision,
     createdAt: item.createdAt,
     fieldKey: item.fieldKey,
-    ...rest,
+    ...normalized,
   };
 }
 
-function stripUndefinedFields(obj: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(obj)) {
-    if (v !== undefined) out[k] = v;
+/**
+ * OFF-03: Hydrate a persisted sync payload onto a visible record shape,
+ * converting durable explicit clears (clearedFields / null) into omitted/undefined fields.
+ */
+export function hydrateSyncRecordState(
+  baseRecord: Record<string, unknown> | undefined,
+  payload: Record<string, unknown> | undefined
+): Record<string, unknown> {
+  const result: Record<string, unknown> = { ...(baseRecord || {}) };
+  if (!payload) return result;
+  const cleared = collectExplicitClears(payload);
+  for (const [k, v] of Object.entries(payload)) {
+    if (SYNC_META_KEYS.has(k)) continue;
+    if (cleared.has(k) || v === null || v === undefined) {
+      delete result[k];
+    } else {
+      result[k] = v;
+    }
   }
-  return out;
+  for (const k of cleared) {
+    delete result[k];
+  }
+  return result;
 }
 
 /**
  * OFF-03: Compose two pending mutations that share the same canonical dedup key.
  * - Preserves creation fields across add -> edit -> toggle sequences.
+ * - Durably represents explicit field clears (null + clearedFields) across JSON round-trips.
  * - Preserves both edited fields when editing different fields on the same record.
  * - Preserves durable delete semantics and ordered operation history on add -> delete.
  * - Coalesces true replacements (e.g. same profile field or module toggle) cleanly.
@@ -569,21 +641,46 @@ export function composeSameRecordPendingSync(
     : [extractSyncOperationRecord(prev)];
   const nextOps = [...prevOps, extractSyncOperationRecord(next)];
 
-  const { operations: _po, initialAction: _pi, latestAction: _pl, ...prevRest } = prevPayload;
-  const { operations: _no, initialAction: _ni, latestAction: _nl, ...nextRest } = nextPayload;
-  const mergedFields: Record<string, unknown> = {
-    ...stripUndefinedFields(prevRest),
-    ...stripUndefinedFields(nextRest),
-    initialAction,
-    latestAction,
-    operations: nextOps,
-  };
+  const prevCleared = collectExplicitClears(prevPayload);
+  const nextCleared = collectExplicitClears(nextPayload);
+  const activeCleared = new Set<string>(prevCleared);
+
+  const mergedFields: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(prevPayload)) {
+    if (SYNC_META_KEYS.has(k)) continue;
+    if (prevCleared.has(k)) {
+      mergedFields[k] = null;
+    } else if (v !== undefined) {
+      mergedFields[k] = v;
+    }
+  }
+  for (const [k, v] of Object.entries(nextPayload)) {
+    if (SYNC_META_KEYS.has(k)) continue;
+    if (nextCleared.has(k)) {
+      mergedFields[k] = null;
+      activeCleared.add(k);
+    } else if (v !== undefined) {
+      mergedFields[k] = v;
+      activeCleared.delete(k);
+    }
+  }
+  for (const k of nextCleared) {
+    mergedFields[k] = null;
+    activeCleared.add(k);
+  }
+  if (activeCleared.size > 0) {
+    mergedFields.clearedFields = Array.from(activeCleared).sort();
+  }
+
+  mergedFields.initialAction = initialAction;
+  mergedFields.latestAction = latestAction;
+  mergedFields.operations = nextOps;
 
   if (latestAction.endsWith('_delete')) {
     mergedFields.action = latestAction;
     mergedFields.deleted = true;
   } else if (initialAction.endsWith('_add')) {
-    // Keep creation action + all creation fields intact while applying latest edits/status
+    // Keep creation action + all creation fields intact while applying latest edits/status/clears
     mergedFields.action = initialAction;
     mergedFields.deleted = false;
   } else if (latestAction) {
@@ -606,11 +703,23 @@ export function enqueueDeduplicatedSync(
   queue: SyncQueueItem[],
   item: SyncQueueItem
 ): SyncQueueItem[] {
-  const itemKey = getSyncDedupKey(item);
+  const normalizedItem: SyncQueueItem =
+    item.localPayload &&
+    (collectExplicitClears(item.localPayload).size > 0 ||
+      item.localPayload.action === 'vaccine_toggle' ||
+      item.localPayload.action === 'dependent_vaccine_toggle')
+      ? {
+          ...item,
+          localPayload: normalizeSyncPayloadForStorage(item.localPayload),
+        }
+      : item;
+  const itemKey = getSyncDedupKey(normalizedItem);
   const existingPending = queue.find(
     (q) => q.status === 'pending' && getSyncDedupKey(q) === itemKey
   );
-  const composed = existingPending ? composeSameRecordPendingSync(existingPending, item) : item;
+  const composed = existingPending
+    ? composeSameRecordPendingSync(existingPending, normalizedItem)
+    : normalizedItem;
   const filtered = queue.filter(
     (q) => !(q.status === 'pending' && getSyncDedupKey(q) === itemKey)
   );

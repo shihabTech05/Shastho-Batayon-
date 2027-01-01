@@ -145,17 +145,29 @@ export function OnboardingSplash() {
   return (
     <div className="min-h-[100dvh] bg-gradient-to-b from-[#F5F7FB] via-[#E4EFF7]/45 to-white flex flex-col items-center justify-center md:py-8 animate-fade-in">
       <div className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-y-auto bg-white md:min-h-[690px] md:max-w-md md:overflow-hidden md:rounded-[32px] md:shadow-[0_24px_70px_rgba(31,31,31,0.10)] md:border md:border-[#E0DDE3]">
-        {/* Minimal Top Bar — Language switcher only */}
-        <div className="flex items-center justify-end px-4 pb-3 pt-header-safe sm:px-5 md:pt-3">
-          <button
-            type="button"
-            onClick={toggleLanguage}
-            aria-label={language === 'bn' ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন'}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] px-3 text-xs font-bold text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] cursor-pointer"
-          >
-            <Globe className="h-3.5 w-3.5 text-[#064E7B]" />
-            <span>{language === 'bn' ? 'EN' : 'বাংলা'}</span>
-          </button>
+        {/* Top Bar — DGHS logo centered at top middle, Language switcher on right */}
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center px-4 pb-2 pt-header-safe sm:px-5 md:pt-4">
+          <div aria-hidden="true" />
+          <img
+            src={`${import.meta.env.BASE_URL}assets/dghs-logo.png`}
+            alt={
+              language === 'bn'
+                ? 'স্বাস্থ্য অধিদপ্তর, ঢাকা'
+                : 'Directorate General of Health Services, Dhaka'
+            }
+            className="h-14 w-14 object-contain sm:h-16 sm:w-16"
+          />
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={toggleLanguage}
+              aria-label={language === 'bn' ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন'}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] px-3 text-xs font-bold text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] cursor-pointer"
+            >
+              <Globe className="h-3.5 w-3.5 text-[#064E7B]" />
+              <span>{language === 'bn' ? 'EN' : 'বাংলা'}</span>
+            </button>
+          </div>
         </div>
 
         {/* Seamless 16:9 Telehealth Consultation Illustration — blends directly into pure white background */}

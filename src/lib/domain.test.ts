@@ -20,6 +20,7 @@ import {
   getLegacySyncRevisionKey,
   getPersonReminderSetting,
   getSyncRevisionKey,
+  hydrateSyncRecordState,
   isModuleApplicableForUser,
   migrateLegacySyncRevisions,
   normalizeStrandedConversations,
@@ -1144,6 +1145,223 @@ test('OFF-03 (Checkpoint 3): composeSameRecordPendingSync preserves creation fie
   assert.equal(qProf[0].localPayload?.address, 'New');
   assert.equal(qProf[0].localPayload?.operations, undefined);
 });
+
+test('OFF-03 (Checkpoint 4): dependent vaccine add->done->undo->done durably clears completedDate across JSON persistence and matches hydrated visible state', () => {
+  const mk = (
+    id: string,
+    rev: number,
+    baseRev: number,
+    personId: string,
+    localPayload: Record<string, unknown>
+  ): SyncQueueItem => ({
+    id,
+    ownerId: 'user-rahima',
+    personId,
+    entityType: 'module',
+    entityId: 'MOD-01',
+    fieldKey: 'other',
+    baseRevision: baseRev,
+    revision: rev,
+    localPayload,
+    summary: { bn: 'টিকা', en: 'Vaccine' },
+    createdAt: `2027-01-01T00:0${rev}:00Z`,
+    status: 'pending',
+    retryCount: 0,
+  });
+
+  // 1) add -> done -> undo (even when producer passes completedDate: undefined like old repro!)
+  const depAdd = mk('v-1', 1, 0, 'dep-1', {
+    action: 'dependent_vaccine_add',
+    entryId: 'vac-cp4-1',
+    personId: 'dep-1',
+    vaccineName: 'MR-2',
+    dueDate: '2027-02-01',
+    status: 'upcoming',
+  });
+  const depDone = mk('v-2', 2, 1, 'dep-1', {
+    action: 'dependent_vaccine_toggle',
+    entryId: 'vac-cp4-1',
+    personId: 'dep-1',
+    status: 'completed',
+    completedDate: '2027-02-02',
+  });
+  const depUndoUndef = mk('v-3', 3, 2, 'dep-1', {
+    action: 'dependent_vaccine_toggle',
+    entryId: 'vac-cp4-1',
+    personId: 'dep-1',
+    status: 'upcoming',
+    completedDate: undefined,
+  });
+
+  const qUndo = enqueueDeduplicatedSync(
+    enqueueDeduplicatedSync(enqueueDeduplicatedSync([], depAdd), depDone),
+    depUndoUndef
+  );
+  const qUndoReloaded: SyncQueueItem[] = JSON.parse(JSON.stringify(qUndo));
+  assert.equal(qUndoReloaded.length, 1);
+  assert.equal(qUndoReloaded[0].baseRevision, 0);
+  assert.equal(qUndoReloaded[0].revision, 3);
+  assert.equal(qUndoReloaded[0].localPayload?.action, 'dependent_vaccine_add');
+  assert.equal(qUndoReloaded[0].localPayload?.initialAction, 'dependent_vaccine_add');
+  assert.equal(qUndoReloaded[0].localPayload?.latestAction, 'dependent_vaccine_toggle');
+  assert.equal(qUndoReloaded[0].localPayload?.vaccineName, 'MR-2');
+  assert.equal(qUndoReloaded[0].localPayload?.dueDate, '2027-02-01');
+  assert.equal(qUndoReloaded[0].localPayload?.status, 'upcoming');
+  assert.equal(qUndoReloaded[0].localPayload?.completedDate, null);
+  assert.deepEqual(qUndoReloaded[0].localPayload?.clearedFields, ['completedDate']);
+
+  const opsUndo = qUndoReloaded[0].localPayload?.operations as Record<string, unknown>[];
+  assert.equal(opsUndo.length, 3);
+  assert.equal(opsUndo[0].action, 'dependent_vaccine_add');
+  assert.equal(opsUndo[1].completedDate, '2027-02-02');
+  assert.equal(opsUndo[2].status, 'upcoming');
+  assert.equal(opsUndo[2].completedDate, null);
+  assert.deepEqual(opsUndo[2].clearedFields, ['completedDate']);
+
+  // Hydrated visible record MUST match local UI state (no stale completedDate)
+  const hydratedAfterUndo = hydrateSyncRecordState(
+    { entryId: 'vac-cp4-1', status: 'completed', completedDate: '2027-02-02' },
+    qUndoReloaded[0].localPayload
+  );
+  assert.equal(hydratedAfterUndo.status, 'upcoming');
+  assert.equal(hydratedAfterUndo.completedDate, undefined);
+  assert.equal(hydratedAfterUndo.vaccineName, 'MR-2');
+  assert.equal(hydratedAfterUndo.dueDate, '2027-02-01');
+
+  // Unrelated edit after undo must preserve explicit clear
+  const depEdit = mk('v-4', 4, 3, 'dep-1', {
+    action: 'vaccine_edit',
+    entryId: 'vac-cp4-1',
+    notes: 'Savar EPI booth',
+  });
+  const qUndoEdit = enqueueDeduplicatedSync(qUndoReloaded, depEdit);
+  assert.equal(qUndoEdit[0].localPayload?.completedDate, null);
+  assert.deepEqual(qUndoEdit[0].localPayload?.clearedFields, ['completedDate']);
+  assert.equal(qUndoEdit[0].localPayload?.notes, 'Savar EPI booth');
+
+  // 2) Re-mark done restores concrete completedDate and clears clearedFields
+  const depReDone = mk('v-5', 5, 4, 'dep-1', {
+    action: 'dependent_vaccine_toggle',
+    entryId: 'vac-cp4-1',
+    personId: 'dep-1',
+    status: 'completed',
+    completedDate: '2027-02-05',
+  });
+  const qReDone: SyncQueueItem[] = JSON.parse(
+    JSON.stringify(enqueueDeduplicatedSync(qUndoEdit, depReDone))
+  );
+  assert.equal(qReDone[0].baseRevision, 0);
+  assert.equal(qReDone[0].revision, 5);
+  assert.equal(qReDone[0].localPayload?.status, 'completed');
+  assert.equal(qReDone[0].localPayload?.completedDate, '2027-02-05');
+  assert.equal(qReDone[0].localPayload?.clearedFields, undefined);
+  assert.equal((qReDone[0].localPayload?.operations as unknown[]).length, 5);
+
+  const hydratedReDone = hydrateSyncRecordState(hydratedAfterUndo, qReDone[0].localPayload);
+  assert.equal(hydratedReDone.status, 'completed');
+  assert.equal(hydratedReDone.completedDate, '2027-02-05');
+});
+
+test('OFF-03 (Checkpoint 4): existing self & dependent vaccine done->undo and standalone offline undo preserve durable clear and independent people', () => {
+  const mkToggle = (
+    id: string,
+    rev: number,
+    baseRev: number,
+    personId: string,
+    entryId: string,
+    action: 'vaccine_toggle' | 'dependent_vaccine_toggle',
+    status: 'completed' | 'upcoming',
+    completedDate: string | null,
+    omitDate = false
+  ): SyncQueueItem => ({
+    id,
+    ownerId: 'user-rahima',
+    personId,
+    entityType: 'module',
+    entityId: 'MOD-01',
+    fieldKey: 'other',
+    baseRevision: baseRev,
+    revision: rev,
+    localPayload: omitDate
+      ? { action, entryId, personId, status }
+      : {
+          action,
+          entryId,
+          personId,
+          status,
+          completedDate,
+          ...(status === 'upcoming' ? { clearedFields: ['completedDate'] } : {}),
+        },
+    summary: { bn: 'হালনাগাদ', en: 'Updated' },
+    createdAt: `2027-01-01T01:0${rev}:00Z`,
+    status: 'pending',
+    retryCount: 0,
+  });
+
+  // Self existing vaccine: done -> undo (bare status: upcoming with omitted date after JSON strip)
+  const selfDone = mkToggle('s1', 2, 1, 'self', 'vac-self-1', 'vaccine_toggle', 'completed', '2027-03-01');
+  const selfUndoBare = mkToggle('s2', 3, 2, 'self', 'vac-self-1', 'vaccine_toggle', 'upcoming', null, true);
+  // Dependent 1 existing vaccine: done -> undo with explicit null + clearedFields
+  const dep1Done = mkToggle('d1a', 2, 1, 'dep-1', 'vac-dep-1', 'dependent_vaccine_toggle', 'completed', '2027-03-02');
+  const dep1Undo = mkToggle('d1b', 3, 2, 'dep-1', 'vac-dep-1', 'dependent_vaccine_toggle', 'upcoming', null);
+  // Dependent 2 standalone undo (was marked done online, undone offline)
+  const dep2StandaloneUndo = mkToggle('d2', 4, 3, 'dep-2', 'vac-dep-2', 'dependent_vaccine_toggle', 'upcoming', null);
+
+  let queue: SyncQueueItem[] = [];
+  queue = enqueueDeduplicatedSync(queue, selfDone);
+  queue = enqueueDeduplicatedSync(queue, selfUndoBare);
+  queue = enqueueDeduplicatedSync(queue, dep1Done);
+  queue = enqueueDeduplicatedSync(queue, dep1Undo);
+  queue = enqueueDeduplicatedSync(queue, dep2StandaloneUndo);
+
+  const persisted: SyncQueueItem[] = JSON.parse(JSON.stringify(queue));
+  assert.equal(persisted.length, 3);
+
+  const selfItem = persisted.find((q) => q.personId === 'self')!;
+  const dep1Item = persisted.find((q) => q.personId === 'dep-1')!;
+  const dep2Item = persisted.find((q) => q.personId === 'dep-2')!;
+
+  assert.equal(selfItem.localPayload?.status, 'upcoming');
+  assert.equal(selfItem.localPayload?.completedDate, null);
+  assert.deepEqual(selfItem.localPayload?.clearedFields, ['completedDate']);
+  assert.equal(selfItem.baseRevision, 1);
+  assert.equal(selfItem.revision, 3);
+  const selfHydrated = hydrateSyncRecordState(
+    { entryId: 'vac-self-1', vaccineName: 'TT-2', status: 'completed', completedDate: '2027-03-01' },
+    selfItem.localPayload
+  );
+  assert.equal(selfHydrated.completedDate, undefined);
+  assert.equal(selfHydrated.vaccineName, 'TT-2');
+
+  assert.equal(dep1Item.localPayload?.status, 'upcoming');
+  assert.equal(dep1Item.localPayload?.completedDate, null);
+  assert.deepEqual(dep1Item.localPayload?.clearedFields, ['completedDate']);
+  assert.equal(dep1Item.baseRevision, 1);
+  assert.equal(dep1Item.revision, 3);
+
+  assert.equal(dep2Item.localPayload?.status, 'upcoming');
+  assert.equal(dep2Item.localPayload?.completedDate, null);
+  assert.deepEqual(dep2Item.localPayload?.clearedFields, ['completedDate']);
+  assert.equal(dep2Item.baseRevision, 3);
+  assert.equal(dep2Item.revision, 4);
+
+  // Deleting dep1 vac-dep-1 after undo preserves durable delete and explicit clear
+  const dep1Delete: SyncQueueItem = {
+    ...dep1Item,
+    id: 'd1c',
+    revision: 4,
+    baseRevision: 3,
+    localPayload: { action: 'dependent_vaccine_delete', entryId: 'vac-dep-1', personId: 'dep-1' },
+  };
+  const afterDel = enqueueDeduplicatedSync(persisted, dep1Delete);
+  const delItem = afterDel.find((q) => q.personId === 'dep-1')!;
+  assert.equal(delItem.localPayload?.action, 'dependent_vaccine_delete');
+  assert.equal(delItem.localPayload?.deleted, true);
+  assert.equal(delItem.localPayload?.completedDate, null);
+  assert.equal((delItem.localPayload?.operations as unknown[]).length, 3);
+  assert.equal(afterDel.filter((q) => q.personId !== 'dep-1').length, 2);
+});
+
 
 
 

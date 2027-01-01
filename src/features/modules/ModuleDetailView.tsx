@@ -351,6 +351,8 @@ export function ModuleDetailView() {
                                 entryId: entry.id,
                                 personId: selectedVacPersonId,
                                 status: togglingToDone ? 'completed' : 'upcoming',
+                                completedDate: togglingToDone ? today : null,
+                                ...(togglingToDone ? {} : { clearedFields: ['completedDate'] }),
                               },
                             });
                           }}
@@ -556,6 +558,7 @@ export function ModuleDetailView() {
                             personId: selectedVacPersonId,
                             vaccineName: newVacName.trim(),
                             dueDate: newVacDate,
+                            status: 'upcoming',
                           },
                         });
                         showToast(
