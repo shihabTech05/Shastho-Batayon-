@@ -235,40 +235,11 @@ export function ProfilePage() {
     }
   };
 
-  const bentoTiles: {
-    id: string;
-    title: string;
-    value?: string;
-    bg: string;
-    border: string;
-    iconColor: string;
-    Icon: typeof User;
-    onClick: () => void;
-  }[] = [
-    {
-      id: 'language',
-      title: language === 'bn' ? 'ভাষা' : 'Language',
-      value: language === 'bn' ? 'বাংলা → EN' : 'EN → বাংলা',
-      bg: 'bg-[#E4ECF7] hover:bg-[#D8E3F2]',
-      border: 'border-[#C4D2E8]',
-      iconColor: 'text-[#274978]',
-      Icon: Globe,
-      onClick: toggleLanguage,
-    },
-    {
-      id: 'textSize',
-      title: t('textSizeLabel', language),
-      value: textScale === 'large' ? t('largeText', language) : t('normalText', language),
-      bg: 'bg-[#EDEAEF] hover:bg-[#E2DEE6]',
-      border: 'border-[#D7D1DE]',
-      iconColor: 'text-[#4D3B6E]',
-      Icon: Type,
-      onClick: () => setTextScale(textScale === 'normal' ? 'large' : 'normal'),
-    },
+  const healthTiles = [
     {
       id: 'info',
       title: t('personalInfo', language),
-      value: user?.bloodGroup || (language === 'bn' ? 'তথ্য দেখুন' : 'Edit'),
+      value: user?.bloodGroup || (language === 'bn' ? 'তথ্য দেখুন' : 'Edit details'),
       bg: 'bg-[#E6ECE5] hover:bg-[#DAE3D9]',
       border: 'border-[#C1CFBF]',
       iconColor: 'text-[#3F4E37]',
@@ -284,8 +255,8 @@ export function ProfilePage() {
             ? `${formatDigits(reports.length, language)}টি নথি`
             : `${reports.length} saved`
           : language === 'bn'
-          ? 'যোগ করুন'
-          : 'Add',
+          ? 'নথি যোগ করুন'
+          : 'Add report',
       bg: 'bg-[#E4EFF7] hover:bg-[#D6E7F5]',
       border: 'border-[#B9CFE2]',
       iconColor: 'text-[#064E7B]',
@@ -298,30 +269,53 @@ export function ProfilePage() {
       value:
         activeShareCount > 0
           ? language === 'bn'
-            ? `${formatDigits(activeShareCount, language)}টি চালু`
-            : `${activeShareCount} active`
+            ? `${formatDigits(activeShareCount, language)}টি সক্রিয় সেশন`
+            : `${activeShareCount} active session`
           : language === 'bn'
-          ? 'পিন ও QR'
-          : 'PIN & QR',
+          ? 'নিরাপদ পিন ও QR শেয়ার'
+          : 'PIN & QR medical share',
       bg: 'bg-[#F4EAE5] hover:bg-[#EBDAD1]',
       border: 'border-[#E2C8BC]',
       iconColor: 'text-[#7D412C]',
       Icon: QrCode,
       onClick: () => navigateTo('profile_share'),
     },
+  ];
+
+  const settingTiles = [
+    {
+      id: 'language',
+      title: language === 'bn' ? 'ভাষা' : 'Language',
+      value: language === 'bn' ? 'বাংলা → EN' : 'EN → বাংলা',
+      iconBg: 'bg-[#E4ECF7]',
+      iconColor: 'text-[#274978]',
+      Icon: Globe,
+      onClick: toggleLanguage,
+    },
+    {
+      id: 'textSize',
+      title: t('textSizeLabel', language),
+      value: textScale === 'large' ? t('largeText', language) : t('normalText', language),
+      iconBg: 'bg-[#EDEAEF]',
+      iconColor: 'text-[#4D3B6E]',
+      Icon: Type,
+      onClick: () => setTextScale(textScale === 'normal' ? 'large' : 'normal'),
+    },
+  ];
+
+  const helpAndAdditionalItems = [
     {
       id: 'sync',
       title: t('settingsSync', language),
-      value:
+      subtitle:
         pendingCount > 0
           ? language === 'bn'
-            ? `${formatDigits(pendingCount, language)}টি বাকি`
-            : `${pendingCount} pending`
+            ? `${formatDigits(pendingCount, language)}টি পরিবর্তন সিঙ্ক বাকি`
+            : `${pendingCount} pending sync`
           : language === 'bn'
-          ? 'সিঙ্কড'
-          : 'Synced',
-      bg: 'bg-[#F6EBD4] hover:bg-[#EEE0C2]',
-      border: 'border-[#E5D2AE]',
+          ? 'সব তথ্য সিঙ্কড আছে'
+          : 'All data synced',
+      iconBg: 'bg-[#F6EBD4]',
       iconColor: 'text-[#7A561A]',
       Icon: RefreshCw,
       onClick: () => navigateTo('profile_sync'),
@@ -329,9 +323,8 @@ export function ProfilePage() {
     {
       id: 'privacy',
       title: language === 'bn' ? 'গোপনীয়তা ও নিরাপত্তা' : 'Privacy & Security',
-      value: language === 'bn' ? 'নম্বর ও অ্যাকাউন্ট' : 'Account',
-      bg: 'bg-[#F3EDE2] hover:bg-[#EAE1D2]',
-      border: 'border-[#DECDB3]',
+      subtitle: language === 'bn' ? 'মোবাইল নম্বর, পিন ও অ্যাকাউন্ট সুরক্ষা' : 'Mobile number & account protection',
+      iconBg: 'bg-[#F3EDE2]',
       iconColor: 'text-[#6B5435]',
       Icon: ShieldCheck,
       onClick: () => navigateTo('profile_privacy'),
@@ -339,9 +332,8 @@ export function ProfilePage() {
     {
       id: 'helpline',
       title: language === 'bn' ? '১৬২৬৩ হেল্পলাইন' : '16263 Helpline',
-      value: language === 'bn' ? 'আইভিআর গাইড' : 'IVR guide',
-      bg: 'bg-[#EAE9EE] hover:bg-[#DFDEE5]',
-      border: 'border-[#D1CFD8]',
+      subtitle: language === 'bn' ? '২৪/৭ টেলিহেলথ আইভিআর গাইড' : '24/7 telehealth IVR guide',
+      iconBg: 'bg-[#EAE9EE]',
       iconColor: 'text-[#1F1F1F]',
       Icon: Headphones,
       onClick: () => navigateTo('profile_helpline'),
@@ -349,15 +341,18 @@ export function ProfilePage() {
   ];
 
   return (
-    <div className="space-y-3.5 animate-page-in">
-      {/* Compact Umbra-Teal Profile Hero */}
-      <section className="relative -mx-3 -mt-4 overflow-hidden rounded-b-[28px] bg-gradient-to-br from-[#182433] via-[#0D3859] to-[#064E7B] px-4 pt-3.5 pb-5 text-white shadow-sm sm:mx-0 sm:mt-0 sm:rounded-[28px] sm:px-6 sm:pt-5">
+    <div className="space-y-5 pb-4 animate-page-in">
+      {/* Spacious Umbra-Teal Profile Hero (+20% height for comfortable visual presence) */}
+      <section
+        data-testid="profile-hero-banner"
+        className="relative -mx-3 -mt-4 overflow-hidden rounded-b-[28px] bg-gradient-to-br from-[#182433] via-[#0D3859] to-[#064E7B] px-4 pt-5 pb-7 text-white shadow-sm sm:mx-0 sm:mt-0 sm:rounded-[28px] sm:px-6 sm:pt-7 sm:pb-9"
+      >
         <div
-          className="pointer-events-none absolute -top-12 -right-10 h-40 w-40 rounded-full bg-[#EBDBD3]/10"
+          className="pointer-events-none absolute -top-12 -right-10 h-44 w-44 rounded-full bg-[#EBDBD3]/10"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute -bottom-14 -left-10 h-32 w-32 rounded-full bg-[#B9C7E0]/12"
+          className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full bg-[#B9C7E0]/12"
           aria-hidden="true"
         />
 
@@ -382,13 +377,13 @@ export function ProfilePage() {
           </button>
         </div>
 
-        <div className="relative mt-2 flex items-center gap-3.5 sm:justify-center sm:text-left">
+        <div className="relative mt-4 flex items-center gap-4 sm:mt-5 sm:justify-center sm:text-left">
           <div className="relative inline-flex shrink-0">
             <button
               type="button"
               onClick={() => setPhotoSheetOpen(true)}
               aria-label={language === 'bn' ? 'প্রোফাইল ছবি পরিবর্তন করুন' : 'Change profile photo'}
-              className="group relative inline-flex h-18 w-18 items-center justify-center overflow-hidden rounded-full border-3 border-white/45 bg-white/15 text-2xl font-bold text-white shadow-md backdrop-blur-sm transition-transform hover:scale-[1.03] cursor-pointer"
+              className="group relative inline-flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-3 border-white/45 bg-white/15 text-2xl font-bold text-white shadow-md backdrop-blur-sm transition-transform hover:scale-[1.03] cursor-pointer"
             >
               {user?.avatarDataUrl ? (
                 <img
@@ -411,13 +406,13 @@ export function ProfilePage() {
           </div>
 
           <div className="min-w-0 flex-1 sm:flex-initial">
-            <h1 className="truncate text-lg font-bold tracking-tight sm:text-xl">
+            <h1 className="truncate text-[19px] font-bold tracking-tight sm:text-2xl">
               {user?.name || ''}
             </h1>
-            <p className="text-xs font-semibold text-white/85 tabular-nums sm:text-sm">
+            <p className="mt-0.5 text-xs font-semibold text-white/85 tabular-nums sm:text-sm">
               {user?.mobile || ''}
             </p>
-            <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#EBDBD3]">
+            <div className="mt-1.5 inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#EBDBD3]">
               <BadgeCheck className="h-3.5 w-3.5 shrink-0" />
               <span>
                 {language === 'bn' ? 'যাচাইকৃত নাগরিক অ্যাকাউন্ট' : 'Verified citizen account'}
@@ -427,47 +422,176 @@ export function ProfilePage() {
         </div>
       </section>
 
-      {/* Clean Pastel Bento Grid — All profile items + Logout immediately accessible */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
-        {bentoTiles.map(({ id, title, value, bg, border, iconColor, Icon, onClick }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={onClick}
-            className={`group flex min-h-[84px] flex-col justify-between rounded-[20px] border p-3.5 text-left transition-all active:scale-[0.98] cursor-pointer ${bg} ${border}`}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <span
-                className={`inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white shadow-2xs ${iconColor}`}
+      {/* Section 1 (Primary): Personal Info, Medical Reports & Doctor Share */}
+      <section aria-labelledby="profile-section-health" className="space-y-2.5">
+        <div className="px-1">
+          <h2 id="profile-section-health" className="text-[13px] font-bold text-[#52555A]">
+            {language === 'bn' ? 'ব্যক্তিগত ও স্বাস্থ্য নথি' : 'Personal & Health Records'}
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          {healthTiles.map(({ id, title, value, bg, border, iconColor, Icon, onClick }, idx) => {
+            const isFullWidthMobile = idx === 2;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={onClick}
+                className={`group flex text-left rounded-[20px] border transition-colors active:scale-[0.98] cursor-pointer ${bg} ${border} ${
+                  isFullWidthMobile
+                    ? 'col-span-2 min-h-[68px] flex-row items-center justify-between gap-3 px-4 py-3 sm:col-span-1 sm:min-h-[96px] sm:flex-col sm:items-stretch sm:justify-between sm:p-3.5'
+                    : 'min-h-[96px] flex-col justify-between p-3.5'
+                }`}
               >
-                <Icon className="h-4.5 w-4.5" strokeWidth={2.2} />
-              </span>
-              <ChevronRight className="h-4 w-4 text-[#52555A]/75 transition-transform group-hover:translate-x-0.5" />
-            </div>
-            <div className="mt-2 min-w-0">
-              <div className="truncate text-[13.5px] font-bold leading-tight text-[#1F1F1F]">
-                {title}
+                {isFullWidthMobile ? (
+                  <>
+                    <div className="flex min-w-0 items-center gap-3 sm:flex-col sm:items-stretch sm:gap-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <span
+                          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white shadow-2xs ${iconColor}`}
+                        >
+                          <Icon className="h-4.5 w-4.5" strokeWidth={2.2} />
+                        </span>
+                        <ChevronRight className="hidden h-4 w-4 text-[#52555A]/75 transition-transform group-hover:translate-x-0.5 sm:block" />
+                      </div>
+                      <div className="min-w-0 sm:mt-1">
+                        <div className="truncate text-[14px] font-bold leading-snug text-[#1F1F1F]">
+                          {title}
+                        </div>
+                        <div className="mt-0.5 truncate text-[11.5px] font-semibold text-[#52555A] tabular-nums">
+                          {value}
+                        </div>
+                      </div>
+                    </div>
+                    <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#52555A]/75 transition-transform group-hover:translate-x-0.5 sm:hidden" />
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-start justify-between gap-2">
+                      <span
+                        className={`inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white shadow-2xs ${iconColor}`}
+                      >
+                        <Icon className="h-4.5 w-4.5" strokeWidth={2.2} />
+                      </span>
+                      <ChevronRight className="h-4 w-4 text-[#52555A]/75 transition-transform group-hover:translate-x-0.5" />
+                    </div>
+                    <div className="mt-2.5 min-w-0">
+                      <div className="truncate text-[14px] font-bold leading-snug text-[#1F1F1F]">
+                        {title}
+                      </div>
+                      <div className="mt-0.5 truncate text-[11.5px] font-semibold text-[#52555A] tabular-nums">
+                        {value}
+                      </div>
+                    </div>
+                  </>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Section 2 (Secondary): App Settings (Language & Text Size) */}
+      <section aria-labelledby="profile-section-settings" className="space-y-2.5">
+        <div className="px-1">
+          <h2 id="profile-section-settings" className="text-[13px] font-bold text-[#52555A]">
+            {language === 'bn' ? 'অ্যাপ সেটিংস' : 'App Settings'}
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          {settingTiles.map(({ id, title, value, iconBg, iconColor, Icon, onClick }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={onClick}
+              className="group flex min-h-[88px] flex-col justify-between gap-2.5 rounded-[20px] border border-[#E2DFE6] bg-white p-3.5 text-left shadow-[0_1px_2px_rgba(31,31,31,0.03)] transition-colors hover:border-[#C5D4E4] hover:bg-[#FAFBFD] active:scale-[0.98] cursor-pointer sm:min-h-[76px] sm:flex-row sm:items-center sm:justify-between sm:px-4"
+            >
+              <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-start sm:gap-3">
+                <span
+                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconBg} ${iconColor}`}
+                >
+                  <Icon className="h-4.5 w-4.5" strokeWidth={2.2} />
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-[#52555A]/70 transition-transform group-hover:translate-x-0.5 sm:hidden" />
+                <div className="hidden min-w-0 sm:block">
+                  <div className="truncate text-[14px] font-bold leading-snug text-[#1F1F1F]">
+                    {title}
+                  </div>
+                  <div className="mt-0.5 truncate text-[11.5px] font-semibold text-[#52555A]">
+                    {value}
+                  </div>
+                </div>
               </div>
-              {value && (
-                <div className="mt-0.5 truncate text-[11px] font-semibold text-[#52555A] tabular-nums">
+              <div className="min-w-0 sm:hidden">
+                <div className="text-[14px] font-bold leading-snug text-[#1F1F1F]">
+                  {title}
+                </div>
+                <div className="mt-0.5 truncate text-[11.5px] font-semibold text-[#52555A]">
                   {value}
                 </div>
-              )}
-            </div>
-          </button>
-        ))}
+              </div>
+              <ChevronRight className="hidden h-4 w-4 shrink-0 text-[#52555A]/70 transition-transform group-hover:translate-x-0.5 sm:block" />
+            </button>
+          ))}
+        </div>
+      </section>
 
-        {/* Full-span Compact Logout Bento Tile */}
+      {/* Section 3 (Supporting): Help & Additional */}
+      <section aria-labelledby="profile-section-help" className="space-y-2.5">
+        <div className="px-1">
+          <h2 id="profile-section-help" className="text-[13px] font-bold text-[#52555A]">
+            {language === 'bn' ? 'সহায়তা ও অতিরিক্ত' : 'Help & Additional'}
+          </h2>
+        </div>
+
+        <div className="divide-y divide-[#EFEDF2] overflow-hidden rounded-[20px] border border-[#E2DFE6] bg-white shadow-[0_1px_2px_rgba(31,31,31,0.03)]">
+          {helpAndAdditionalItems.map(({ id, title, subtitle, iconBg, iconColor, Icon, onClick }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={onClick}
+              className="group flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-[#F8F7FA] cursor-pointer"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconBg} ${iconColor}`}
+                >
+                  <Icon className="h-4.5 w-4.5" strokeWidth={2.2} />
+                </span>
+                <div className="min-w-0">
+                  <div className="truncate text-[14px] font-bold leading-snug text-[#1F1F1F]">
+                    {title}
+                  </div>
+                  <div className="truncate text-[11.5px] font-medium text-[#52555A]">
+                    {subtitle}
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 shrink-0 text-[#52555A]/70 transition-transform group-hover:translate-x-0.5" />
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Separated Destructive Session Action — Completely distinct from settings & help */}
+      <div className="border-t border-[#E4E1E8] pt-4">
         <button
           type="button"
           onClick={() => setConfirmLogout(true)}
-          className="col-span-2 flex min-h-[54px] items-center justify-between gap-3 rounded-[20px] border border-[#E8C2B9] bg-[#F8EAE6] px-4 py-2.5 text-left transition-colors hover:bg-[#F3DCD6] cursor-pointer sm:col-span-3 md:col-span-4"
+          className="flex min-h-[54px] w-full items-center justify-between gap-3 rounded-[20px] border border-[#E8C2B9] bg-[#F8EAE6] px-4 py-2.5 text-left transition-colors hover:bg-[#F3DCD6] active:scale-[0.99] cursor-pointer"
         >
           <div className="flex items-center gap-3">
             <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#9B2C27] shadow-2xs">
               <LogOut className="h-4.5 w-4.5" strokeWidth={2.2} />
             </span>
-            <span className="text-[14.5px] font-bold text-[#9B2C27]">{t('logout', language)}</span>
+            <div>
+              <div className="text-[14px] font-bold text-[#9B2C27]">{t('logout', language)}</div>
+              <div className="text-[11px] font-medium text-[#8C3B36]">
+                {language === 'bn' ? 'বর্তমান অ্যাকাউন্ট সেশন শেষ করুন' : 'End your current account session'}
+              </div>
+            </div>
           </div>
           <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#9B2C27]" />
         </button>
