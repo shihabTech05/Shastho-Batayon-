@@ -41,7 +41,7 @@ export function FeedNewsCard({
           alt=""
           aria-hidden="true"
           referrerPolicy="no-referrer"
-          className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] ${
+          className={`h-full w-full object-cover ${
             visual.seamlessWhiteBg ? 'mix-blend-multiply illu-blend-feather-wide' : 'illu-blend-soft'
           } ${visual.imageClass}`}
         />

@@ -41,43 +41,43 @@ const SLIDE_PALETTE: Record<
   portal: {
     canvasBg: 'bg-gradient-to-br from-[#EAF2F8] via-[#F4F8FB] to-[#E6EEF5]',
     featherFrom: 'from-[#EDF4FA] via-[#EDF4FA]/75',
-    kickerText: 'text-[#064E7B]',
-    dotBg: 'bg-[#064E7B]/12 text-[#064E7B]',
-    glassBg: 'bg-[#FCFDFE]/84',
+    kickerText: 'text-[#05446B]',
+    dotBg: 'bg-[#064E7B]/16 text-[#05446B]',
+    glassBg: 'bg-gradient-to-br from-[#FFFFFF]/64 via-[#F2F8FC]/48 to-[#EAF3FA]/56',
   },
   vaccination: {
     canvasBg: 'bg-gradient-to-br from-[#EAF2E8] via-[#F4F8F2] to-[#E4EFE2]',
     featherFrom: 'from-[#ECF3EA] via-[#ECF3EA]/75',
-    kickerText: 'text-[#2C5B3E]',
-    dotBg: 'bg-[#2C5B3E]/12 text-[#2C5B3E]',
-    glassBg: 'bg-[#FCFEFB]/84',
+    kickerText: 'text-[#1F4D32]',
+    dotBg: 'bg-[#2C5B3E]/16 text-[#1F4D32]',
+    glassBg: 'bg-gradient-to-br from-[#FFFFFF]/64 via-[#F3F9F1]/48 to-[#EBF4E8]/56',
   },
   guideline: {
     canvasBg: 'bg-gradient-to-br from-[#F4EFE5] via-[#FAF7F1] to-[#EDE7DA]',
     featherFrom: 'from-[#F5F0E7] via-[#F5F0E7]/75',
-    kickerText: 'text-[#6B4E23]',
-    dotBg: 'bg-[#6B4E23]/12 text-[#6B4E23]',
-    glassBg: 'bg-[#FEFDFB]/86',
+    kickerText: 'text-[#5C4119]',
+    dotBg: 'bg-[#6B4E23]/16 text-[#5C4119]',
+    glassBg: 'bg-gradient-to-br from-[#FFFFFF]/66 via-[#FAF6EE]/50 to-[#F3ECE0]/58',
   },
   breaking: {
     canvasBg: 'bg-gradient-to-br from-[#F5EAE4] via-[#FBF5F2] to-[#EFE1D9]',
     featherFrom: 'from-[#F6ECE6] via-[#F6ECE6]/75',
-    kickerText: 'text-[#7A3F2B]',
-    dotBg: 'bg-[#7A3F2B]/12 text-[#7A3F2B]',
-    glassBg: 'bg-[#FFFDFC]/86',
+    kickerText: 'text-[#6B3321]',
+    dotBg: 'bg-[#7A3F2B]/16 text-[#6B3321]',
+    glassBg: 'bg-gradient-to-br from-[#FFFFFF]/66 via-[#FCF4F0]/50 to-[#F5E8E2]/58',
   },
   urgent: {
     canvasBg: 'bg-gradient-to-br from-[#F9EAE6] via-[#FDF5F3] to-[#F4E0DA]',
     featherFrom: 'from-[#FAEDE9] via-[#FAEDE9]/75',
-    kickerText: 'text-[#9B2C27]',
-    dotBg: 'bg-[#9B2C27]/12 text-[#9B2C27]',
-    glassBg: 'bg-[#FFFDFC]/88',
+    kickerText: 'text-[#8C221E]',
+    dotBg: 'bg-[#9B2C27]/16 text-[#8C221E]',
+    glassBg: 'bg-gradient-to-br from-[#FFFFFF]/68 via-[#FDF3F0]/52 to-[#F8E7E2]/60',
   },
 };
 
 /**
  * Eye-soothing panoramic showcase banner with slide-matched soft pastel atmosphere
- * and a floating frosted-porcelain editorial glass card. Zero heavy dark blocks,
+ * and a floating liquid-glass editorial card. Zero heavy dark blocks, zero hover zoom,
  * zero buttons, zero slide indicators — whole banner clickable.
  */
 export function SiteHeroBanner({
@@ -122,7 +122,7 @@ export function SiteHeroBanner({
         onTouchStart={(e) => onTouchStart(e.touches[0].clientX)}
         onTouchMove={(e) => onTouchMove(e.touches[0].clientX)}
         onTouchEnd={onTouchEnd}
-        className={`group relative flex h-[196px] w-full flex-col justify-end overflow-hidden rounded-[26px] text-left ring-1 ring-[#1F1F1F]/[0.07] shadow-[0_10px_28px_rgba(31,31,31,0.07)] transition-transform duration-200 active:scale-[0.99] select-none touch-pan-y cursor-pointer sm:h-[212px] sm:flex-row sm:items-center sm:justify-start md:h-[228px] ${palette.canvasBg}`}
+        className={`relative flex h-[216px] w-full flex-col justify-end overflow-hidden rounded-[26px] text-left ring-1 ring-[#1F1F1F]/[0.07] shadow-[0_10px_28px_rgba(31,31,31,0.07)] select-none touch-pan-y cursor-pointer sm:h-[234px] sm:flex-row sm:items-center sm:justify-start md:h-[252px] ${palette.canvasBg}`}
       >
         {/* Full-bleed bright sunlit Telehealth artwork on mobile; right panoramic canvas on desktop */}
         <div className="pointer-events-none absolute inset-0 sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[68%] md:w-[64%]">
@@ -131,41 +131,41 @@ export function SiteHeroBanner({
             alt=""
             aria-hidden="true"
             referrerPolicy="no-referrer"
-            className={`h-full w-full object-cover object-[50%_14%] transition-transform duration-500 group-hover:scale-[1.03] sm:object-[55%_20%] ${slide.imageClass || ''}`}
+            className={`h-full w-full object-cover object-[50%_12%] sm:object-[55%_18%] ${slide.imageClass || ''}`}
           />
           {/* Desktop soft pastel edge melt into the soothing left watercolor canvas */}
           <div
             className={`hidden sm:block absolute inset-y-0 left-0 w-28 bg-gradient-to-r to-transparent ${palette.featherFrom}`}
             aria-hidden="true"
           />
-          {/* Mobile ultra-gentle bottom luminance lift so floating glass card feels weightless */}
+          {/* Mobile ultra-subtle bottom sheen so rich artwork colors refract through liquid glass */}
           <div
-            className="sm:hidden absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white/50 via-white/15 to-transparent"
+            className="sm:hidden absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white/20 to-transparent"
             aria-hidden="true"
           />
         </div>
 
-        {/* Floating Frosted-Porcelain Editorial Glass Card */}
+        {/* Floating Liquid Glass Editorial Card */}
         <div
-          className={`relative z-10 m-2.5 flex flex-col gap-1 rounded-[20px] px-3.5 py-2.5 backdrop-blur-md ring-1 ring-white/90 shadow-[0_6px_22px_rgba(31,31,31,0.08)] sm:my-4 sm:ml-4 sm:max-w-[48%] sm:gap-1.5 sm:rounded-[22px] sm:px-5 sm:py-4 md:ml-5 md:max-w-[46%] md:px-6 md:py-5 ${palette.glassBg}`}
+          className={`liquid-glass-card relative z-10 m-2.5 flex flex-col gap-1 overflow-hidden rounded-[22px] px-3.5 py-2.5 sm:my-4 sm:ml-4 sm:max-w-[48%] sm:gap-1.5 sm:rounded-[24px] sm:px-5 sm:py-4 md:ml-5 md:max-w-[46%] md:px-6 md:py-5 ${palette.glassBg}`}
         >
-          <div className="flex items-center gap-2">
+          <div className="relative z-10 flex items-center gap-2">
             <span
               className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${palette.dotBg}`}
               aria-hidden="true"
             >
               <Icon className="h-3 w-3" strokeWidth={2.4} />
             </span>
-            <span className={`truncate text-[11px] font-bold sm:text-xs ${palette.kickerText}`}>
+            <span className={`truncate text-[11px] font-bold [text-shadow:0_1px_6px_rgba(255,255,255,0.75)] sm:text-xs ${palette.kickerText}`}>
               {slide.eyebrow}
             </span>
           </div>
 
-          <h1 className="text-[14.5px] font-bold leading-[1.42] text-[#1F1F1F] line-clamp-2 sm:text-[18px] md:text-[21px]">
+          <h1 className="relative z-10 text-[15px] font-bold leading-[1.42] text-[#14171A] [text-shadow:0_1px_8px_rgba(255,255,255,0.65)] line-clamp-2 sm:text-[18.5px] md:text-[21.5px]">
             {slide.title}
           </h1>
 
-          <p className="hidden text-xs font-medium leading-[1.5] text-[#52555A] sm:line-clamp-2 md:text-[13.5px]">
+          <p className="relative z-10 hidden text-xs font-medium leading-[1.5] text-[#353A40] [text-shadow:0_1px_6px_rgba(255,255,255,0.65)] sm:line-clamp-2 md:text-[13.5px]">
             {slide.subtitle}
           </p>
         </div>
