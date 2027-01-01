@@ -388,7 +388,7 @@ const STAGE_GUIDES: PregnancyStageGuide[] = [
     minWeek: 29,
     maxWeek: 30,
     fruitKey: 'squash',
-    fruitLabel: { bn: 'মিষ্টিকুমড়ার টুকরা', en: 'Butternut Squash' },
+    fruitLabel: { bn: 'মিষ্টিকুমড়া', en: 'Butternut Squash' },
     orbColors: { core: '#FDBA74', glow: 'rgba(253, 186, 116, 0.42)', badge: '#7C2D12' },
     lengthLabel: { bn: '৩৮.৬–৪০ সেমি', en: '38.6–40 cm' },
     weightLabel: { bn: '~১.১–১.৩ কেজি', en: '~1.1–1.3 kg' },

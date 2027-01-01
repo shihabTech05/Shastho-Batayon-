@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -631,8 +631,26 @@ export function PregnancyTrackerView({
 
   const stageInfo = useMemo(() => getPregnancyStageGuide(browseWeek), [browseWeek]);
   const allSizeStages = useMemo(() => getAllPregnancySizeStages(), []);
+  const stageIndex = useMemo(
+    () =>
+      Math.max(
+        1,
+        allSizeStages.findIndex(
+          (st) => browseWeek >= st.minWeek && browseWeek <= st.maxWeek
+        ) + 1
+      ),
+    [allSizeStages, browseWeek]
+  );
   const activeTrimester = (browseWeek < 13 ? 1 : browseWeek < 27 ? 2 : 3) as 1 | 2 | 3;
   const trimesterInfo = useMemo(() => getTrimesterGuide(activeTrimester), [activeTrimester]);
+  const infoTabsRef = useRef<HTMLDivElement | null>(null);
+
+  const jumpToGrowthStages = () => {
+    setActiveTab('growth');
+    setTimeout(() => {
+      infoTabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 60);
+  };
 
   // EDD Edit Sheet
   const [eddOpen, setEddOpen] = useState(false);
@@ -1047,8 +1065,10 @@ export function PregnancyTrackerView({
                     </svg>
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[11px] font-semibold text-[#733F32]">
-                      {language === 'bn' ? 'শিশুর আনুমানিক আকার' : 'Baby size comparison'}
+                    <div className="text-[11px] font-semibold text-[#733F32] tabular-nums">
+                      {language === 'bn'
+                        ? `শিশুর আকার · ধাপ ${formatDigits(stageIndex, language)}/${formatDigits(allSizeStages.length, language)}`
+                        : `Baby size · Stage ${stageIndex}/${allSizeStages.length}`}
                     </div>
                     <div className="truncate text-sm font-bold text-[#1F1F1F]">
                       {pickText(stageInfo.fruitLabel, language)}
@@ -1060,7 +1080,7 @@ export function PregnancyTrackerView({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setActiveTab('growth')}
+                  onClick={jumpToGrowthStages}
                   className="shrink-0 rounded-xl bg-[#F4ECE8] px-2.5 py-1.5 text-[11px] font-bold text-[#733F32] hover:bg-[#EADBD4] transition cursor-pointer whitespace-nowrap"
                 >
                   {language === 'bn' ? 'সব ধাপ' : 'All sizes'}
@@ -1127,7 +1147,7 @@ export function PregnancyTrackerView({
       {/* 2. Main Responsive Grid: Left (Organized 4-Tab Guide & ANC Checkups) | Right (Pastel Health Data Tiles) */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left/Main Column */}
-        <div className="space-y-4 lg:col-span-7">
+        <div ref={infoTabsRef} className="space-y-4 lg:col-span-7">
           {/* Segmented Weekly / Size Chart / Trimester / Care & Alerts Card — Hairline Divided */}
           <Card className="p-4 sm:p-5 space-y-4">
             <div
@@ -1309,6 +1329,26 @@ export function PregnancyTrackerView({
                         </button>
                       ))}
                     </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#FAF4F1] px-3.5 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[11px] font-bold text-[#733F32] tabular-nums">
+                        {language === 'bn'
+                          ? `নির্বাচিত: সপ্তাহ ${formatDigits(browseWeek, language)} · ${pickText(stageInfo.fruitLabel, language)}`
+                          : `Selected: Week ${browseWeek} · ${pickText(stageInfo.fruitLabel, language)}`}
+                      </div>
+                      <p className="mt-0.5 line-clamp-2 text-xs text-[#42464D]">
+                        {pickText(stageInfo.babyHighlight, language)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('weekly')}
+                      className="shrink-0 rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#064E7B] shadow-2xs hover:bg-[#EEF4FB] cursor-pointer whitespace-nowrap"
+                    >
+                      {language === 'bn' ? 'বিস্তারিত →' : 'Details →'}
+                    </button>
                   </div>
 
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -1741,11 +1781,14 @@ export function PregnancyTrackerView({
                 </div>
               ) : (
                 <div className="space-y-1.5">
-                  <svg viewBox="0 0 120 20" className="h-4 w-full text-[#C76574]" fill="none" aria-hidden="true">
+                  <div className="text-2xl font-bold text-[#7F3640]/55 tabular-nums">
+                    — / — <span className="text-xs font-semibold">mmHg</span>
+                  </div>
+                  <svg viewBox="0 0 120 18" className="h-3.5 w-full text-[#C76574]/80" fill="none" aria-hidden="true">
                     <path
-                      d="M2 11 H28 L34 5 L41 16 L47 3 L54 17 L60 11 H118"
+                      d="M2 10 H28 L34 4 L41 15 L47 2 L54 16 L60 10 H118"
                       stroke="currentColor"
-                      strokeWidth="1.8"
+                      strokeWidth="1.7"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
