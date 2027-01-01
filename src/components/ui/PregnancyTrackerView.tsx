@@ -3,7 +3,6 @@ import {
   Activity,
   AlertTriangle,
   ArrowLeft,
-  Baby,
   Calendar,
   Check,
   CheckCircle2,
@@ -83,182 +82,487 @@ const ANC_PRESETS: { titleBn: string; titleEn: string }[] = [
   { titleBn: 'তৃতীয় ট্রাইমেস্টার ফলো-আপ', titleEn: '3rd Trimester Follow-up' },
 ];
 
-function FruitSizeArtwork({ fruitKey, coreColor }: { fruitKey: PregnancyFruitKey; coreColor: string }) {
+function FruitSizeArtwork({ fruitKey }: { fruitKey: PregnancyFruitKey }) {
   switch (fruitKey) {
     case 'seed':
+      return (
+        <g>
+          {/* Tilted flat sesame / poppy seed on soft petal leaf */}
+          <path d="M28 66 C28 50 42 40 58 42 C56 58 44 68 28 66 Z" fill="#D5E8DF" />
+          <path d="M32 63 C40 57 48 50 54 45" stroke="#6FA38D" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+          <ellipse cx="56" cy="54" rx="8" ry="12" transform="rotate(24 56 54)" fill="#8B5E3C" />
+          <ellipse cx="54" cy="51" rx="2.5" ry="5" transform="rotate(24 54 51)" fill="#B68A65" />
+          <circle cx="67" cy="40" r="3" fill="#E3CBC0" />
+        </g>
+      );
     case 'lentil':
+      return (
+        <g>
+          <path d="M30 67 C34 52 46 43 60 45 C57 60 45 69 30 67 Z" fill="#DDEBE4" />
+          <circle cx="54" cy="54" r="13" fill="#D97736" />
+          <circle cx="54" cy="54" r="9.5" fill="#EA8C4C" />
+          <path d="M48 49 A7 7 0 0 1 56 46" stroke="#F8C89B" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+        </g>
+      );
     case 'berry':
       return (
         <g>
-          <circle cx="55" cy="57" r="14" fill={coreColor} stroke="#FFFFFF" strokeWidth="2" />
-          <circle cx="50" cy="52" r="4" fill="#FFFFFF" opacity="0.55" />
-          <path d="M55 41 C57 35 63 34 65 37 C61 40 58 42 55 41 Z" fill="#86EFAC" />
+          {/* Blueberry with crown calyx & flat two-tone leaves */}
+          <path d="M55 40 C51 31 42 29 38 33 C43 38 49 41 55 40 Z" fill="#4E8D6F" />
+          <path d="M55 40 C59 31 68 30 72 34 C67 39 60 41 55 40 Z" fill="#6BB08E" />
+          <circle cx="55" cy="58" r="17" fill="#3B5B99" />
+          <path d="M55 41 A17 17 0 0 1 72 58 A17 17 0 0 1 55 75 Z" fill="#304C82" />
+          <path d="M49 39 L52 43 L55 39 L58 43 L61 39 L59 44 H51 Z" fill="#273F6E" />
+          <circle cx="46" cy="51" r="3.5" fill="#6F8EC9" />
+          <circle cx="43" cy="57" r="1.8" fill="#8FAAD8" />
         </g>
       );
     case 'grape':
       return (
         <g>
-          <circle cx="48" cy="53" r="10" fill={coreColor} stroke="#FFFFFF" strokeWidth="1.5" />
-          <circle cx="62" cy="53" r="10" fill={coreColor} stroke="#FFFFFF" strokeWidth="1.5" />
-          <circle cx="55" cy="64" r="10" fill={coreColor} stroke="#FFFFFF" strokeWidth="1.5" />
-          <path d="M55 42 V35 M55 37 C60 33 65 35 65 39 C61 40 58 39 55 37 Z" stroke="#D9F99D" strokeWidth="2.5" strokeLinecap="round" fill="#86EFAC" />
+          {/* Vine stem & curled leaf + layered grape cluster */}
+          <path d="M55 36 V26" stroke="#6E4E37" strokeWidth="3" strokeLinecap="round" />
+          <path d="M55 31 C62 24 72 26 73 33 C66 36 60 35 55 31 Z" fill="#5D9C7D" />
+          <circle cx="44" cy="48" r="9.5" fill="#7D529E" />
+          <circle cx="66" cy="48" r="9.5" fill="#6A408A" />
+          <circle cx="55" cy="45" r="9.5" fill="#8E63B0" />
+          <circle cx="49" cy="60" r="9.5" fill="#6A408A" />
+          <circle cx="61" cy="60" r="9.5" fill="#5A3378" />
+          <circle cx="55" cy="71" r="9" fill="#7D529E" />
+          <circle cx="52" cy="42" r="2.2" fill="#B996D6" />
+          <circle cx="41" cy="45" r="2" fill="#B996D6" />
+          <circle cx="46" cy="57" r="2" fill="#A57EC6" />
+        </g>
+      );
+    case 'lime':
+      return (
+        <g>
+          <path d="M56 35 C60 27 69 27 72 32 C66 36 61 37 56 35 Z" fill="#4E8D6F" />
+          <ellipse cx="55" cy="57" rx="19" ry="17" fill="#56A84E" />
+          <path d="M55 40 C66 40 74 47 74 57 C74 67 66 74 55 74 Z" fill="#44913D" />
+          <circle cx="55" cy="39" r="3" fill="#44913D" />
+          <path d="M43 49 A11 11 0 0 1 52 44" stroke="#8FD188" strokeWidth="2.8" strokeLinecap="round" fill="none" />
+          {/* Little lime slice accent */}
+          <circle cx="71" cy="67" r="10" fill="#7AC768" stroke="#FFFFFF" strokeWidth="2" />
+          <circle cx="71" cy="67" r="7" fill="#DDF3C9" />
+        </g>
+      );
+    case 'lemon':
+      return (
+        <g>
+          <path d="M56 35 C61 28 70 28 73 33 C67 37 61 37 56 35 Z" fill="#4E8D6F" />
+          {/* Lemon ends + body */}
+          <circle cx="34" cy="57" r="5" fill="#EAC135" />
+          <circle cx="76" cy="57" r="5" fill="#D9AF24" />
+          <ellipse cx="55" cy="57" rx="21" ry="16" fill="#F2CD41" />
+          <path d="M55 41 C67 41 76 48 76 57 C76 66 67 73 55 73 Z" fill="#E3BC2F" />
+          <path d="M42 49 A13 9 0 0 1 54 45" stroke="#FAE385" strokeWidth="2.8" strokeLinecap="round" fill="none" />
+          <circle cx="64" cy="62" r="1.5" fill="#C49E1B" />
+          <circle cx="68" cy="57" r="1.2" fill="#C49E1B" />
+        </g>
+      );
+    case 'orange':
+      return (
+        <g>
+          {/* Leaf + stem */}
+          <path d="M55 36 V29" stroke="#6E4E37" strokeWidth="3" strokeLinecap="round" />
+          <path d="M55 32 C61 24 72 25 74 31 C68 36 60 36 55 32 Z" fill="#4E8D6F" />
+          <path d="M55 32 C49 27 42 29 41 33 C46 36 51 35 55 32 Z" fill="#6BB08E" />
+          {/* Main flat shaded orange */}
+          <circle cx="54" cy="58" r="21" fill="#F08A38" />
+          <path d="M54 37 A21 21 0 0 1 54 79 Z" fill="#E27625" />
+          <path d="M41 47 A15 15 0 0 1 52 41" stroke="#F9B572" strokeWidth="3" strokeLinecap="round" fill="none" />
+          {/* Subtle peel dots */}
+          <circle cx="64" cy="52" r="1.4" fill="#C45E15" />
+          <circle cx="68" cy="59" r="1.4" fill="#C45E15" />
+          <circle cx="61" cy="65" r="1.4" fill="#C45E15" />
+          {/* Flat orange slice wedge badge */}
+          <path d="M59 73 A12 12 0 0 0 81 67 L70 67 Z" fill="#F7A74C" stroke="#FFFFFF" strokeWidth="1.8" strokeLinejoin="round" />
+        </g>
+      );
+    case 'mango':
+      return (
+        <g>
+          <path d="M55 33 V26" stroke="#6E4E37" strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M55 30 C63 23 73 26 73 32 C66 35 60 34 55 30 Z" fill="#4E8D6F" />
+          {/* Kidney-shaped mango body */}
+          <path
+            d="M52 34 C66 33 75 43 73 56 C71 67 61 77 48 77 C39 77 35 70 37 64 C39 59 42 56 41 49 C39 40 44 34 52 34 Z"
+            fill="#F2A438"
+          />
+          <path
+            d="M52 34 C46 34 42 38 42 44 C56 45 64 56 59 74 C67 70 72 62 73 54 C74 42 65 33 52 34 Z"
+            fill="#E37D2C"
+          />
+          <path d="M46 44 C45 50 47 54 44 60" stroke="#F8CB77" strokeWidth="2.5" strokeLinecap="round" fill="none" />
         </g>
       );
     case 'banana':
       return (
         <g>
+          {/* Twin flat bananas */}
           <path
-            d="M36 62 C44 74 66 72 74 44 C76 39 71 37 68 41 C61 58 48 63 39 57 C35 55 34 59 36 62 Z"
-            fill={coreColor}
-            stroke="#FFFFFF"
-            strokeWidth="2"
-            strokeLinejoin="round"
+            d="M32 61 C42 75 68 73 76 42 C77 37 72 35 69 39 C62 56 46 62 37 56 C33 54 30 58 32 61 Z"
+            fill="#E6B92E"
           />
-          <rect x="70" y="36" width="5" height="6" rx="1.5" transform="rotate(20 70 36)" fill="#A16207" />
+          <path
+            d="M37 54 C46 66 69 63 75 37 C76 32 71 31 68 35 C61 50 47 55 39 50 C36 48 35 51 37 54 Z"
+            fill="#F4CE46"
+          />
+          <rect x="69" y="31" width="5" height="6" rx="1.5" transform="rotate(18 69 31)" fill="#8B5E3C" />
+          <path d="M46 60 C55 61 63 55 67 46" stroke="#FAE48B" strokeWidth="2" strokeLinecap="round" fill="none" />
+        </g>
+      );
+    case 'papaya':
+      return (
+        <g>
+          {/* Whole papaya + cut half with black seeds */}
+          <ellipse cx="48" cy="54" rx="15" ry="22" transform="rotate(-10 48 54)" fill="#639E47" />
+          <ellipse cx="62" cy="57" rx="13" ry="19" transform="rotate(10 62 57)" fill="#F39237" stroke="#FFFFFF" strokeWidth="2" />
+          <ellipse cx="62" cy="57" rx="7" ry="12" transform="rotate(10 62 57)" fill="#FBE1B6" />
+          <circle cx="62" cy="52" r="1.8" fill="#3B2F2F" />
+          <circle cx="65" cy="56" r="1.8" fill="#3B2F2F" />
+          <circle cx="60" cy="59" r="1.8" fill="#3B2F2F" />
+          <circle cx="63" cy="63" r="1.8" fill="#3B2F2F" />
         </g>
       );
     case 'corn':
       return (
         <g>
-          <ellipse cx="55" cy="55" rx="12" ry="22" transform="rotate(14 55 55)" fill={coreColor} stroke="#FFFFFF" strokeWidth="2" />
-          <path d="M41 55 C39 69 48 76 55 77 C48 69 46 60 41 55 Z" fill="#4ADE80" />
-          <path d="M68 58 C68 71 59 77 53 77 C60 70 63 62 68 58 Z" fill="#22C55E" />
+          {/* Cob with flat kernel grid and layered husks */}
+          <ellipse cx="55" cy="53" rx="12" ry="22" fill="#F2C138" />
+          <path d="M48 42 H62 M46 50 H64 M47 58 H63" stroke="#D99B1E" strokeWidth="2" strokeLinecap="round" />
+          <path d="M51 37 V65 M59 37 V65" stroke="#D99B1E" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M38 49 C37 67 45 76 55 78 C48 69 45 58 38 49 Z" fill="#4E8D6F" />
+          <path d="M72 49 C73 67 65 76 55 78 C62 69 65 58 72 49 Z" fill="#6BB08E" />
+          <path d="M43 60 C46 72 51 77 55 78 C59 77 64 72 67 60 C61 67 50 67 43 60 Z" fill="#3E755B" />
         </g>
       );
-    case 'watermelon':
-    case 'melon':
+    case 'eggplant':
       return (
         <g>
-          <circle cx="55" cy="56" r="22" fill="#16A34A" stroke="#FFFFFF" strokeWidth="2" />
-          <path d="M43 37 Q38 56 44 75 M55 34 V78 M67 37 Q72 56 66 75" stroke="#BBF7D0" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-          <circle cx="47" cy="48" r="3.5" fill="#FFFFFF" opacity="0.4" />
+          <path d="M55 34 V27" stroke="#4E8D6F" strokeWidth="3.5" strokeLinecap="round" />
+          <path d="M48 33 C51 28 59 28 62 33 C57 34 53 34 48 33 Z" fill="#5D9C7D" />
+          <path
+            d="M46 37 C56 34 65 40 69 55 C72 68 64 77 53 77 C42 77 36 69 39 56 C41 46 41 39 46 37 Z"
+            fill="#6A408A"
+          />
+          <path
+            d="M55 37 C63 39 67 46 69 55 C72 68 64 77 53 77 C58 72 61 62 59 50 C58 43 56 39 55 37 Z"
+            fill="#563073"
+          />
+          <path d="M43 37 L48 43 L54 38 L59 44 L64 38 C60 33 49 33 43 37 Z" fill="#4E8D6F" />
+          <path d="M45 49 C43 56 44 62 47 67" stroke="#9B72BA" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+        </g>
+      );
+    case 'coconut':
+      return (
+        <g>
+          <circle cx="51" cy="54" r="19" fill="#7D5138" />
+          <path d="M51 35 A19 19 0 0 1 51 73 Z" fill="#633E28" />
+          <circle cx="44" cy="46" r="2" fill="#4A2D1B" />
+          <circle cx="49" cy="45" r="2" fill="#4A2D1B" />
+          <circle cx="46" cy="50" r="2" fill="#4A2D1B" />
+          {/* Fresh white coconut wedge */}
+          <circle cx="67" cy="64" r="13" fill="#633E28" stroke="#FFFFFF" strokeWidth="2" />
+          <circle cx="67" cy="64" r="9.5" fill="#FFFFFF" />
+          <circle cx="67" cy="64" r="6" fill="#EDF5F7" />
+        </g>
+      );
+    case 'squash':
+      return (
+        <g>
+          <path d="M55 34 V27" stroke="#6E4E37" strokeWidth="3.2" strokeLinecap="round" />
+          <path
+            d="M46 37 C46 32 64 32 64 37 C64 44 62 49 67 55 C72 62 69 77 55 77 C41 77 38 62 43 55 C48 49 46 44 46 37 Z"
+            fill="#E69A4C"
+          />
+          <path
+            d="M55 34 C60 34 64 35 64 37 C64 44 62 49 67 55 C72 62 69 77 55 77 Z"
+            fill="#D48236"
+          />
+          <path d="M48 59 C46 65 48 70 52 72" stroke="#F4BE7C" strokeWidth="2.4" strokeLinecap="round" fill="none" />
         </g>
       );
     case 'pineapple':
       return (
         <g>
-          <path d="M55 28 L49 41 L55 39 L61 41 Z M46 33 L51 42 L55 38 Z M64 33 L59 42 L55 38 Z" fill="#4ADE80" />
-          <ellipse cx="55" cy="58" rx="16" ry="20" fill={coreColor} stroke="#FFFFFF" strokeWidth="2" />
-          <path d="M43 52 L67 64 M43 64 L67 52" stroke="#D97706" strokeWidth="1.5" opacity="0.55" />
+          {/* Crown leaves */}
+          <path d="M55 24 L49 40 H61 Z" fill="#4E8D6F" />
+          <path d="M43 30 L50 42 L55 38 Z" fill="#6BB08E" />
+          <path d="M67 30 L60 42 L55 38 Z" fill="#3E755B" />
+          {/* Oval fruit + crisp diamond hatch */}
+          <ellipse cx="55" cy="59" rx="16" ry="19" fill="#EBA82B" />
+          <path d="M55 40 A16 19 0 0 1 55 78 Z" fill="#D9911D" />
+          <path d="M44 49 L66 68 M42 59 L60 75 M49 43 L68 59" stroke="#B57210" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M66 49 L44 68 M68 59 L50 75 M61 43 L42 59" stroke="#B57210" strokeWidth="1.6" strokeLinecap="round" />
         </g>
       );
+    case 'melon':
+      return (
+        <g>
+          <path d="M55 35 V28" stroke="#6E4E37" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="55" cy="57" r="21" fill="#E4C99A" />
+          <path d="M43 40 Q39 57 44 74 M55 36 V78 M67 40 Q71 57 66 74" stroke="#BFA06E" strokeWidth="1.8" fill="none" />
+          {/* Coral cantaloupe slice */}
+          <path d="M48 66 A17 17 0 0 0 80 62 Z" fill="#4E8D6F" stroke="#FFFFFF" strokeWidth="1.8" strokeLinejoin="round" />
+          <path d="M51 66 A14 14 0 0 0 77 62 Z" fill="#F08A4B" />
+        </g>
+      );
+    case 'watermelon':
     default:
       return (
         <g>
-          <ellipse cx="55" cy="57" rx="19" ry="18" fill={coreColor} stroke="#FFFFFF" strokeWidth="2" />
-          <ellipse cx="48" cy="50" rx="5" ry="7" transform="rotate(-20 48 50)" fill="#FFFFFF" opacity="0.4" />
-          <path d="M55 39 C56 32 63 31 66 35 C62 39 58 40 55 39 Z" fill="#86EFAC" />
+          {/* Whole striped melon + crisp pink wedge */}
+          <circle cx="51" cy="55" r="21" fill="#3B8755" />
+          <path d="M42 36 Q37 55 42 74 M51 34 V76 M60 36 Q65 55 60 74" stroke="#75BF8D" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+          <path d="M48 66 A18 18 0 0 0 83 63 Z" fill="#2D6E43" stroke="#FFFFFF" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M51 66 A15 15 0 0 0 80 63 Z" fill="#E85A67" />
+          <circle cx="62" cy="69" r="1.3" fill="#2A2628" />
+          <circle cx="68" cy="71" r="1.3" fill="#2A2628" />
+          <circle cx="72" cy="67" r="1.3" fill="#2A2628" />
         </g>
       );
   }
 }
 
-function BabyGrowthOrb({
-  week,
-  fruitKey,
-  coreColor,
-  glowColor,
-}: {
-  week: number;
-  fruitKey: PregnancyFruitKey;
-  coreColor: string;
-  glowColor: string;
-}) {
-  // Subtle growth scale factor across weeks 1..42
-  const scale = 0.78 + (Math.min(42, Math.max(1, week)) / 42) * 0.28;
+function polarPoint(cx: number, cy: number, r: number, angleDeg: number) {
+  const rad = ((angleDeg - 90) * Math.PI) / 180;
+  return {
+    x: cx + r * Math.cos(rad),
+    y: cy + r * Math.sin(rad),
+  };
+}
+
+function describeArcPath(cx: number, cy: number, r: number, startAngle: number, endAngle: number): string {
+  const start = polarPoint(cx, cy, r, endAngle);
+  const end = polarPoint(cx, cy, r, startAngle);
+  const largeArc = endAngle - startAngle <= 180 ? '0' : '1';
+  return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 0 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+}
+
+function FlatFetalIllustration({ week }: { week: number }) {
+  // Calm, medically dignified flat coral-peach fetal silhouette across stages
+  if (week <= 10) {
+    // Early gestational sac & curled crescent embryo
+    return (
+      <g>
+        <circle cx="140" cy="140" r="56" fill="#FCF0EC" />
+        <path
+          d="M116 148 C116 125 135 112 154 116 C168 119 172 135 160 144 C150 151 144 159 146 168 C130 169 116 161 116 148 Z"
+          fill="#F0A88E"
+        />
+        <circle cx="146" cy="130" r="14" fill="#F4B7A0" />
+        <circle cx="151" cy="129" r="3" fill="#E38971" />
+        <path d="M126 154 C129 162 138 166 145 164" stroke="#DC856D" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+      </g>
+    );
+  }
+
+  // Head-down gently in third trimester (weeks 28+), upright curled in weeks 11-27
+  const rotation = week >= 28 ? 158 : week >= 20 ? 12 : 0;
+  const scale = week < 16 ? 0.88 : week < 28 ? 1.0 : 1.06;
+
   return (
-    <div className="relative flex h-32 w-32 shrink-0 items-center justify-center sm:h-36 sm:w-36">
-      <div
-        className="absolute inset-2 rounded-full blur-xl transition-colors duration-300"
-        style={{ background: glowColor }}
-        aria-hidden="true"
+    <g transform={`translate(140, 140) rotate(${rotation}) scale(${scale.toFixed(2)}) translate(-140, -140)`}>
+      {/* Soft circular cushion inside ring */}
+      <circle cx="140" cy="140" r="64" fill="#FCF0EC" />
+      {/* Gentle curled fetal silhouette in warm flat coral-peach */}
+      {/* Head */}
+      <circle cx="153" cy="111" r="21" fill="#F2AA8F" />
+      {/* Delicate nose/brow profile */}
+      <path d="M133 108 C129 112 131 118 135 121" stroke="#EA9B80" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+      {/* Soft cheek blush & peaceful closed eye */}
+      <circle cx="145" cy="115" r="4" fill="#E58B73" />
+      <path d="M140 109 Q143 111 146 109" stroke="#C56D57" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+      {/* Soft ear curve */}
+      <path d="M159 109 C162 109 163 114 159 116" stroke="#D9836B" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+      {/* Curled torso & back */}
+      <path
+        d="M155 128 C171 136 174 158 160 172 C148 183 128 182 117 170 C112 165 113 158 119 157 C126 156 131 161 135 160 C138 152 138 140 144 132 Z"
+        fill="#F0A388"
       />
-      <svg viewBox="0 0 110 110" className="relative h-full w-full animate-float-gentle" aria-hidden="true">
-        <defs>
-          <radialGradient id="sb-preg-orb" cx="38%" cy="32%" r="68%">
-            <stop offset="0%" stopColor="rgba(255,255,255,0.92)" />
-            <stop offset="52%" stopColor="rgba(255,255,255,0.34)" />
-            <stop offset="100%" stopColor="rgba(255,255,255,0.12)" />
-          </radialGradient>
-        </defs>
-        <circle cx="55" cy="55" r="48" fill="url(#sb-preg-orb)" stroke="rgba(255,255,255,0.58)" strokeWidth="2" />
-        <circle cx="55" cy="55" r="40" fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="1.2" strokeDasharray="4 4" />
-        <g transform={`translate(55, 55) scale(${scale.toFixed(2)}) translate(-55, -55)`}>
-          <FruitSizeArtwork fruitKey={fruitKey} coreColor={coreColor} />
-        </g>
-        {/* Tender sleeping crescent baby silhouette badge in lower-right rim */}
-        <g transform="translate(74, 72)">
-          <circle cx="11" cy="11" r="11" fill="#FFFFFF" stroke="#6B3B8E" strokeWidth="1.5" />
-          <path
-            d="M8.5 7.5 C7 7.5 6 8.8 6 10.3 C6 11.8 7 13 8.4 13 C7.4 14.2 8.2 16 10.5 16 C12.8 16 14.8 14.2 14.8 11.6 C14.8 9.2 12.8 7.5 10.4 7.5 Z"
-            fill="#F472B6"
-            opacity="0.85"
+      {/* Tucked arm & hand resting near chin */}
+      <path
+        d="M152 136 C141 137 133 132 131 124"
+        stroke="#F6BAA4"
+        strokeWidth="8.5"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path
+        d="M152 136 C142 137 135 133 132 126"
+        stroke="#DC866D"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        fill="none"
+      />
+      {/* Tucked bent knee & foot nestled cleanly */}
+      <path
+        d="M142 170 C131 177 121 171 120 158"
+        stroke="#EA9B80"
+        strokeWidth="9.5"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <circle cx="119" cy="156" r="4.2" fill="#E38E73" />
+    </g>
+  );
+}
+
+function MaternalTrimesterDial({
+  browseWeek,
+  actualWeek,
+  extraDays,
+  activeTrimester,
+  onSelectTrimester,
+  language,
+}: {
+  browseWeek: number;
+  actualWeek: number;
+  extraDays: number;
+  activeTrimester: 1 | 2 | 3;
+  onSelectTrimester: (tri: 1 | 2 | 3) => void;
+  language: Language;
+}) {
+  const cx = 140;
+  const cy = 140;
+  const radius = 108;
+  const strokeWidth = 13;
+
+  // 3 trimester segments around 360deg with clean gaps
+  const segments: { tri: 1 | 2 | 3; start: number; end: number; color: string; bg: string }[] = [
+    { tri: 1, start: 6, end: 112, color: '#E06072', bg: '#F7DADE' },
+    { tri: 2, start: 120, end: 236, color: '#8F5AA8', bg: '#E7DCF0' },
+    { tri: 3, start: 244, end: 354, color: '#0E7C7B', bg: '#D2ECEA' },
+  ];
+
+  // Position marker smoothly across 1..40 weeks mapped onto 6..354 deg
+  const clampedWeek = Math.max(1, Math.min(40, browseWeek));
+  const markerAngle = 6 + ((clampedWeek - 1) / 39) * 348;
+  const markerPt = polarPoint(cx, cy, radius, markerAngle);
+  const activeColor = segments.find((s) => s.tri === activeTrimester)?.color || '#8F5AA8';
+
+  const isCurrent = browseWeek === actualWeek;
+
+  return (
+    <div className="flex flex-col items-center">
+      {/* Compact Trimester Legend Strip (clickable, unboxed) */}
+      <div className="mb-2 flex flex-wrap items-center justify-center gap-4 text-[11.5px] font-semibold text-[#52555A]">
+        {(
+          [
+            { tri: 1 as const, color: '#E06072', bn: '১ম ধাপ', en: '1st Tri' },
+            { tri: 2 as const, color: '#8F5AA8', bg: '', bn: '২য় ধাপ', en: '2nd Tri' },
+            { tri: 3 as const, color: '#0E7C7B', bn: '৩য় ধাপ', en: '3rd Tri' },
+          ]
+        ).map((item) => {
+          const active = activeTrimester === item.tri;
+          return (
+            <button
+              key={item.tri}
+              type="button"
+              onClick={() => onSelectTrimester(item.tri)}
+              className={`inline-flex items-center gap-1.5 transition cursor-pointer ${
+                active ? 'font-bold text-[#1F1F1F]' : 'opacity-75 hover:opacity-100'
+              }`}
+            >
+              <span
+                className="h-2.5 w-2.5 rounded-full shrink-0"
+                style={{ backgroundColor: item.color }}
+                aria-hidden="true"
+              />
+              <span>{language === 'bn' ? item.bn : item.en}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Centered Editorial Wheel */}
+      <div className="relative mx-auto flex w-full max-w-[264px] flex-col items-center">
+        <svg
+          viewBox="0 0 280 280"
+          className="h-auto w-full"
+          role="img"
+          aria-label={
+            language === 'bn'
+              ? `সপ্তাহ ${browseWeek}, ${activeTrimester}য় ট্রাইমেস্টার`
+              : `Week ${browseWeek}, Trimester ${activeTrimester}`
+          }
+        >
+          {/* Delicate dotted orbital inner ring */}
+          <circle
+            cx={cx}
+            cy={cy}
+            r={89}
+            fill="none"
+            stroke="#E5D5CF"
+            strokeWidth="1.5"
+            strokeDasharray="2 7"
           />
-          <circle cx="9.6" cy="9.5" r="2.2" fill="#FDBA74" />
-        </g>
-      </svg>
-      <span className="pointer-events-none absolute top-1.5 right-3 text-xs animate-sparkle" aria-hidden="true">✨</span>
-      <span className="pointer-events-none absolute bottom-3 left-2 text-[11px] animate-sparkle" style={{ animationDelay: '0.8s' }} aria-hidden="true">💫</span>
+
+          {/* 3 Trimester Arcs (inactive tracks dimmed flatly, active vibrant flat) */}
+          {segments.map((seg) => {
+            const isHere = seg.tri === activeTrimester;
+            return (
+              <path
+                key={seg.tri}
+                d={describeArcPath(cx, cy, radius, seg.start, seg.end)}
+                fill="none"
+                stroke={isHere ? seg.color : seg.bg}
+                strokeWidth={strokeWidth}
+                strokeLinecap="round"
+                className="cursor-pointer transition-colors duration-200"
+                onClick={() => onSelectTrimester(seg.tri)}
+              />
+            );
+          })}
+
+          {/* Soft Flat Fetal Center Artwork */}
+          <FlatFetalIllustration week={browseWeek} />
+
+          {/* Active Week Indicator Ring Dot */}
+          <circle
+            cx={markerPt.x}
+            cy={markerPt.y}
+            r="8.5"
+            fill="#FFFFFF"
+            stroke={activeColor}
+            strokeWidth="4"
+          />
+        </svg>
+
+        {/* Clean Week Badge Overlapping Bottom Edge (inspired by reference) */}
+        <div className="-mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#DFC4B8] bg-white px-4 py-1 text-xs font-bold text-[#1F1F1F] shadow-xs tabular-nums">
+          <span>
+            {language === 'bn'
+              ? `সপ্তাহ ${formatDigits(browseWeek, language)}`
+              : `Week ${browseWeek}`}
+          </span>
+          {isCurrent && (
+            <span className="text-[#733F32]">
+              {language === 'bn'
+                ? `(+${formatDigits(extraDays, language)} দিন)`
+                : `(+${extraDays}d)`}
+            </span>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
 
-function WeekProgressArc({
-  week,
-  extraDays,
-  percent,
-  language,
-}: {
-  week: number;
-  extraDays: number;
-  percent: number;
-  language: Language;
-}) {
-  const radius = 34;
-  const circumference = 2 * Math.PI * radius;
-  const arcFraction = 0.75; // 270 degree gauge
-  const visibleArc = circumference * arcFraction;
-  const progressArc = visibleArc * (Math.max(4, Math.min(100, percent)) / 100);
-
+function MaternalEmptyIllustration() {
   return (
-    <div className="relative flex h-24 w-24 shrink-0 flex-col items-center justify-center">
-      <svg viewBox="0 0 88 88" className="h-24 w-24 -rotate-[225deg]" aria-hidden="true">
-        <circle
-          cx="44"
-          cy="44"
-          r={radius}
-          fill="none"
-          stroke="rgba(255,255,255,0.22)"
-          strokeWidth="6.5"
-          strokeDasharray={`${visibleArc} ${circumference}`}
-          strokeLinecap="round"
-        />
-        <circle
-          cx="44"
-          cy="44"
-          r={radius}
-          fill="none"
-          stroke="#FDE68A"
-          strokeWidth="6.5"
-          strokeDasharray={`${progressArc} ${circumference}`}
-          strokeLinecap="round"
-          className="transition-[stroke-dasharray] duration-500"
-        />
-      </svg>
-      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center leading-tight">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-white/80">
-          {language === 'bn' ? 'সপ্তাহ' : 'WEEK'}
-        </span>
-        <span className="text-2xl font-bold text-white tabular-nums">
-          {formatDigits(week, language)}
-        </span>
-        <span className="text-[11px] font-semibold text-[#FDE68A] tabular-nums">
-          {language === 'bn'
-            ? `+${formatDigits(extraDays, language)} দিন`
-            : `+${extraDays} days`}
-        </span>
-      </div>
-    </div>
+    <svg viewBox="0 0 96 96" fill="none" className="h-20 w-20 shrink-0" aria-hidden="true">
+      <rect width="96" height="96" rx="24" fill="#F2E5DF" />
+      <circle cx="48" cy="48" r="32" fill="#F9F2EE" />
+      <path d="M24 56 C24 69 35 78 48 78 C61 78 72 69 72 56 C65 62 57 65 48 65 C39 65 31 62 24 56 Z" fill="#C78A78" />
+      <path
+        d="M48 58 C48 58 31 47.5 31 36.8 C31 31.6 35.1 27.5 40 27.5 C43.2 27.5 46.1 29.2 48 31.8 C49.9 29.2 52.8 27.5 56 27.5 C60.9 27.5 65 31.6 65 36.8 C65 47.5 48 58 48 58 Z"
+        fill="#945342"
+      />
+      <circle cx="48" cy="42" r="5" fill="#F8ECE7" />
+    </svg>
   );
 }
 
@@ -508,145 +812,189 @@ export function PregnancyTrackerView({
 
   return (
     <div className="space-y-4">
-      {/* 1. Luminous Maternal Journey Hero Card */}
+      {/* 1. Serene Centered Maternal Dial Card (Inspired by Editorial Cycle Wheel) */}
       {weekDetails ? (
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#43235C] via-[#663984] to-[#0E7C7B] p-5 text-white shadow-md sm:p-6">
-          <div className="pointer-events-none absolute -top-12 -right-12 h-48 w-48 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
-          <div className="pointer-events-none absolute -bottom-16 -left-10 h-44 w-44 rounded-full bg-[#FDE68A]/10 blur-2xl" aria-hidden="true" />
+        <Card className="overflow-hidden border-[#E5D3CC] bg-[#FDF8F6] p-4 sm:p-6 space-y-4">
+          {/* Top Compact Header: EDD Date Link + Active Status */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <button
+              type="button"
+              onClick={openEddSheet}
+              className="inline-flex items-center gap-1.5 font-semibold text-[#1F1F1F] hover:text-[#064E7B] transition cursor-pointer"
+            >
+              <Calendar className="h-3.5 w-3.5 text-[#733F32]" />
+              {personLabel && (
+                <>
+                  <span className="font-bold text-[#733F32]">{personLabel}</span>
+                  <span aria-hidden="true" className="text-[#9E97A2]">·</span>
+                </>
+              )}
+              <span className="text-[#52555A]">
+                {language === 'bn' ? 'EDD:' : 'EDD:'}
+              </span>
+              <span className="tabular-nums font-bold">{formatDate(pregnancyData.edd, language)}</span>
+              <Edit3 className="h-3 w-3 text-[#666A70]" />
+            </button>
 
-          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            {/* Left Info & Countdown */}
-            <div className="min-w-0 flex-1 space-y-3">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-white/85">
-                {personLabel && (
-                  <>
-                    <span className="font-bold text-[#FDE68A]">{personLabel}</span>
-                    <span aria-hidden="true">·</span>
-                  </>
-                )}
-                <span>
-                  {pregnancyData.isClinicianConfirmed
-                    ? language === 'bn'
-                      ? 'চিকিৎসক নিশ্চিতকৃত EDD'
-                      : 'Clinician-confirmed EDD'
-                    : language === 'bn'
-                    ? 'আনুমানিক EDD (নিজে দেওয়া)'
-                    : 'Estimated EDD'}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span className="tabular-nums font-medium">{formatDate(pregnancyData.edd, language)}</span>
-              </div>
-
-              <div className="space-y-1">
-                <h2 className="text-2xl font-bold leading-snug text-white sm:text-[26px]" style={{ textWrap: 'balance' }}>
-                  {weekDetails.weeksRemaining === 0
-                    ? language === 'bn'
-                      ? 'যে কোনো দিন স্বাগতম!'
-                      : 'Due any day now!'
-                    : language === 'bn'
-                    ? `আর মাত্র ${formatDigits(weekDetails.weeksRemaining, language)} সপ্তাহ বাকি!`
-                    : `Only ${weekDetails.weeksRemaining} weeks remaining!`}
-                </h2>
-                <p className="text-sm text-white/85 tabular-nums">
-                  {language === 'bn'
-                    ? `বর্তমান পর্যায়: সপ্তাহ ${formatDigits(weekDetails.week, language)} (+${formatDigits(weekDetails.extraDays, language)} দিন) · ${formatDigits(weekDetails.daysRemaining, language)} দিন বাকি`
-                    : `Current stage: Week ${weekDetails.week} (+${weekDetails.extraDays} days) · ${weekDetails.daysRemaining} days to go`}
-                </p>
-              </div>
-
-              {/* Interactive Week Stepper + Baby Size */}
-              <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
-                <div className="inline-flex items-center gap-1 rounded-xl bg-white/15 p-1 backdrop-blur-sm border border-white/20">
-                  <button
-                    type="button"
-                    aria-label={language === 'bn' ? 'আগের সপ্তাহ' : 'Previous week'}
-                    disabled={browseWeek <= 1}
-                    onClick={() => setBrowseWeek((w) => Math.max(1, w - 1))}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-white hover:bg-white/20 disabled:opacity-35 cursor-pointer"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <span className="px-2 text-xs font-bold text-white tabular-nums whitespace-nowrap">
-                    {language === 'bn'
-                      ? `সপ্তাহ ${formatDigits(browseWeek, language)}`
-                      : `Week ${browseWeek}`}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={language === 'bn' ? 'পরের সপ্তাহ' : 'Next week'}
-                    disabled={browseWeek >= 42}
-                    onClick={() => setBrowseWeek((w) => Math.min(42, w + 1))}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-white hover:bg-white/20 disabled:opacity-35 cursor-pointer"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
-
-                {isPreviewingDifferentWeek && (
-                  <button
-                    type="button"
-                    onClick={() => setBrowseWeek(weekDetails.week)}
-                    className="min-h-[36px] rounded-xl bg-[#FDE68A] px-3 text-xs font-bold text-[#42275A] hover:bg-[#FEF08A] cursor-pointer whitespace-nowrap"
-                  >
-                    {language === 'bn'
-                      ? `বর্তমান সপ্তাহে ফিরুন (${formatDigits(weekDetails.week, language)})`
-                      : `Back to Week ${weekDetails.week}`}
-                  </button>
-                )}
-
-                <span className="text-xs font-medium text-white/90 tabular-nums">
-                  {pickText(stageInfo.lengthLabel, language)} · {pickText(stageInfo.weightLabel, language)} · {pickText(stageInfo.fruitLabel, language)}
-                </span>
-              </div>
-
-              {/* Action buttons */}
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => openQuickSheet('menu')}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#43235C] shadow-sm hover:bg-[#FAF5FF] active:scale-[0.98] transition cursor-pointer whitespace-nowrap"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>{language === 'bn' ? 'আজকের তথ্য লগ' : 'Quick Log'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={openEddSheet}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-white/15 border border-white/25 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/25 transition cursor-pointer whitespace-nowrap"
-                >
-                  <Edit3 className="h-3.5 w-3.5" />
-                  <span>{language === 'bn' ? 'তারিখ সম্পাদনা' : 'Edit EDD'}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Right Visualizers: Week Arc + Baby Growth Orb */}
-            <div className="flex items-center justify-around gap-3 rounded-2xl bg-white/10 p-3 backdrop-blur-sm border border-white/15 lg:justify-end lg:bg-transparent lg:p-0 lg:border-0 lg:backdrop-blur-none">
-              <WeekProgressArc
-                week={browseWeek}
-                extraDays={isPreviewingDifferentWeek ? 0 : weekDetails.extraDays}
-                percent={isPreviewingDifferentWeek ? Math.round((browseWeek / 40) * 100) : weekDetails.percentComplete}
-                language={language}
-              />
-              <BabyGrowthOrb
-                week={browseWeek}
-                fruitKey={stageInfo.fruitKey}
-                coreColor={stageInfo.orbColors.core}
-                glowColor={stageInfo.orbColors.glow}
-              />
+            <div className="flex items-center gap-2 text-[11.5px] font-semibold text-[#52555A] tabular-nums">
+              <span>
+                {language === 'bn'
+                  ? `${formatDigits(activeTrimester, language)}য় ট্রাইমেস্টার`
+                  : `Trimester ${activeTrimester}`}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {language === 'bn'
+                  ? `${formatDigits(Math.min(100, isPreviewingDifferentWeek ? Math.round((browseWeek / 40) * 100) : weekDetails.percentComplete), language)}%`
+                  : `${Math.min(100, isPreviewingDifferentWeek ? Math.round((browseWeek / 40) * 100) : weekDetails.percentComplete)}%`}
+              </span>
             </div>
           </div>
-        </div>
-      ) : (
-        <Card className="overflow-hidden border-[#D7C4E6] bg-gradient-to-br from-[#FAF5FF] via-white to-[#EEF7F7] p-5 sm:p-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3.5">
-              <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#5C4B8A] text-white shadow-sm">
-                <Baby className="h-6 w-6" />
+
+          {/* Interactive 7-Week Circle Calendar Strip */}
+          {(() => {
+            const windowStart = Math.max(1, Math.min(36, browseWeek - 3));
+            const weekRange = Array.from({ length: 7 }, (_, i) => windowStart + i);
+            return (
+              <div className="mx-auto flex w-full max-w-md items-center gap-1 sm:gap-2">
+                <button
+                  type="button"
+                  aria-label={language === 'bn' ? 'আগের সপ্তাহ' : 'Previous week'}
+                  disabled={browseWeek <= 1}
+                  onClick={() => setBrowseWeek((w) => Math.max(1, w - 1))}
+                  className="flex h-9 w-8 shrink-0 items-center justify-center rounded-xl text-[#52555A] hover:bg-white hover:text-[#1F1F1F] disabled:opacity-30 cursor-pointer"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <div className="grid flex-1 grid-cols-7 gap-1.5">
+                  {weekRange.map((wNum) => {
+                    const isSelected = wNum === browseWeek;
+                    const isActualCurrent = wNum === weekDetails.week;
+                    return (
+                      <button
+                        key={wNum}
+                        type="button"
+                        aria-pressed={isSelected}
+                        aria-label={language === 'bn' ? `সপ্তাহ ${wNum}` : `Week ${wNum}`}
+                        onClick={() => setBrowseWeek(wNum)}
+                        className={`relative mx-auto flex h-11 w-full max-w-[44px] flex-col items-center justify-center rounded-full border text-xs font-bold tabular-nums transition cursor-pointer ${
+                          isSelected
+                            ? 'border-[#1F1F1F] bg-[#1F1F1F] text-white shadow-xs'
+                            : isActualCurrent
+                            ? 'border-[#945342] bg-[#F2E5DF] text-[#733F32] hover:bg-[#EAD8CF]'
+                            : 'border-[#EBE2DD] bg-white text-[#42464D] hover:border-[#C7B3AB]'
+                        }`}
+                      >
+                        <span className="text-[9px] font-medium opacity-75 leading-none">
+                          {language === 'bn' ? 'স' : 'W'}
+                        </span>
+                        <span className="leading-tight">{formatDigits(wNum, language)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  aria-label={language === 'bn' ? 'পরের সপ্তাহ' : 'Next week'}
+                  disabled={browseWeek >= 42}
+                  onClick={() => setBrowseWeek((w) => Math.min(42, w + 1))}
+                  className="flex h-9 w-8 shrink-0 items-center justify-center rounded-xl text-[#52555A] hover:bg-white hover:text-[#1F1F1F] disabled:opacity-30 cursor-pointer"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            );
+          })()}
+
+          {/* Centered Editorial Trimester Wheel + Flat Fetal Vector */}
+          <MaternalTrimesterDial
+            browseWeek={browseWeek}
+            actualWeek={weekDetails.week}
+            extraDays={weekDetails.extraDays}
+            activeTrimester={activeTrimester}
+            onSelectTrimester={(tri) => setBrowseWeek(tri === 1 ? 8 : tri === 2 ? 20 : 34)}
+            language={language}
+          />
+
+          {/* Synchronized Headline & Inline Botanical Comparison */}
+          <div className="space-y-2 text-center">
+            <h2 className="text-xl font-bold leading-snug text-[#1F1F1F] sm:text-2xl" style={{ textWrap: 'balance' }}>
+              {isPreviewingDifferentWeek ? (
+                language === 'bn'
+                  ? `সপ্তাহ ${formatDigits(browseWeek, language)} এর বিকাশ প্রিভিউ`
+                  : `Previewing Week ${browseWeek}`
+              ) : weekDetails.weeksRemaining === 0 ? (
+                language === 'bn'
+                  ? 'যে কোনো দিন স্বাগতম!'
+                  : 'Due any day now!'
+              ) : language === 'bn' ? (
+                `আর মাত্র ${formatDigits(weekDetails.weeksRemaining, language)} সপ্তাহ বাকি`
+              ) : (
+                `${weekDetails.weeksRemaining} weeks remaining`
+              )}
+            </h2>
+
+            <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-[#52555A]">
+              <svg viewBox="20 20 70 70" className="h-5 w-5 shrink-0" aria-hidden="true">
+                <FruitSizeArtwork fruitKey={stageInfo.fruitKey} />
+              </svg>
+              <span className="font-bold text-[#733F32]">
+                {pickText(stageInfo.fruitLabel, language)}
               </span>
+              <span aria-hidden="true">·</span>
+              <span className="tabular-nums font-medium">
+                {pickText(stageInfo.lengthLabel, language)} · {pickText(stageInfo.weightLabel, language)}
+              </span>
+              {!isPreviewingDifferentWeek && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums">
+                    {language === 'bn'
+                      ? `${formatDigits(weekDetails.daysRemaining, language)} দিন বাকি`
+                      : `${weekDetails.daysRemaining} days left`}
+                  </span>
+                </>
+              )}
+            </div>
+
+            {isPreviewingDifferentWeek && (
+              <div className="pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => setBrowseWeek(weekDetails.week)}
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-[#E4EFF7] px-3 text-xs font-bold text-[#064E7B] hover:bg-[#D6E7F5] cursor-pointer"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>
+                    {language === 'bn'
+                      ? `বর্তমান সপ্তাহে ফিরুন (${formatDigits(weekDetails.week, language)})`
+                      : `Return to Week ${weekDetails.week}`}
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Balanced Primary Action Row */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            <Button size="sm" onClick={() => openQuickSheet('menu')}>
+              <Plus className="h-4 w-4" />
+              <span>{language === 'bn' ? 'আজকের তথ্য লগ' : 'Quick Log'}</span>
+            </Button>
+            <Button variant="secondary" size="sm" onClick={openEddSheet}>
+              <Edit3 className="h-3.5 w-3.5" />
+              <span>{language === 'bn' ? 'তারিখ সম্পাদনা' : 'Edit EDD'}</span>
+            </Button>
+          </div>
+        </Card>
+      ) : (
+        <Card className="overflow-hidden border-[#DFC4B8] bg-[#FBF6F3] p-5 sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-4">
+              <MaternalEmptyIllustration />
               <div className="space-y-1">
                 {personLabel && (
-                  <div className="text-xs font-bold text-[#5C4B8A]">{personLabel}</div>
+                  <div className="text-xs font-bold text-[#733F32]">{personLabel}</div>
                 )}
                 <h2 className="text-lg font-bold text-[#1F1F1F]">
                   {language === 'bn'
@@ -668,16 +1016,16 @@ export function PregnancyTrackerView({
         </Card>
       )}
 
-      {/* 2. Main Responsive Grid: Left (Development Guide & Appointments) | Right (Pastel Health Data Tiles) */}
+      {/* 2. Main Responsive Grid: Left (Clean Divided Guide & Appointments) | Right (Pastel Health Data Tiles) */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left/Main Column */}
         <div className="space-y-4 lg:col-span-7">
-          {/* Segmented Weekly / Trimester / Care & Alerts Card */}
+          {/* Segmented Weekly / Trimester / Care & Alerts Card — Hairline Divided (No nested boxes) */}
           <Card className="p-4 sm:p-5 space-y-4">
             <div
               role="tablist"
               aria-label={language === 'bn' ? 'গর্ভকালীন তথ্য বিভাগ' : 'Pregnancy information tabs'}
-              className="grid grid-cols-3 gap-1 rounded-xl bg-[#F3F1F6] p-1"
+              className="grid grid-cols-3 gap-1 rounded-xl border border-[#E0DDE3] bg-[#F1EEF2] p-1"
             >
               {(
                 [
@@ -696,7 +1044,7 @@ export function PregnancyTrackerView({
                     onClick={() => setActiveTab(tab.id)}
                     className={`min-h-[40px] rounded-lg px-2 text-xs font-bold transition cursor-pointer whitespace-nowrap truncate ${
                       active
-                        ? 'bg-white text-[#43235C] shadow-sm'
+                        ? 'bg-white text-[#733F32] shadow-xs'
                         : 'text-[#52555A] hover:text-[#1F1F1F]'
                     }`}
                   >
@@ -707,10 +1055,10 @@ export function PregnancyTrackerView({
             </div>
 
             {activeTab === 'weekly' && (
-              <div className="space-y-3.5">
-                <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2 pb-1">
                   <div>
-                    <div className="text-xs font-semibold text-[#663984]">
+                    <div className="text-xs font-semibold text-[#733F32]">
                       {language === 'bn'
                         ? `সপ্তাহ ${formatDigits(browseWeek, language)} · ${formatDigits(activeTrimester, language)}য় ট্রাইমেস্টার`
                         : `Week ${browseWeek} · Trimester ${activeTrimester}`}
@@ -718,43 +1066,56 @@ export function PregnancyTrackerView({
                     <h3 className="text-base font-bold text-[#1F1F1F]">
                       {language === 'bn'
                         ? `শিশুর আনুমানিক আকার: ${pickText(stageInfo.fruitLabel, language)}`
-                        : `Baby is about the size of a ${pickText(stageInfo.fruitLabel, language)}`}
+                        : `About the size of a ${pickText(stageInfo.fruitLabel, language)}`}
                     </h3>
                   </div>
-                  <div className="text-xs font-semibold text-[#52555A] tabular-nums">
-                    {pickText(stageInfo.lengthLabel, language)} · {pickText(stageInfo.weightLabel, language)}
+                  <div className="text-xs font-semibold text-[#52555A] tabular-nums text-right">
+                    {pickText(stageInfo.lengthLabel, language)}
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="rounded-2xl bg-[#F8F5FB] border border-[#E6DDF0] p-3.5 space-y-1.5">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#5C3D7A]">
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>{language === 'bn' ? 'শিশুর বিকাশ' : 'Baby development'}</span>
-                    </div>
-                    <p className="text-xs leading-relaxed text-[#2F3237]">
-                      {pickText(stageInfo.babyHighlight, language)}
-                    </p>
-                  </div>
-
-                  <div className="rounded-2xl bg-[#EFF8F7] border border-[#CBE6E3] p-3.5 space-y-1.5">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#0B5D5C]">
-                      <HeartPulse className="h-3.5 w-3.5" />
-                      <span>{language === 'bn' ? 'মায়ের যত্ন টিপস' : 'Care for mother'}</span>
-                    </div>
-                    <p className="text-xs leading-relaxed text-[#2F3237]">
-                      {pickText(stageInfo.momTip, language)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 flex items-start gap-2.5">
-                  <Stethoscope className="mt-0.5 h-4 w-4 shrink-0 text-[#064E7B]" />
-                  <div className="text-xs leading-relaxed text-[#334155]">
-                    <span className="font-bold text-[#064E7B]">
-                      {language === 'bn' ? 'চেকআপ ফোকাস: ' : 'Checkup focus: '}
+                {/* Clean hairline-divided rows instead of boxes-inside-boxes */}
+                <div className="divide-y divide-[#EDE8E5]">
+                  <div className="flex items-start gap-3 py-3 first:pt-1">
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F2E5DF] text-[#733F32]">
+                      <Sparkles className="h-4 w-4" />
                     </span>
-                    {pickText(stageInfo.checkupFocus, language)}
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#1F1F1F]">
+                        {language === 'bn' ? 'শিশুর বিকাশ' : 'Baby development'}
+                      </div>
+                      <p className="mt-0.5 text-xs leading-relaxed text-[#42464D]">
+                        {pickText(stageInfo.babyHighlight, language)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3 py-3">
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F3] text-[#0B5D5C]">
+                      <HeartPulse className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#1F1F1F]">
+                        {language === 'bn' ? 'মায়ের যত্ন টিপস' : 'Care for mother'}
+                      </div>
+                      <p className="mt-0.5 text-xs leading-relaxed text-[#42464D]">
+                        {pickText(stageInfo.momTip, language)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3 py-3 last:pb-0">
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E4EFF7] text-[#064E7B]">
+                      <Stethoscope className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#1F1F1F]">
+                        {language === 'bn' ? 'চেকআপ ফোকাস' : 'Checkup focus'}
+                      </div>
+                      <p className="mt-0.5 text-xs leading-relaxed text-[#42464D]">
+                        {pickText(stageInfo.checkupFocus, language)}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -774,11 +1135,11 @@ export function PregnancyTrackerView({
                         onClick={() => setBrowseWeek(tri === 1 ? 8 : tri === 2 ? 20 : 34)}
                         className={`rounded-xl border p-2.5 text-left transition cursor-pointer ${
                           isHere
-                            ? 'border-[#663984] bg-[#F7F1FC]'
-                            : 'border-[#E6E3EC] bg-white hover:bg-[#FAF9FC]'
+                            ? 'border-[#945342] bg-[#F2E5DF]'
+                            : 'border-[#E0DDE3] bg-white hover:bg-[#FAF7F5]'
                         }`}
                       >
-                        <div className="text-[11px] font-bold text-[#663984]">
+                        <div className={`text-[11px] font-bold ${isHere ? 'text-[#733F32]' : 'text-[#52555A]'}`}>
                           {pickText(g.weekSpan, language)}
                         </div>
                         <div className="text-xs font-bold text-[#1F1F1F] truncate">
@@ -888,13 +1249,13 @@ export function PregnancyTrackerView({
           {/* Planned Antenatal Checkups Card */}
           <Card className="p-4 sm:p-5 space-y-3.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#EEF4FB] text-[#064E7B]">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EEF4FB] text-[#064E7B]">
                   <Calendar className="h-4 w-4" />
                 </span>
-                <div>
-                  <h3 className="text-sm font-bold text-[#1F1F1F]">
-                    {language === 'bn' ? 'নির্ধারিত এএনসি চেকআপ' : 'Next Antenatal Checkups'}
+                <div className="min-w-0">
+                  <h3 className="truncate text-sm font-bold text-[#1F1F1F]">
+                    {language === 'bn' ? 'এএনসি চেকআপ' : 'Antenatal Checkups'}
                   </h3>
                   <p className="text-[11px] text-[#52555A] tabular-nums">
                     {language === 'bn'
@@ -903,20 +1264,20 @@ export function PregnancyTrackerView({
                   </p>
                 </div>
               </div>
-              <Button variant="soft" size="sm" onClick={() => openApptSheet()}>
+              <Button variant="soft" size="sm" onClick={() => openApptSheet()} className="shrink-0">
                 <Plus className="h-4 w-4" />
-                <span>{language === 'bn' ? 'চেকআপ যোগ' : 'Add'}</span>
+                <span>{language === 'bn' ? 'যোগ করুন' : 'Add'}</span>
               </Button>
             </div>
 
             {sortedAppointments.length === 0 ? (
-              <div className="space-y-3 rounded-2xl bg-[#F8FAFC] border border-dashed border-[#CBD5E1] p-4">
+              <div className="space-y-2.5 pt-1 border-t border-[#EDE8E5]">
                 <p className="text-xs text-[#52555A]">
                   {language === 'bn'
-                    ? 'এখনও কোনো চেকআপ যোগ করা হয়নি। নিচের যেকোনো একটি দ্রুত বেছে নিন:'
-                    : 'No appointments scheduled yet. Tap a preset to schedule quickly:'}
+                    ? 'কোনো চেকআপ যোগ করা হয়নি — দ্রুত বাছাই করুন:'
+                    : 'No appointments yet — tap a quick checkup preset:'}
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-1.5">
                   {ANC_PRESETS.slice(0, 3).map((preset) => {
                     const label = language === 'bn' ? preset.titleBn : preset.titleEn;
                     return (
@@ -924,7 +1285,7 @@ export function PregnancyTrackerView({
                         key={preset.titleEn}
                         type="button"
                         onClick={() => openApptSheet(label)}
-                        className="min-h-[36px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#064E7B] hover:bg-[#EFF6FB] cursor-pointer"
+                        className="inline-flex min-h-[34px] items-center rounded-xl border border-[#D8D4DF] bg-[#F8FAFC] px-2.5 py-1 text-xs font-semibold text-[#064E7B] hover:bg-[#EFF6FB] cursor-pointer"
                       >
                         + {label}
                       </button>
@@ -1032,7 +1393,7 @@ export function PregnancyTrackerView({
             <button
               type="button"
               onClick={() => openQuickSheet('menu')}
-              className="min-h-[32px] text-xs font-bold text-[#663984] hover:underline cursor-pointer"
+              className="min-h-[32px] text-xs font-bold text-[#064E7B] hover:underline cursor-pointer"
             >
               {language === 'bn' ? '+ তথ্য লগ করুন' : '+ Log health data'}
             </button>
@@ -1095,7 +1456,7 @@ export function PregnancyTrackerView({
             <button
               type="button"
               onClick={() => openQuickSheet('bp')}
-              className="rounded-3xl border border-[#F0C6CD] bg-[#FDEEEF] p-4 text-left flex flex-col justify-between gap-3 hover:brightness-[0.99] transition cursor-pointer"
+              className="rounded-3xl border border-[#F0C6CD] bg-[#FDEEEF] p-4 text-left flex flex-col justify-between gap-2.5 hover:brightness-[0.99] transition cursor-pointer"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-white/80 text-[#9B2C3B]">
@@ -1106,37 +1467,43 @@ export function PregnancyTrackerView({
                 </span>
               </div>
 
-              <div>
-                {latestBp ? (
-                  <>
-                    <div className="text-2xl font-bold text-[#4C131C] tabular-nums">
-                      {formatDigits(latestBp.systolic, language)}/
-                      {formatDigits(latestBp.diastolic, language)}{' '}
-                      <span className="text-xs font-semibold text-[#8A2E3B]">mmHg</span>
-                    </div>
-                    <div className="text-xs font-bold text-[#75202C]">
-                      {language === 'bn' ? 'রক্তচাপ' : 'Blood Pressure'}
-                    </div>
-                    <div className="mt-0.5 text-[11px] text-[#7F3640] tabular-nums">
-                      {isBpElevated(latestBp.systolic, latestBp.diastolic)
-                        ? language === 'bn'
-                          ? '⚠ বেশি মনে হচ্ছে — চিকিৎসক দেখান'
-                          : '⚠ Elevated — consult clinician'
-                        : formatDate(latestBp.recordedAt, language)}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="text-lg font-bold text-[#4C131C]">— / —</div>
-                    <div className="text-xs font-bold text-[#75202C]">
-                      {language === 'bn' ? 'রক্তচাপ' : 'Blood Pressure'}
-                    </div>
-                    <div className="mt-0.5 text-[11px] text-[#7F3640]">
-                      {language === 'bn' ? 'ট্যাপ করে রক্তচাপ যোগ করুন' : 'Tap to log reading'}
-                    </div>
-                  </>
-                )}
-              </div>
+              {latestBp ? (
+                <div>
+                  <div className="text-2xl font-bold text-[#4C131C] tabular-nums">
+                    {formatDigits(latestBp.systolic, language)}/
+                    {formatDigits(latestBp.diastolic, language)}{' '}
+                    <span className="text-xs font-semibold text-[#8A2E3B]">mmHg</span>
+                  </div>
+                  <div className="text-xs font-bold text-[#75202C]">
+                    {language === 'bn' ? 'রক্তচাপ' : 'Blood Pressure'}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-[#7F3640] tabular-nums">
+                    {isBpElevated(latestBp.systolic, latestBp.diastolic)
+                      ? language === 'bn'
+                        ? '⚠ বেশি মনে হচ্ছে — চিকিৎসক দেখান'
+                        : '⚠ Elevated — consult clinician'
+                      : formatDate(latestBp.recordedAt, language)}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <svg viewBox="0 0 120 20" className="h-4 w-full text-[#C76574]" fill="none" aria-hidden="true">
+                    <path
+                      d="M2 11 H28 L34 5 L41 16 L47 3 L54 17 L60 11 H118"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <div className="text-xs font-bold text-[#75202C]">
+                    {language === 'bn' ? 'রক্তচাপ' : 'Blood Pressure'}
+                  </div>
+                  <div className="text-[11px] text-[#7F3640]">
+                    {language === 'bn' ? 'ট্যাপ করে রক্তচাপ যোগ করুন' : 'Tap to log reading'}
+                  </div>
+                </div>
+              )}
             </button>
 
             {/* Tile 3: Mood & Maternal Symptoms */}
@@ -1532,7 +1899,7 @@ export function PregnancyTrackerView({
                   }}
                   className="flex w-full min-h-[48px] items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-[#1F1F1F] hover:bg-[#F8FAFC] cursor-pointer"
                 >
-                  <FileText className="h-4 w-4 text-[#5C4B8A]" />
+                  <FileText className="h-4 w-4 text-[#733F32]" />
                   <span>{language === 'bn' ? 'আপলোড করা রিপোর্ট দেখুন' : 'Open uploaded reports'}</span>
                 </button>
               </div>
@@ -1551,8 +1918,8 @@ export function PregnancyTrackerView({
                   onClick={() => setDraftMood(m.id)}
                   className={`flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-2xl border p-3 transition cursor-pointer ${
                     selected
-                      ? `${m.cardCls} ring-2 ring-[#43235C]/35`
-                      : 'border-[#E2DFEA] bg-white hover:bg-[#FAF8FC] text-[#1F1F1F]'
+                      ? `${m.cardCls} ring-2 ring-[#945342]/35`
+                      : 'border-[#E0DDE3] bg-white hover:bg-[#FAF8F6] text-[#1F1F1F]'
                   }`}
                 >
                   <span className="text-2xl">{m.emoji}</span>
@@ -1617,8 +1984,8 @@ export function PregnancyTrackerView({
                   }
                   className={`flex min-h-[48px] items-center gap-2 rounded-2xl border px-3 py-2 text-left text-xs font-bold transition cursor-pointer ${
                     selected
-                      ? 'border-[#663984] bg-[#F3EDF9] text-[#43235C]'
-                      : 'border-[#E2DFEA] bg-white text-[#3F4248] hover:bg-[#FAF9FC]'
+                      ? 'border-[#945342] bg-[#F2E5DF] text-[#733F32]'
+                      : 'border-[#E0DDE3] bg-white text-[#3F4248] hover:bg-[#FAF8F6]'
                   }`}
                 >
                   <span>{sym.emoji}</span>
