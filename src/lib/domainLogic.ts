@@ -9,6 +9,7 @@ import type {
   Language,
   LocalizedText,
   LocationSelection,
+  MedicalReport,
   ModuleId,
   ModuleState,
   PregnancyData,
@@ -814,14 +815,11 @@ export function getPersonReminderSetting(
   personId: string,
   language: Language
 ): ReminderSetting {
-  if (moduleId !== 'MOD-01') {
-    return moduleState.reminders[moduleId];
-  }
-  const key = `MOD-01:${personId}`;
+  const key = `${moduleId}:${personId}`;
   const stored = moduleState.personReminders?.[key];
   if (stored) return stored;
   if (personId === 'self') {
-    return moduleState.reminders['MOD-01'];
+    return moduleState.reminders[moduleId];
   }
   return {
     enabled: false,
@@ -1275,6 +1273,8 @@ export interface CycleVisualSummary {
   fertileStartDay: number;
   fertileEndDay: number;
   daysUntilOvulation: number;
+  hasReliableEstimate: boolean;
+  isFutureStart: boolean;
   phase: CyclePhase;
   phaseLabel: LocalizedText;
   phaseShortLabel: LocalizedText;
@@ -1297,25 +1297,32 @@ export function getCycleVisualSummary(
   const hasStart = isValidRealDateIso(lastPeriodStart);
   const effectiveToday = isValidRealDateIso(todayIso) ? todayIso : localTodayIso();
   const rawDiff = hasStart ? (diffDaysIso(lastPeriodStart, effectiveToday) ?? 0) : 0;
-  // Normalize into current 1..cycleLength cycle day even if last period was >1 cycle ago
-  const zeroBased = ((rawDiff % cycleLength) + cycleLength) % cycleLength;
-  const cycleDay = hasStart ? zeroBased + 1 : 1;
+  const isFutureStart = hasStart && rawDiff < 0;
+  const hasReliableEstimate = hasStart && rawDiff >= 0;
+
+  // Normalize only non-negative diffs so future start dates never wrap backward into fake fertile/luteal phases
+  const zeroBased = hasReliableEstimate ? rawDiff % cycleLength : 0;
+  const cycleDay = hasReliableEstimate ? zeroBased + 1 : 1;
 
   const ovulationDay = Math.max(periodLength + 2, Math.min(cycleLength - 8, cycleLength - 14));
   const fertileStartDay = Math.max(periodLength + 1, ovulationDay - 4);
   const fertileEndDay = Math.min(cycleLength - 1, ovulationDay + 1);
 
-  const daysUntilNext = hasStart
+  const daysUntilNext = hasReliableEstimate
     ? cycleDay === 1 && rawDiff >= cycleLength
       ? 0
       : cycleLength - cycleDay + 1
     : cycleLength;
-  const nextPeriodDate = hasStart
-    ? addDaysIso(effectiveToday, daysUntilNext % cycleLength || cycleLength)
+  // Use exact daysUntilNext so daysUntilNext === 0 resolves to effectiveToday (never jumps +cycleLength days ahead)
+  const nextPeriodDate = hasReliableEstimate
+    ? addDaysIso(effectiveToday, daysUntilNext)
     : null;
 
-  const daysUntilOvulation =
-    cycleDay <= ovulationDay ? ovulationDay - cycleDay : cycleLength - cycleDay + ovulationDay;
+  const daysUntilOvulation = hasReliableEstimate
+    ? cycleDay <= ovulationDay
+      ? ovulationDay - cycleDay
+      : cycleLength - cycleDay + ovulationDay
+    : 0;
 
   const phaseForDay = (day: number): CyclePhase => {
     if (day <= periodLength) return 'menstrual';
@@ -1343,7 +1350,7 @@ export function getCycleVisualSummary(
         bn: 'এই সময়ে শরীর বিশ্রাম ও পর্যাপ্ত তরল চায়। হালকা গরম সেঁক ও পুষ্টিকর খাবার স্বস্তি দিতে পারে।',
         en: 'Your body benefits from gentle rest, fluids, and warmth during bleeding days.',
       },
-      chance: { bn: 'কম সম্ভাবনা', en: 'Low chance' },
+      chance: { bn: 'তুলনামূলক কম (আনুমানিক)', en: 'Lower estimate (not contraception)' },
       tips: [
         { bn: 'আয়রনসমৃদ্ধ খাবার (পালংশাক, ডাল, খেজুর) ও পর্যাপ্ত পানি খান।', en: 'Include iron-rich foods (lentils, greens, dates) and stay hydrated.' },
         { bn: 'পরিষ্কার স্যানিটারি প্যাড/কাপড় প্রতি ৪–৬ ঘণ্টায় পরিবর্তন করুন।', en: 'Change sanitary protection regularly every 4–6 hours for hygiene.' },
@@ -1357,7 +1364,7 @@ export function getCycleVisualSummary(
         bn: 'পিরিয়ড শেষে শক্তি ধীরে ধীরে বাড়ে। হালকা হাঁটা ও সুষম খাবার এই সময়ে খুব উপকারী।',
         en: 'Energy typically rises after bleeding ends; balanced meals and light walks feel supportive.',
       },
-      chance: { bn: 'কম–মাঝারি সম্ভাবনা', en: 'Low–moderate chance' },
+      chance: { bn: 'আনুমানিক কম–মাঝারি (গর্ভনিরোধক নয়)', en: 'Estimated low–moderate (not contraception)' },
       tips: [
         { bn: 'প্রতিদিন সকালের নাস্তায় প্রোটিন ও মৌসুমি ফল রাখুন।', en: 'Add protein and seasonal fruits to daily meals for steady energy.' },
         { bn: 'নিয়মিত ২০–৩০ মিনিট হালকা হাঁটা বা স্ট্রেচিং করুন।', en: 'Aim for 20–30 minutes of comfortable walking or stretching.' },
@@ -1371,7 +1378,7 @@ export function getCycleVisualSummary(
         bn: 'চক্রের আনুমানিক উর্বর ধাপ। মনে রাখবেন — এটি কেবল হিসাবভিত্তিক ধারণা, গর্ভনিরোধক নয়।',
         en: 'Estimated fertile window based on average length — not a medical guarantee or contraception.',
       },
-      chance: { bn: 'তুলনামূলক বেশি (আনুমানিক)', en: 'Higher (estimate)' },
+      chance: { bn: 'তুলনামূলক বেশি (আনুমানিক)', en: 'Higher (estimate only)' },
       tips: [
         { bn: 'পর্যাপ্ত পানি পান করুন ও তাজা শাকসবজি খান।', en: 'Drink plenty of water and enjoy fresh vegetables.' },
         { bn: 'শরীরের সামান্য পরিবর্তন (তাপমাত্রা বা হালকা টান) নোট করে রাখুন।', en: 'Log mild body changes, mood shifts, or notes for future visits.' },
@@ -1385,7 +1392,7 @@ export function getCycleVisualSummary(
         bn: 'পরবর্তী পিরিয়ডের আগে হালকা ক্লান্তি, মেজাজের ওঠানামা বা পেট ফাঁপা হতে পারে।',
         en: 'Mild fatigue, bloating, or mood shifts can occur in the days leading up to a period.',
       },
-      chance: { bn: 'কম সম্ভাবনা', en: 'Low chance' },
+      chance: { bn: 'তুলনামূলক কম (গর্ভনিরোধক নয়)', en: 'Lower estimate (not contraception)' },
       tips: [
         { bn: 'অতিরিক্ত লবণ, ভাজাপোড়া ও ক্যাফেইন কিছুটা কমানো আরামদায়ক হতে পারে।', en: 'Reducing excess salt, fried foods, and caffeine can ease bloating.' },
         { bn: 'মন খারাপ বা অস্থির লাগলে পর্যাপ্ত বিশ্রাম ও হালকা শ্বাস-প্রশ্বাস নিন।', en: 'Prioritize rest and calm breathing if mood feels low or anxious.' },
@@ -1401,8 +1408,8 @@ export function getCycleVisualSummary(
     const iso = addDaysIso(effectiveToday, offset) || effectiveToday;
     const [yy, mm, dd] = iso.split('-').map(Number);
     const weekdayIndex = new Date(yy, mm - 1, dd).getDay();
-    const dDiff = hasStart ? diffDaysIso(lastPeriodStart, iso) : null;
-    const dCycleDay = dDiff !== null ? (((dDiff % cycleLength) + cycleLength) % cycleLength) + 1 : null;
+    const dDiff = hasReliableEstimate ? diffDaysIso(lastPeriodStart, iso) : null;
+    const dCycleDay = dDiff !== null && dDiff >= 0 ? (dDiff % cycleLength) + 1 : null;
     const dPhase = dCycleDay ? phaseForDay(dCycleDay) : null;
     weekStrip.push({
       iso,
@@ -1421,8 +1428,8 @@ export function getCycleVisualSummary(
     ringDots.push({
       day,
       phase: phaseForDay(day),
-      isCurrentDay: day === cycleDay,
-      isOvulationDay: day === ovulationDay,
+      isCurrentDay: hasReliableEstimate && day === cycleDay,
+      isOvulationDay: hasReliableEstimate && day === ovulationDay,
       isPredictedNext: day === cycleLength,
     });
   }
@@ -1431,12 +1438,14 @@ export function getCycleVisualSummary(
     cycleDay,
     cycleLength,
     periodLength,
-    daysUntilNext: daysUntilNext > cycleLength ? daysUntilNext - cycleLength : daysUntilNext,
+    daysUntilNext,
     nextPeriodDate,
     ovulationDay,
     fertileStartDay,
     fertileEndDay,
     daysUntilOvulation,
+    hasReliableEstimate,
+    isFutureStart,
     phase,
     phaseLabel: currentMeta.label,
     phaseShortLabel: currentMeta.shortLabel,
@@ -1516,4 +1525,275 @@ export function getPregnancyDataForPerson(moduleState: ModuleState, personId: st
 export function getDeliveryDataForPerson(moduleState: ModuleState, personId: string): DeliveryData {
   if (personId === 'self') return moduleState.delivery;
   return moduleState.deliveryByPerson?.[personId] || createEmptyDeliveryData();
+}
+
+export interface ModuleHistoryClearTarget {
+  moduleId: ModuleId;
+  personId: string; // 'self' or a dependent id
+  selfUserId?: string;
+}
+
+/**
+ * DASH-05: Pure scoped history deletion lifecycle across modules and dependents.
+ * Preserves unrelated people and modules while cleaning records, reminders, sync queue items, and QR shares.
+ */
+export function clearModuleHistoryInState(
+  state: {
+    moduleState: ModuleState;
+    dependents: FamilyDependent[];
+    invitations: FamilyInvitation[];
+    reports: MedicalReport[];
+    shareSessions: ShareSession[];
+    syncQueue: SyncQueueItem[];
+    entityRevisions: Record<string, number>;
+  },
+  target: ModuleHistoryClearTarget,
+  nowIso = new Date().toISOString()
+): {
+  moduleState: ModuleState;
+  dependents: FamilyDependent[];
+  invitations: FamilyInvitation[];
+  reports: MedicalReport[];
+  removedReportIds: { id: string; personId: string }[];
+  shareSessions: ShareSession[];
+  syncQueue: SyncQueueItem[];
+  entityRevisions: Record<string, number>;
+} {
+  const { moduleId, personId } = target;
+  let nextMs: ModuleState = {
+    ...state.moduleState,
+    setupDone: { ...state.moduleState.setupDone },
+    reminders: { ...state.moduleState.reminders },
+    personReminders: { ...(state.moduleState.personReminders || {}) },
+  };
+  let nextDependents = [...state.dependents];
+  let nextInvitations = [...state.invitations];
+  let nextReports = [...state.reports];
+  let removedReportIds: { id: string; personId: string }[] = [];
+  let nextShares = [...state.shareSessions];
+  let nextQueue = [...state.syncQueue];
+  const nextRevisions = { ...state.entityRevisions };
+
+  const clearPersonReminder = (mId: ModuleId, pId: string) => {
+    const key = `${mId}:${pId}`;
+    if (nextMs.personReminders && key in nextMs.personReminders) {
+      const copy = { ...nextMs.personReminders };
+      delete copy[key];
+      nextMs.personReminders = copy;
+    }
+    if (pId === 'self') {
+      nextMs.reminders = {
+        ...nextMs.reminders,
+        [mId]: {
+          ...nextMs.reminders[mId],
+          enabled: false,
+          dismissedIds: [],
+        },
+      };
+    }
+  };
+
+  const purgeModulePersonQueue = (mId: ModuleId, pId: string, fieldPrefixes: string[] = []) => {
+    nextQueue = nextQueue.filter((q) => {
+      const qPerson = q.personId || 'self';
+      const matchesPerson = qPerson === pId || (pId === 'self' && q.personId === target.selfUserId);
+      if (!matchesPerson) return true;
+      if (q.entityId === mId) return false;
+      if (q.fieldKey && fieldPrefixes.some((pref) => q.fieldKey!.startsWith(pref))) return false;
+      return true;
+    });
+    const revPrefix = `module:${mId}:${pId}:`;
+    for (const key of Object.keys(nextRevisions)) {
+      if (key === `module:${mId}:${pId}` || key.startsWith(revPrefix)) {
+        delete nextRevisions[key];
+      }
+    }
+  };
+
+  const revokeSharesForClearedPerson = (pId: string, removedIds: Set<string>) => {
+    nextShares = nextShares.map((s) => {
+      const referencesTarget = s.personId === pId || s.reportIds.some((rid) => removedIds.has(rid));
+      const remainingReportIds = s.reportIds.filter((rid) => !removedIds.has(rid));
+      if (s.status === 'active' && referencesTarget) {
+        return {
+          ...s,
+          status: 'revoked' as const,
+          reportIds: remainingReportIds,
+          audit: [
+            ...s.audit,
+            {
+              id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+              sessionId: s.id,
+              timestamp: nowIso,
+              action: 'revoked' as const,
+              detail: {
+                bn: 'সংশ্লিষ্ট মডিউল বা সদস্যের ইতিহাস মুছে ফেলায় শেয়ার সেশন বাতিল হয়েছে',
+                en: 'Share session revoked after clearing associated person/module history',
+              },
+            },
+          ],
+        };
+      }
+      return {
+        ...s,
+        reportIds: remainingReportIds,
+      };
+    });
+  };
+
+  if (moduleId === 'MOD-01') {
+    nextMs.vaccination = {
+      ...nextMs.vaccination,
+      dob: personId === 'self' ? '' : nextMs.vaccination.dob,
+      entries: nextMs.vaccination.entries.filter((e) => {
+        const ePerson = e.personId || 'self';
+        if (personId === 'self') {
+          return ePerson !== 'self' && (!target.selfUserId || ePerson !== target.selfUserId);
+        }
+        return ePerson !== personId;
+      }),
+    };
+    if (personId === 'self') nextMs.setupDone['MOD-01'] = false;
+    clearPersonReminder('MOD-01', personId);
+    purgeModulePersonQueue('MOD-01', personId, ['vaccine']);
+  } else if (moduleId === 'MOD-02') {
+    if (personId === 'self') {
+      nextMs.period = createEmptyPeriodData();
+      nextMs.setupDone['MOD-02'] = false;
+    } else if (nextMs.periodByPerson) {
+      const copy = { ...nextMs.periodByPerson };
+      delete copy[personId];
+      nextMs.periodByPerson = copy;
+    }
+    clearPersonReminder('MOD-02', personId);
+    purgeModulePersonQueue('MOD-02', personId, ['period.']);
+  } else if (moduleId === 'MOD-03') {
+    nextMs.tips = { interests: [], ageGroup: state.moduleState.tips.ageGroup || 'adult', paused: false };
+    nextMs.setupDone['MOD-03'] = false;
+    clearPersonReminder('MOD-03', 'self');
+    purgeModulePersonQueue('MOD-03', 'self');
+  } else if (moduleId === 'MOD-04') {
+    if (personId === 'self') {
+      nextMs.pregnancy = createEmptyPregnancyData();
+      nextMs.setupDone['MOD-04'] = false;
+    } else if (nextMs.pregnancyByPerson) {
+      const copy = { ...nextMs.pregnancyByPerson };
+      delete copy[personId];
+      nextMs.pregnancyByPerson = copy;
+    }
+    clearPersonReminder('MOD-04', personId);
+    purgeModulePersonQueue('MOD-04', personId, ['pregnancy.']);
+  } else if (moduleId === 'MOD-05') {
+    if (personId === 'self') {
+      nextMs.delivery = createEmptyDeliveryData();
+      nextMs.setupDone['MOD-05'] = false;
+    } else if (nextMs.deliveryByPerson) {
+      const copy = { ...nextMs.deliveryByPerson };
+      delete copy[personId];
+      nextMs.deliveryByPerson = copy;
+    }
+    clearPersonReminder('MOD-05', personId);
+    purgeModulePersonQueue('MOD-05', personId, ['delivery.']);
+  } else if (moduleId === 'MOD-06') {
+    if (personId === 'self') {
+      nextMs.child = { selectedChildId: '', profiles: [] };
+      nextMs.setupDone['MOD-06'] = false;
+      clearPersonReminder('MOD-06', 'self');
+      nextQueue = nextQueue.filter(
+        (q) => q.entityId !== 'MOD-06' && !String(q.localPayload?.action || '').startsWith('child_')
+      );
+    } else {
+      const remaining = nextMs.child.profiles.filter((c) => c.linkedDependentId !== personId);
+      nextMs.child = {
+        profiles: remaining,
+        selectedChildId: remaining.some((c) => c.id === nextMs.child.selectedChildId)
+          ? nextMs.child.selectedChildId
+          : remaining[0]?.id || '',
+      };
+      clearPersonReminder('MOD-06', personId);
+      nextQueue = nextQueue.filter(
+        (q) =>
+          !(
+            (q.entityId === 'MOD-06' || String(q.localPayload?.action || '').startsWith('child_')) &&
+            q.personId === personId
+          )
+      );
+    }
+  } else if (moduleId === 'MOD-07') {
+    const depIdsToRemove =
+      personId === 'self'
+        ? new Set(state.dependents.map((d) => d.id))
+        : new Set([personId]);
+
+    nextDependents = state.dependents.filter((d) => !depIdsToRemove.has(d.id));
+    if (personId === 'self') {
+      nextInvitations = [];
+      nextMs.setupDone['MOD-07'] = false;
+      clearPersonReminder('MOD-07', 'self');
+    }
+
+    // Remove linked child profiles, dependent vaccination, period, pregnancy, delivery, and personReminders
+    const remainingChildren = nextMs.child.profiles.filter(
+      (c) => !c.linkedDependentId || !depIdsToRemove.has(c.linkedDependentId)
+    );
+    nextMs.child = {
+      profiles: remainingChildren,
+      selectedChildId: remainingChildren.some((c) => c.id === nextMs.child.selectedChildId)
+        ? nextMs.child.selectedChildId
+        : remainingChildren[0]?.id || '',
+    };
+    nextMs.vaccination = {
+      ...nextMs.vaccination,
+      targetPersonId:
+        nextMs.vaccination.targetPersonId && depIdsToRemove.has(nextMs.vaccination.targetPersonId)
+          ? 'self'
+          : nextMs.vaccination.targetPersonId,
+      entries: nextMs.vaccination.entries.filter((e) => !depIdsToRemove.has(e.personId || 'self')),
+    };
+
+    const nextPeriodByPerson = { ...(nextMs.periodByPerson || {}) };
+    const nextPregByPerson = { ...(nextMs.pregnancyByPerson || {}) };
+    const nextDelivByPerson = { ...(nextMs.deliveryByPerson || {}) };
+    for (const depId of depIdsToRemove) {
+      delete nextPeriodByPerson[depId];
+      delete nextPregByPerson[depId];
+      delete nextDelivByPerson[depId];
+      (['MOD-01', 'MOD-02', 'MOD-03', 'MOD-04', 'MOD-05', 'MOD-06', 'MOD-07'] as ModuleId[]).forEach(
+        (mId) => clearPersonReminder(mId, depId)
+      );
+      nextQueue = removeSyncQueueItemsForPerson(nextQueue, depId);
+    }
+    nextMs.periodByPerson = nextPeriodByPerson;
+    nextMs.pregnancyByPerson = nextPregByPerson;
+    nextMs.deliveryByPerson = nextDelivByPerson;
+
+    if (personId === 'self') {
+      nextQueue = nextQueue.filter(
+        (q) => q.entityId !== 'MOD-07' && q.entityType !== 'family'
+      );
+    }
+
+    // Remove dependent reports and revoke shares referencing those dependents or reports
+    const toRemoveReports = state.reports.filter((r) => depIdsToRemove.has(r.personId));
+    removedReportIds = toRemoveReports.map((r) => ({ id: r.id, personId: r.personId }));
+    const removedSet = new Set(removedReportIds.map((r) => r.id));
+    nextReports = state.reports.filter((r) => !removedSet.has(r.id));
+    nextQueue = nextQueue.filter(
+      (q) => !removedSet.has(q.entityId) && !removedSet.has(String(q.localPayload?.reportId || ''))
+    );
+    for (const depId of depIdsToRemove) {
+      revokeSharesForClearedPerson(depId, removedSet);
+    }
+  }
+
+  return {
+    moduleState: nextMs,
+    dependents: nextDependents,
+    invitations: nextInvitations,
+    reports: nextReports,
+    removedReportIds,
+    shareSessions: nextShares,
+    syncQueue: nextQueue,
+    entityRevisions: nextRevisions,
+  };
 }

@@ -643,7 +643,7 @@ export function JiggashaPage() {
 
         {/* Active Conversation Status Row */}
         {activeConv && activeConv.messages.length > 0 && (
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-white/90 px-3 py-1.5 text-[11px] text-[#52555A] ring-1 ring-[#E0DDE3]">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/90 px-3 py-1.5 text-[11px] text-[#52555A] ring-1 ring-[#E0DDE3]">
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#064E7B]">
               {activeConv.lifecycle === 'queued' || activeConv.lifecycle === 'ai_responding' ? (
                 <Clock className="h-3.5 w-3.5 animate-pulse" />
@@ -656,7 +656,7 @@ export function JiggashaPage() {
               )}
               <span>{lifecycleLabel(activeConv.lifecycle)}</span>
             </span>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               {activeConv.lifecycle === 'failed_transfer' && (
                 <button
                   type="button"
@@ -667,6 +667,19 @@ export function JiggashaPage() {
                   {t('retry', language)}
                 </button>
               )}
+              {!isOffline &&
+                activeConv.lifecycle !== 'queued' &&
+                activeConv.lifecycle !== 'assigned' &&
+                activeConv.lifecycle !== 'human_requested' && (
+                  <button
+                    type="button"
+                    onClick={() => setConsentOpen(true)}
+                    className="inline-flex items-center gap-1 font-semibold text-[#064E7B] hover:text-[#043B5E] underline cursor-pointer"
+                  >
+                    <Headphones className="h-3 w-3" />
+                    <span>{t('talkToHuman', language)}</span>
+                  </button>
+                )}
               {user && conversations.length > 0 && (
                 <button
                   type="button"

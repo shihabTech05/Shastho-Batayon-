@@ -187,6 +187,8 @@ export function PeriodTrackerView({
     [periodData.lastPeriodStart, periodData.cycleLength, periodData.periodLength, todayIso]
   );
 
+  const hasReliableCycle = hasStartDate && summary.hasReliableEstimate;
+
   // Quick daily check-in state anchored to the most recent log (or ready to create/update)
   const latestLog = periodData.logs[0] || null;
   const [selectedMood, setSelectedMood] = useState<PeriodMood | undefined>(latestLog?.mood);
@@ -221,7 +223,7 @@ export function PeriodTrackerView({
   const previewIso =
     selectedDateIso !== todayIso
       ? selectedDateIso
-      : previewDot !== null
+      : previewDot !== null && hasReliableCycle
       ? addDaysIso(todayIso, previewDot.day - summary.cycleDay)
       : null;
 
@@ -337,6 +339,14 @@ export function PeriodTrackerView({
     const parsedPeriod = Math.round(Number(draftPeriodLen));
     if (!isValidRealDateIso(draftStart)) {
       setFormError(language === 'bn' ? 'সঠিক শুরুর তারিখ লিখুন।' : 'Enter a valid start date.');
+      return;
+    }
+    if (draftStart > todayIso) {
+      setFormError(
+        language === 'bn'
+          ? 'শেষ পিরিয়ডের শুরুর তারিখ ভবিষ্যতের হতে পারবে না।'
+          : 'Last period start date cannot be in the future.'
+      );
       return;
     }
     if (draftEnd && (!isValidRealDateIso(draftEnd) || draftEnd < draftStart)) {
@@ -541,7 +551,7 @@ export function PeriodTrackerView({
         </div>
 
         {/* Phase Indicator (clickable to open Phase Guide) */}
-        {hasStartDate && (
+        {hasReliableCycle && (
           <div className="flex justify-center">
             <button
               type="button"
@@ -596,7 +606,7 @@ export function PeriodTrackerView({
             })}
 
             {/* Interactive Day Markers around the ring */}
-            {hasStartDate &&
+            {hasReliableCycle &&
               summary.ringDots.map((dot) => {
                 const angle = (dot.day - 0.5) * degPerDay;
                 const pt = polarToCartesian(cx, cy, radius, angle);
@@ -658,7 +668,7 @@ export function PeriodTrackerView({
               })}
 
             {/* Active Cycle Day Floating Badge */}
-            {hasStartDate && (
+            {hasReliableCycle && (
               <g
                 className="cursor-pointer"
                 onClick={resetToToday}
@@ -689,7 +699,7 @@ export function PeriodTrackerView({
 
           {/* Center Readout Overlay */}
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-12 text-center">
-            {hasStartDate && previewDot ? (
+            {hasReliableCycle && previewDot ? (
               <div key={previewDot.day} className="flex flex-col items-center animate-pop-in">
                 <span className="text-[11px] font-bold text-[#064E7B]">
                   {language === 'bn'
@@ -727,7 +737,7 @@ export function PeriodTrackerView({
                   </button>
                 </div>
               </div>
-            ) : hasStartDate ? (
+            ) : hasReliableCycle ? (
               <>
                 <span className="text-[11px] font-semibold text-[#666A70]">
                   {language === 'bn' ? 'পরবর্তী পিরিয়ড (আনুমানিক)' : 'Next period in'}
@@ -741,13 +751,18 @@ export function PeriodTrackerView({
                     ? `${formatDigits(summary.daysUntilNext, language)} দিন`
                     : `${summary.daysUntilNext} Days`}
                 </div>
-                <span className="mt-0.5 text-[11px] font-semibold text-[#52555A]">
+                {summary.nextPeriodDate && (
+                  <span className="mt-0.5 text-[11px] font-semibold text-[#064E7B]">
+                    {formatDate(summary.nextPeriodDate, language)}
+                  </span>
+                )}
+                <span className="mt-0.5 text-[10.5px] font-medium text-[#52555A]">
                   {pickText(summary.pregnancyChanceLabel, language)}
                 </span>
                 <button
                   type="button"
                   onClick={() => openNewLogSheet(todayIso)}
-                  className="pointer-events-auto mt-2.5 inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[#064E7B] px-3.5 text-[11.5px] font-bold text-white shadow-sm hover:bg-[#043B5E] active:scale-95 transition-transform cursor-pointer"
+                  className="pointer-events-auto mt-2 inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[#064E7B] px-3.5 text-[11.5px] font-bold text-white shadow-sm hover:bg-[#043B5E] active:scale-95 transition-transform cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>
@@ -759,6 +774,25 @@ export function PeriodTrackerView({
                       ? 'তারিখ লগ করুন'
                       : 'Log period'}
                   </span>
+                </button>
+              </>
+            ) : summary.isFutureStart ? (
+              <>
+                <span className="text-xs font-bold text-[#9B2C27]">
+                  {language === 'bn' ? 'ভবিষ্যতের তারিখ দেওয়া হয়েছে' : 'Future start date'}
+                </span>
+                <span className="mt-0.5 text-[11px] leading-snug text-[#52555A]">
+                  {language === 'bn'
+                    ? 'সঠিক হিসাবের জন্য অতীত বা আজকের শুরুর তারিখ দিন।'
+                    : 'Enter today or a past start date for cycle estimates.'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => openNewLogSheet(todayIso)}
+                  className="pointer-events-auto mt-2.5 inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[#D95F5F] px-3.5 text-xs font-bold text-white shadow-sm hover:bg-[#B84C4C] cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{language === 'bn' ? 'তারিখ সংশোধন' : 'Fix start date'}</span>
                 </button>
               </>
             ) : (
@@ -1103,10 +1137,12 @@ export function PeriodTrackerView({
                       type="button"
                       aria-label={language === 'bn' ? 'চক্র লগ মুছুন' : 'Delete cycle log'}
                       onClick={() => {
+                        const remaining = periodData.logs.filter((l) => l.id !== log.id);
                         onUpdatePeriod(
                           {
                             ...periodData,
-                            logs: periodData.logs.filter((l) => l.id !== log.id),
+                            lastPeriodStart: remaining[0]?.startDate || '',
+                            logs: remaining,
                           },
                           true,
                           'period_log_delete'
@@ -1166,6 +1202,7 @@ export function PeriodTrackerView({
             <Input
               label={language === 'bn' ? 'শুরুর তারিখ *' : 'Start date *'}
               type="date"
+              max={todayIso}
               value={draftStart}
               onChange={(e) => {
                 setDraftStart(e.target.value);

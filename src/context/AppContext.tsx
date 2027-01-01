@@ -11,6 +11,7 @@ import {
 import {
   applyConflictResolution,
   canTrackModuleForPerson,
+  clearModuleHistoryInState,
   countUniqueSucceededSyncOps,
   enqueueDeduplicatedSync,
   extractReportFixture,
@@ -39,6 +40,7 @@ import { detectVerifiedSampleKeyFromBlob } from '../lib/sampleFiles';
 import {
   buildBlobKey,
   clearOwnerStorage,
+  deleteOriginalBlob,
   deleteOwnerOriginalBlobs,
   getOriginalBlob,
   ownerSnapshotKey,
@@ -225,11 +227,13 @@ interface AppContextValue {
   activeModuleId: ModuleId | null;
   activeCaregiverTarget: { moduleId: ModuleId; personId: string } | null;
   setActiveCaregiverTarget: (target: { moduleId: ModuleId; personId: string } | null) => void;
+  selectModulePerson: (moduleId: ModuleId, personId: string) => void;
   activeDoctorSessionId: string | null;
   navigateTab: (tab: MainTab) => void;
   navigateTo: (route: AppRoute) => void;
   goBack: () => void;
   openModule: (id: ModuleId, caregiverPersonId?: string) => void;
+  deleteModuleHistory: (moduleId: ModuleId, personId?: string) => Promise<boolean>;
   openSearchWith: (category: SearchCategory | 'all', query?: string) => void;
   openDoctorView: (sessionId: string) => void;
 
@@ -332,12 +336,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [splashOpen, setSplashOpen] = useState(false);
   const [localUsers, setLocalUsers] = useState<UserProfile[]>(() => initAuthoritativeLocalUsers());
 
+  // Load owner-scoped private snapshot BEFORE initial hash parsing so caregiver dependents validate cleanly
+  const initialSnap = useMemo(
+    () => (user ? loadOwnerSnapshot(user) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
   const initialParsed = useMemo(
     () =>
       parseRouteFromHash(
         typeof window !== 'undefined' ? window.location.hash : '',
         Boolean(user),
-        user?.sex
+        user?.sex,
+        initialSnap?.dependents || []
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
@@ -381,13 +393,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const [searchState, setSearchState] = useState<SearchPersistedState>(() =>
     readStorage<SearchPersistedState>(GLOBAL_KEYS.search, DEFAULT_SEARCH)
-  );
-
-  // Load owner-scoped private snapshot cleanly
-  const initialSnap = useMemo(
-    () => (user ? loadOwnerSnapshot(user) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
   );
 
   const [needsModuleOnboarding, setNeedsModuleOnboarding] = useState(
@@ -447,10 +452,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const activeOwnerIdRef = useRef<string | null>(user?.id || null);
   const activeUserSexRef = useRef<UserProfile['sex'] | null>(user?.sex || null);
   const dependentsRef = useRef<FamilyDependent[]>(dependents);
+  const prevUserIdRef = useRef<string | null>(user?.id || null);
   const [activeCaregiverTarget, setActiveCaregiverTarget] = useState<{
     moduleId: ModuleId;
     personId: string;
-  } | null>(null);
+  } | null>(() =>
+    initialParsed.entry.route === 'module_detail' &&
+    initialParsed.entry.moduleId &&
+    initialParsed.entry.personId
+      ? { moduleId: initialParsed.entry.moduleId, personId: initialParsed.entry.personId }
+      : null
+  );
   const ownerEpochRef = useRef(0);
   const syncRunTokenRef = useRef(0);
   const getOwnerEpoch = useCallback(() => ownerEpochRef.current, []);
@@ -464,7 +476,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [dependents]);
 
   useEffect(() => {
-    setActiveCaregiverTarget(null);
+    const nextId = user?.id || null;
+    if (prevUserIdRef.current !== nextId) {
+      prevUserIdRef.current = nextId;
+      setActiveCaregiverTarget(null);
+    }
   }, [user?.id]);
 
   // Persist global UI preferences
@@ -556,8 +572,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const syncFromLocationHash = () => {
       const signedIn = Boolean(activeOwnerIdRef.current);
-      const parsed = parseRouteFromHash(window.location.hash, signedIn, activeUserSexRef.current);
+      const parsed = parseRouteFromHash(
+        window.location.hash,
+        signedIn,
+        activeUserSexRef.current,
+        dependentsRef.current
+      );
       setSplashOpen(false);
+      setActiveCaregiverTarget(
+        parsed.entry.route === 'module_detail' && parsed.entry.moduleId && parsed.entry.personId
+          ? { moduleId: parsed.entry.moduleId, personId: parsed.entry.personId }
+          : null
+      );
       hashSyncModeRef.current = parsed.normalized ? 'replace' : 'skip';
       setRouteStack(buildInitialRouteStack(parsed.entry, signedIn));
       if (parsed.normalized) {
@@ -611,6 +637,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const navigateTab = useCallback((tab: MainTab) => {
     setSplashOpen(false);
+    setActiveCaregiverTarget(null);
     setRouteStack([makeRouteEntry(tab)]);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
@@ -618,6 +645,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const navigateTo = useCallback(
     (next: AppRoute) => {
       setSplashOpen(false);
+      if (next !== 'module_detail') {
+        setActiveCaregiverTarget(null);
+      }
       setRouteStack((prev) => pushRouteEntry(prev, makeRouteEntry(next), Boolean(activeOwnerIdRef.current)));
       window.scrollTo({ top: 0, behavior: 'auto' });
     },
@@ -626,9 +656,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const goBack = useCallback(() => {
     setSplashOpen(false);
-    setRouteStack((prev) => popRouteStack(prev, Boolean(user)));
+    const nextStack = popRouteStack(routeStack, Boolean(user));
+    const nextTop = nextStack[nextStack.length - 1];
+    setActiveCaregiverTarget(
+      nextTop?.route === 'module_detail' && nextTop.moduleId && nextTop.personId
+        ? { moduleId: nextTop.moduleId, personId: nextTop.personId }
+        : null
+    );
+    setRouteStack(nextStack);
     window.scrollTo({ top: 0, behavior: 'auto' });
-  }, [user]);
+  }, [routeStack, user]);
 
   const openModule = useCallback(
     (id: ModuleId, caregiverPersonId?: string) => {
@@ -660,12 +697,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       setActiveCaregiverTarget(targetPersonId !== 'self' ? { moduleId: id, personId: targetPersonId } : null);
       setSplashOpen(false);
-      const entry = id === 'MOD-07' ? makeRouteEntry('family', 'MOD-07') : makeRouteEntry('module_detail', id);
+      const entry =
+        id === 'MOD-07'
+          ? makeRouteEntry('family', 'MOD-07')
+          : makeRouteEntry('module_detail', id, null, targetPersonId !== 'self' ? targetPersonId : null);
       setRouteStack((prev) => pushRouteEntry(prev, entry, Boolean(activeOwnerIdRef.current)));
       window.scrollTo({ top: 0, behavior: 'auto' });
     },
     [language, showToast]
   );
+
+  const selectModulePerson = useCallback((id: ModuleId, personId: string) => {
+    const cleanPerson = personId && personId !== 'self' ? personId : null;
+    setActiveCaregiverTarget(cleanPerson ? { moduleId: id, personId: cleanPerson } : null);
+    setRouteStack((prev) => {
+      const top = prev[prev.length - 1];
+      if (!top || top.route !== 'module_detail' || top.moduleId !== id) return prev;
+      if ((top.personId || null) === cleanPerson) return prev;
+      hashSyncModeRef.current = 'replace';
+      return [...prev.slice(0, -1), makeRouteEntry('module_detail', id, null, cleanPerson)];
+    });
+  }, []);
 
   const openSearchWith = useCallback((category: SearchCategory | 'all', query = '') => {
     setSplashOpen(false);
@@ -1190,7 +1242,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             moduleOrder: ms.moduleOrder.filter((id) => id !== 'MOD-02'),
           }));
           setRouteStack((stack) => {
-            const cleaned = stack.filter((e) => !(e.route === 'module_detail' && e.moduleId === 'MOD-02'));
+            const cleaned = stack.filter(
+              (e) => !(e.route === 'module_detail' && e.moduleId === 'MOD-02' && !e.personId)
+            );
             return cleaned.length > 0 ? cleaned : [makeRouteEntry('dashboard')];
           });
         } else if (patch.sex === 'female') {
@@ -1372,6 +1426,104 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return true;
   }, [user]);
 
+  const deleteModuleHistory = useCallback(
+    async (moduleId: ModuleId, personId = 'self'): Promise<boolean> => {
+      if (!user || activeOwnerIdRef.current !== user.id) return false;
+      const ownerEpochAtStart = ownerEpochRef.current;
+      const ownerId = user.id;
+
+      const next = clearModuleHistoryInState(
+        {
+          moduleState,
+          dependents,
+          invitations,
+          reports,
+          shareSessions,
+          syncQueue,
+          entityRevisions: entityRevisionsRef.current,
+        },
+        { moduleId, personId, selfUserId: ownerId }
+      );
+
+      if (next.removedReportIds.length > 0) {
+        for (const removed of next.removedReportIds) {
+          const ok = await deleteOriginalBlob(buildBlobKey(ownerId, removed.id));
+          if (ownerEpochRef.current !== ownerEpochAtStart || activeOwnerIdRef.current !== ownerId) {
+            return false;
+          }
+          if (!ok) {
+            setStorageWarning(true);
+            showToast(
+              language === 'bn'
+                ? 'সংযুক্ত মূল ফাইল মুছতে সমস্যা হয়েছে — কোনো তথ্য আংশিকভাবে মুছে ফেলা হয়নি।'
+                : 'Could not delete stored original attachment — saved history was preserved.',
+              'error'
+            );
+            return false;
+          }
+        }
+      }
+
+      if (ownerEpochRef.current !== ownerEpochAtStart || activeOwnerIdRef.current !== ownerId) {
+        return false;
+      }
+
+      entityRevisionsRef.current = next.entityRevisions;
+      setModuleState(next.moduleState);
+      setDependents(next.dependents);
+      setInvitations(next.invitations);
+      setReports(next.reports);
+      setShareSessions(next.shareSessions);
+      setSyncQueue(next.syncQueue);
+
+      if (
+        activeCaregiverTarget &&
+        ((activeCaregiverTarget.moduleId === moduleId && activeCaregiverTarget.personId === personId) ||
+          (moduleId === 'MOD-07' &&
+            (personId === 'self' || activeCaregiverTarget.personId === personId)))
+      ) {
+        setActiveCaregiverTarget(null);
+      }
+
+      const savedOk = saveOwnerSnapshot(ownerId, {
+        moduleState: next.moduleState,
+        dependents: next.dependents,
+        invitations: next.invitations,
+        reports: next.reports,
+        shareSessions: next.shareSessions,
+        conversations,
+        syncQueue: next.syncQueue,
+        lastSyncedAt,
+        needsModuleOnboarding,
+        entityRevisions: next.entityRevisions,
+      });
+      if (!savedOk) setStorageWarning(true);
+
+      showToast(
+        language === 'bn'
+          ? 'সংরক্ষিত মডিউল ইতিহাস ও সংশ্লিষ্ট রেকর্ড মুছে ফেলা হয়েছে।'
+          : 'Saved module history and linked records have been permanently deleted.',
+        'success'
+      );
+      return true;
+    },
+    [
+      activeCaregiverTarget,
+      conversations,
+      dependents,
+      invitations,
+      language,
+      lastSyncedAt,
+      moduleState,
+      needsModuleOnboarding,
+      reports,
+      shareSessions,
+      showToast,
+      syncQueue,
+      user,
+    ]
+  );
+
   const value = useMemo<AppContextValue>(
     () => ({
       language,
@@ -1384,11 +1536,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       activeModuleId,
       activeCaregiverTarget,
       setActiveCaregiverTarget,
+      selectModulePerson,
       activeDoctorSessionId,
       navigateTab,
       navigateTo,
       goBack,
       openModule,
+      deleteModuleHistory,
       openSearchWith,
       openDoctorView,
       authModalOpen,
@@ -1474,6 +1628,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       completeOnboarding,
       conversations,
       deleteCurrentAccount,
+      deleteModuleHistory,
       dependents,
       dismissToast,
       feedCachedAt,
@@ -1509,6 +1664,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       route,
       runSyncNow,
       searchState,
+      selectModulePerson,
       setLanguage,
       setLocation,
       setLocationOriginMode,

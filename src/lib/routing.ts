@@ -1,10 +1,11 @@
-import type { AppRoute, MainTab, ModuleId, UserProfile } from '../types';
-import { getApplicableModuleIds } from './domainLogic';
+import type { AppRoute, FamilyDependent, MainTab, ModuleId, UserProfile } from '../types';
+import { canTrackModuleForPerson, getApplicableModuleIds } from './domainLogic';
 
 export interface RouteEntry {
   route: AppRoute;
   moduleId: ModuleId | null;
   doctorSessionId: string | null;
+  personId?: string | null;
 }
 
 export interface ParsedHashResult {
@@ -34,25 +35,32 @@ export function isProfileSubRoute(route: AppRoute): boolean {
 export function makeRouteEntry(
   route: AppRoute,
   moduleId: ModuleId | null = null,
-  doctorSessionId: string | null = null
+  doctorSessionId: string | null = null,
+  personId: string | null = null
 ): RouteEntry {
   if (route === 'family') {
-    return { route: 'family', moduleId: 'MOD-07', doctorSessionId: null };
+    return { route: 'family', moduleId: 'MOD-07', doctorSessionId: null, personId: null };
   }
   if (route === 'module_detail') {
-    return { route: 'module_detail', moduleId: moduleId || 'MOD-01', doctorSessionId: null };
+    return {
+      route: 'module_detail',
+      moduleId: moduleId || 'MOD-01',
+      doctorSessionId: null,
+      personId: personId && personId !== 'self' ? personId : null,
+    };
   }
   if (route === 'doctor_view') {
-    return { route: 'doctor_view', moduleId: null, doctorSessionId };
+    return { route: 'doctor_view', moduleId: null, doctorSessionId, personId: null };
   }
-  return { route, moduleId: null, doctorSessionId: null };
+  return { route, moduleId: null, doctorSessionId: null, personId: null };
 }
 
 export function sameRouteEntry(a: RouteEntry, b: RouteEntry): boolean {
   return (
     a.route === b.route &&
     a.moduleId === b.moduleId &&
-    a.doctorSessionId === b.doctorSessionId
+    a.doctorSessionId === b.doctorSessionId &&
+    (a.personId || null) === (b.personId || null)
   );
 }
 
@@ -87,14 +95,16 @@ export function shouldBypassInitialSplash(opts: {
 }
 
 /**
- * Parses a URL hash into a typed RouteEntry while enforcing authentication and sex applicability.
+ * Parses a URL hash into a typed RouteEntry while enforcing authentication, sex applicability,
+ * and caregiver/dependent authorization for person-scoped module routes.
  * Returns `normalized: true` when the hash was invalid, empty, or unauthorized so the caller can
  * use `history.replaceState` instead of pushing a Back-button redirect trap.
  */
 export function parseRouteFromHash(
   hash: string,
   signedIn: boolean,
-  userSex?: UserProfile['sex'] | null
+  userSex?: UserProfile['sex'] | null,
+  dependents: FamilyDependent[] = []
 ): ParsedHashResult {
   const clean = (hash || '').replace(/^#\/?/, '').trim();
 
@@ -113,12 +123,40 @@ export function parseRouteFromHash(
   }
 
   if (clean.startsWith('module/')) {
-    const mod = clean.slice('module/'.length).trim() as ModuleId;
-    if (signedIn && /^MOD-0[1-7]$/.test(mod) && isModuleAllowedForSex(mod, userSex)) {
-      return {
-        entry: mod === 'MOD-07' ? makeRouteEntry('family', 'MOD-07') : makeRouteEntry('module_detail', mod),
-        normalized: false,
-      };
+    const qIdx = clean.indexOf('?');
+    const pathPart = qIdx >= 0 ? clean.slice(0, qIdx) : clean;
+    const queryPart = qIdx >= 0 ? clean.slice(qIdx + 1) : '';
+    const mod = pathPart.slice('module/'.length).trim() as ModuleId;
+    const params = new URLSearchParams(queryPart);
+    const rawPerson = params.get('person')?.trim() || '';
+
+    if (signedIn && /^MOD-0[1-7]$/.test(mod)) {
+      if (mod === 'MOD-07') {
+        return {
+          entry: makeRouteEntry('family', 'MOD-07'),
+          normalized: Boolean(rawPerson),
+        };
+      }
+
+      if (rawPerson && rawPerson !== 'self') {
+        if (canTrackModuleForPerson(userSex || 'female', mod, rawPerson, dependents)) {
+          return {
+            entry: makeRouteEntry('module_detail', mod, null, rawPerson),
+            normalized: false,
+          };
+        }
+        return {
+          entry: makeRouteEntry('dashboard'),
+          normalized: true,
+        };
+      }
+
+      if (isModuleAllowedForSex(mod, userSex)) {
+        return {
+          entry: makeRouteEntry('module_detail', mod, null, null),
+          normalized: rawPerson === 'self',
+        };
+      }
     }
     return {
       entry: makeRouteEntry(signedIn ? 'dashboard' : 'feed'),
@@ -153,6 +191,9 @@ export function routeEntryToHash(entry: RouteEntry): string {
     return `#/doctor/${entry.doctorSessionId}`;
   }
   if (entry.route === 'module_detail' && entry.moduleId) {
+    if (entry.personId && entry.personId !== 'self') {
+      return `#/module/${entry.moduleId}?person=${encodeURIComponent(entry.personId)}`;
+    }
     return `#/module/${entry.moduleId}`;
   }
   if (entry.route === 'family') return '#/family';

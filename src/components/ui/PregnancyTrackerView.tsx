@@ -377,70 +377,150 @@ function describeArcPath(cx: number, cy: number, r: number, startAngle: number, 
 }
 
 function FlatFetalIllustration({ week }: { week: number }) {
-  // Calm, medically dignified flat coral-peach fetal silhouette across stages
-  if (week <= 10) {
-    // Early gestational sac & curled crescent embryo
+  // Stage 1 (Weeks 1-4): Pastel blooming seed lotus & gentle mint cradle
+  if (week <= 4) {
     return (
       <g>
-        <circle cx="140" cy="140" r="56" fill="#FCF0EC" />
-        <path
-          d="M116 148 C116 125 135 112 154 116 C168 119 172 135 160 144 C150 151 144 159 146 168 C130 169 116 161 116 148 Z"
-          fill="#F0A88E"
-        />
-        <circle cx="146" cy="130" r="14" fill="#F4B7A0" />
-        <circle cx="151" cy="129" r="3" fill="#E38971" />
-        <path d="M126 154 C129 162 138 166 145 164" stroke="#DC856D" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+        <circle cx="140" cy="140" r="64" fill="#FFF2F4" />
+        <circle cx="140" cy="140" r="48" fill="#FFE6EA" opacity="0.65" />
+        {/* Soft mint leaves at base */}
+        <path d="M140 164 C121 162 110 151 112 141 C122 142 133 151 140 164 Z" fill="#84C7BC" />
+        <path d="M140 164 C159 162 170 151 168 141 C158 142 147 151 140 164 Z" fill="#6BB6AA" />
+        {/* Layered pastel petals */}
+        <ellipse cx="122" cy="140" rx="13" ry="20" transform="rotate(-24 122 140)" fill="#F9B4C0" />
+        <ellipse cx="158" cy="140" rx="13" ry="20" transform="rotate(24 158 140)" fill="#F49CAE" />
+        <ellipse cx="140" cy="133" rx="15" ry="24" fill="#FCD0D8" />
+        {/* Warm golden seed glow in center */}
+        <circle cx="140" cy="137" r="10.5" fill="#FDE68A" />
+        <circle cx="140" cy="137" r="6" fill="#F59E0B" opacity="0.85" />
+        {/* Delicate sparkles */}
+        <circle cx="107" cy="115" r="3" fill="#F6C453" />
+        <circle cx="172" cy="117" r="2.4" fill="#84C7BC" />
+        <circle cx="140" cy="100" r="2.5" fill="#F49CAE" />
       </g>
     );
   }
 
-  // Head-down gently in third trimester (weeks 28+), upright curled in weeks 11-27
-  const rotation = week >= 28 ? 158 : week >= 20 ? 12 : 0;
-  const scale = week < 16 ? 0.88 : week < 28 ? 1.0 : 1.06;
+  // Stage 2 (Weeks 5-10): Cozy pastel crescent cradle with warm glowing heart-bud
+  if (week <= 10) {
+    const scale = week <= 7 ? 0.94 : 1.02;
+    return (
+      <g transform={`translate(140, 140) scale(${scale}) translate(-140, -140)`}>
+        <circle cx="140" cy="140" r="64" fill="#F6F2FC" />
+        <circle cx="140" cy="140" r="48" fill="#EDE4FA" opacity="0.7" />
+        {/* Soft pastel teal crescent leaf cradle */}
+        <path
+          d="M104 144 C106 167 125 180 146 177 C164 175 176 162 177 146 C168 159 152 164 136 161 C120 158 110 151 104 144 Z"
+          fill="#7CC5B9"
+        />
+        <path
+          d="M112 151 C119 167 137 174 155 169 C165 166 171 159 175 151 C164 159 149 162 135 159 C125 157 117 154 112 151 Z"
+          fill="#A3DBD1"
+        />
+        {/* Cozy blush glow halo behind heart-bud */}
+        <circle cx="140" cy="133" r="21" fill="#FDE2E0" />
+        {/* Warm gentle heart-bud emblem */}
+        <path
+          d="M140 150 C140 150 120 138 120 125 C120 117.5 126.5 112 133.5 112 C137.4 112 139.6 114.2 140 116.5 C140.4 114.2 142.6 112 146.5 112 C153.5 112 160 117.5 160 125 C160 138 140 150 140 150 Z"
+          fill="#F28482"
+        />
+        {/* Soft golden highlight & inner glow */}
+        <circle cx="133" cy="124" r="4.5" fill="#FDE2E0" opacity="0.7" />
+        <circle cx="140" cy="133" r="5" fill="#FDE68A" />
+        {/* Gentle sparkles */}
+        <circle cx="109" cy="115" r="3" fill="#F59E0B" opacity="0.8" />
+        <circle cx="171" cy="116" r="2.8" fill="#84C7BC" />
+        <circle cx="163" cy="103" r="2" fill="#C4B5FD" />
+      </g>
+    );
+  }
 
+  // Stage 3 (Weeks 11-27): Cute upright sleeping baby swaddled in pastel mint blanket
+  if (week <= 27) {
+    const scale = week < 17 ? 0.94 : week < 23 ? 0.99 : 1.04;
+    return (
+      <g transform={`translate(140, 140) scale(${scale}) translate(-140, -140)`}>
+        <circle cx="140" cy="140" r="64" fill="#EEF8F6" />
+        <circle cx="140" cy="140" r="50" fill="#E0F2EE" opacity="0.7" />
+        {/* Soft pastel swaddle pouch (upright, cozy & rounded) */}
+        <rect x="115" y="131" width="50" height="47" rx="25" fill="#7AC3B6" />
+        {/* Draped swaddle fold */}
+        <path
+          d="M115 147 C124 139 141 139 165 151 L165 155 C165 168 154 178 140 178 C126 178 115 168 115 155 Z"
+          fill="#9CD6CC"
+        />
+        {/* Tiny coral heart badge on swaddle */}
+        <path
+          d="M140 165 C140 165 133 160.5 133 156 C133 153.5 135.1 151.8 137.4 151.8 C138.8 151.8 139.7 152.6 140 153.4 C140.3 152.6 141.2 151.8 142.6 151.8 C144.9 151.8 147 153.5 147 156 C147 160.5 140 165 140 165 Z"
+          fill="#F28482"
+        />
+        {/* Soft pastel collar rim */}
+        <ellipse cx="140" cy="133" rx="21" ry="8" fill="#BEE6DE" />
+        {/* Little ears */}
+        <circle cx="117" cy="117" r="4.5" fill="#F8CBB6" />
+        <circle cx="163" cy="117" r="4.5" fill="#F8CBB6" />
+        {/* Warm round baby head */}
+        <circle cx="140" cy="115" r="22.5" fill="#FFE0CC" />
+        {/* Soft gentle hair curl */}
+        <path
+          d="M124 103 C128 94 137 91 146 93 C153 95 158 99 160 104 C153 100 146 101 141 104 C139 101 135 100 132 103 C129 101 126 102 124 103 Z"
+          fill="#6E4E43"
+        />
+        <path d="M139 95 C141 90 146 90 146 94" stroke="#6E4E43" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+        {/* Happy U-curved sleeping eyelashes */}
+        <path d="M127 115 Q131.5 119 136 115" stroke="#5A3E36" strokeWidth="2" strokeLinecap="round" fill="none" />
+        <path d="M144 115 Q148.5 119 153 115" stroke="#5A3E36" strokeWidth="2" strokeLinecap="round" fill="none" />
+        {/* Soft rosy cheeks & peaceful smile */}
+        <ellipse cx="126.5" cy="121.5" rx="4.2" ry="2.6" fill="#F7A8A8" opacity="0.7" />
+        <ellipse cx="153.5" cy="121.5" rx="4.2" ry="2.6" fill="#F7A8A8" opacity="0.7" />
+        <path d="M136.5 123.5 Q140 126.5 143.5 123.5" stroke="#B66356" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+        {/* Subtle floating stars */}
+        <circle cx="105" cy="103" r="2.6" fill="#F6C453" />
+        <circle cx="174" cy="108" r="2.2" fill="#84C7BC" />
+      </g>
+    );
+  }
+
+  // Stage 4 (Weeks 28-42): Cute upright full-term baby bundled in coral-blush swaddle & cozy beanie
   return (
-    <g transform={`translate(140, 140) rotate(${rotation}) scale(${scale.toFixed(2)}) translate(-140, -140)`}>
-      {/* Soft circular cushion inside ring */}
-      <circle cx="140" cy="140" r="64" fill="#FCF0EC" />
-      {/* Gentle curled fetal silhouette in warm flat coral-peach */}
-      {/* Head */}
-      <circle cx="153" cy="111" r="21" fill="#F2AA8F" />
-      {/* Delicate nose/brow profile */}
-      <path d="M133 108 C129 112 131 118 135 121" stroke="#EA9B80" strokeWidth="3.5" strokeLinecap="round" fill="none" />
-      {/* Soft cheek blush & peaceful closed eye */}
-      <circle cx="145" cy="115" r="4" fill="#E58B73" />
-      <path d="M140 109 Q143 111 146 109" stroke="#C56D57" strokeWidth="1.6" strokeLinecap="round" fill="none" />
-      {/* Soft ear curve */}
-      <path d="M159 109 C162 109 163 114 159 116" stroke="#D9836B" strokeWidth="1.8" strokeLinecap="round" fill="none" />
-      {/* Curled torso & back */}
+    <g>
+      <circle cx="140" cy="140" r="64" fill="#FFF3EF" />
+      <circle cx="140" cy="140" r="51" fill="#FDE6E0" opacity="0.7" />
+      {/* Warm quilted coral swaddle nest */}
+      <rect x="111" y="131" width="58" height="49" rx="28" fill="#E88B84" />
+      {/* Cozy wrapped fold */}
       <path
-        d="M155 128 C171 136 174 158 160 172 C148 183 128 182 117 170 C112 165 113 158 119 157 C126 156 131 161 135 160 C138 152 138 140 144 132 Z"
-        fill="#F0A388"
+        d="M111 149 C125 140 145 141 169 153 L169 154 C169 169 156 180 140 180 C124 180 111 169 111 154 Z"
+        fill="#F4ABA5"
       />
-      {/* Tucked arm & hand resting near chin */}
+      {/* Gentle cream ribbon & tiny heart */}
+      <path d="M124 166 Q140 158 156 166" stroke="#FFF4EA" strokeWidth="3" strokeLinecap="round" fill="none" />
+      <circle cx="140" cy="161" r="4.5" fill="#FDE68A" />
+      {/* Cozy cream mittened hands tucked outside swaddle */}
+      <circle cx="117" cy="144" r="6.5" fill="#FFE8D9" />
+      <circle cx="163" cy="144" r="6.5" fill="#FFE8D9" />
+      {/* Little ears */}
+      <circle cx="117" cy="119" r="4.5" fill="#F8CBB6" />
+      <circle cx="163" cy="119" r="4.5" fill="#F8CBB6" />
+      {/* Warm round baby face */}
+      <circle cx="140" cy="117" r="22.5" fill="#FFE0CC" />
+      {/* Cozy pastel lavender knit cap with soft cream cuff & gold pom-pom */}
       <path
-        d="M152 136 C141 137 133 132 131 124"
-        stroke="#F6BAA4"
-        strokeWidth="8.5"
-        strokeLinecap="round"
-        fill="none"
+        d="M117 111 C118 93 128 84 140 84 C152 84 162 93 163 111 Z"
+        fill="#9D8DF1"
       />
-      <path
-        d="M152 136 C142 137 135 133 132 126"
-        stroke="#DC866D"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        fill="none"
-      />
-      {/* Tucked bent knee & foot nestled cleanly */}
-      <path
-        d="M142 170 C131 177 121 171 120 158"
-        stroke="#EA9B80"
-        strokeWidth="9.5"
-        strokeLinecap="round"
-        fill="none"
-      />
-      <circle cx="119" cy="156" r="4.2" fill="#E38E73" />
+      <circle cx="140" cy="82" r="5.5" fill="#FDE68A" />
+      <rect x="115" y="104" width="50" height="9" rx="4.5" fill="#D9D1FA" />
+      {/* Joyful peaceful sleeping eyes */}
+      <path d="M127 118 Q131.5 122 136 118" stroke="#5A3E36" strokeWidth="2" strokeLinecap="round" fill="none" />
+      <path d="M144 118 Q148.5 122 153 118" stroke="#5A3E36" strokeWidth="2" strokeLinecap="round" fill="none" />
+      {/* Rosy cheeks & gentle happy smile */}
+      <ellipse cx="126.5" cy="124" rx="4.2" ry="2.6" fill="#F59B9B" opacity="0.72" />
+      <ellipse cx="153.5" cy="124" rx="4.2" ry="2.6" fill="#F59B9B" opacity="0.72" />
+      <path d="M136 126 Q140 129.5 144 126" stroke="#B66356" strokeWidth="1.9" strokeLinecap="round" fill="none" />
+      {/* Soft warm accent sparkles */}
+      <circle cx="102" cy="107" r="2.8" fill="#F6C453" />
+      <circle cx="177" cy="105" r="2.4" fill="#84C7BC" />
     </g>
   );
 }
@@ -918,11 +998,11 @@ export function PregnancyTrackerView({
                       aria-label={language === 'bn' ? 'আগের সপ্তাহ' : 'Previous week'}
                       disabled={browseWeek <= 1}
                       onClick={() => setBrowseWeek((w) => Math.max(1, w - 1))}
-                      className="flex h-9 w-8 shrink-0 items-center justify-center rounded-xl text-[#52555A] hover:bg-white hover:text-[#1F1F1F] disabled:opacity-30 cursor-pointer"
+                      className="flex h-9 w-7 shrink-0 items-center justify-center rounded-xl text-[#52555A] hover:bg-white hover:text-[#1F1F1F] disabled:opacity-30 cursor-pointer"
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>
-                    <div className="grid flex-1 grid-cols-7 gap-1.5">
+                    <div className="grid flex-1 grid-cols-7 items-center justify-items-center gap-1 sm:gap-1.5">
                       {weekRange.map((wNum) => {
                         const isSelected = wNum === browseWeek;
                         const isActualCurrent = wNum === weekDetails.week;
@@ -933,7 +1013,7 @@ export function PregnancyTrackerView({
                             aria-pressed={isSelected}
                             aria-label={language === 'bn' ? `সপ্তাহ ${wNum}` : `Week ${wNum}`}
                             onClick={() => setBrowseWeek(wNum)}
-                            className={`relative mx-auto flex h-11 w-full max-w-[44px] flex-col items-center justify-center rounded-full border text-xs font-bold tabular-nums transition cursor-pointer ${
+                            className={`relative flex aspect-square w-full max-w-[40px] sm:max-w-[44px] flex-col items-center justify-center rounded-full border text-xs font-bold tabular-nums transition cursor-pointer ${
                               isSelected
                                 ? 'border-[#1F1F1F] bg-[#1F1F1F] text-white shadow-xs'
                                 : isActualCurrent
@@ -954,7 +1034,7 @@ export function PregnancyTrackerView({
                       aria-label={language === 'bn' ? 'পরের সপ্তাহ' : 'Next week'}
                       disabled={browseWeek >= 42}
                       onClick={() => setBrowseWeek((w) => Math.min(42, w + 1))}
-                      className="flex h-9 w-8 shrink-0 items-center justify-center rounded-xl text-[#52555A] hover:bg-white hover:text-[#1F1F1F] disabled:opacity-30 cursor-pointer"
+                      className="flex h-9 w-7 shrink-0 items-center justify-center rounded-xl text-[#52555A] hover:bg-white hover:text-[#1F1F1F] disabled:opacity-30 cursor-pointer"
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
@@ -989,7 +1069,7 @@ export function PregnancyTrackerView({
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>
-                    <div className="grid flex-1 grid-cols-7 gap-1.5">
+                    <div className="grid flex-1 grid-cols-7 items-center justify-items-center gap-1.5">
                       {weekRange.map((wNum) => {
                         const isSelected = wNum === browseWeek;
                         const isActualCurrent = wNum === weekDetails.week;
@@ -1000,7 +1080,7 @@ export function PregnancyTrackerView({
                             aria-pressed={isSelected}
                             aria-label={language === 'bn' ? `সপ্তাহ ${wNum}` : `Week ${wNum}`}
                             onClick={() => setBrowseWeek(wNum)}
-                            className={`relative mx-auto flex h-11 w-full max-w-[44px] flex-col items-center justify-center rounded-full border text-xs font-bold tabular-nums transition cursor-pointer ${
+                            className={`relative flex aspect-square w-full max-w-[44px] flex-col items-center justify-center rounded-full border text-xs font-bold tabular-nums transition cursor-pointer ${
                               isSelected
                                 ? 'border-[#1F1F1F] bg-[#1F1F1F] text-white shadow-xs'
                                 : isActualCurrent

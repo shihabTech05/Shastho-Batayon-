@@ -128,3 +128,64 @@ test('shouldBypassInitialSplash honors ?autostart=1 and deep links', () => {
   );
   assert.equal(deriveActiveTab([makeRouteEntry('search'), makeRouteEntry('profile')], true), 'search');
 });
+
+test('DASH-04: caregiver and dependent personId persists in module hash and rejects unauthorized targets', () => {
+  const deps = [
+    {
+      id: 'dep-wife-1',
+      kind: 'dependent' as const,
+      name: 'Farzana',
+      relationship: 'spouse',
+      dob: '1995-05-10',
+      sex: 'female' as const,
+      authorizedNote: 'Spouse',
+      enabledModules: ['MOD-02', 'MOD-04', 'MOD-05'] as import('../types').ModuleId[],
+      vaccineCount: 0,
+      reportCount: 0,
+    },
+    {
+      id: 'dep-son-1',
+      kind: 'dependent' as const,
+      name: 'Rafi',
+      relationship: 'child',
+      dob: '2022-03-01',
+      sex: 'male' as const,
+      authorizedNote: 'Child',
+      enabledModules: ['MOD-01', 'MOD-06'] as import('../types').ModuleId[],
+      vaccineCount: 0,
+      reportCount: 0,
+    },
+  ];
+
+  // Male caregiver tracking authorized wife MOD-02 & MOD-04 survives hash round-trip
+  const maleWifePeriod = parseRouteFromHash('#/module/MOD-02?person=dep-wife-1', true, 'male', deps);
+  assert.equal(maleWifePeriod.normalized, false);
+  assert.equal(maleWifePeriod.entry.route, 'module_detail');
+  assert.equal(maleWifePeriod.entry.moduleId, 'MOD-02');
+  assert.equal(maleWifePeriod.entry.personId, 'dep-wife-1');
+  assert.equal(routeEntryToHash(maleWifePeriod.entry), '#/module/MOD-02?person=dep-wife-1');
+
+  const maleWifePreg = parseRouteFromHash('#/module/MOD-04?person=dep-wife-1', true, 'male', deps);
+  assert.equal(maleWifePreg.normalized, false);
+  assert.equal(routeEntryToHash(maleWifePreg.entry), '#/module/MOD-04?person=dep-wife-1');
+
+  // Male caregiver targeting male child or unknown person or self for MOD-02 rejects back to dashboard
+  for (const badHash of [
+    '#/module/MOD-02?person=dep-son-1',
+    '#/module/MOD-02?person=unknown-id',
+    '#/module/MOD-02?person=self',
+    '#/module/MOD-02',
+    '#/module/MOD-04?person=dep-son-1',
+  ]) {
+    const res = parseRouteFromHash(badHash, true, 'male', deps);
+    assert.equal(res.normalized, true, `Expected ${badHash} to normalize`);
+    assert.equal(res.entry.route, 'dashboard');
+  }
+
+  // Female dependent context round-trips across reload without dropping to self
+  const femaleDep = parseRouteFromHash('#/module/MOD-02?person=dep-wife-1', true, 'female', deps);
+  assert.equal(femaleDep.normalized, false);
+  assert.equal(femaleDep.entry.personId, 'dep-wife-1');
+  assert.equal(routeEntryToHash(femaleDep.entry), '#/module/MOD-02?person=dep-wife-1');
+});
+

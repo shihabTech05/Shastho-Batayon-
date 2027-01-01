@@ -58,6 +58,7 @@ import {
   analyzeField,
   buildReportAnalysisSummary,
   createSampleReportSheetDataUrl,
+  inferComparableKey,
   type FieldRangeStatus,
 } from '../../lib/reportAnalysis';
 import {
@@ -143,15 +144,6 @@ function getFieldTone(status: FieldRangeStatus) {
         markerCls: 'bg-[#0B6342] ring-[#CBE8D8]',
         panelCls: 'border-[#DCEAE2] bg-[#F7FBF9]',
         Icon: CheckCircle2,
-      };
-    case 'borderline_low':
-    case 'borderline_high':
-      return {
-        textCls: 'text-[#8A5300]',
-        valueCls: 'text-[#8A5300]',
-        markerCls: 'bg-[#C47B09] ring-[#F4DEB5]',
-        panelCls: 'border-[#EEDAB2] bg-[#FFFBF2]',
-        Icon: AlertTriangle,
       };
     case 'outside_range':
       return {
@@ -323,11 +315,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
         totalParams += 1;
         const a = analyzeField(f, language);
         if (a.status === 'normal') normalParams += 1;
-        else if (
-          a.status === 'borderline_low' ||
-          a.status === 'borderline_high' ||
-          a.status === 'outside_range'
-        ) {
+        else if (a.status === 'outside_range') {
           attentionParams += 1;
         }
       }
@@ -1266,12 +1254,14 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
       testName: f.testName.trim(),
       value: f.value.trim(),
       unit: f.unit.trim(),
+      referenceRange: f.referenceRange.trim(),
     }));
     const normalizedOriginalFields = selectedReport.extractedFields.map((f) => ({
       id: f.id,
       testName: f.testName.trim(),
       value: f.value.trim(),
       unit: f.unit.trim(),
+      referenceRange: f.referenceRange.trim(),
     }));
     const isEditDirty =
       editDocType.trim() !== selectedReport.documentType.trim() ||
@@ -1341,7 +1331,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                   {editFields.map((f, idx) => (
                     <div
                       key={f.id}
-                      className="grid grid-cols-[1fr_1fr_auto] gap-2 rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] p-3 sm:grid-cols-[1.6fr_0.9fr_0.8fr_auto]"
+                      className="grid grid-cols-[1fr_1fr_auto] gap-2 rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] p-3 sm:grid-cols-[1.4fr_0.8fr_0.7fr_1fr_auto]"
                     >
                       <div className="col-span-3 sm:col-span-1">
                         <Input
@@ -1350,7 +1340,13 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                           placeholder={language === 'bn' ? 'পরীক্ষা' : 'Test'}
                           onChange={(e) => {
                             const copy = [...editFields];
-                            copy[idx] = { ...f, testName: e.target.value };
+                            const nextField: ExtractedField = {
+                              ...f,
+                              testName: e.target.value,
+                              comparableKey: undefined,
+                            };
+                            nextField.comparableKey = inferComparableKey(nextField);
+                            copy[idx] = nextField;
                             setEditFields(copy);
                           }}
                         />
@@ -1361,11 +1357,18 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                         placeholder={language === 'bn' ? 'মান' : 'Value'}
                         onChange={(e) => {
                           const copy = [...editFields];
-                          const num = Number(e.target.value.replace(/,/g, ''));
+                          const cleaned = e.target.value
+                            .replace(/[০-৯]/g, (ch) => String('০১২৩৪৫৬৭৮৯'.indexOf(ch)))
+                            .replace(/,/g, '')
+                            .trim();
+                          const parsedNum =
+                            /^-?\d+(?:\.\d+)?$/.test(cleaned) && Number.isFinite(Number(cleaned))
+                              ? Number(cleaned)
+                              : undefined;
                           copy[idx] = {
                             ...f,
                             value: e.target.value,
-                            numericValue: Number.isNaN(num) ? undefined : num,
+                            numericValue: parsedNum,
                           };
                           setEditFields(copy);
                         }}
@@ -1380,6 +1383,18 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                           setEditFields(copy);
                         }}
                       />
+                      <div className="col-span-2 sm:col-span-1">
+                        <Input
+                          value={f.referenceRange}
+                          aria-label={language === 'bn' ? 'রেফারেন্স সীমা' : 'Reference range'}
+                          placeholder={language === 'bn' ? 'সীমা (যেমন 12-15)' : 'Range (e.g. 12-15)'}
+                          onChange={(e) => {
+                            const copy = [...editFields];
+                            copy[idx] = { ...f, referenceRange: e.target.value };
+                            setEditFields(copy);
+                          }}
+                        />
+                      </div>
                       <button
                         type="button"
                         onClick={() => setEditFields((prev) => prev.filter((_, i) => i !== idx))}
@@ -1408,9 +1423,11 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
     const visual = getReportVisualMeta(selectedReport);
     const VisualIcon = visual.Icon;
     const analysis = buildReportAnalysisSummary(selectedReport, language);
-    const sampleSheetUrl = !selectedReport.hasOriginalBlob
-      ? createSampleReportSheetDataUrl(selectedReport, language)
-      : null;
+    const sampleSheetUrl =
+      !selectedReport.hasOriginalBlob &&
+      Boolean(selectedReport.sampleFixtureKey && selectedReport.sampleFixtureKey !== 'unknown')
+        ? createSampleReportSheetDataUrl(selectedReport, language)
+        : null;
     const sampleSheetDownloadName = selectedReport.fileName.replace(/\.(pdf|png|jpg|jpeg|webp)$/i, '') + '_sample_sheet.svg';
 
     return (
@@ -2165,7 +2182,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                     ? 'text-[#0B6342]'
                     : pt.status === 'info'
                     ? 'text-[#52555A]'
-                    : 'text-[#8A5300]';
+                    : 'text-[#A22620]';
                 return (
                   <div key={pt.id} className="space-y-1">
                     <div className="flex items-center justify-between gap-2 text-xs">

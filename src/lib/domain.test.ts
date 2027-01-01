@@ -4,6 +4,7 @@ import {
   MAX_SHARE_CODE_ATTEMPTS,
   applyConflictResolution,
   canTrackModuleForPerson,
+  clearModuleHistoryInState,
   computePregnancyProgress,
   computeSchematicDistanceKm,
   countUniqueSucceededSyncOps,
@@ -37,6 +38,11 @@ import {
   searchFeedItems,
   validateShareCodeAttempt,
 } from './domainLogic';
+import {
+  analyzeField,
+  buildReportAnalysisSummary,
+  parseReferenceRange,
+} from './reportAnalysis';
 import { DIRECTORY_ITEMS, INITIAL_FEED_ITEMS, createInitialModuleState } from '../data/fixtures';
 import { findLocationCoords } from '../data/locations';
 import { isValidRealDateIso, localTodayIso } from './dates';
@@ -1631,5 +1637,320 @@ test('MOD-04: pregnancyGuide calculates week+day, trimester, size stage (weeks 1
   assert.equal(isBpElevated(140, 85), true);
   assert.equal(isBpElevated(130, 92), true);
 });
+
+test('REC-03/04: strict boundary comparators, ambiguous range rejection, non-reassuring info state, and no minimizing copy', () => {
+  // Strict inequality vs inclusive inequality
+  const lt = parseReferenceRange('< 7.8');
+  assert.ok(lt && lt.max === 7.8 && lt.maxInclusive === false);
+  const le = parseReferenceRange('<= 7.8');
+  assert.ok(le && le.max === 7.8 && le.maxInclusive === true);
+  const gt = parseReferenceRange('> 5.0');
+  assert.ok(gt && gt.min === 5.0 && gt.minInclusive === false);
+
+  assert.equal(
+    analyzeField(
+      { id: 'f1', testName: '2h Post-Meal Glucose', value: '7.8', unit: 'mmol/L', referenceRange: '< 7.8', numericValue: 7.8 },
+      'en'
+    ).status,
+    'outside_range'
+  );
+  assert.equal(
+    analyzeField(
+      { id: 'f2', testName: '2h Post-Meal Glucose', value: '7.8', unit: 'mmol/L', referenceRange: '<= 7.8', numericValue: 7.8 },
+      'en'
+    ).status,
+    'normal'
+  );
+  assert.equal(
+    analyzeField(
+      { id: 'f3', testName: 'Marker', value: '5.0', unit: 'U', referenceRange: '> 5.0', numericValue: 5.0 },
+      'en'
+    ).status,
+    'outside_range'
+  );
+
+  // Ambiguous / multi-condition ranges MUST be rejected cleanly
+  assert.equal(parseReferenceRange('12.0-15.5 (male); 11.0-14.0 (female)'), null);
+  assert.equal(parseReferenceRange('3.9-5.6 / < 7.8'), null);
+  assert.equal(parseReferenceRange('N/A'), null);
+
+  // Synthetic no-range input MUST stay 'info' and never return reassuring normal copy
+  const noRangeField = analyzeField(
+    { id: 'f4', testName: 'Hemoglobin (Hb)', value: '6.2', unit: 'g/dL', referenceRange: '', numericValue: 6.2 },
+    'en'
+  );
+  assert.equal(noRangeField.status, 'info');
+  assert.doesNotMatch(noRangeField.guidance, /within the reported/i);
+  assert.doesNotMatch(noRangeField.guidance, /\bnormal\b/i);
+
+  const noRangeReportSummary = buildReportAnalysisSummary(
+    {
+      id: 'rep-nr',
+      ownerId: 'u1',
+      personId: 'self',
+      personName: 'Rahima',
+      documentType: 'CBC Blood Report',
+      reportDate: '2027-01-01',
+      uploadedAt: '2027-01-01T00:00:00.000Z',
+      provider: 'Clinic',
+      fileName: 'cbc.png',
+      mimeType: 'image/png',
+      fileSize: 2048,
+      hasOriginalBlob: false,
+      status: 'confirmed',
+      extractionSource: 'none',
+      extractedFields: [
+        { id: 'f4', testName: 'Hemoglobin (Hb)', value: '6.2', unit: 'g/dL', referenceRange: '', numericValue: 6.2 },
+      ],
+    },
+    'en'
+  );
+  assert.equal(noRangeReportSummary.infoCount, 1);
+  assert.equal(noRangeReportSummary.normalCount, 0);
+  assert.match(noRangeReportSummary.executiveSummary, /could not be automatically compared/i);
+
+  // Far-outside reading has zero minimizing copy
+  const farOutReport = buildReportAnalysisSummary(
+    {
+      id: 'rep-far',
+      ownerId: 'u1',
+      personId: 'self',
+      personName: 'Rahima',
+      documentType: 'CBC Blood Report',
+      reportDate: '2027-01-01',
+      uploadedAt: '2027-01-01T00:00:00.000Z',
+      provider: 'Clinic',
+      fileName: 'cbc2.png',
+      mimeType: 'image/png',
+      fileSize: 2048,
+      hasOriginalBlob: false,
+      status: 'confirmed',
+      extractionSource: 'none',
+      extractedFields: [
+        { id: 'f5', testName: 'Hemoglobin (Hb)', value: '5.2', unit: 'g/dL', referenceRange: '12.0-15.5', numericValue: 5.2 },
+      ],
+    },
+    'en'
+  );
+  assert.equal(farOutReport.attentionCount, 1);
+  assert.doesNotMatch(farOutReport.executiveSummary, /slightly|mild|borderline/i);
+  assert.doesNotMatch(farOutReport.analyzedFields[0].guidance, /slightly|borderline/i);
+});
+
+test('MOD-02: exact cycle rollover resolves nextPeriodDate === today and future/missing start dates never wrap backward', () => {
+  // Exact 28-day rollover on 2027-01-01 from 2026-12-04
+  const rollover = getCycleVisualSummary('2026-12-04', 28, 5, '2027-01-01');
+  assert.equal(rollover.hasReliableEstimate, true);
+  assert.equal(rollover.isFutureStart, false);
+  assert.equal(rollover.cycleDay, 1);
+  assert.equal(rollover.daysUntilNext, 0);
+  assert.equal(rollover.nextPeriodDate, '2027-01-01');
+
+  // Future start date must not wrap backward into fertile/luteal days
+  const future = getCycleVisualSummary('2027-01-05', 28, 5, '2027-01-01');
+  assert.equal(future.isFutureStart, true);
+  assert.equal(future.hasReliableEstimate, false);
+  assert.equal(future.nextPeriodDate, null);
+  assert.equal(future.weekStrip.every((d) => !d.isPeriod && !d.isFertile), true);
+
+  // Missing or impossible date
+  const missing = getCycleVisualSummary('', 28, 5, '2027-01-01');
+  assert.equal(missing.hasReliableEstimate, false);
+  assert.equal(missing.isFutureStart, false);
+  assert.equal(missing.nextPeriodDate, null);
+});
+
+test('DASH-05 & NOT-02: clearModuleHistoryInState scopes module/dependent deletion cleanly and isolates personReminders', () => {
+  const ms = createInitialModuleState('female');
+  ms.personReminders = {
+    'MOD-02:dep-wife': { enabled: true, frequency: 'daily', discreet: true, language: 'bn', dismissedIds: [] },
+    'MOD-04:dep-wife': { enabled: true, frequency: 'event', discreet: true, language: 'bn', dismissedIds: [] },
+    'MOD-05:dep-wife': { enabled: true, frequency: 'event', discreet: true, language: 'bn', dismissedIds: [] },
+    'MOD-01:dep-child': { enabled: true, frequency: 'event', discreet: true, language: 'en', dismissedIds: [] },
+  };
+  ms.period.lastPeriodStart = '2026-12-10';
+  ms.periodByPerson = {
+    'dep-wife': { lastPeriodStart: '2026-12-18', cycleLength: 29, periodLength: 5, logs: [] },
+  };
+  ms.pregnancyByPerson = {
+    'dep-wife': { edd: '2027-07-01', isClinicianConfirmed: true, notes: 'Wife', appointments: [] },
+  };
+  ms.deliveryByPerson = {
+    'dep-wife': { edd: '2027-07-01', preferredFacility: 'Dhaka MCH', emergencyContact: '16263', reusedFromPregnancy: true, checklist: [] },
+  };
+  ms.vaccination.entries.push({
+    id: 'v-dep-c1',
+    personId: 'dep-child',
+    vaccineName: { bn: 'বিসিজি', en: 'BCG' },
+    dueDate: '2027-01-10',
+    status: 'upcoming',
+    source: { bn: 'ইপিআই', en: 'EPI' },
+  });
+  ms.child.profiles = [
+    {
+      id: 'child-1',
+      linkedDependentId: 'dep-child',
+      name: 'Baby A',
+      dob: '2026-10-01',
+      sex: 'female',
+      relationship: 'child',
+      authorized: true,
+      measurements: [],
+      appointments: [],
+    },
+  ];
+
+  assert.equal(getPersonReminderSetting(ms, 'MOD-04', 'dep-wife', 'en').enabled, true);
+
+  const dependents = [
+    {
+      id: 'dep-wife',
+      kind: 'dependent' as const,
+      name: 'Wife',
+      relationship: 'spouse',
+      dob: '1996-01-01',
+      sex: 'female' as const,
+      authorizedNote: 'Spouse',
+      enabledModules: ['MOD-02', 'MOD-04', 'MOD-05'] as import('../types').ModuleId[],
+      vaccineCount: 0,
+      reportCount: 0,
+      createdAt: '2027-01-01',
+    },
+    {
+      id: 'dep-child',
+      kind: 'dependent' as const,
+      name: 'Baby A',
+      relationship: 'child',
+      dob: '2026-10-01',
+      sex: 'female' as const,
+      authorizedNote: 'Child',
+      enabledModules: ['MOD-01', 'MOD-06'] as import('../types').ModuleId[],
+      vaccineCount: 1,
+      reportCount: 1,
+      createdAt: '2027-01-01',
+    },
+  ];
+
+  const reports = [
+    {
+      id: 'rep-self',
+      ownerId: 'u1',
+      personId: 'self',
+      personName: 'Self',
+      documentType: 'CBC Blood Report',
+      reportDate: '2027-01-01',
+      uploadedAt: '2027-01-01T00:00:00Z',
+      provider: 'Clinic',
+      fileName: 'self.png',
+      mimeType: 'image/png',
+      fileSize: 2048,
+      hasOriginalBlob: true,
+      status: 'confirmed' as const,
+      extractionSource: 'ai_sample_fixture' as const,
+      extractedFields: [],
+    },
+    {
+      id: 'rep-child',
+      ownerId: 'u1',
+      personId: 'dep-child',
+      personName: 'Baby A',
+      documentType: 'CBC Blood Report',
+      reportDate: '2027-01-01',
+      uploadedAt: '2027-01-01T00:00:00Z',
+      provider: 'Clinic',
+      fileName: 'child.png',
+      mimeType: 'image/png',
+      fileSize: 2048,
+      hasOriginalBlob: true,
+      status: 'confirmed' as const,
+      extractionSource: 'ai_sample_fixture' as const,
+      extractedFields: [],
+    },
+  ];
+
+  const shareSessions = [
+    {
+      id: 'sh-child',
+      token: 'tok-c',
+      code: '123456',
+      personId: 'dep-child',
+      personName: 'Baby A',
+      scope: 'full_history' as const,
+      reportIds: ['rep-child'],
+      createdAt: '2027-01-01T00:00:00Z',
+      expiresAt: '2027-01-02T00:00:00Z',
+      status: 'active' as const,
+      failedAttempts: 0,
+      audit: [],
+    },
+    {
+      id: 'sh-self',
+      token: 'tok-s',
+      code: '654321',
+      personId: 'self',
+      personName: 'Self',
+      scope: 'full_history' as const,
+      reportIds: ['rep-self'],
+      createdAt: '2027-01-01T00:00:00Z',
+      expiresAt: '2027-01-02T00:00:00Z',
+      status: 'active' as const,
+      failedAttempts: 0,
+      audit: [],
+    },
+  ];
+
+  const syncQueue = [
+    {
+      id: 'q-wife-period',
+      entityType: 'module' as const,
+      entityId: 'MOD-02',
+      personId: 'dep-wife',
+      fieldKey: 'other' as const,
+      summary: { bn: 'পিরিয়ড', en: 'Period' },
+      createdAt: '2027-01-01T00:00:00Z',
+      status: 'pending' as const,
+      retryCount: 0,
+    },
+    {
+      id: 'q-child-vac',
+      entityType: 'module' as const,
+      entityId: 'MOD-01',
+      personId: 'dep-child',
+      fieldKey: 'other' as const,
+      summary: { bn: 'টিকা', en: 'Vac' },
+      createdAt: '2027-01-01T00:00:00Z',
+      status: 'pending' as const,
+      retryCount: 0,
+    },
+  ];
+
+  // Clear wife MOD-02 only: preserves self period, wife pregnancy/delivery, and child records
+  const afterWifeMod2 = clearModuleHistoryInState(
+    { moduleState: ms, dependents, invitations: [], reports, shareSessions, syncQueue, entityRevisions: {} },
+    { moduleId: 'MOD-02', personId: 'dep-wife', selfUserId: 'u1' }
+  );
+  assert.equal(afterWifeMod2.moduleState.period.lastPeriodStart, '2026-12-10');
+  assert.equal(afterWifeMod2.moduleState.periodByPerson?.['dep-wife'], undefined);
+  assert.equal(afterWifeMod2.moduleState.personReminders?.['MOD-02:dep-wife'], undefined);
+  assert.equal(afterWifeMod2.moduleState.pregnancyByPerson?.['dep-wife']?.edd, '2027-07-01');
+  assert.equal(afterWifeMod2.syncQueue.some((q) => q.id === 'q-wife-period'), false);
+  assert.equal(afterWifeMod2.syncQueue.some((q) => q.id === 'q-child-vac'), true);
+
+  // Clear single dependent dep-child from MOD-07: removes dep-child reports, shares, child profile, vaccines, queue — preserves self & dep-wife
+  const afterChildDelete = clearModuleHistoryInState(
+    { moduleState: afterWifeMod2.moduleState, dependents, invitations: [], reports, shareSessions, syncQueue: afterWifeMod2.syncQueue, entityRevisions: {} },
+    { moduleId: 'MOD-07', personId: 'dep-child', selfUserId: 'u1' }
+  );
+  assert.deepEqual(afterChildDelete.dependents.map((d) => d.id), ['dep-wife']);
+  assert.equal(afterChildDelete.moduleState.child.profiles.length, 0);
+  assert.equal(afterChildDelete.moduleState.vaccination.entries.some((e) => e.personId === 'dep-child'), false);
+  assert.deepEqual(afterChildDelete.removedReportIds, [{ id: 'rep-child', personId: 'dep-child' }]);
+  assert.deepEqual(afterChildDelete.reports.map((r) => r.id), ['rep-self']);
+  assert.equal(afterChildDelete.shareSessions.find((s) => s.id === 'sh-child')?.status, 'revoked');
+  assert.equal(afterChildDelete.shareSessions.find((s) => s.id === 'sh-self')?.status, 'active');
+  assert.equal(afterChildDelete.syncQueue.some((q) => q.personId === 'dep-child'), false);
+  assert.equal(afterChildDelete.moduleState.personReminders?.['MOD-04:dep-wife']?.enabled, true);
+});
+
 
 

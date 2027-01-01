@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   Ambulance,
   ArrowDown,
   ArrowUp,
@@ -15,6 +16,7 @@ import {
   Pill,
   SlidersHorizontal,
   Stethoscope,
+  Trash2,
   UserPlus,
 } from 'lucide-react';
 import { ModuleIcon } from '../../components/ui/Icons';
@@ -28,18 +30,30 @@ import {
   BottomSheet,
   Button,
   EmptyState,
+  Modal,
+  Select,
 } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
 import { MODULE_META } from '../../data/fixtures';
 import {
   computePregnancyProgress,
-  estimateNextPeriodDate,
   getApplicableModuleIds,
+  getCycleVisualSummary,
   getEligibleCaregiverDependents,
   getPersonReminderSetting,
 } from '../../lib/domainLogic';
 import { formatDate, formatDigits, formatRelationship, pickText, t } from '../../lib/i18n';
 import type { ModuleId, SearchCategory } from '../../types';
+
+const ALL_MODULE_IDS: ModuleId[] = [
+  'MOD-01',
+  'MOD-02',
+  'MOD-03',
+  'MOD-04',
+  'MOD-05',
+  'MOD-06',
+  'MOD-07',
+];
 
 export function DashboardPage() {
   const {
@@ -57,11 +71,16 @@ export function DashboardPage() {
     setNeedsModuleOnboarding,
     isOffline,
     queueSyncChange,
+    deleteModuleHistory,
     showToast,
   } = useApp();
 
   const [manageOpen, setManageOpen] = useState(needsModuleOnboarding);
   const [closedModuleNotice, setClosedModuleNotice] = useState(false);
+  const [deleteModuleId, setDeleteModuleId] = useState<ModuleId>('MOD-01');
+  const [deletePersonId, setDeletePersonId] = useState<string>('self');
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   const applicableIds = useMemo(
     () => getApplicableModuleIds(user?.sex || 'female'),
@@ -85,6 +104,59 @@ export function DashboardPage() {
       setClosedModuleNotice(false);
     }
   }, [manageOpen, moduleState.enabledModules, orderedIds]);
+
+  const deleteModuleOptions = useMemo(() => {
+    return ALL_MODULE_IDS.filter(
+      (id) =>
+        applicableIds.includes(id) ||
+        getEligibleCaregiverDependents(dependents, id).length > 0
+    );
+  }, [applicableIds, dependents]);
+
+  const effectiveDeleteModuleId: ModuleId = deleteModuleOptions.includes(deleteModuleId)
+    ? deleteModuleId
+    : deleteModuleOptions[0] || 'MOD-01';
+
+  const deletePersonOptions = useMemo(() => {
+    const opts: { value: string; label: string }[] = [];
+    const allowSelf = !(effectiveDeleteModuleId === 'MOD-02' && user?.sex === 'male');
+    if (allowSelf) {
+      opts.push({
+        value: 'self',
+        label:
+          effectiveDeleteModuleId === 'MOD-07'
+            ? language === 'bn'
+              ? 'সকল নির্ভরশীল ও পারিবারিক ইতিহাস'
+              : 'All dependents & family history'
+            : `${user?.name || (language === 'bn' ? 'নিজের' : 'Self')} (${
+                language === 'bn' ? 'নিজের' : 'Self'
+              })`,
+      });
+    }
+    if (effectiveDeleteModuleId !== 'MOD-03') {
+      const eligibleDeps =
+        effectiveDeleteModuleId === 'MOD-01' ||
+        effectiveDeleteModuleId === 'MOD-06' ||
+        effectiveDeleteModuleId === 'MOD-07'
+          ? dependents
+          : getEligibleCaregiverDependents(dependents, effectiveDeleteModuleId);
+      for (const dep of eligibleDeps) {
+        opts.push({
+          value: dep.id,
+          label: `${dep.name} (${formatRelationship(dep.relationship, language)})`,
+        });
+      }
+    }
+    return opts;
+  }, [dependents, effectiveDeleteModuleId, language, user?.name, user?.sex]);
+
+  const effectiveDeletePersonId = deletePersonOptions.some((o) => o.value === deletePersonId)
+    ? deletePersonId
+    : deletePersonOptions[0]?.value || 'self';
+
+  const effectiveDeletePersonLabel =
+    deletePersonOptions.find((o) => o.value === effectiveDeletePersonId)?.label ||
+    effectiveDeletePersonId;
 
   const visibleEnabled = orderedIds.filter((id) => moduleState.enabledModules.includes(id));
 
@@ -328,23 +400,36 @@ export function DashboardPage() {
         };
       }
       case 'MOD-02': {
-        const est = estimateNextPeriodDate(
+        const cycleSummary = getCycleVisualSummary(
           moduleState.period.lastPeriodStart,
-          moduleState.period.cycleLength
+          moduleState.period.cycleLength,
+          moduleState.period.periodLength
         );
+        if (cycleSummary.isFutureStart) {
+          return {
+            metric: language === 'bn' ? 'ভবিষ্যতের তারিখ' : 'Future date',
+            detail: language === 'bn' ? 'সঠিক তারিখ দিন' : 'Check start date',
+          };
+        }
         return {
-          metric: est
-            ? formatDate(est, language)
-            : language === 'bn'
-            ? 'তারিখ দিন'
-            : 'Add date',
-          detail: est
-            ? language === 'bn'
-              ? 'সম্ভাব্য পরবর্তী তারিখ'
-              : 'Est. next cycle'
-            : language === 'bn'
-            ? 'চক্র শুরু করুন'
-            : 'Track cycle',
+          metric:
+            cycleSummary.hasReliableEstimate && cycleSummary.nextPeriodDate
+              ? formatDate(cycleSummary.nextPeriodDate, language)
+              : language === 'bn'
+              ? 'তারিখ দিন'
+              : 'Add date',
+          detail:
+            cycleSummary.hasReliableEstimate && cycleSummary.nextPeriodDate
+              ? cycleSummary.daysUntilNext === 0
+                ? language === 'bn'
+                  ? 'আজই সম্ভাব্য তারিখ (আনুমানিক)'
+                  : 'Est. due today'
+                : language === 'bn'
+                ? 'সম্ভাব্য পরবর্তী তারিখ'
+                : 'Est. next cycle'
+              : language === 'bn'
+              ? 'চক্র শুরু করুন'
+              : 'Track cycle',
         };
       }
       case 'MOD-03':
@@ -1008,8 +1093,144 @@ export function DashboardPage() {
               );
             })}
           </div>
+
+          {/* Separate Confirmed Module History Deletion Lifecycle (DASH-05) */}
+          <div
+            data-testid="module-history-delete-section"
+            className="mt-4 space-y-3 rounded-2xl border border-[#EFC6C3] bg-[#FBF2F1] p-3.5"
+          >
+            <div className="flex items-start gap-2.5">
+              <Trash2 className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#9B2C27]" />
+              <div className="min-w-0 space-y-0.5">
+                <div className="text-sm font-bold text-[#9B2C27]">
+                  {language === 'bn' ? 'সংরক্ষিত মডিউল ইতিহাস মুছুন' : 'Delete Saved Module History'}
+                </div>
+                <p className="text-xs leading-relaxed text-[#52555A]">
+                  {language === 'bn'
+                    ? 'উপরে মডিউল বন্ধ করলে তথ্য মুছে যায় না। নির্দিষ্ট ব্যক্তি ও মডিউলের সংরক্ষিত ইতিহাস, রিমাইন্ডার এবং অপেক্ষমাণ সিঙ্ক স্থায়ীভাবে মুছতে চাইলে এখান থেকে নিশ্চিত করুন।'
+                    : 'Toggling a module off above only hides it. Use this separate step to permanently clear saved history, reminders, and queued sync edits for a chosen module and person.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <Select
+                label={language === 'bn' ? 'মডিউল নির্বাচন' : 'Select module'}
+                value={effectiveDeleteModuleId}
+                onChange={(val) => setDeleteModuleId(val as ModuleId)}
+                options={deleteModuleOptions.map((id) => ({
+                  value: id,
+                  label: pickText(MODULE_META[id].title, language),
+                }))}
+              />
+              <Select
+                label={language === 'bn' ? 'ব্যক্তি / পরিসর' : 'Person / Scope'}
+                value={effectiveDeletePersonId}
+                onChange={setDeletePersonId}
+                options={deletePersonOptions}
+              />
+            </div>
+
+            <Button
+              variant="danger"
+              size="sm"
+              fullWidth
+              onClick={() => setDeleteConfirmOpen(true)}
+            >
+              <Trash2 className="h-4 w-4" />
+              <span>
+                {language === 'bn' ? 'নির্বাচিত ইতিহাস মুছুন...' : 'Delete selected history...'}
+              </span>
+            </Button>
+          </div>
         </div>
       </BottomSheet>
+
+      <Modal
+        open={deleteConfirmOpen}
+        onClose={() => {
+          if (!deleteBusy) setDeleteConfirmOpen(false);
+        }}
+        title={
+          language === 'bn' ? 'ইতিহাস মুছে ফেলা নিশ্চিত করুন' : 'Confirm History Deletion'
+        }
+        footer={
+          <div className="grid grid-cols-2 gap-2.5">
+            <Button
+              variant="secondary"
+              fullWidth
+              disabled={deleteBusy}
+              onClick={() => setDeleteConfirmOpen(false)}
+            >
+              {t('cancel', language)}
+            </Button>
+            <Button
+              variant="danger"
+              fullWidth
+              disabled={deleteBusy}
+              onClick={async () => {
+                setDeleteBusy(true);
+                try {
+                  const ok = await deleteModuleHistory(
+                    effectiveDeleteModuleId,
+                    effectiveDeletePersonId
+                  );
+                  if (ok) {
+                    setDeleteConfirmOpen(false);
+                  }
+                } finally {
+                  setDeleteBusy(false);
+                }
+              }}
+            >
+              <Trash2 className="h-4 w-4" />
+              <span>
+                {deleteBusy
+                  ? language === 'bn'
+                    ? 'মুছে ফেলা হচ্ছে...'
+                    : 'Deleting...'
+                  : language === 'bn'
+                  ? 'স্থায়ীভাবে মুছুন'
+                  : 'Confirm delete'}
+              </span>
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-3 text-sm text-[#1F1F1F]">
+          <div className="flex items-start gap-2.5 rounded-2xl border border-[#EFC6C3] bg-[#FBF2F1] p-3 text-xs font-semibold leading-relaxed text-[#9B2C27]">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              {language === 'bn'
+                ? 'এই কাজটি পূর্বাবস্থায় ফেরানো যাবে না। অন্যান্য ব্যক্তি বা মডিউলের তথ্য অক্ষত থাকবে।'
+                : 'This action cannot be undone. Unrelated family members and other modules remain untouched.'}
+            </span>
+          </div>
+          <div className="space-y-1 rounded-2xl border border-[#E6E3EA] bg-[#F8FAFC] p-3 text-xs">
+            <div>
+              <span className="font-bold text-[#064E7B]">
+                {language === 'bn' ? 'মডিউল: ' : 'Module: '}
+              </span>
+              {pickText(MODULE_META[effectiveDeleteModuleId].title, language)}
+            </div>
+            <div>
+              <span className="font-bold text-[#064E7B]">
+                {language === 'bn' ? 'ব্যক্তি: ' : 'Person: '}
+              </span>
+              {effectiveDeletePersonLabel}
+            </div>
+          </div>
+          <p className="text-xs leading-relaxed text-[#52555A]">
+            {effectiveDeleteModuleId === 'MOD-07'
+              ? language === 'bn'
+                ? 'নির্ভরশীল প্রোফাইল, সংশ্লিষ্ট টিকা/পিরিয়ড/গর্ভাবস্থা/শিশু রেকর্ড, সংযুক্ত চিকিৎসা প্রতিবেদন, সক্রিয় QR শেয়ার সেশন এবং অপেক্ষমাণ অফলাইন পরিবর্তন মুছে যাবে।'
+                : 'Linked dependent profile(s), associated tracker logs, linked medical reports (and stored originals), active QR share sessions, and queued offline edits will be removed.'
+              : language === 'bn'
+              ? 'উক্ত ব্যক্তি ও মডিউলের সংরক্ষিত রেকর্ড, রিমাইন্ডার পছন্দ এবং অপেক্ষমাণ অফলাইন পরিবর্তন মুছে যাবে।'
+              : 'Saved records, reminder preferences, and pending offline edits for this person and module will be permanently cleared.'}
+          </p>
+        </div>
+      </Modal>
     </div>
   );
 }

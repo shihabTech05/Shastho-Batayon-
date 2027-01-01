@@ -2,16 +2,13 @@ import type { ExtractedField, Language, MedicalReport } from '../types';
 import { formatDate, formatDigits } from './i18n';
 import { formatLocalizedDocumentType, formatLocalizedProvider } from './domainLogic';
 
-export type FieldRangeStatus =
-  | 'normal'
-  | 'borderline_low'
-  | 'borderline_high'
-  | 'outside_range'
-  | 'info';
+export type FieldRangeStatus = 'normal' | 'outside_range' | 'info';
 
 export interface ParsedRange {
   min?: number;
   max?: number;
+  minInclusive?: boolean;
+  maxInclusive?: boolean;
   scaleMin: number;
   scaleMax: number;
   zoneStartPct: number;
@@ -56,16 +53,16 @@ const FIELD_GUIDES: Record<string, FieldGuideEntry> = {
       en: 'Protein in red blood cells that carries oxygen throughout your body.',
     },
     low: {
-      bn: 'সামান্য কম মান ক্লান্তি, মাথা ঘোরা বা রক্তস্বল্পতার ইঙ্গিত দিতে পারে। আয়রনসমৃদ্ধ খাবার (কলিজা, পালংশাক, ডাল) ও চিকিৎসকের পরামর্শ সহায়ক।',
-      en: 'Slightly below range can be linked with fatigue or mild anemia. Discuss iron-rich nutrition or further iron checks with a clinician.',
+      bn: 'প্রদত্ত সীমার নিচে থাকা মান ক্লান্তি, মাথা ঘোরা বা রক্তস্বল্পতার সাথে সম্পর্কিত হতে পারে। আয়রনসমৃদ্ধ খাবার ও নিবন্ধিত চিকিৎসকের পরামর্শ সহায়ক।',
+      en: 'Readings below the reported interval can be associated with fatigue or anemia. Discuss iron status and follow-up care with a qualified clinician.',
     },
     high: {
-      bn: 'স্বাভাবিকের চেয়ে বেশি মান পানিশূন্যতা বা অন্যান্য কারণে হতে পারে — চিকিৎসকের সাথে মিলিয়ে দেখুন।',
-      en: 'Above-range readings can relate to dehydration or other factors; review with a doctor.',
+      bn: 'প্রদত্ত সীমার চেয়ে বেশি মান পানিশূন্যতা বা অন্যান্য কারণে হতে পারে — চিকিৎসকের সাথে মিলিয়ে দেখুন।',
+      en: 'Readings above the reported interval can relate to dehydration or other factors; review with a clinician.',
     },
     normal: {
-      bn: 'অক্সিজেন বহনক্ষমতা স্বাভাবিক সীমার মধ্যে রয়েছে।',
-      en: 'Oxygen-carrying capacity is within the typical reference range.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে।',
+      en: 'Value falls within the reported reference interval.',
     },
   },
   wbc: {
@@ -75,16 +72,16 @@ const FIELD_GUIDES: Record<string, FieldGuideEntry> = {
       en: 'White blood cells help your immune system respond to infections.',
     },
     low: {
-      bn: 'কম মান ভাইরাসজনিত সংক্রমণ বা ওষুধের প্রভাবে হতে পারে; জ্বর থাকলে চিকিৎসকের পরামর্শ নিন।',
-      en: 'Lower counts may happen after viral illness or certain medicines; consult a doctor if symptomatic.',
+      bn: 'প্রদত্ত সীমার নিচে থাকা মান সংক্রমণ বা ওষুধের প্রভাবে হতে পারে; জ্বর বা লক্ষণ থাকলে চিকিৎসকের পরামর্শ নিন।',
+      en: 'Counts below the reported interval may happen after illness or certain medicines; consult a clinician if symptomatic.',
     },
     high: {
-      bn: 'বেশি মান সাধারণত সংক্রমণ, প্রদাহ বা শারীরিক চাপের লক্ষণ হতে পারে।',
-      en: 'Elevated counts often reflect infection, inflammation, or physical stress.',
+      bn: 'প্রদত্ত সীমার বেশি মান সংক্রমণ, প্রদাহ বা শারীরিক চাপের সময় দেখা যেতে পারে — চিকিৎসকের সাথে যাচাই করুন।',
+      en: 'Counts above the reported interval can reflect infection, inflammation, or stress; review with a clinician.',
     },
     normal: {
-      bn: 'রোগ প্রতিরোধ কোষের সংখ্যা স্বাভাবিক সীমার মধ্যে আছে।',
-      en: 'Immune cell count is within the normal reference interval.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার মধ্যে আছে।',
+      en: 'Value falls within the reported reference interval.',
     },
   },
   platelets: {
@@ -94,16 +91,16 @@ const FIELD_GUIDES: Record<string, FieldGuideEntry> = {
       en: 'Blood fragments that help form clots and control bleeding.',
     },
     low: {
-      bn: 'কম মান ডেঙ্গুসহ কিছু সংক্রমণে দেখা যায়। জ্বর বা রক্তপাতের লক্ষণ থাকলে দ্রুত চিকিৎসক দেখান।',
-      en: 'Low platelets can occur in dengue or other infections; seek prompt medical review if fever or bleeding occurs.',
+      bn: 'প্রদত্ত সীমার নিচে থাকা মান ডেঙ্গুসহ কিছু সংক্রমণে দেখা যায়। জ্বর বা রক্তপাতের লক্ষণ থাকলে দ্রুত চিকিৎসক দেখান।',
+      en: 'Counts below the reported interval can occur in dengue or other infections; seek prompt medical review if fever or bleeding occurs.',
     },
     high: {
-      bn: 'সামান্য বেশি মান প্রদাহ বা আয়রন ঘাটতির সময় হতে পারে।',
-      en: 'Higher counts may accompany inflammation or iron deficiency; discuss with your physician.',
+      bn: 'প্রদত্ত সীমার চেয়ে বেশি মান প্রদাহ বা আয়রন ঘাটতির সময় হতে পারে — চিকিৎসকের সাথে আলোচনা করুন।',
+      en: 'Counts above the reported interval may accompany inflammation or iron deficiency; discuss with your clinician.',
     },
     normal: {
-      bn: 'রক্ত জমাট বাঁধার ক্ষমতা স্বাভাবিক সীমায় রয়েছে।',
-      en: 'Clotting cell count is comfortably within range.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে।',
+      en: 'Value falls within the reported reference interval.',
     },
   },
   rbc: {
@@ -113,16 +110,16 @@ const FIELD_GUIDES: Record<string, FieldGuideEntry> = {
       en: 'Total count of oxygen-carrying red blood cells.',
     },
     low: {
-      bn: 'কম মান রক্তস্বল্পতা বা পুষ্টি ঘাটতির সাথে সম্পর্কিত হতে পারে।',
-      en: 'Lower RBC may accompany anemia or nutritional deficiencies.',
+      bn: 'প্রদত্ত সীমার নিচের মান রক্তস্বল্পতা বা পুষ্টি ঘাটতির সাথে সম্পর্কিত হতে পারে।',
+      en: 'Readings below the reported interval may accompany anemia or nutritional deficiencies.',
     },
     high: {
-      bn: 'বেশি মান পানিশূন্যতা বা দীর্ঘমেয়াদি অক্সিজেন চাহিদার সাথে যুক্ত হতে পারে।',
-      en: 'Higher RBC can appear with dehydration or other conditions.',
+      bn: 'প্রদত্ত সীমার বেশি মান পানিশূন্যতা বা অক্সিজেন চাহিদার পরিবর্তনের সাথে যুক্ত হতে পারে।',
+      en: 'Readings above the reported interval can appear with dehydration or other conditions.',
     },
     normal: {
-      bn: 'লোহিত কণিকার সংখ্যা স্বাভাবিক রয়েছে।',
-      en: 'Red blood cell count is within the typical range.',
+      bn: 'লোহিত কণিকার সংখ্যা প্রদত্ত সীমার মধ্যে রয়েছে।',
+      en: 'Red blood cell count is within the reported interval.',
     },
   },
   hematocrit: {
@@ -132,8 +129,8 @@ const FIELD_GUIDES: Record<string, FieldGuideEntry> = {
       en: 'Percentage of your blood volume made up of red blood cells.',
     },
     low: {
-      bn: 'হিমোগ্লোবিনের সাথে সামঞ্জস্যপূর্ণভাবে সামান্য কম — আয়রন ও পুষ্টি যাচাই করা ভালো।',
-      en: 'Slightly low alongside hemoglobin; worth reviewing iron status and diet with a doctor.',
+      bn: 'প্রদত্ত সীমার নিচে থাকা মান আয়রন ও রক্তস্বল্পতার সাথে সম্পর্কিত হতে পারে — চিকিৎসকের সাথে যাচাই করুন।',
+      en: 'Below the reported interval; discuss iron status and follow-up review with a clinician.',
     },
     high: {
       bn: 'পানিশূন্যতার কারণে সাময়িকভাবে বেশি দেখাতে পারে।',
@@ -212,8 +209,8 @@ const FIELD_GUIDES: Record<string, FieldGuideEntry> = {
       en: 'Low HbA1c is generally benign unless accompanied by low-sugar symptoms.',
     },
     high: {
-      bn: '৫.৭%–৬.৪% সাধারণত সীমানাবর্তী (প্রি-ডায়াবেটিস) ঝুঁকি নির্দেশ করে। জীবনযাপনে সামান্য পরিবর্তন বড় উপকার দেয়।',
-      en: '5.7%–6.4% typically falls in the borderline range; discuss lifestyle steps and repeat testing with your doctor.',
+      bn: 'প্রদত্ত সীমার ওপরে থাকা HbA1c মান গ্লাইসেমিক নিয়ন্ত্রণের জন্য চিকিৎসকের সাথে পর্যালোচনা করা প্রয়োজন।',
+      en: 'HbA1c readings above the reported interval should be reviewed with a qualified clinician.',
     },
     normal: {
       bn: 'গত ৩ মাসের গড় শর্করা স্বাভাবিক সীমার মধ্যে রয়েছে।',
@@ -269,12 +266,12 @@ const FIELD_GUIDES: Record<string, FieldGuideEntry> = {
       en: 'Lower LDL is typically favorable for cardiovascular health.',
     },
     high: {
-      bn: 'সামান্য বেশি — ভাজাপোড়া ও স্যাচুরেটেড চর্বি কমিয়ে এবং নিয়মিত ব্যায়াম করে নিয়ন্ত্রণে রাখা যায়; প্রয়োজনে চিকিৎসক দেখান।',
-      en: 'Slightly above ideal (<100 mg/dL); diet, fiber, and regular walking help lower LDL alongside medical guidance.',
+      bn: 'প্রদত্ত সীমার বাইরে থাকা LDL মান খাদ্যতালিকা ও চিকিৎসকের পরামর্শ অনুযায়ী পর্যালোচনা করা জরুরি।',
+      en: 'Above the reported interval; review dietary steps and clinical targets with a doctor.',
     },
     normal: {
-      bn: 'LDL কোলেস্টেরল নিরাপদ সীমার মধ্যে রয়েছে।',
-      en: 'LDL cholesterol is within the ideal target range.',
+      bn: 'LDL কোলেস্টেরল প্রদত্ত সীমার মধ্যে রয়েছে।',
+      en: 'LDL cholesterol falls within the reported interval.',
     },
   },
   triglycerides: {
@@ -322,8 +319,8 @@ const FIELD_GUIDES: Record<string, FieldGuideEntry> = {
       en: 'Reflects your body’s stored iron reserves, helping evaluate anemia causes.',
     },
     low: {
-      bn: 'কম আয়রন ভাণ্ডার কম হিমোগ্লোবিন ও ক্লান্তির অন্যতম কারণ হতে পারে। চিকিৎসকের পরামর্শে আয়রন সাপ্লিমেন্ট ও পুষ্টি বিবেচনা করুন।',
-      en: 'Low iron stores often explain borderline hemoglobin and fatigue. Discuss iron-rich foods or targeted supplements with a doctor.',
+      bn: 'কম আয়রন ভাণ্ডার হিমোগ্লোবিন কমে যাওয়া ও ক্লান্তির অন্যতম কারণ হতে পারে। চিকিৎসকের পরামর্শে আয়রন ও পুষ্টি মূল্যায়ন করুন।',
+      en: 'Low iron stores can accompany reduced hemoglobin and fatigue. Discuss iron status and follow-up care with a doctor.',
     },
     high: {
       bn: 'বেশি মান প্রদাহ বা অতিরিক্ত আয়রন জমার কারণে হতে পারে।',
@@ -439,11 +436,22 @@ function normalizeNumberStr(raw: string): string {
 }
 
 export function parseReferenceRange(rangeStr: string, sampleValue?: number): ParsedRange | null {
-  const cleaned = normalizeNumberStr(rangeStr).replace(/[–—]/g, '-');
-  if (!cleaned || cleaned.toLowerCase() === 'n/a') return null;
+  const cleaned = normalizeNumberStr(rangeStr).replace(/[–—]/g, '-').trim();
+  if (!cleaned) return null;
+  const lower = cleaned.toLowerCase();
+  if (lower === 'n/a' || lower === 'na' || lower === 'none' || cleaned === '-' || cleaned === '—') {
+    return null;
+  }
+  // Reject multi-condition, sex/age/trimester-specific, or ambiguous range expressions
+  if (
+    /[;|/]/.test(cleaned) ||
+    /\b(or|to|fasting|post|pp|male|female|men|women|trimester|pregnant|child|adult)\b/i.test(cleaned)
+  ) {
+    return null;
+  }
 
-  // Match "min-max"
-  const betweenMatch = cleaned.match(/(-?\d+(?:\.\d+)?)\s*-\s*(-?\d+(?:\.\d+)?)/);
+  // Strictly match a single unambiguous "min-max" interval
+  const betweenMatch = cleaned.match(/^(-?\d+(?:\.\d+)?)\s*-\s*(-?\d+(?:\.\d+)?)$/);
   if (betweenMatch) {
     const min = Number(betweenMatch[1]);
     const max = Number(betweenMatch[2]);
@@ -459,6 +467,8 @@ export function parseReferenceRange(rangeStr: string, sampleValue?: number): Par
     return {
       min,
       max,
+      minInclusive: true,
+      maxInclusive: true,
       scaleMin,
       scaleMax,
       zoneStartPct: Math.max(4, Math.min(92, ((min - scaleMin) / span) * 100)),
@@ -466,10 +476,11 @@ export function parseReferenceRange(rangeStr: string, sampleValue?: number): Par
     };
   }
 
-  // Match "< max" or "<= max"
-  const ltMatch = cleaned.match(/^<=?\s*(-?\d+(?:\.\d+)?)$/);
+  // Strictly match a single unambiguous "< max" or "<= max" upper bound
+  const ltMatch = cleaned.match(/^(<=|<|≤)\s*(-?\d+(?:\.\d+)?)$/);
   if (ltMatch) {
-    const max = Number(ltMatch[1]);
+    const op = ltMatch[1];
+    const max = Number(ltMatch[2]);
     if (!Number.isFinite(max) || max <= 0) return null;
     const scaleMin = 0;
     let scaleMax = max * 1.45;
@@ -477,8 +488,9 @@ export function parseReferenceRange(rangeStr: string, sampleValue?: number): Par
       scaleMax = Math.max(scaleMax, sampleValue * 1.18);
     }
     return {
-      min: 0,
       max,
+      minInclusive: true,
+      maxInclusive: op === '<=' || op === '≤',
       scaleMin,
       scaleMax,
       zoneStartPct: 0,
@@ -486,10 +498,11 @@ export function parseReferenceRange(rangeStr: string, sampleValue?: number): Par
     };
   }
 
-  // Match "> min" or ">= min"
-  const gtMatch = cleaned.match(/^>=?\s*(-?\d+(?:\.\d+)?)$/);
+  // Strictly match a single unambiguous "> min" or ">= min" lower bound
+  const gtMatch = cleaned.match(/^(>=|>|≥)\s*(-?\d+(?:\.\d+)?)$/);
   if (gtMatch) {
-    const min = Number(gtMatch[1]);
+    const op = gtMatch[1];
+    const min = Number(gtMatch[2]);
     if (!Number.isFinite(min) || min < 0) return null;
     const scaleMin = 0;
     let scaleMax = Math.max(min * 2, 10);
@@ -498,6 +511,7 @@ export function parseReferenceRange(rangeStr: string, sampleValue?: number): Par
     }
     return {
       min,
+      minInclusive: op === '>=' || op === '≥',
       scaleMin,
       scaleMax,
       zoneStartPct: Math.max(8, Math.min(88, (min / scaleMax) * 100)),
@@ -554,51 +568,53 @@ export function analyzeField(field: ExtractedField, language: Language): Analyze
 
   let status: FieldRangeStatus = 'info';
   let barPct: number | null = null;
+  let belowMin = false;
 
   if (parsedRange && num !== undefined) {
     const span = parsedRange.scaleMax - parsedRange.scaleMin || 1;
     barPct = Math.max(4, Math.min(96, ((num - parsedRange.scaleMin) / span) * 100));
 
-    const rangeWidth =
-      parsedRange.min !== undefined && parsedRange.max !== undefined
-        ? Math.max(parsedRange.max - parsedRange.min, 0.1)
-        : Math.max(parsedRange.max ?? parsedRange.min ?? 1, 0.1);
-    const borderlinePad = rangeWidth * 0.15;
+    belowMin =
+      parsedRange.min !== undefined &&
+      (parsedRange.minInclusive === false ? num <= parsedRange.min : num < parsedRange.min);
+    const aboveMax =
+      parsedRange.max !== undefined &&
+      (parsedRange.maxInclusive === false ? num >= parsedRange.max : num > parsedRange.max);
 
-    if (parsedRange.min !== undefined && num < parsedRange.min) {
-      status = num >= parsedRange.min - borderlinePad ? 'borderline_low' : 'outside_range';
-    } else if (parsedRange.max !== undefined && num > parsedRange.max) {
-      status = num <= parsedRange.max + borderlinePad ? 'borderline_high' : 'outside_range';
+    if (belowMin || aboveMax) {
+      status = 'outside_range';
     } else {
       status = 'normal';
     }
   }
 
   const statusLabels: Record<FieldRangeStatus, { bn: string; en: string }> = {
-    normal: { bn: 'স্বাভাবিক', en: 'Normal' },
-    borderline_low: { bn: 'সামান্য কম', en: 'Slightly low' },
-    borderline_high: { bn: 'সামান্য বেশি', en: 'Slightly high' },
-    outside_range: { bn: 'মনোযোগ প্রয়োজন', en: 'Outside range' },
-    info: { bn: 'তথ্যসূচক', en: 'Recorded' },
+    normal: { bn: 'প্রদত্ত সীমার মধ্যে', en: 'Within reported interval' },
+    outside_range: { bn: 'প্রদত্ত সীমার বাইরে', en: 'Outside reported interval' },
+    info: { bn: 'তুলনা করা যায়নি', en: 'Unable to compare' },
   };
 
-  let guidance =
-    language === 'bn'
-      ? 'ফলাফলটি আপনার পরবর্তী চিকিৎসক দেখানোর সময় সাথে রাখুন।'
-      : 'Keep this reading handy for your next clinician visit.';
-
-  if (guide) {
-    if (status === 'normal') guidance = guide.normal[language];
-    else if (status === 'borderline_low') guidance = guide.low[language];
-    else if (status === 'borderline_high') guidance = guide.high[language];
-    else if (status === 'outside_range') {
-      guidance =
-        parsedRange?.min !== undefined && num !== undefined && num < parsedRange.min
-          ? guide.low[language]
-          : guide.high[language];
-    } else {
+  let guidance: string;
+  if (status === 'info') {
+    guidance =
+      language === 'bn'
+        ? 'একক ও সুস্পষ্ট রেফারেন্স সীমা না থাকায় বা মান সংখ্যায় না হওয়ায় স্বয়ংক্রিয় তুলনা করা যায়নি — নিবন্ধিত চিকিৎসকের সাথে ফলাফলটি যাচাই করুন।'
+        : 'Automatic interval comparison is unavailable because no single unambiguous reported interval or numeric reading is present; review this entry with a qualified clinician.';
+  } else if (guide) {
+    if (status === 'normal') {
       guidance = guide.normal[language];
+    } else {
+      guidance = belowMin ? guide.low[language] : guide.high[language];
     }
+  } else {
+    guidance =
+      status === 'outside_range'
+        ? language === 'bn'
+          ? 'মানটি প্রদত্ত রেফারেন্স সীমার বাইরে রয়েছে — পরবর্তী সাক্ষাতে নিবন্ধিত চিকিৎসকের সাথে পর্যালোচনা করুন।'
+          : 'This reading falls outside the reported reference interval — please review it with a qualified clinician.'
+        : language === 'bn'
+        ? 'মানটি প্রদত্ত সীমার মধ্যে রয়েছে; আপনার লক্ষণ ও চিকিৎসার প্রেক্ষাপটে চিকিৎসকের সাথে মিলিয়ে দেখুন।'
+        : 'This reading falls within the reported interval; discuss it alongside your symptoms with a qualified clinician.';
   }
 
   return {
@@ -641,12 +657,12 @@ function detectReportCategory(report: MedicalReport): ReportAnalysisSummary['cat
 const DOCTOR_QUESTIONS: Record<ReportAnalysisSummary['categoryKey'], { bn: string[]; en: string[] }> = {
   cbc: {
     bn: [
-      'হিমোগ্লোবিন বা PCV সামান্য কম থাকলে আয়রন/ফেরিটিন পরীক্ষা করা দরকার কি?',
+      'হিমোগ্লোবিন বা PCV প্রদত্ত সীমার নিচে থাকলে আয়রন/ফেরিটিন পরীক্ষা করা দরকার কি?',
       'খাদ্যতালিকায় কোন আয়রন ও ভিটামিন-সি সমৃদ্ধ খাবার বাড়াব?',
       'কতদিন পর পুনরায় CBC পরীক্ষা করা উচিত?',
     ],
     en: [
-      'If hemoglobin or PCV is slightly low, should I check ferritin or vitamin B12?',
+      'If hemoglobin or PCV is below the reported interval, should I check ferritin or vitamin B12?',
       'Which daily foods can naturally support healthier blood counts?',
       'When should I repeat a follow-up CBC test?',
     ],
@@ -727,12 +743,7 @@ export function buildReportAnalysisSummary(
 ): ReportAnalysisSummary {
   const analyzedFields = report.extractedFields.map((f) => analyzeField(f, language));
   const normalCount = analyzedFields.filter((f) => f.status === 'normal').length;
-  const attentionFields = analyzedFields.filter(
-    (f) =>
-      f.status === 'borderline_low' ||
-      f.status === 'borderline_high' ||
-      f.status === 'outside_range'
-  );
+  const attentionFields = analyzedFields.filter((f) => f.status === 'outside_range');
   const infoCount = analyzedFields.filter((f) => f.status === 'info').length;
   const categoryKey = detectReportCategory(report);
 
@@ -741,8 +752,8 @@ export function buildReportAnalysisSummary(
     highlights.push({
       label:
         language === 'bn'
-          ? `${formatDigits(normalCount, language)}টি মান স্বাভাবিক সীমায়`
-          : `${normalCount} within normal range`,
+          ? `${formatDigits(normalCount, language)}টি মান প্রদত্ত সীমার মধ্যে`
+          : `${normalCount} within reported interval`,
       tone: 'good',
     });
   }
@@ -750,8 +761,8 @@ export function buildReportAnalysisSummary(
     highlights.push({
       label:
         language === 'bn'
-          ? `${formatDigits(attentionFields.length, language)}টি মানে নজর দেওয়া ভালো`
-          : `${attentionFields.length} worth reviewing`,
+          ? `${formatDigits(attentionFields.length, language)}টি মান প্রদত্ত সীমার বাইরে`
+          : `${attentionFields.length} outside reported interval`,
       tone: 'warn',
     });
   }
@@ -759,8 +770,8 @@ export function buildReportAnalysisSummary(
     highlights.push({
       label:
         language === 'bn'
-          ? `${formatDigits(infoCount, language)}টি তথ্যসূচক পরিমাপ`
-          : `${infoCount} recorded measure(s)`,
+          ? `${formatDigits(infoCount, language)}টি তুলনা করা যায়নি`
+          : `${infoCount} unable to compare`,
       tone: 'info',
     });
   }
@@ -769,21 +780,31 @@ export function buildReportAnalysisSummary(
   if (analyzedFields.length === 0) {
     executiveSummary =
       language === 'bn'
-        ? 'এই নথি থেকে এখনো কোনো পরীক্ষার মান নিষ্কাশন হয়নি। "সংশোধন" বাটনে ট্যাপ করে মান যোগ করলে বিস্তারিত ব্যাখ্যা ও রেফারেন্স রেঞ্জ তুলনা দেখতে পাবেন।'
-        : 'No structured lab values have been extracted yet. Tap "Edit" to enter values manually and unlock detailed reference-range explanations.';
+        ? 'এই নথি থেকে এখনো কোনো পরীক্ষার মান নিষ্কাশন হয়নি। "সংশোধন" বাটনে ট্যাপ করে মান যোগ করলে প্রদত্ত রেফারেন্স সীমার সাথে তুলনা দেখতে পাবেন।'
+        : 'No structured lab values have been extracted yet. Tap "Edit" to enter values manually and compare against reported reference intervals.';
+  } else if (attentionFields.length === 0 && infoCount > 0 && normalCount === 0) {
+    executiveSummary =
+      language === 'bn'
+        ? `এই ${formatLocalizedDocumentType(report.documentType, language)}-এর নথিভুক্ত ${formatDigits(infoCount, language)}টি মানের জন্য একক ও সুস্পষ্ট রেফারেন্স সীমা না থাকায় স্বয়ংক্রিয়ভাবে সীমার মধ্যে আছে কিনা তা তুলনা করা যায়নি। মূল্যায়নের জন্য অনুগ্রহ করে নিবন্ধিত চিকিৎসকের সাথে পরামর্শ করুন।`
+        : `All ${infoCount} recorded entry/entries in this ${formatLocalizedDocumentType(report.documentType, language)} lack an unambiguous reported reference interval or numeric reading and could not be automatically compared. Please review them with a qualified clinician.`;
+  } else if (attentionFields.length === 0 && infoCount > 0) {
+    executiveSummary =
+      language === 'bn'
+        ? `এই ${formatLocalizedDocumentType(report.documentType, language)}-এ ${formatDigits(normalCount, language)}টি মান প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে এবং ${formatDigits(infoCount, language)}টি মান সুস্পষ্ট সীমার অভাবে তুলনা করা যায়নি। সম্পূর্ণ মূল্যায়নের জন্য নিবন্ধিত চিকিৎসকের পরামর্শ নিন।`
+        : `In this ${formatLocalizedDocumentType(report.documentType, language)}, ${normalCount} measurement(s) fall within their reported intervals, while ${infoCount} entry/entries could not be automatically compared due to missing or non-comparable intervals. Review the full report with a qualified clinician.`;
   } else if (attentionFields.length === 0) {
     executiveSummary =
       language === 'bn'
-        ? `এই ${formatLocalizedDocumentType(report.documentType, language)}-এর পরিমাপকৃত সব (${formatDigits(analyzedFields.length, language)}টি) মানই প্রদত্ত স্বাভাবিক রেফারেন্স সীমার মধ্যে রয়েছে অথবা তথ্যসূচক হিসেবে লিপিবদ্ধ হয়েছে। নিয়মিত স্বাস্থ্যকর জীবনযাপন বজায় রাখুন এবং প্রয়োজনে চিকিৎসকের পরামর্শ নিন।`
-        : `All ${analyzedFields.length} recorded parameters in this ${formatLocalizedDocumentType(report.documentType, language)} fall within standard reference ranges or are logged as baseline observations. Maintain routine follow-ups with your clinician.`;
+        ? `এই ${formatLocalizedDocumentType(report.documentType, language)}-এর পরিমাপকৃত সব (${formatDigits(normalCount, language)}টি) মান প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে। এটি কোনো রোগ নির্ণয় নয় — নিয়মিত স্বাস্থ্য ফলো-আপে চিকিৎসকের সাথে মিলিয়ে দেখুন।`
+        : `All ${normalCount} compared parameter(s) in this ${formatLocalizedDocumentType(report.documentType, language)} fall within the reported reference intervals. This summary is informational only — review routinely with a qualified clinician.`;
   } else {
     const names = attentionFields
       .map((f) => f.displayName.replace(/\s*\([^)]*\)/g, '').trim())
       .join(', ');
     executiveSummary =
       language === 'bn'
-        ? `মোট ${formatDigits(analyzedFields.length, language)}টি পরীক্ষার মধ্যে ${formatDigits(normalCount, language)}টি স্বাভাবিক সীমায় রয়েছে এবং ${formatDigits(attentionFields.length, language)}টি মান (${names}) রেফারেন্স সীমার সামান্য বাইরে থাকায় পরবর্তী সাক্ষাতে চিকিৎসকের সাথে আলোচনা করা ভালো।`
-        : `Out of ${analyzedFields.length} parameters, ${normalCount} are within normal range and ${attentionFields.length} (${names}) fall slightly outside standard reference ranges — worth reviewing with your doctor at your next visit.`;
+        ? `মোট ${formatDigits(analyzedFields.length, language)}টি পরীক্ষার মধ্যে ${formatDigits(normalCount, language)}টি প্রদত্ত সীমার মধ্যে রয়েছে${infoCount > 0 ? `, ${formatDigits(infoCount, language)}টি তুলনা করা যায়নি` : ''} এবং ${formatDigits(attentionFields.length, language)}টি মান (${names}) প্রদত্ত রেফারেন্স সীমার বাইরে রয়েছে — পরবর্তী সাক্ষাতে নিবন্ধিত চিকিৎসকের সাথে পর্যালোচনা করুন।`
+        : `Out of ${analyzedFields.length} parameters, ${normalCount} are within the reported interval${infoCount > 0 ? `, ${infoCount} could not be compared` : ''}, and ${attentionFields.length} (${names}) fall outside the reported reference interval — please review with a qualified clinician.`;
   }
 
   return {
@@ -828,8 +849,6 @@ export function createSampleReportSheetSvg(report: MedicalReport, language: Lang
 
   const badgeColors: Record<FieldRangeStatus, { bg: string; text: string; border: string }> = {
     normal: { bg: '#E6F4EC', text: '#0B6342', border: '#B7DFC7' },
-    borderline_low: { bg: '#FFF4E0', text: '#8A5300', border: '#F0D095' },
-    borderline_high: { bg: '#FFF4E0', text: '#8A5300', border: '#F0D095' },
     outside_range: { bg: '#FCEAE8', text: '#A22620', border: '#F0BCB8' },
     info: { bg: '#EAF1F8', text: '#1D4E7A', border: '#C2D5E8' },
   };

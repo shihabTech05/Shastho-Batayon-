@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Bell,
   BellOff,
@@ -43,7 +43,7 @@ export function ModuleDetailView() {
     language,
     activeModuleId,
     activeCaregiverTarget,
-    setActiveCaregiverTarget,
+    selectModulePerson,
     goBack,
     moduleState,
     setModuleState,
@@ -70,6 +70,10 @@ export function ModuleDetailView() {
       : 'self';
   const [selectedCaregiverId, setSelectedCaregiverId] = useState<string>(preferredCaregiverId);
 
+  useEffect(() => {
+    setSelectedCaregiverId(preferredCaregiverId);
+  }, [moduleId, preferredCaregiverId]);
+
   const effectiveFemalePersonId =
     selectedCaregiverId === 'self' && !isMaleUser
       ? 'self'
@@ -84,13 +88,16 @@ export function ModuleDetailView() {
 
   const handleSelectCaregiverPerson = (personId: string) => {
     setSelectedCaregiverId(personId);
-    setActiveCaregiverTarget(personId !== 'self' ? { moduleId, personId } : null);
+    selectModulePerson(moduleId, personId);
   };
 
   const selectedVacPersonId =
-    moduleState.vaccination.targetPersonId &&
-    (moduleState.vaccination.targetPersonId === 'self' ||
-      dependents.some((d) => d.id === moduleState.vaccination.targetPersonId))
+    activeCaregiverTarget?.moduleId === 'MOD-01' &&
+    dependents.some((d) => d.id === activeCaregiverTarget.personId)
+      ? activeCaregiverTarget.personId
+      : moduleState.vaccination.targetPersonId &&
+        (moduleState.vaccination.targetPersonId === 'self' ||
+          dependents.some((d) => d.id === moduleState.vaccination.targetPersonId))
       ? moduleState.vaccination.targetPersonId
       : 'self';
 
@@ -99,8 +106,21 @@ export function ModuleDetailView() {
       ? user?.name || (language === 'bn' ? 'নিজের' : 'Self')
       : dependents.find((d) => d.id === selectedVacPersonId)?.name || selectedVacPersonId;
 
-  const personReminderKey = moduleId === 'MOD-01' ? `MOD-01:${selectedVacPersonId}` : null;
-  const reminder = getPersonReminderSetting(moduleState, moduleId, selectedVacPersonId, language);
+  const activeReminderPersonId =
+    moduleId === 'MOD-01'
+      ? selectedVacPersonId
+      : moduleId === 'MOD-02' || moduleId === 'MOD-04' || moduleId === 'MOD-05'
+      ? effectiveFemalePersonId || 'self'
+      : 'self';
+  const activeReminderPersonName =
+    activeReminderPersonId === 'self'
+      ? user?.name || (language === 'bn' ? 'নিজের' : 'Self')
+      : dependents.find((d) => d.id === activeReminderPersonId)?.name || activeReminderPersonId;
+  const personReminderKey =
+    activeReminderPersonId !== 'self' || moduleId === 'MOD-01'
+      ? `${moduleId}:${activeReminderPersonId}`
+      : null;
+  const reminder = getPersonReminderSetting(moduleState, moduleId, activeReminderPersonId, language);
   const [reminderSheetOpen, setReminderSheetOpen] = useState(false);
 
   // MOD-05 Delivery plan editor sheet + delivery completion
@@ -111,6 +131,18 @@ export function ModuleDetailView() {
     () => moduleState.delivery.deliveredDate || localTodayIso()
   );
   const [deliveryDateError, setDeliveryDateError] = useState('');
+
+  const activeDeliveryPersonId =
+    moduleId === 'MOD-05' ? effectiveFemalePersonId || (isMaleUser ? '' : 'self') : 'self';
+  const activeDeliveryStoredDate = activeDeliveryPersonId
+    ? getDeliveryDataForPerson(moduleState, activeDeliveryPersonId).deliveredDate || ''
+    : '';
+  useEffect(() => {
+    if (moduleId === 'MOD-05') {
+      setDeliveryDateInput(activeDeliveryStoredDate || localTodayIso());
+      setDeliveryDateError('');
+    }
+  }, [moduleId, activeDeliveryPersonId, activeDeliveryStoredDate]);
 
   // MOD-06 Child measurement & profile editor sheets
   const [measureSheetOpen, setMeasureSheetOpen] = useState(false);
@@ -148,7 +180,7 @@ export function ModuleDetailView() {
   const updateReminder = (patch: Partial<ReminderSetting>) => {
     setModuleState((prev) => {
       if (personReminderKey) {
-        const base = getPersonReminderSetting(prev, moduleId, selectedVacPersonId, language);
+        const base = getPersonReminderSetting(prev, moduleId, activeReminderPersonId, language);
         return {
           ...prev,
           personReminders: {
@@ -156,7 +188,7 @@ export function ModuleDetailView() {
             [personReminderKey]: { ...base, ...patch },
           },
           reminders:
-            selectedVacPersonId === 'self'
+            activeReminderPersonId === 'self'
               ? { ...prev.reminders, [moduleId]: { ...prev.reminders[moduleId], ...patch } }
               : prev.reminders,
         };
@@ -170,11 +202,12 @@ export function ModuleDetailView() {
       };
     });
     markQueue('রিমাইন্ডার পছন্দ পরিবর্তন', 'Reminder settings updated', {
+      personId: activeReminderPersonId !== 'self' ? activeReminderPersonId : undefined,
       fieldKey: 'other',
       localPayload: {
         action: 'reminder_update',
         moduleId,
-        personId: moduleId === 'MOD-01' ? selectedVacPersonId : 'self',
+        personId: activeReminderPersonId,
         patch,
       },
     });
@@ -287,6 +320,7 @@ export function ModuleDetailView() {
                 dob: v === 'self' ? user?.dob || prev.vaccination.dob : chosenDep?.dob || '',
               },
             }));
+            selectModulePerson('MOD-01', v);
           }}
           onToggleDone={(entry) => {
             const today = localTodayIso();
@@ -876,6 +910,8 @@ export function ModuleDetailView() {
                         setModuleState((prev) => {
                           const current = getDeliveryDataForPerson(prev, deliveryPersonId);
                           const nextDelivery = { ...current, deliveredDate: selected };
+                          const curMod4Rem = getPersonReminderSetting(prev, 'MOD-04', deliveryPersonId, language);
+                          const curMod5Rem = getPersonReminderSetting(prev, 'MOD-05', deliveryPersonId, language);
                           return {
                             ...prev,
                             setupDone: { ...prev.setupDone, 'MOD-05': true },
@@ -884,6 +920,11 @@ export function ModuleDetailView() {
                               deliveryPersonId !== 'self'
                                 ? { ...(prev.deliveryByPerson || {}), [deliveryPersonId]: nextDelivery }
                                 : prev.deliveryByPerson,
+                            personReminders: {
+                              ...(prev.personReminders || {}),
+                              [`MOD-04:${deliveryPersonId}`]: { ...curMod4Rem, enabled: false },
+                              [`MOD-05:${deliveryPersonId}`]: { ...curMod5Rem, enabled: false },
+                            },
                             reminders:
                               deliveryPersonId === 'self'
                                 ? {
@@ -1289,10 +1330,10 @@ export function ModuleDetailView() {
         open={reminderSheetOpen}
         onClose={() => setReminderSheetOpen(false)}
         title={
-          moduleId === 'MOD-01'
+          activeReminderPersonId !== 'self' || moduleId === 'MOD-01'
             ? language === 'bn'
-              ? `রিমাইন্ডার · ${selectedVacPersonName}`
-              : `Reminders · ${selectedVacPersonName}`
+              ? `রিমাইন্ডার · ${activeReminderPersonName}`
+              : `Reminders · ${activeReminderPersonName}`
             : language === 'bn'
             ? 'রিমাইন্ডার সেটিংস'
             : 'Reminder Settings'
@@ -1324,7 +1365,9 @@ export function ModuleDetailView() {
               </div>
               <div className="text-xs text-[#52555A]">
                 {pickText(meta.title, language)}
-                {moduleId === 'MOD-01' ? ` · ${selectedVacPersonName}` : ''}
+                {activeReminderPersonId !== 'self' || moduleId === 'MOD-01'
+                  ? ` · ${activeReminderPersonName}`
+                  : ''}
               </div>
             </div>
           </div>
@@ -1334,10 +1377,14 @@ export function ModuleDetailView() {
               checked={reminder.enabled}
               onChange={(enabled) => updateReminder({ enabled })}
               label={
-                moduleId === 'MOD-01'
+                activeReminderPersonId !== 'self'
                   ? language === 'bn'
-                    ? `${selectedVacPersonName}-এর টিকার রিমাইন্ডার`
-                    : `Vaccination alerts for ${selectedVacPersonName}`
+                    ? `${activeReminderPersonName}-এর জন্য রিমাইন্ডার চালু রাখুন`
+                    : `Enable reminders for ${activeReminderPersonName}`
+                  : moduleId === 'MOD-01'
+                  ? language === 'bn'
+                    ? `${activeReminderPersonName}-এর টিকার রিমাইন্ডার`
+                    : `Vaccination alerts for ${activeReminderPersonName}`
                   : language === 'bn'
                   ? 'এই মডিউলের রিমাইন্ডার চালু রাখুন'
                   : 'Enable reminders for this module'
