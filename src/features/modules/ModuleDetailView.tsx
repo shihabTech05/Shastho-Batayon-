@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   AlertTriangle,
   Bell,
+  BellOff,
   Calendar,
   Check,
   CheckCircle2,
@@ -22,6 +23,7 @@ import {
 } from '../../components/ui/Primitives';
 import { ModulePersonBar } from '../../components/ui/ModulePersonBar';
 import { PeriodTrackerView } from '../../components/ui/PeriodTrackerView';
+import { VaccinationTrackerView } from '../../components/ui/VaccinationTrackerView';
 import { useApp } from '../../context/AppContext';
 import { DAILY_HEALTH_TIPS, MODULE_META } from '../../data/fixtures';
 import { isValidRealDateIso, localTodayIso } from '../../lib/dates';
@@ -53,6 +55,7 @@ export function ModuleDetailView() {
     user,
     dependents,
     setDependents,
+    navigateTo,
   } = useApp();
 
   const moduleId: ModuleId = activeModuleId || 'MOD-01';
@@ -99,15 +102,7 @@ export function ModuleDetailView() {
 
   const personReminderKey = moduleId === 'MOD-01' ? `MOD-01:${selectedVacPersonId}` : null;
   const reminder = getPersonReminderSetting(moduleState, moduleId, selectedVacPersonId, language);
-
-  // MOD-01 Vaccination editor sheet
-  const [vacSheetOpen, setVacSheetOpen] = useState(false);
-  const [newVacName, setNewVacName] = useState('');
-  const [newVacDate, setNewVacDate] = useState('');
-  const [initialVacName, setInitialVacName] = useState('');
-  const [initialVacDate, setInitialVacDate] = useState('');
-  const [vacError, setVacError] = useState('');
-  const [editingVacId, setEditingVacId] = useState<string | null>(null);
+  const [reminderSheetOpen, setReminderSheetOpen] = useState(false);
 
   // MOD-04 Pregnancy EDD & appointment editor sheets
   const [pregEditOpen, setPregEditOpen] = useState(false);
@@ -236,421 +231,235 @@ export function ModuleDetailView() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5">
       <PageHeader
         title={pickText(meta.title, language)}
         subtitle={pickText(meta.desc, language)}
         onBack={goBack}
+        action={
+          <button
+            type="button"
+            onClick={() => setReminderSheetOpen(true)}
+            aria-label={
+              language === 'bn'
+                ? reminder.enabled
+                  ? 'রিমাইন্ডার সেটিংস (চালু)'
+                  : 'রিমাইন্ডার সেটিংস (বন্ধ)'
+                : reminder.enabled
+                ? 'Reminder settings (On)'
+                : 'Reminder settings (Off)'
+            }
+            title={language === 'bn' ? 'রিমাইন্ডার সেটিংস' : 'Reminder settings'}
+            className={`relative inline-flex h-11 w-11 items-center justify-center rounded-xl border transition-all active:scale-95 cursor-pointer ${
+              reminder.enabled
+                ? 'border-[#B9DFDC] bg-[#E6F4F3] text-[#064E7B] hover:bg-[#D5ECE9]'
+                : 'border-[#DDD8DF] bg-[#F5F7FB] text-[#666A70] hover:bg-[#EAECEF]'
+            }`}
+          >
+            {reminder.enabled ? (
+              <Bell className="h-5 w-5" strokeWidth={2.2} />
+            ) : (
+              <BellOff className="h-5 w-5" strokeWidth={2} />
+            )}
+            <span
+              className={`absolute top-2 right-2 h-2 w-2 rounded-full border border-white ${
+                reminder.enabled ? 'bg-[#0E7C7B]' : 'bg-[#94A3B8]'
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+        }
       />
 
       {/* MOD-01: Vaccination Alerts */}
-      {moduleId === 'MOD-01' && (() => {
-        const personEntries = moduleState.vaccination.entries.filter((entry) =>
-          selectedVacPersonId === 'self'
-            ? entry.personId === 'self' || (user?.id && entry.personId === user.id)
-            : entry.personId === selectedVacPersonId
-        );
-        const vacPersonOptions = [
-          {
-            value: 'self',
-            label: `${user?.name || (language === 'bn' ? 'নিজের' : 'Self')} (${language === 'bn' ? 'নিজের' : 'Self'})`,
-          },
-          ...dependents.map((d) => ({
-            value: d.id,
-            label: `${d.name} (${formatRelationship(d.relationship, language)})`,
-          })),
-        ];
-
-        return (
-          <div className="space-y-4">
-            <Card className="p-4 sm:p-5 space-y-3">
-              <Select
-                id="mod01-person-select"
-                label={language === 'bn' ? 'কার টিকার তালিকা দেখছেন / যোগ করছেন?' : 'Selected person for vaccination'}
-                value={selectedVacPersonId}
-                onChange={(v) => {
-                  const chosenDep = dependents.find((d) => d.id === v);
-                  setEditingVacId(null);
-                  setNewVacName('');
-                  setNewVacDate('');
-                  setVacError('');
-                  setModuleState((prev) => ({
-                    ...prev,
-                    vaccination: {
-                      ...prev.vaccination,
-                      targetPersonId: v,
-                      dob: v === 'self' ? user?.dob || prev.vaccination.dob : chosenDep?.dob || '',
-                    },
-                  }));
-                }}
-                options={vacPersonOptions}
-              />
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E0DDE3] pt-3">
-                <h2 className="text-base font-bold text-[#1F1F1F]">
-                  {language === 'bn'
-                    ? `${selectedVacPersonName} — টিকার সময়সূচি ও অবস্থা`
-                    : `${selectedVacPersonName} — Vaccination Schedule`}
-                </h2>
-                <span className="text-xs text-[#52555A]">
-                  {language === 'bn' ? 'হালনাগাদ:' : 'Updated:'} {formatDate(moduleState.vaccination.lastUpdated, language)}
-                </span>
-              </div>
-
-              {personEntries.length === 0 ? (
-                <p className="text-sm text-[#52555A]">
-                  {language === 'bn'
-                    ? `${selectedVacPersonName}-এর জন্য এখনও কোনো টিকা যোগ করা হয়নি।`
-                    : `No vaccinations logged yet for ${selectedVacPersonName}.`}
-                </p>
-              ) : (
-                <div className="divide-y divide-[#E0DDE3]">
-                  {personEntries.map((entry) => (
-                    <div key={entry.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                      <div className="min-w-0">
-                        <div className="font-bold text-sm text-[#1F1F1F]">
-                          {pickText(entry.vaccineName, language)}
-                        </div>
-                        <div className="text-xs text-[#52555A]">
-                          {formatDate(entry.dueDate, language)} · {pickText(entry.source, language)}
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`text-xs font-bold ${
-                            entry.status === 'completed'
-                              ? 'text-[#064E7B]'
-                              : entry.status === 'missed'
-                              ? 'text-[#9B2C27]'
-                              : 'text-[#274978]'
-                          }`}
-                        >
-                          {entry.status === 'completed'
-                            ? language === 'bn' ? 'সম্পন্ন' : 'Done'
-                            : entry.status === 'missed'
-                            ? language === 'bn' ? 'মিসড' : 'Missed'
-                            : language === 'bn' ? 'আসন্ন' : 'Upcoming'}
-                        </span>
-                        <Button
-                          variant={entry.status === 'completed' ? 'secondary' : 'soft'}
-                          size="sm"
-                          onClick={() => {
-                            const today = localTodayIso();
-                            const togglingToDone = entry.status !== 'completed';
-                            let stoppedReminder = false;
-                            setModuleState((prev) => {
-                              const nextEntries = prev.vaccination.entries.map((e) =>
-                                e.id === entry.id
-                                  ? {
-                                      ...e,
-                                      status: e.status === 'completed' ? ('upcoming' as const) : ('completed' as const),
-                                      completedDate: e.status === 'completed' ? undefined : today,
-                                    }
-                                  : e
-                              );
-                              const personAfter = nextEntries.filter((e) =>
-                                selectedVacPersonId === 'self'
-                                  ? e.personId === 'self' || (user?.id && e.personId === user.id)
-                                  : e.personId === selectedVacPersonId
-                              );
-                              const allDone =
-                                togglingToDone &&
-                                personAfter.length > 0 &&
-                                personAfter.every((e) => e.status === 'completed');
-                              const curRem = getPersonReminderSetting(prev, 'MOD-01', selectedVacPersonId, language);
-                              if (allDone && curRem.enabled) {
-                                stoppedReminder = true;
-                              }
-                              const nextPersonReminders = {
-                                ...(prev.personReminders || {}),
-                                ...(allDone && personReminderKey
-                                  ? { [personReminderKey]: { ...curRem, enabled: false } }
-                                  : {}),
-                              };
-                              return {
-                                ...prev,
-                                personReminders: nextPersonReminders,
-                                reminders:
-                                  allDone && selectedVacPersonId === 'self'
-                                    ? {
-                                        ...prev.reminders,
-                                        'MOD-01': { ...prev.reminders['MOD-01'], enabled: false },
-                                      }
-                                    : prev.reminders,
-                                vaccination: {
-                                  ...prev.vaccination,
-                                  lastUpdated: today,
-                                  entries: nextEntries,
-                                },
-                              };
-                            });
-                            if (stoppedReminder) {
-                              showToast(
-                                language === 'bn'
-                                  ? `${selectedVacPersonName}-এর সব টিকা সম্পন্ন — রিমাইন্ডার স্বয়ংক্রিয়ভাবে বন্ধ হয়েছে`
-                                  : `All vaccinations completed for ${selectedVacPersonName} — reminders stopped automatically`,
-                                'info'
-                              );
-                            }
-                            markQueue('টিকা রেকর্ড হালনাগাদ', 'Vaccination record updated', {
-                              localPayload: {
-                                action: 'vaccine_toggle',
-                                entryId: entry.id,
-                                personId: selectedVacPersonId,
-                                status: togglingToDone ? 'completed' : 'upcoming',
-                                completedDate: togglingToDone ? today : null,
-                                ...(togglingToDone ? {} : { clearedFields: ['completedDate'] }),
-                              },
-                            });
-                          }}
-                        >
-                          <Check className="h-4 w-4" />
-                          <span>
-                            {entry.status === 'completed'
-                              ? language === 'bn' ? 'পূর্বাবস্থা' : 'Undo'
-                              : language === 'bn' ? 'সম্পন্ন করুন' : 'Mark done'}
-                          </span>
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => {
-                            const name = pickText(entry.vaccineName, language);
-                            setEditingVacId(entry.id);
-                            setNewVacName(name);
-                            setNewVacDate(entry.dueDate);
-                            setInitialVacName(name);
-                            setInitialVacDate(entry.dueDate);
-                            setVacError('');
-                            setVacSheetOpen(true);
-                          }}
-                        >
-                          {language === 'bn' ? 'সম্পাদনা' : 'Edit'}
-                        </Button>
-                        <button
-                          type="button"
-                          aria-label={language === 'bn' ? 'টিকা রেকর্ড মুছুন' : 'Delete vaccine entry'}
-                          onClick={() => {
-                            if (editingVacId === entry.id) {
-                              setEditingVacId(null);
-                              setNewVacName('');
-                              setNewVacDate('');
-                            }
-                            setModuleState((prev) => ({
-                              ...prev,
-                              vaccination: {
-                                ...prev.vaccination,
-                                lastUpdated: localTodayIso(),
-                                entries: prev.vaccination.entries.filter((e) => e.id !== entry.id),
-                              },
-                            }));
-                            markQueue('টিকা রেকর্ড মোছা হয়েছে', 'Vaccination entry removed', {
-                              localPayload: {
-                                action: 'vaccine_delete',
-                                entryId: entry.id,
-                                personId: selectedVacPersonId,
-                              },
-                            });
-                          }}
-                          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#E8C2B9] text-[#9B2C27] hover:bg-[#F8EAE6] cursor-pointer"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <Button
-                  fullWidth
-                  onClick={() => {
-                    setEditingVacId(null);
-                    setNewVacName('');
-                    setNewVacDate('');
-                    setInitialVacName('');
-                    setInitialVacDate('');
-                    setVacError('');
-                    setVacSheetOpen(true);
-                  }}
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>{language === 'bn' ? 'টিকা যোগ করুন' : 'Add vaccine'}</span>
-                </Button>
-                <Button
-                  variant="secondary"
-                  fullWidth
-                  onClick={() => openSearchWith('hospital', 'টিকা')}
-                >
-                  <Search className="h-4 w-4" />
-                  <span>{language === 'bn' ? 'সরকারি টিকাদান কেন্দ্র খুঁজুন' : 'Find vaccination centres'}</span>
-                </Button>
-              </div>
-            </Card>
-
-            <BottomSheet
-              open={vacSheetOpen}
-              onClose={() => {
-                setVacSheetOpen(false);
-                setEditingVacId(null);
-                setVacError('');
-              }}
-              title={
-                editingVacId
-                  ? language === 'bn'
-                    ? 'টিকা সম্পাদনা করুন'
-                    : 'Edit vaccine entry'
-                  : language === 'bn'
-                  ? 'নতুন টিকা যোগ করুন'
-                  : 'Add vaccine entry'
+      {moduleId === 'MOD-01' && (
+        <VaccinationTrackerView
+          language={language}
+          user={user}
+          dependents={dependents}
+          selectedPersonId={selectedVacPersonId}
+          selectedPersonName={selectedVacPersonName}
+          selectedPersonDob={
+            selectedVacPersonId === 'self'
+              ? user?.dob || moduleState.vaccination.dob
+              : dependents.find((d) => d.id === selectedVacPersonId)?.dob
+          }
+          lastUpdated={moduleState.vaccination.lastUpdated}
+          entries={moduleState.vaccination.entries}
+          onSelectPerson={(v) => {
+            const chosenDep = dependents.find((d) => d.id === v);
+            setModuleState((prev) => ({
+              ...prev,
+              vaccination: {
+                ...prev.vaccination,
+                targetPersonId: v,
+                dob: v === 'self' ? user?.dob || prev.vaccination.dob : chosenDep?.dob || '',
+              },
+            }));
+          }}
+          onToggleDone={(entry) => {
+            const today = localTodayIso();
+            const togglingToDone = entry.status !== 'completed';
+            let stoppedReminder = false;
+            setModuleState((prev) => {
+              const nextEntries = prev.vaccination.entries.map((e) =>
+                e.id === entry.id
+                  ? {
+                      ...e,
+                      status: e.status === 'completed' ? ('upcoming' as const) : ('completed' as const),
+                      completedDate: e.status === 'completed' ? undefined : today,
+                    }
+                  : e
+              );
+              const personAfter = nextEntries.filter((e) =>
+                selectedVacPersonId === 'self'
+                  ? e.personId === 'self' || (user?.id && e.personId === user.id)
+                  : e.personId === selectedVacPersonId
+              );
+              const allDone =
+                togglingToDone &&
+                personAfter.length > 0 &&
+                personAfter.every((e) => e.status === 'completed');
+              const curRem = getPersonReminderSetting(prev, 'MOD-01', selectedVacPersonId, language);
+              if (allDone && curRem.enabled) {
+                stoppedReminder = true;
               }
-              footer={(() => {
-                const validVac = Boolean(newVacName.trim()) && isValidRealDateIso(newVacDate);
-                const dirtyVac = editingVacId
-                  ? newVacName.trim() !== initialVacName.trim() || newVacDate !== initialVacDate
-                  : true;
-                return (
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <Button
-                      variant="secondary"
-                      fullWidth
-                      onClick={() => {
-                        setVacSheetOpen(false);
-                        setEditingVacId(null);
-                        setVacError('');
-                      }}
-                    >
-                      {t('cancel', language)}
-                    </Button>
-                    <Button
-                      fullWidth
-                      disabled={!validVac || !dirtyVac}
-                      onClick={() => {
-                        if (!newVacName.trim() || !isValidRealDateIso(newVacDate)) {
-                          setVacError(
-                            language === 'bn'
-                              ? 'টিকার নাম এবং সঠিক তারিখ দিন।'
-                              : 'Enter a vaccine name and valid date.'
-                          );
-                          return;
-                        }
-                        const today = localTodayIso();
-                        if (editingVacId) {
-                          setModuleState((prev) => ({
-                            ...prev,
-                            setupDone: { ...prev.setupDone, 'MOD-01': true },
-                            vaccination: {
-                              ...prev.vaccination,
-                              lastUpdated: today,
-                              entries: prev.vaccination.entries.map((e) =>
-                                e.id === editingVacId
-                                  ? {
-                                      ...e,
-                                      vaccineName: { bn: newVacName.trim(), en: newVacName.trim() },
-                                      dueDate: newVacDate,
-                                    }
-                                  : e
-                              ),
-                            },
-                          }));
-                          setVacSheetOpen(false);
-                          setEditingVacId(null);
-                          setNewVacName('');
-                          setNewVacDate('');
-                          setVacError('');
-                          markQueue('টিকা রেকর্ড সংশোধন', 'Updated vaccination entry', {
-                            localPayload: {
-                              action: 'vaccine_edit',
-                              entryId: editingVacId,
-                              personId: selectedVacPersonId,
-                              vaccineName: newVacName.trim(),
-                              dueDate: newVacDate,
-                            },
-                          });
-                          showToast(
-                            language === 'bn' ? 'টিকার তথ্য হালনাগাদ হয়েছে' : 'Vaccine entry updated',
-                            'success'
-                          );
-                          return;
-                        }
-                        const newEntryId = `vac-${Date.now()}`;
-                        setModuleState((prev) => ({
-                          ...prev,
-                          setupDone: { ...prev.setupDone, 'MOD-01': true },
-                          vaccination: {
-                            ...prev.vaccination,
-                            lastUpdated: today,
-                            entries: [
-                              ...prev.vaccination.entries,
-                              {
-                                id: newEntryId,
-                                personId: selectedVacPersonId,
-                                vaccineName: { bn: newVacName.trim(), en: newVacName.trim() },
-                                dueDate: newVacDate,
-                                status: 'upcoming',
-                                source: { bn: 'ব্যবহারকারী সংযোজিত', en: 'User logged' },
-                              },
-                            ],
-                          },
-                        }));
-                        setVacSheetOpen(false);
-                        setNewVacName('');
-                        setNewVacDate('');
-                        setVacError('');
-                        markQueue('নতুন টিকা সংযুক্ত', 'Added vaccination entry', {
-                          localPayload: {
-                            action: 'vaccine_add',
-                            entryId: newEntryId,
-                            personId: selectedVacPersonId,
-                            vaccineName: newVacName.trim(),
-                            dueDate: newVacDate,
-                            status: 'upcoming',
-                          },
-                        });
-                        showToast(
-                          language === 'bn'
-                            ? `${selectedVacPersonName}-এর টিকার তথ্য যোগ হয়েছে`
-                            : `Vaccine entry added for ${selectedVacPersonName}`,
-                          'success'
-                        );
-                      }}
-                    >
-                      {editingVacId ? t('save', language) : language === 'bn' ? 'যোগ করুন' : 'Add entry'}
-                    </Button>
-                  </div>
-                );
-              })()}
-            >
-              <div className="space-y-3.5">
-                <p className="text-xs font-semibold text-[#52555A]">
-                  {language === 'bn'
-                    ? `ব্যক্তি: ${selectedVacPersonName}`
-                    : `Person: ${selectedVacPersonName}`}
-                </p>
-                <Input
-                  label={language === 'bn' ? 'টিকার নাম' : 'Vaccine name'}
-                  value={newVacName}
-                  onChange={(e) => {
-                    setNewVacName(e.target.value);
-                    setVacError('');
-                  }}
-                  placeholder={language === 'bn' ? 'যেমন: টিটি-৩' : 'e.g. TT Dose 3'}
-                />
-                <Input
-                  label={language === 'bn' ? 'তারিখ' : 'Date'}
-                  type="date"
-                  value={newVacDate}
-                  onChange={(e) => {
-                    setNewVacDate(e.target.value);
-                    setVacError('');
-                  }}
-                />
-                {vacError && <p className="text-xs font-medium text-[#9B2C27]">{vacError}</p>}
-              </div>
-            </BottomSheet>
-          </div>
-        );
-      })()}
+              const nextPersonReminders = {
+                ...(prev.personReminders || {}),
+                ...(allDone && personReminderKey
+                  ? { [personReminderKey]: { ...curRem, enabled: false } }
+                  : {}),
+              };
+              return {
+                ...prev,
+                personReminders: nextPersonReminders,
+                reminders:
+                  allDone && selectedVacPersonId === 'self'
+                    ? {
+                        ...prev.reminders,
+                        'MOD-01': { ...prev.reminders['MOD-01'], enabled: false },
+                      }
+                    : prev.reminders,
+                vaccination: {
+                  ...prev.vaccination,
+                  lastUpdated: today,
+                  entries: nextEntries,
+                },
+              };
+            });
+            if (stoppedReminder) {
+              showToast(
+                language === 'bn'
+                  ? `${selectedVacPersonName}-এর সব টিকা সম্পন্ন — রিমাইন্ডার স্বয়ংক্রিয়ভাবে বন্ধ হয়েছে`
+                  : `All vaccinations completed for ${selectedVacPersonName} — reminders stopped automatically`,
+                'info'
+              );
+            }
+            markQueue('টিকা রেকর্ড হালনাগাদ', 'Vaccination record updated', {
+              localPayload: {
+                action: 'vaccine_toggle',
+                entryId: entry.id,
+                personId: selectedVacPersonId,
+                status: togglingToDone ? 'completed' : 'upcoming',
+                completedDate: togglingToDone ? today : null,
+                ...(togglingToDone ? {} : { clearedFields: ['completedDate'] }),
+              },
+            });
+          }}
+          onAddEntry={(name, dueDate) => {
+            const today = localTodayIso();
+            const newEntryId = `vac-${Date.now()}`;
+            setModuleState((prev) => ({
+              ...prev,
+              setupDone: { ...prev.setupDone, 'MOD-01': true },
+              vaccination: {
+                ...prev.vaccination,
+                lastUpdated: today,
+                entries: [
+                  ...prev.vaccination.entries,
+                  {
+                    id: newEntryId,
+                    personId: selectedVacPersonId,
+                    vaccineName: { bn: name, en: name },
+                    dueDate,
+                    status: 'upcoming',
+                    source: { bn: 'ব্যবহারকারী সংযোজিত', en: 'User logged' },
+                  },
+                ],
+              },
+            }));
+            markQueue('নতুন টিকা সংযুক্ত', 'Added vaccination entry', {
+              localPayload: {
+                action: 'vaccine_add',
+                entryId: newEntryId,
+                personId: selectedVacPersonId,
+                vaccineName: name,
+                dueDate,
+                status: 'upcoming',
+              },
+            });
+            showToast(
+              language === 'bn'
+                ? `${selectedVacPersonName}-এর টিকার তথ্য যোগ হয়েছে`
+                : `Vaccine entry added for ${selectedVacPersonName}`,
+              'success'
+            );
+          }}
+          onEditEntry={(entryId, name, dueDate) => {
+            const today = localTodayIso();
+            setModuleState((prev) => ({
+              ...prev,
+              setupDone: { ...prev.setupDone, 'MOD-01': true },
+              vaccination: {
+                ...prev.vaccination,
+                lastUpdated: today,
+                entries: prev.vaccination.entries.map((e) =>
+                  e.id === entryId
+                    ? {
+                        ...e,
+                        vaccineName: { bn: name, en: name },
+                        dueDate,
+                      }
+                    : e
+                ),
+              },
+            }));
+            markQueue('টিকা রেকর্ড সংশোধন', 'Updated vaccination entry', {
+              localPayload: {
+                action: 'vaccine_edit',
+                entryId,
+                personId: selectedVacPersonId,
+                vaccineName: name,
+                dueDate,
+              },
+            });
+            showToast(
+              language === 'bn' ? 'টিকার তথ্য হালনাগাদ হয়েছে' : 'Vaccine entry updated',
+              'success'
+            );
+          }}
+          onDeleteEntry={(entryId) => {
+            setModuleState((prev) => ({
+              ...prev,
+              vaccination: {
+                ...prev.vaccination,
+                lastUpdated: localTodayIso(),
+                entries: prev.vaccination.entries.filter((e) => e.id !== entryId),
+              },
+            }));
+            markQueue('টিকা রেকর্ড মোছা হয়েছে', 'Vaccination entry removed', {
+              localPayload: {
+                action: 'vaccine_delete',
+                entryId,
+                personId: selectedVacPersonId,
+              },
+            });
+          }}
+          onFindCentres={() => openSearchWith('hospital', 'টিকা')}
+          onOpenFamily={() => navigateTo('family')}
+          showToast={showToast}
+        />
+      )}
 
       {/* MOD-02: Upgraded Period Tracker (Direct for female; Conditional caregiver for male) */}
       {moduleId === 'MOD-02' && (() => {
@@ -1717,57 +1526,116 @@ export function ModuleDetailView() {
         );
       })()}
 
-      {/* Shared Reminder Controls inside every module (NOT-02, without inbox NOT-01) */}
-      <Card className="p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-[#1F1F1F]">
-          <span className="inline-flex items-center gap-2">
-            <Bell className="h-4 w-4 text-[#064E7B]" />
-            <span>
-              {moduleId === 'MOD-01'
-                ? language === 'bn'
-                  ? `রিমাইন্ডার নিয়ন্ত্রণ — ${selectedVacPersonName}`
-                  : `Reminder Controls — ${selectedVacPersonName}`
-                : language === 'bn'
-                ? 'রিমাইন্ডার নিয়ন্ত্রণ'
-                : 'Reminder Controls'}
+      {/* Reminder Controls BottomSheet (NOT-02, accessible from top header Bell icon) */}
+      <BottomSheet
+        open={reminderSheetOpen}
+        onClose={() => setReminderSheetOpen(false)}
+        title={
+          moduleId === 'MOD-01'
+            ? language === 'bn'
+              ? `রিমাইন্ডার · ${selectedVacPersonName}`
+              : `Reminders · ${selectedVacPersonName}`
+            : language === 'bn'
+            ? 'রিমাইন্ডার সেটিংস'
+            : 'Reminder Settings'
+        }
+        footer={
+          <Button fullWidth onClick={() => setReminderSheetOpen(false)}>
+            {language === 'bn' ? 'সম্পন্ন' : 'Done'}
+          </Button>
+        }
+      >
+        <div className="space-y-4">
+          <div className="flex items-center gap-3 rounded-2xl border border-[#DCE6F0] bg-[#F4F9FC] p-3.5">
+            <span
+              className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                reminder.enabled ? 'bg-[#064E7B] text-white' : 'bg-[#E2E8F0] text-[#64748B]'
+              }`}
+            >
+              {reminder.enabled ? <Bell className="h-5 w-5" /> : <BellOff className="h-5 w-5" />}
             </span>
-          </span>
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-[#1F1F1F]">
+                {reminder.enabled
+                  ? language === 'bn'
+                    ? 'রিমাইন্ডার চালু আছে'
+                    : 'Reminders are active'
+                  : language === 'bn'
+                  ? 'রিমাইন্ডার বন্ধ আছে'
+                  : 'Reminders are paused'}
+              </div>
+              <div className="text-xs text-[#52555A]">
+                {pickText(meta.title, language)}
+                {moduleId === 'MOD-01' ? ` · ${selectedVacPersonName}` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-3 rounded-2xl border border-[#E6E3EA] bg-white p-3.5">
+            <ToggleSwitch
+              checked={reminder.enabled}
+              onChange={(enabled) => updateReminder({ enabled })}
+              label={
+                moduleId === 'MOD-01'
+                  ? language === 'bn'
+                    ? `${selectedVacPersonName}-এর টিকার রিমাইন্ডার`
+                    : `Vaccination alerts for ${selectedVacPersonName}`
+                  : language === 'bn'
+                  ? 'এই মডিউলের রিমাইন্ডার চালু রাখুন'
+                  : 'Enable reminders for this module'
+              }
+            />
+            <div className="border-t border-[#F0EDF3] pt-3">
+              <ToggleSwitch
+                checked={reminder.discreet}
+                onChange={(discreet) => updateReminder({ discreet })}
+                label={
+                  language === 'bn'
+                    ? 'গোপনীয় প্রিভিউ (লক স্ক্রিনে তথ্য লুকান)'
+                    : 'Discreet lock-screen preview'
+                }
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-xs font-bold text-[#42464D]">
+              {language === 'bn' ? 'কত ঘন ঘন জানাবো?' : 'Reminder frequency'}
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { id: 'event', bn: 'তারিখের আগে', en: 'Before event' },
+                  { id: 'daily', bn: 'দৈনিক', en: 'Daily' },
+                  { id: 'weekly', bn: 'সাপ্তাহিক', en: 'Weekly' },
+                ] as const
+              ).map((opt) => {
+                const active = reminder.frequency === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => updateReminder({ frequency: opt.id })}
+                    className={`min-h-[42px] rounded-xl border px-2 text-xs font-bold transition-all active:scale-95 cursor-pointer ${
+                      active
+                        ? 'border-[#064E7B] bg-[#064E7B] text-white shadow-xs'
+                        : 'border-[#DCE2E8] bg-white text-[#42464D] hover:bg-[#F5F8FB]'
+                    }`}
+                  >
+                    {language === 'bn' ? opt.bn : opt.en}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <p className="rounded-xl bg-[#F5F9FC] px-3 py-2 text-[11px] leading-relaxed text-[#52555A]">
+            {language === 'bn'
+              ? 'নোট: এই রিমাইন্ডার পছন্দ আপনার এই ডিভাইসে ব্যক্তিগতভাবে সংরক্ষিত থাকে।'
+              : 'Note: Reminder preferences are saved privately on this device.'}
+          </p>
         </div>
-        <ToggleSwitch
-          checked={reminder.enabled}
-          onChange={(enabled) => updateReminder({ enabled })}
-          label={
-            moduleId === 'MOD-01'
-              ? language === 'bn'
-                ? `${selectedVacPersonName}-এর টিকার রিমাইন্ডার চালু রাখুন`
-                : `Enable vaccination reminders for ${selectedVacPersonName}`
-              : language === 'bn'
-              ? 'এই মডিউলের রিমাইন্ডার চালু রাখুন'
-              : 'Enable reminders for this module'
-          }
-        />
-        <ToggleSwitch
-          checked={reminder.discreet}
-          onChange={(discreet) => updateReminder({ discreet })}
-          label={language === 'bn' ? 'গোপনীয় প্রিভিউ (লক স্ক্রিনে সংবেদনশীল তথ্য লুকান)' : 'Discreet notification preview'}
-        />
-        <Select
-          id="rem-freq"
-          label={language === 'bn' ? 'কত ঘন ঘন' : 'Frequency'}
-          value={reminder.frequency}
-          onChange={(v) => updateReminder({ frequency: v as ReminderSetting['frequency'] })}
-          options={[
-            { value: 'event', label: language === 'bn' ? 'নির্ধারিত তারিখের আগে' : 'Before scheduled events' },
-            { value: 'daily', label: language === 'bn' ? 'দৈনিক' : 'Daily' },
-            { value: 'weekly', label: language === 'bn' ? 'সাপ্তাহিক' : 'Weekly' },
-          ]}
-        />
-        <p className="text-[11px] text-[#52555A]">
-          {language === 'bn'
-            ? 'নোট: এই রিমাইন্ডার পছন্দ আপনার এই ডিভাইসে সংরক্ষিত থাকে।'
-            : 'Note: Reminder preferences are saved privately on your device.'}
-        </p>
-      </Card>
+      </BottomSheet>
     </div>
   );
 }

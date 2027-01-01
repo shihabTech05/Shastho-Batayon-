@@ -1,11 +1,16 @@
 import { useState } from 'react';
-import { HeartHandshake, User, UserPlus } from 'lucide-react';
+import { HeartHandshake, UserPlus } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getEligibleCaregiverDependents } from '../../lib/domainLogic';
 import { isValidDobIso } from '../../lib/validation';
 import { formatRelationship, t } from '../../lib/i18n';
 import type { FamilyDependent, ModuleId } from '../../types';
 import { BottomSheet, Button, Card, Input, Select } from './Primitives';
+import {
+  FamilyAvatarSwitcher,
+  relationshipToAvatarVariant,
+  type FamilyAvatarItem,
+} from './FamilyAvatarSwitcher';
 
 interface ModulePersonBarProps {
   moduleId: ModuleId;
@@ -38,8 +43,6 @@ export function ModulePersonBar({
   const [error, setError] = useState('');
 
   const eligible = getEligibleCaregiverDependents(dependents, moduleId);
-  const activeDependent = eligible.find((d) => d.id === selectedPersonId) || null;
-  const isTrackingOther = selectedPersonId !== 'self' && Boolean(activeDependent);
 
   const openAddSheet = () => {
     setName('');
@@ -102,18 +105,26 @@ export function ModulePersonBar({
     );
   };
 
-  const selectOptions = [
+  const avatarItems: FamilyAvatarItem[] = [
     ...(allowSelf
       ? [
           {
-            value: 'self',
-            label: `${user?.name || (language === 'bn' ? 'নিজের' : 'Self')} (${language === 'bn' ? 'নিজের জন্য' : 'Self'})`,
+            id: 'self',
+            name: user?.name || (language === 'bn' ? 'নিজের' : 'Self'),
+            roleLabel: language === 'bn' ? 'নিজের জন্য' : 'Self',
+            variant: relationshipToAvatarVariant(undefined, true),
+            statusDotClass:
+              moduleId === 'MOD-02' ? 'bg-[#D95F5F]' : 'bg-[#0E7C7B]',
           },
         ]
       : []),
     ...eligible.map((d) => ({
-      value: d.id,
-      label: `${d.name} (${formatRelationship(d.relationship, language)})`,
+      id: d.id,
+      name: d.name,
+      roleLabel: formatRelationship(d.relationship, language),
+      variant: relationshipToAvatarVariant(d.relationship, false),
+      statusDotClass:
+        moduleId === 'MOD-02' ? 'bg-[#C46F95]' : 'bg-[#0E7C7B]',
     })),
   ];
 
@@ -156,72 +167,32 @@ export function ModulePersonBar({
           </Button>
         </Card>
       ) : (
-        <div
-          className={`rounded-2xl border px-3.5 py-3 sm:px-4 ${
-            isTrackingOther
-              ? 'border-[#C9DCEC] bg-[#EFF6FB]'
-              : 'border-[#E0DDE3] bg-white'
-          }`}
-        >
-          <div className={`flex items-center justify-between gap-2.5 ${selectOptions.length > 1 ? 'flex-wrap' : 'flex-nowrap'}`}>
-            <div className="flex min-w-0 items-center gap-2">
-              <span
-                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
-                  isTrackingOther
-                    ? 'bg-[#064E7B] text-white'
-                    : 'bg-[#F0F4F8] text-[#064E7B]'
-                }`}
-              >
-                {isTrackingOther ? (
-                  <HeartHandshake className="h-4 w-4" />
-                ) : (
-                  <User className="h-4 w-4" />
-                )}
-              </span>
-              <div className="min-w-0">
-                <div className="text-[11px] font-semibold text-[#52555A]">
-                  {isTrackingOther
-                    ? language === 'bn'
-                      ? 'পরিবারের সদস্যের জন্য ট্র্যাকিং (আলাদা রেকর্ড)'
-                      : 'Tracking for family member (separate record)'
-                    : language === 'bn'
-                    ? 'যার তথ্য দেখছেন'
-                    : 'Tracking profile'}
-                </div>
-                <div className="truncate text-xs font-bold text-[#1F1F1F]">
-                  {isTrackingOther && activeDependent
-                    ? `${activeDependent.name} · ${formatRelationship(activeDependent.relationship, language)}`
-                    : `${user?.name || (language === 'bn' ? 'নিজের' : 'Self')} (${language === 'bn' ? 'নিজের' : 'Self'})`}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {selectOptions.length > 1 && (
-                <div className="min-w-[160px]">
-                  <Select
-                    aria-label={language === 'bn' ? 'ব্যক্তি নির্বাচন করুন' : 'Select person'}
-                    value={selectedPersonId}
-                    onChange={(val) => onSelectPerson(val)}
-                    options={selectOptions}
-                  />
-                </div>
-              )}
-              <Button variant="soft" size="sm" onClick={openAddSheet}>
-                <UserPlus className="h-3.5 w-3.5" />
-                <span>
-                  {defaultRelationship === 'spouse' && user?.sex === 'male'
-                    ? language === 'bn'
-                      ? 'স্ত্রী যুক্ত'
-                      : 'Add wife'
-                    : language === 'bn'
-                    ? 'সদস্য যুক্ত'
-                    : 'Add member'}
-                </span>
-              </Button>
-            </div>
-          </div>
-        </div>
+        <FamilyAvatarSwitcher
+          items={avatarItems}
+          selectedId={selectedPersonId}
+          onSelect={onSelectPerson}
+          onAdd={openAddSheet}
+          addLabel={
+            defaultRelationship === 'spouse' && user?.sex === 'male'
+              ? language === 'bn'
+                ? 'স্ত্রী যুক্ত'
+                : 'Add wife'
+              : language === 'bn'
+              ? 'সদস্য'
+              : 'Add'
+          }
+          addAriaLabel={
+            defaultRelationship === 'spouse' && user?.sex === 'male'
+              ? language === 'bn'
+                ? 'স্ত্রী যুক্ত করুন'
+                : 'Add wife'
+              : language === 'bn'
+              ? 'সদস্য যুক্ত করুন'
+              : 'Add member'
+          }
+          selectId={`person-select-${moduleId}`}
+          selectLabel={language === 'bn' ? 'যার তথ্য দেখছেন' : 'Selected person'}
+        />
       )}
 
       <BottomSheet

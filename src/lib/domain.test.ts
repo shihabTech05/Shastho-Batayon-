@@ -56,7 +56,13 @@ import {
   normalizeBdMobile,
   normalizeOtp,
 } from './validation';
-import type { ChatConversation, FamilyInvitation, ShareSession, SyncQueueItem, UserProfile } from '../types';
+import {
+  buildVaccinationCsv,
+  computeVaccinationStats,
+  formatPersonAgeLabel,
+  getVaccineGuideInfo,
+} from './vaccineGuide';
+import type { ChatConversation, FamilyInvitation, ShareSession, SyncQueueItem, UserProfile, VaccinationEntry } from '../types';
 
 test('BD mobile and Bengali digit validation', () => {
   assert.equal(normalizeBdMobile('+88 ০১৭০০-০০০০০১'), '01700000001');
@@ -1486,3 +1492,91 @@ test('DASH-04 / Caregiver: male self MOD-02 stays blocked while wife/female depe
     'Rajshahi Medical College Hospital'
   );
 });
+
+test('MOD-01: vaccineGuide resolves Bangladesh EPI vaccines, combined 5-in-1 components, and safe generic fallback', () => {
+  const tt = getVaccineGuideInfo({ vaccineName: { bn: 'টিটি ডোজ ১', en: 'TT Dose 1' } });
+  assert.equal(tt.key, 'tt');
+  assert.equal(tt.protectsAgainst.some((d) => d.id === 'tetanus'), true);
+
+  const penta = getVaccineGuideInfo({ vaccineName: { bn: 'পেন্টাভ্যালেন্ট', en: 'Pentavalent (5-in-1)' } });
+  assert.equal(penta.key, 'penta');
+  assert.equal(penta.combinedComponents?.length, 5);
+  assert.equal(penta.protectsAgainst.length, 5);
+
+  assert.equal(getVaccineGuideInfo({ vaccineName: { bn: 'ওরাল পোলিও', en: 'OPV' } }).key, 'polio');
+  assert.equal(getVaccineGuideInfo({ vaccineName: { bn: 'বিসিজি', en: 'BCG' } }).key, 'bcg');
+  assert.equal(getVaccineGuideInfo({ vaccineName: { bn: 'হাম-রুবেলা', en: 'MR' } }).key, 'mr');
+  assert.equal(getVaccineGuideInfo({ vaccineName: { bn: 'মৌসুমি ফ্লু', en: 'Seasonal Flu' } }).key, 'flu');
+
+  const custom = getVaccineGuideInfo({ vaccineName: { bn: 'অজানা টিকা', en: 'Custom Travel Shot' } });
+  assert.equal(custom.key, 'general');
+  assert.equal(custom.protectsAgainst.length >= 1, true);
+});
+
+test('MOD-01: computeVaccinationStats, formatPersonAgeLabel, and buildVaccinationCsv work accurately across timezones', () => {
+  assert.deepEqual(computeVaccinationStats([], '2027-01-01'), {
+    total: 0,
+    completed: 0,
+    upcoming: 0,
+    missed: 0,
+    percent: 0,
+    status: 'empty',
+    nextDue: null,
+    daysUntilNext: null,
+  });
+
+  const sample: VaccinationEntry[] = [
+    {
+      id: 'v1',
+      personId: 'self',
+      vaccineName: { bn: 'টিটি-১', en: 'TT "Dose" 1' },
+      dueDate: '2026-12-01',
+      completedDate: '2026-12-01',
+      status: 'completed',
+      source: { bn: 'ইপিআই', en: 'EPI Schedule' },
+    },
+    {
+      id: 'v2',
+      personId: 'self',
+      vaccineName: { bn: 'টিটি-২', en: 'TT Dose 2' },
+      dueDate: '2027-01-15',
+      status: 'upcoming',
+      source: { bn: 'ইপিআই', en: 'EPI Schedule' },
+    },
+    {
+      id: 'v3',
+      personId: 'self',
+      vaccineName: { bn: 'ফ্লু', en: 'Seasonal Flu' },
+      dueDate: '2026-12-20',
+      status: 'missed',
+      source: { bn: 'ব্যক্তিগত', en: 'Personal' },
+    },
+  ];
+  const mixed = computeVaccinationStats(sample, '2027-01-01');
+  assert.equal(mixed.status, 'missed');
+  assert.equal(mixed.completed, 1);
+  assert.equal(mixed.upcoming, 1);
+  assert.equal(mixed.missed, 1);
+  assert.equal(mixed.percent, 33);
+  assert.equal(mixed.nextDue?.id, 'v2');
+  assert.equal(mixed.daysUntilNext, 14);
+
+  const allDone = computeVaccinationStats(
+    sample.map((s) => ({ ...s, status: 'completed' })),
+    '2027-01-01'
+  );
+  assert.equal(allDone.status, 'all_done');
+  assert.equal(allDone.percent, 100);
+  assert.equal(allDone.nextDue, null);
+
+  assert.equal(formatPersonAgeLabel('2026-12-22', 'en', '2027-01-01'), '10d old');
+  assert.equal(formatPersonAgeLabel('2026-09-01', 'bn', '2027-01-01'), '৪ মাস');
+  assert.equal(formatPersonAgeLabel('2000-01-01', 'en', '2027-01-01'), '27 yrs');
+  assert.equal(formatPersonAgeLabel('2028-01-01', 'en', '2027-01-01'), '');
+  assert.equal(formatPersonAgeLabel('invalid', 'en', '2027-01-01'), '');
+
+  const csv = buildVaccinationCsv('Rahima', '1994-05-14', sample);
+  assert.match(csv, /"Person","DOB","Vaccine \(EN\)"/);
+  assert.match(csv, /"TT ""Dose"" 1"/);
+});
+

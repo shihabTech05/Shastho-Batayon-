@@ -3,13 +3,16 @@ import {
   Activity,
   Calendar,
   Check,
+  ChevronDown,
   CloudRain,
   Droplets,
   Edit3,
   Flame,
   HeartPulse,
+  Info,
   Moon,
   Plus,
+  RotateCcw,
   ShieldCheck,
   Smile,
   Sparkles,
@@ -20,7 +23,7 @@ import {
 } from 'lucide-react';
 import { getCycleVisualSummary, type CyclePhase } from '../../lib/domainLogic';
 import { formatDate, formatDigits, pickText, t } from '../../lib/i18n';
-import { isValidRealDateIso, localTodayIso } from '../../lib/dates';
+import { addDaysIso, diffDaysIso, isValidRealDateIso, localTodayIso } from '../../lib/dates';
 import type {
   Language,
   ModuleState,
@@ -52,28 +55,91 @@ const PHASE_COLOR: Record<CyclePhase, { stroke: string; dot: string; softBg: str
 
 const MOOD_OPTIONS: {
   id: PeriodMood;
+  emoji: string;
   label: { bn: string; en: string };
   Icon: typeof Smile;
   activeCls: string;
 }[] = [
-  { id: 'calm', label: { bn: 'শান্ত', en: 'Calm' }, Icon: Wind, activeCls: 'bg-[#0E7C7B] text-white border-[#0E7C7B]' },
-  { id: 'happy', label: { bn: 'ভালো', en: 'Happy' }, Icon: Smile, activeCls: 'bg-[#D95F5F] text-white border-[#D95F5F]' },
-  { id: 'tired', label: { bn: 'ক্লান্ত', en: 'Tired' }, Icon: Moon, activeCls: 'bg-[#6B7280] text-white border-[#6B7280]' },
-  { id: 'anxious', label: { bn: 'চিন্তিত', en: 'Anxious' }, Icon: Zap, activeCls: 'bg-[#B47524] text-white border-[#B47524]' },
-  { id: 'sad', label: { bn: 'মন খারাপ', en: 'Sad' }, Icon: CloudRain, activeCls: 'bg-[#5C4B8A] text-white border-[#5C4B8A]' },
+  { id: 'calm', emoji: '😌', label: { bn: 'শান্ত', en: 'Calm' }, Icon: Wind, activeCls: 'bg-[#0E7C7B] text-white border-[#0E7C7B]' },
+  { id: 'happy', emoji: '😊', label: { bn: 'ভালো', en: 'Happy' }, Icon: Smile, activeCls: 'bg-[#D95F5F] text-white border-[#D95F5F]' },
+  { id: 'tired', emoji: '😴', label: { bn: 'ক্লান্ত', en: 'Tired' }, Icon: Moon, activeCls: 'bg-[#6B7280] text-white border-[#6B7280]' },
+  { id: 'anxious', emoji: '😟', label: { bn: 'চিন্তিত', en: 'Anxious' }, Icon: Zap, activeCls: 'bg-[#B47524] text-white border-[#B47524]' },
+  { id: 'sad', emoji: '😢', label: { bn: 'মন খারাপ', en: 'Sad' }, Icon: CloudRain, activeCls: 'bg-[#5C4B8A] text-white border-[#5C4B8A]' },
 ];
 
 const SYMPTOM_OPTIONS: {
   id: PeriodSymptom;
+  emoji: string;
   label: { bn: string; en: string };
   Icon: typeof Activity;
 }[] = [
-  { id: 'cramps', label: { bn: 'পেটে ব্যথা', en: 'Cramps' }, Icon: Flame },
-  { id: 'headache', label: { bn: 'মাথাব্যথা', en: 'Headache' }, Icon: Zap },
-  { id: 'bloating', label: { bn: 'পেট ফাঁপা', en: 'Bloating' }, Icon: Activity },
-  { id: 'backache', label: { bn: 'কোমর ব্যথা', en: 'Backache' }, Icon: HeartPulse },
-  { id: 'fatigue', label: { bn: 'দুর্বলতা', en: 'Fatigue' }, Icon: Moon },
-  { id: 'acne', label: { bn: 'ব্রণ', en: 'Acne' }, Icon: Sparkles },
+  { id: 'cramps', emoji: '🔥', label: { bn: 'পেটে ব্যথা', en: 'Cramps' }, Icon: Flame },
+  { id: 'headache', emoji: '🤕', label: { bn: 'মাথাব্যথা', en: 'Headache' }, Icon: Zap },
+  { id: 'bloating', emoji: '🫧', label: { bn: 'পেট ফাঁপা', en: 'Bloating' }, Icon: Activity },
+  { id: 'backache', emoji: '🦴', label: { bn: 'কোমর ব্যথা', en: 'Backache' }, Icon: HeartPulse },
+  { id: 'fatigue', emoji: '🔋', label: { bn: 'দুর্বলতা', en: 'Fatigue' }, Icon: Moon },
+  { id: 'acne', emoji: '✨', label: { bn: 'ব্রণ', en: 'Acne' }, Icon: Sparkles },
+];
+
+const PHASE_GUIDE_CARDS: {
+  id: CyclePhase;
+  emoji: string;
+  title: { bn: string; en: string };
+  desc: { bn: string; en: string };
+  tip: { bn: string; en: string };
+}[] = [
+  {
+    id: 'menstrual',
+    emoji: '🩸',
+    title: { bn: 'পিরিয়ড ধাপ', en: 'Menstrual Phase' },
+    desc: {
+      bn: 'চক্রের শুরুতে রক্তস্রাব হয়; এ সময় শরীর কিছুটা ক্লান্ত বোধ করতে পারে।',
+      en: 'Marks the start of a cycle when bleeding occurs; energy may feel lower.',
+    },
+    tip: {
+      bn: 'পর্যাপ্ত পানি, আয়রনসমৃদ্ধ খাবার ও হালকা বিশ্রাম নিন।',
+      en: 'Stay hydrated, eat iron-rich foods, and rest gently.',
+    },
+  },
+  {
+    id: 'follicular',
+    emoji: '🌱',
+    title: { bn: 'পুনর্গঠন (ফলিকুলার) ধাপ', en: 'Follicular Phase' },
+    desc: {
+      bn: 'পিরিয়ড শেষে শরীরে নতুন করে শক্তি ও প্রাণবন্ততা ফিরতে থাকে।',
+      en: 'Energy and focus typically rise gradually after menstruation ends.',
+    },
+    tip: {
+      bn: 'সুষম খাবার ও হালকা ব্যায়ামের জন্য এটি ভালো সময়।',
+      en: 'A good window for balanced meals and light daily movement.',
+    },
+  },
+  {
+    id: 'ovulation',
+    emoji: '✨',
+    title: { bn: 'উর্বর সময় / ডিম্বস্ফোটন', en: 'Fertile / Ovulation Window' },
+    desc: {
+      bn: 'আনুমানিক মধ্যভাগে ডিম্বস্ফোটন হয়; এটি কেবল সাধারণ হিসাব।',
+      en: 'Estimated mid-cycle window; treat this strictly as a general estimate.',
+    },
+    tip: {
+      bn: 'শরীরের পরিবর্তন ও লক্ষণ লগ করে রাখুন; এটি গর্ভনিরোধক নয়।',
+      en: 'Track how you feel; this estimate is not a contraception method.',
+    },
+  },
+  {
+    id: 'luteal',
+    emoji: '🌙',
+    title: { bn: 'লুটিয়াল ধাপ', en: 'Luteal Phase' },
+    desc: {
+      bn: 'পরবর্তী পিরিয়ডের আগের ধাপ; হালকা মুড পরিবর্তন বা পেট ফাঁপা হতে পারে।',
+      en: 'The days before the next expected period; mild mood shifts or bloating can happen.',
+    },
+    tip: {
+      bn: 'ঘুম ঠিক রাখুন, অতিরিক্ত লবণ ও ক্যাফেইন কমানোর চেষ্টা করুন।',
+      en: 'Prioritize sleep and ease back on excess salt or caffeine.',
+    },
+  },
 ];
 
 const FLOW_OPTIONS: { id: PeriodFlowLevel; label: { bn: string; en: string } }[] = [
@@ -141,8 +207,54 @@ export function PeriodTrackerView({
   const [draftFlow, setDraftFlow] = useState<PeriodFlowLevel | undefined>(undefined);
   const [draftSpotting, setDraftSpotting] = useState<PeriodSpottingLevel>('none');
   const [formError, setFormError] = useState('');
+  const [previewDay, setPreviewDay] = useState<number | null>(null);
+  const [selectedDateIso, setSelectedDateIso] = useState<string>(todayIso);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [draftJumpDate, setDraftJumpDate] = useState<string>(todayIso);
+  const [phaseGuideOpen, setPhaseGuideOpen] = useState(false);
+  const [focusedPhase, setFocusedPhase] = useState<CyclePhase | null>(null);
+  const [checkinSavedAt, setCheckinSavedAt] = useState<number | null>(null);
 
   const phaseStyle = PHASE_COLOR[summary.phase];
+  const previewDot =
+    previewDay !== null ? summary.ringDots.find((d) => d.day === previewDay) || null : null;
+  const previewIso =
+    selectedDateIso !== todayIso
+      ? selectedDateIso
+      : previewDot !== null
+      ? addDaysIso(todayIso, previewDot.day - summary.cycleDay)
+      : null;
+
+  const selectDateAndPreview = (iso: string) => {
+    if (!isValidRealDateIso(iso)) return;
+    setSelectedDateIso(iso);
+    if (!hasStartDate || iso === todayIso) {
+      setPreviewDay(null);
+      return;
+    }
+    const delta = diffDaysIso(periodData.lastPeriodStart, iso);
+    if (delta === null) {
+      setPreviewDay(null);
+      return;
+    }
+    const wrappedDay = (((delta % summary.cycleLength) + summary.cycleLength) % summary.cycleLength) + 1;
+    setPreviewDay(wrappedDay);
+  };
+
+  const resetToToday = () => {
+    setSelectedDateIso(todayIso);
+    setPreviewDay(null);
+  };
+
+  const openPhaseGuide = (phase: CyclePhase | null = null) => {
+    setFocusedPhase(phase);
+    setPhaseGuideOpen(true);
+  };
+
+  const openDatePicker = () => {
+    setDraftJumpDate(selectedDateIso || todayIso);
+    setDatePickerOpen(true);
+  };
 
   const openNewLogSheet = (presetStart = todayIso) => {
     setEditingLogId(null);
@@ -213,6 +325,7 @@ export function PeriodTrackerView({
       true,
       'period_checkin_save'
     );
+    setCheckinSavedAt(Date.now());
     showToast(
       language === 'bn' ? 'আজকের মুড ও লক্ষণ সংরক্ষিত হয়েছে' : 'Mood and symptoms saved',
       'success'
@@ -337,37 +450,74 @@ export function PeriodTrackerView({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       {/* Main Graphical Cycle Overview Card */}
-      <Card className="overflow-hidden border-[#E5D5DE] bg-gradient-to-b from-[#FFF8F6] via-white to-[#FCF6FA] p-4 sm:p-5 space-y-4">
-        {/* Week Strip */}
-        <div className="space-y-2">
+      <Card className="overflow-hidden border-[#E5D5DE] bg-gradient-to-b from-[#FFF8F6] via-white to-[#FCF6FA] p-3.5 sm:p-5 space-y-3.5">
+        {/* Clickable Date Header + Interactive 7-Day Strip */}
+        <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-bold text-[#1F1F1F]">
-              <Calendar className="h-3.5 w-3.5 text-[#D95F5F]" />
-              <span>{formatDate(todayIso, language)}</span>
-            </span>
-            {personLabel && (
+            <div className="flex items-center gap-1.5 min-w-0">
+              <button
+                type="button"
+                onClick={openDatePicker}
+                aria-label={language === 'bn' ? 'তারিখ পরিবর্তন বা বেছে নিন' : 'Pick or jump to date'}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#EAD4DC] bg-white px-2.5 py-1.5 font-bold text-[#1F1F1F] shadow-2xs transition-all hover:border-[#D95F5F] active:scale-95 cursor-pointer"
+              >
+                <Calendar className="h-3.5 w-3.5 text-[#D95F5F] shrink-0" />
+                <span className="truncate tabular-nums">{formatDate(selectedDateIso, language)}</span>
+                <ChevronDown className="h-3.5 w-3.5 text-[#666A70] shrink-0" />
+              </button>
+              {selectedDateIso !== todayIso && (
+                <button
+                  type="button"
+                  onClick={resetToToday}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#EDF5FA] px-2.5 py-1 text-[11px] font-bold text-[#064E7B] transition-transform hover:bg-[#DDECF5] active:scale-95 cursor-pointer"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>{language === 'bn' ? 'আজ' : 'Today'}</span>
+                </button>
+              )}
+            </div>
+            {hasStartDate ? (
+              <span className="shrink-0 text-[11px] font-bold text-[#52555A] tabular-nums">
+                {language === 'bn'
+                  ? `দিন ${formatDigits(previewDot ? previewDot.day : summary.cycleDay, language)}`
+                  : `Day ${previewDot ? previewDot.day : summary.cycleDay}`}
+              </span>
+            ) : personLabel ? (
               <span className="truncate font-semibold text-[#064E7B]">{personLabel}</span>
-            )}
+            ) : null}
           </div>
           <div className="grid grid-cols-7 gap-1.5">
             {summary.weekStrip.map((day) => {
               const weekday = language === 'bn' ? WEEKDAY_BN[day.weekdayIndex] : WEEKDAY_EN[day.weekdayIndex];
+              const isSelected = selectedDateIso === day.iso;
               return (
-                <div
+                <button
                   key={day.iso}
-                  className={`flex flex-col items-center justify-center rounded-2xl border py-2 transition-colors ${
-                    day.isToday
-                      ? 'border-[#D95F5F] bg-[#D95F5F] text-white shadow-sm'
+                  type="button"
+                  aria-pressed={isSelected}
+                  aria-label={`${weekday} ${formatDate(day.iso, language)}`}
+                  onClick={() => selectDateAndPreview(day.iso)}
+                  className={`flex flex-col items-center justify-center rounded-2xl border py-2 transition-all active:scale-95 cursor-pointer ${
+                    isSelected && day.isToday
+                      ? 'border-[#D95F5F] bg-[#D95F5F] text-white shadow-sm ring-2 ring-[#D95F5F]/25'
+                      : isSelected
+                      ? 'border-[#064E7B] bg-[#064E7B] text-white shadow-sm ring-2 ring-[#064E7B]/20'
+                      : day.isToday
+                      ? 'border-[#D95F5F] bg-[#FFF0F0] text-[#A23B3B] font-extrabold'
                       : day.isPeriod
-                      ? 'border-[#F0CACA] bg-[#FDEEEE] text-[#8E3535]'
+                      ? 'border-[#F0CACA] bg-[#FDEEEE] text-[#8E3535] hover:border-[#D95F5F]'
                       : day.isFertile
-                      ? 'border-[#BBDEDB] bg-[#E6F4F3] text-[#0B5D5C]'
-                      : 'border-[#EAE6EC] bg-white/90 text-[#42464D]'
+                      ? 'border-[#BBDEDB] bg-[#E6F4F3] text-[#0B5D5C] hover:border-[#0E7C7B]'
+                      : 'border-[#EAE6EC] bg-white/90 text-[#42464D] hover:border-[#064E7B]/40'
                   }`}
                 >
-                  <span className={`text-[10px] font-semibold ${day.isToday ? 'text-white/90' : 'text-[#666A70]'}`}>
+                  <span
+                    className={`text-[10px] font-semibold ${
+                      isSelected ? 'text-white/90' : day.isToday ? 'text-[#A23B3B]' : 'text-[#666A70]'
+                    }`}
+                  >
                     {weekday}
                   </span>
                   <span className="mt-0.5 text-sm font-bold leading-none tabular-nums">
@@ -375,30 +525,43 @@ export function PeriodTrackerView({
                   </span>
                   <span
                     className={`mt-1 h-1.5 w-1.5 rounded-full ${
-                      day.isToday
+                      isSelected
                         ? 'bg-white'
-                        : day.isPeriod
+                        : day.isPeriod || day.isToday
                         ? 'bg-[#D95F5F]'
                         : day.isFertile
                         ? 'bg-[#0E7C7B]'
                         : 'bg-transparent'
                     }`}
                   />
-                </div>
+                </button>
               );
             })}
           </div>
         </div>
 
-        {/* Phase Indicator */}
+        {/* Phase Indicator (clickable to open Phase Guide) */}
         {hasStartDate && (
           <div className="flex justify-center">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold ${phaseStyle.softBg} ${phaseStyle.text}`}
+            <button
+              type="button"
+              onClick={() => openPhaseGuide(previewDot ? previewDot.phase : summary.phase)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-xs transition-transform active:scale-95 cursor-pointer ${
+                PHASE_COLOR[previewDot ? previewDot.phase : summary.phase].softBg
+              } ${PHASE_COLOR[previewDot ? previewDot.phase : summary.phase].text}`}
             >
               <Droplets className="h-3.5 w-3.5" />
-              <span>{pickText(summary.phaseLabel, language)}</span>
-            </span>
+              <span>
+                {previewDot
+                  ? pickText(
+                      PHASE_GUIDE_CARDS.find((p) => p.id === previewDot.phase)?.title ||
+                        summary.phaseLabel,
+                      language
+                    )
+                  : pickText(summary.phaseLabel, language)}
+              </span>
+              <Info className="h-3.5 w-3.5 opacity-80" />
+            </button>
           </div>
         )}
 
@@ -432,34 +595,76 @@ export function PeriodTrackerView({
               );
             })}
 
-            {/* Day Markers around the ring */}
+            {/* Interactive Day Markers around the ring */}
             {hasStartDate &&
               summary.ringDots.map((dot) => {
                 const angle = (dot.day - 0.5) * degPerDay;
                 const pt = polarToCartesian(cx, cy, radius, angle);
                 if (dot.isCurrentDay) return null;
+                const isPreviewed = previewDay === dot.day;
                 return (
-                  <circle
+                  <g
                     key={dot.day}
-                    cx={pt.x}
-                    cy={pt.y}
-                    r={dot.isOvulationDay ? 5 : 2.3}
-                    fill={
-                      dot.isOvulationDay
-                        ? '#FFFFFF'
-                        : dot.phase === 'menstrual'
-                        ? 'rgba(255,255,255,0.78)'
-                        : 'rgba(31,31,31,0.28)'
+                    role="button"
+                    tabIndex={0}
+                    aria-label={
+                      language === 'bn'
+                        ? `দিন ${dot.day} দেখুন`
+                        : `Preview cycle day ${dot.day}`
                     }
-                    stroke={dot.isOvulationDay ? '#0B5D5C' : 'none'}
-                    strokeWidth={dot.isOvulationDay ? 2 : 0}
-                  />
+                    className="cursor-pointer outline-none"
+                    onClick={() => {
+                      if (isPreviewed) {
+                        resetToToday();
+                      } else {
+                        setPreviewDay(dot.day);
+                        const iso = addDaysIso(todayIso, dot.day - summary.cycleDay);
+                        if (iso) setSelectedDateIso(iso);
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        if (isPreviewed) {
+                          resetToToday();
+                        } else {
+                          setPreviewDay(dot.day);
+                          const iso = addDaysIso(todayIso, dot.day - summary.cycleDay);
+                          if (iso) setSelectedDateIso(iso);
+                        }
+                      }
+                    }}
+                  >
+                    {/* Generous transparent tap target */}
+                    <circle cx={pt.x} cy={pt.y} r="10" fill="transparent" />
+                    <circle
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={isPreviewed ? 6.5 : dot.isOvulationDay ? 5 : 2.6}
+                      fill={
+                        isPreviewed
+                          ? '#064E7B'
+                          : dot.isOvulationDay
+                          ? '#FFFFFF'
+                          : dot.phase === 'menstrual'
+                          ? 'rgba(255,255,255,0.82)'
+                          : 'rgba(31,31,31,0.3)'
+                      }
+                      stroke={isPreviewed ? '#FFFFFF' : dot.isOvulationDay ? '#0B5D5C' : 'none'}
+                      strokeWidth={isPreviewed || dot.isOvulationDay ? 2 : 0}
+                    />
+                  </g>
                 );
               })}
 
             {/* Active Cycle Day Floating Badge */}
             {hasStartDate && (
-              <g>
+              <g
+                className="cursor-pointer"
+                onClick={resetToToday}
+                role="button"
+                aria-label={language === 'bn' ? 'আজকের দিনে ফিরে যান' : 'Return to today'}
+              >
                 <circle
                   cx={currentBadgePos.x}
                   cy={currentBadgePos.y}
@@ -484,7 +689,45 @@ export function PeriodTrackerView({
 
           {/* Center Readout Overlay */}
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-12 text-center">
-            {hasStartDate ? (
+            {hasStartDate && previewDot ? (
+              <div key={previewDot.day} className="flex flex-col items-center animate-pop-in">
+                <span className="text-[11px] font-bold text-[#064E7B]">
+                  {language === 'bn'
+                    ? `দিন ${formatDigits(previewDot.day, language)} প্রিভিউ`
+                    : `Day ${previewDot.day} preview`}
+                </span>
+                <div className="mt-0.5 text-lg font-extrabold leading-tight text-[#1F1F1F]">
+                  {pickText(
+                    PHASE_GUIDE_CARDS.find((p) => p.id === previewDot.phase)?.title ||
+                      summary.phaseShortLabel,
+                    language
+                  )}
+                </div>
+                {previewIso && (
+                  <span className="mt-0.5 text-[11px] font-medium text-[#52555A]">
+                    {formatDate(previewIso, language)}
+                  </span>
+                )}
+                <div className="mt-2.5 flex items-center justify-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => openNewLogSheet(previewIso || todayIso)}
+                    className="pointer-events-auto inline-flex min-h-[32px] items-center gap-1 rounded-full bg-[#064E7B] px-3 text-[11px] font-bold text-white shadow-sm hover:bg-[#043B5E] active:scale-95 transition-transform cursor-pointer"
+                  >
+                    <Plus className="h-3 w-3" />
+                    <span>{language === 'bn' ? 'লগ' : 'Log'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetToToday}
+                    className="pointer-events-auto inline-flex min-h-[32px] items-center gap-1 rounded-full bg-[#F1F5F9] px-2.5 text-[11px] font-bold text-[#064E7B] hover:bg-[#E2E8F0] active:scale-95 transition-transform cursor-pointer"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    <span>{language === 'bn' ? 'আজ' : 'Today'}</span>
+                  </button>
+                </div>
+              </div>
+            ) : hasStartDate ? (
               <>
                 <span className="text-[11px] font-semibold text-[#666A70]">
                   {language === 'bn' ? 'পরবর্তী পিরিয়ড (আনুমানিক)' : 'Next period in'}
@@ -504,7 +747,7 @@ export function PeriodTrackerView({
                 <button
                   type="button"
                   onClick={() => openNewLogSheet(todayIso)}
-                  className="pointer-events-auto mt-2.5 inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[#064E7B] px-3.5 text-[11.5px] font-bold text-white shadow-sm hover:bg-[#043B5E] cursor-pointer"
+                  className="pointer-events-auto mt-2.5 inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[#064E7B] px-3.5 text-[11.5px] font-bold text-white shadow-sm hover:bg-[#043B5E] active:scale-95 transition-transform cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>
@@ -541,24 +784,26 @@ export function PeriodTrackerView({
           </div>
         </div>
 
-        {/* Ring Legend */}
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-semibold text-[#52555A]">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#D95F5F]" />
-            {language === 'bn' ? 'পিরিয়ড' : 'Period'}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#B9CEE5]" />
-            {language === 'bn' ? 'পুনর্গঠন' : 'Follicular'}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#0E7C7B]" />
-            {language === 'bn' ? 'উর্বর সময়' : 'Fertile'}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#C7B3DA]" />
-            {language === 'bn' ? 'লুটিয়াল' : 'Luteal'}
-          </span>
+        {/* Interactive Ring Legend */}
+        <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1 text-[10.5px] font-semibold text-[#52555A] sm:gap-x-2 sm:text-[11px]">
+          {(
+            [
+              { id: 'menstrual' as CyclePhase, dot: '#D95F5F', bn: 'পিরিয়ড', en: 'Period' },
+              { id: 'follicular' as CyclePhase, dot: '#B9CEE5', bn: 'পুনর্গঠন', en: 'Follicular' },
+              { id: 'ovulation' as CyclePhase, dot: '#0E7C7B', bn: 'উর্বর সময়', en: 'Fertile' },
+              { id: 'luteal' as CyclePhase, dot: '#C7B3DA', bn: 'লুটিয়াল', en: 'Luteal' },
+            ]
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => openPhaseGuide(item.id)}
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-transparent px-1.5 py-1 transition-all hover:border-[#DCE3EA] hover:bg-white active:scale-95 cursor-pointer sm:gap-1.5 sm:px-2.5"
+            >
+              <span className="h-2 w-2 rounded-full shrink-0 sm:h-2.5 sm:w-2.5" style={{ backgroundColor: item.dot }} />
+              <span>{language === 'bn' ? item.bn : item.en}</span>
+            </button>
+          ))}
         </div>
 
         {/* Daily Insights 4-tile grid */}
@@ -623,6 +868,18 @@ export function PeriodTrackerView({
           </Button>
         </div>
 
+        {/* Saved Confirmation Pill */}
+        {checkinSavedAt && (
+          <div className="flex items-center gap-2 rounded-xl border border-[#BFEAD8] bg-[#ECFDF5] px-3 py-2 text-xs font-bold text-[#065F46] animate-pop-in">
+            <span>✅</span>
+            <span>
+              {language === 'bn'
+                ? 'আজকের মুড ও লক্ষণ সফলভাবে সংরক্ষিত হয়েছে!'
+                : 'Today’s mood and symptoms saved!'}
+            </span>
+          </div>
+        )}
+
         {/* Mood Meter */}
         <div className="space-y-2">
           <div className="text-xs font-bold text-[#42464D]">
@@ -631,22 +888,24 @@ export function PeriodTrackerView({
           <div className="grid grid-cols-5 gap-2">
             {MOOD_OPTIONS.map((m) => {
               const active = selectedMood === m.id;
-              const Icon = m.Icon;
               return (
                 <button
                   key={m.id}
                   type="button"
-                  onClick={() => setSelectedMood(active ? undefined : m.id)}
-                  className="flex flex-col items-center gap-1.5 rounded-2xl py-1 cursor-pointer"
+                  onClick={() => {
+                    setSelectedMood(active ? undefined : m.id);
+                    setCheckinSavedAt(null);
+                  }}
+                  className="flex flex-col items-center gap-1.5 rounded-2xl py-1 cursor-pointer active:scale-95 transition-transform"
                 >
                   <span
-                    className={`inline-flex h-12 w-12 items-center justify-center rounded-full border transition-all ${
+                    className={`inline-flex h-12 w-12 items-center justify-center rounded-full border text-2xl transition-all ${
                       active
-                        ? `${m.activeCls} shadow-sm scale-105`
-                        : 'border-[#E2DEE6] bg-[#F8F6FA] text-[#52555A] hover:border-[#C9C2D1]'
+                        ? `${m.activeCls} shadow-sm scale-105 animate-pop-in`
+                        : 'border-[#E2DEE6] bg-[#F8F6FA] hover:border-[#C9C2D1]'
                     }`}
                   >
-                    <Icon className="h-5 w-5" />
+                    {m.emoji}
                   </span>
                   <span
                     className={`text-[11px] font-semibold leading-tight text-center ${
@@ -669,22 +928,24 @@ export function PeriodTrackerView({
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
             {SYMPTOM_OPTIONS.map((sym) => {
               const active = selectedSymptoms.includes(sym.id);
-              const Icon = sym.Icon;
               return (
                 <button
                   key={sym.id}
                   type="button"
-                  onClick={() => setSelectedSymptoms((prev) => toggleSymptom(prev, sym.id))}
-                  className="flex flex-col items-center gap-1.5 rounded-2xl py-1 cursor-pointer"
+                  onClick={() => {
+                    setSelectedSymptoms((prev) => toggleSymptom(prev, sym.id));
+                    setCheckinSavedAt(null);
+                  }}
+                  className="flex flex-col items-center gap-1.5 rounded-2xl py-1 cursor-pointer active:scale-95 transition-transform"
                 >
                   <span
-                    className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-all ${
+                    className={`inline-flex h-11 w-11 items-center justify-center rounded-full border text-xl transition-all ${
                       active
-                        ? 'border-[#D95F5F] bg-[#D95F5F] text-white shadow-sm'
-                        : 'border-[#E2DEE6] bg-[#F8F6FA] text-[#52555A] hover:border-[#C9C2D1]'
+                        ? 'border-[#D95F5F] bg-[#FDEEEE] shadow-sm scale-105 animate-pop-in'
+                        : 'border-[#E2DEE6] bg-[#F8F6FA] hover:border-[#C9C2D1]'
                     }`}
                   >
-                    <Icon className="h-4.5 w-4.5" />
+                    {sym.emoji}
                   </span>
                   <span
                     className={`text-[11px] font-semibold leading-tight text-center ${
@@ -814,17 +1075,22 @@ export function PeriodTrackerView({
               if (log.notes) parts.push(log.notes);
 
               return (
-                <div key={log.id} className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm">
+                <div key={log.id} className="flex items-start justify-between gap-2.5 py-3 text-sm">
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="font-bold text-[#1F1F1F] tabular-nums">
-                      {formatDate(log.startDate, language)}
-                      {log.endDate ? ` — ${formatDate(log.endDate, language)}` : ''}
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13.5px] font-bold text-[#1F1F1F] tabular-nums">
+                      <span className="whitespace-nowrap">{formatDate(log.startDate, language)}</span>
+                      {log.endDate && (
+                        <>
+                          <span className="text-[#9AA0A6]">—</span>
+                          <span className="whitespace-nowrap">{formatDate(log.endDate, language)}</span>
+                        </>
+                      )}
                     </div>
                     <div className="text-xs leading-relaxed text-[#52555A]">
                       {parts.length > 0 ? parts.join(' · ') : '—'}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => openEditLogSheet(log)}
@@ -1053,6 +1319,170 @@ export function PeriodTrackerView({
               {formError}
             </p>
           )}
+        </div>
+      </BottomSheet>
+
+      {/* Date Picker / Jump BottomSheet */}
+      <BottomSheet
+        open={datePickerOpen}
+        onClose={() => setDatePickerOpen(false)}
+        title={language === 'bn' ? 'তারিখ নির্বাচন করুন' : 'Select a date'}
+        footer={
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-2.5">
+              <Button
+                variant="secondary"
+                fullWidth
+                onClick={() => {
+                  const target = isValidRealDateIso(draftJumpDate) ? draftJumpDate : todayIso;
+                  setDatePickerOpen(false);
+                  openNewLogSheet(target);
+                }}
+              >
+                <Plus className="h-4 w-4" />
+                <span>{language === 'bn' ? 'লগ করুন' : 'Log start'}</span>
+              </Button>
+              <Button
+                fullWidth
+                onClick={() => {
+                  if (isValidRealDateIso(draftJumpDate)) {
+                    selectDateAndPreview(draftJumpDate);
+                  }
+                  setDatePickerOpen(false);
+                }}
+              >
+                {language === 'bn' ? 'প্রিভিউ দেখুন' : 'View date'}
+              </Button>
+            </div>
+            {selectedDateIso !== todayIso && (
+              <Button
+                variant="ghost"
+                size="sm"
+                fullWidth
+                onClick={() => {
+                  resetToToday();
+                  setDatePickerOpen(false);
+                }}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{language === 'bn' ? 'আজকের তারিখে ফিরে যান' : 'Return to today'}</span>
+              </Button>
+            )}
+          </div>
+        }
+      >
+        <div className="space-y-3">
+          <p className="text-xs leading-relaxed text-[#52555A]">
+            {language === 'bn'
+              ? 'যেকোনো তারিখ বেছে নিয়ে সেই দিনের আনুমানিক চক্রের ধাপ দেখুন অথবা নতুন পিরিয়ড লগ করুন।'
+              : 'Pick any date to preview its estimated cycle phase or start a new period log.'}
+          </p>
+          <Input
+            label={language === 'bn' ? 'তারিখ' : 'Date'}
+            type="date"
+            value={draftJumpDate}
+            onChange={(e) => setDraftJumpDate(e.target.value)}
+          />
+          <div className="flex flex-wrap gap-1.5">
+            {[-7, -3, -1, 0, 1, 3, 7].map((offset) => {
+              const iso = addDaysIso(todayIso, offset);
+              if (!iso) return null;
+              const label =
+                offset === 0
+                  ? language === 'bn'
+                    ? 'আজ'
+                    : 'Today'
+                  : offset > 0
+                  ? language === 'bn'
+                    ? `+${formatDigits(offset, language)} দিন`
+                    : `+${offset}d`
+                  : language === 'bn'
+                  ? `-${formatDigits(Math.abs(offset), language)} দিন`
+                  : `${offset}d`;
+              const active = draftJumpDate === iso;
+              return (
+                <button
+                  key={offset}
+                  type="button"
+                  onClick={() => setDraftJumpDate(iso)}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-transform active:scale-95 cursor-pointer ${
+                    active
+                      ? 'border-[#064E7B] bg-[#064E7B] text-white'
+                      : 'border-[#DCE3EA] bg-[#F8FAFC] text-[#374151] hover:border-[#064E7B]/40'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </BottomSheet>
+
+      {/* Interactive Cycle Phase Guide BottomSheet */}
+      <BottomSheet
+        open={phaseGuideOpen}
+        onClose={() => {
+          setPhaseGuideOpen(false);
+          setFocusedPhase(null);
+        }}
+        title={language === 'bn' ? 'মাসিক চক্রের ৪টি ধাপ' : 'Your 4 Cycle Phases'}
+        footer={
+          <Button
+            fullWidth
+            onClick={() => {
+              setPhaseGuideOpen(false);
+              setFocusedPhase(null);
+            }}
+          >
+            {language === 'bn' ? 'বুঝেছি' : 'Got it'}
+          </Button>
+        }
+      >
+        <div className="space-y-3">
+          <p className="text-xs leading-relaxed text-[#52555A]">
+            {language === 'bn'
+              ? 'চক্রের প্রতিটি ধাপের সাধারণ ধারণা নিচে দেওয়া হলো। রিং-এর যেকোনো বিন্দুতে বা উপরের তারিখে ট্যাপ করে সেই দিনের ধাপ দেখে নিতে পারেন।'
+              : 'Here is a simple overview of each phase. Tap any dot on the cycle ring or a day above to preview that date.'}
+          </p>
+          {PHASE_GUIDE_CARDS.map((card) => {
+            const st = PHASE_COLOR[card.id];
+            const isCurrent = summary.phase === card.id;
+            const isFocused = focusedPhase === card.id;
+            return (
+              <div
+                key={card.id}
+                className={`rounded-2xl border p-3.5 space-y-1.5 transition-all ${st.softBg} ${
+                  isFocused
+                    ? 'border-[#064E7B] ring-2 ring-[#064E7B]/30 shadow-xs'
+                    : isCurrent
+                    ? 'border-[#064E7B] ring-1 ring-[#064E7B]/20'
+                    : 'border-black/[0.06]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`inline-flex items-center gap-2 text-sm font-bold ${st.text}`}>
+                    <span className="text-lg">{card.emoji}</span>
+                    <span>{pickText(card.title, language)}</span>
+                  </span>
+                  {isCurrent && (
+                    <span className="rounded-full bg-[#064E7B] px-2 py-0.5 text-[10px] font-bold text-white">
+                      {language === 'bn' ? 'বর্তমান' : 'Now'}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs leading-relaxed text-[#374151]">{pickText(card.desc, language)}</p>
+                <p className="text-[11.5px] font-semibold text-[#1F1F1F]">
+                  💡 {pickText(card.tip, language)}
+                </p>
+              </div>
+            );
+          })}
+          <p className="rounded-xl bg-[#F5F9FC] px-3 py-2 text-[11px] text-[#52555A]">
+            {language === 'bn'
+              ? 'দ্রষ্টব্য: এটি কেবল সাধারণ স্বাস্থ্য তথ্য — চিকিৎসা নির্ণয় বা গর্ভনিরোধক পদ্ধতি নয়।'
+              : 'Note: Informational guide only — not a medical diagnosis or contraception method.'}
+          </p>
         </div>
       </BottomSheet>
     </div>
