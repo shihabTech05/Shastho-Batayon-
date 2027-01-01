@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { IVR_MENU_ITEMS } from '../../data/fixtures';
-import { computePregnancyProgress, estimateNextPeriodDate } from '../../lib/domainLogic';
+import { computePregnancyProgress, estimateNextPeriodDate, getPersonReminderSetting } from '../../lib/domainLogic';
 import { formatDate, formatDigits, pickText, t } from '../../lib/i18n';
 import type { MainTab } from '../../types';
 import { BrandSymbol } from '../ui/Icons';
@@ -153,17 +153,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const items: AppNotificationItem[] = [];
 
     if (user) {
-      if (moduleState.enabledModules.includes('MOD-01')) {
-        const missedVax = moduleState.vaccination.entries.filter((e) => e.status === 'missed');
-        const upcomingVax = moduleState.vaccination.entries.filter((e) => e.status === 'upcoming');
+      const mod01Reminder = getPersonReminderSetting(moduleState, 'MOD-01', 'self', language);
+      if (moduleState.enabledModules.includes('MOD-01') && mod01Reminder.enabled) {
+        const selfVaxEntries = moduleState.vaccination.entries.filter(
+          (e) => e.personId === 'self' || e.personId === user.id
+        );
+        const missedVax = selfVaxEntries.filter((e) => e.status === 'missed');
+        const upcomingVax = selfVaxEntries.filter((e) => e.status === 'upcoming');
         if (missedVax.length > 0) {
           items.push({
             id: `vax-missed-${missedVax[0].id}`,
-            title:
-              language === 'bn'
-                ? `${formatDigits(missedVax.length, language)}টি টিকা মিস হয়েছে`
-                : `${missedVax.length} missed vaccination dose`,
-            body: `${pickText(missedVax[0].vaccineName, language)} · ${formatDate(missedVax[0].dueDate, language)}`,
+            title: mod01Reminder.discreet
+              ? language === 'bn'
+                ? 'স্বাস্থ্য স্মরণিকা বাকি আছে'
+                : 'Health reminder pending'
+              : language === 'bn'
+              ? `${formatDigits(missedVax.length, language)}টি টিকা মিস হয়েছে`
+              : `${missedVax.length} missed vaccination dose`,
+            body: mod01Reminder.discreet
+              ? language === 'bn'
+                ? 'বিস্তারিত দেখতে টিকাদান মডিউল খুলুন'
+                : 'Open module to view details privately'
+              : `${pickText(missedVax[0].vaccineName, language)} · ${formatDate(missedVax[0].dueDate, language)}`,
             tone: 'urgent',
             Icon: Syringe,
             onSelect: () => {
@@ -175,9 +186,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         if (upcomingVax.length > 0) {
           items.push({
             id: `vax-up-${upcomingVax[0].id}`,
-            title:
-              language === 'bn' ? 'আসন্ন টিকার স্মরণিকা' : 'Upcoming vaccination reminder',
-            body: `${pickText(upcomingVax[0].vaccineName, language)} · ${formatDate(upcomingVax[0].dueDate, language)}`,
+            title: mod01Reminder.discreet
+              ? language === 'bn'
+                ? 'আসন্ন স্বাস্থ্য স্মরণিকা'
+                : 'Upcoming health reminder'
+              : language === 'bn'
+              ? 'আসন্ন টিকার স্মরণিকা'
+              : 'Upcoming vaccination reminder',
+            body: mod01Reminder.discreet
+              ? language === 'bn'
+                ? 'বিস্তারিত দেখতে মডিউল খুলুন'
+                : 'Open module to view details privately'
+              : `${pickText(upcomingVax[0].vaccineName, language)} · ${formatDate(upcomingVax[0].dueDate, language)}`,
             tone: 'brand',
             Icon: Syringe,
             onSelect: () => {
@@ -211,19 +231,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         }
       }
 
-      if (moduleState.enabledModules.includes('MOD-04') && moduleState.setupDone['MOD-04']) {
+      const mod04Reminder = getPersonReminderSetting(moduleState, 'MOD-04', 'self', language);
+      if (
+        moduleState.enabledModules.includes('MOD-04') &&
+        moduleState.setupDone['MOD-04'] &&
+        mod04Reminder.enabled
+      ) {
         const preg = computePregnancyProgress(moduleState.pregnancy.edd);
         if (preg) {
           items.push({
             id: `preg-wk-${preg.weeks}`,
-            title:
-              language === 'bn'
-                ? `গর্ভাবস্থার সপ্তাহ ${formatDigits(preg.weeks, language)}`
-                : `Pregnancy Week ${preg.weeks}`,
-            body:
-              language === 'bn'
-                ? `নিয়মিত প্রসব-পূর্ব চেকআপ ও আয়রন-ফলিক অ্যাসিড গ্রহণ মনে রাখুন`
-                : `Keep up with routine antenatal visits and iron-folate supplements`,
+            title: mod04Reminder.discreet
+              ? language === 'bn'
+                ? 'ব্যক্তিগত স্বাস্থ্য স্মরণিকা'
+                : 'Personal health reminder'
+              : language === 'bn'
+              ? `গর্ভাবস্থার সপ্তাহ ${formatDigits(preg.weeks, language)}`
+              : `Pregnancy Week ${preg.weeks}`,
+            body: mod04Reminder.discreet
+              ? language === 'bn'
+                ? 'গোপনীয় প্রিভিউ চালু — বিস্তারিত দেখতে খুলুন'
+                : 'Discreet preview on — open to view details'
+              : language === 'bn'
+              ? `নিয়মিত প্রসব-পূর্ব চেকআপ ও আয়রন-ফলিক অ্যাসিড গ্রহণ মনে রাখুন`
+              : `Keep up with routine antenatal visits and iron-folate supplements`,
             tone: 'brand',
             Icon: CalendarHeart,
             onSelect: () => {
@@ -234,10 +265,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         }
       }
 
+      const mod02Reminder = getPersonReminderSetting(moduleState, 'MOD-02', 'self', language);
       if (
         user.sex !== 'male' &&
         moduleState.enabledModules.includes('MOD-02') &&
-        moduleState.setupDone['MOD-02']
+        moduleState.setupDone['MOD-02'] &&
+        mod02Reminder.enabled
       ) {
         const nextPeriod = estimateNextPeriodDate(
           moduleState.period.lastPeriodStart,
@@ -246,8 +279,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         if (nextPeriod) {
           items.push({
             id: `period-${nextPeriod}`,
-            title: language === 'bn' ? 'পরবর্তী পিরিয়ডের সম্ভাব্য তারিখ' : 'Estimated next period',
-            body: formatDate(nextPeriod, language),
+            title: mod02Reminder.discreet
+              ? language === 'bn'
+                ? 'ব্যক্তিগত ক্যালেন্ডার স্মরণিকা'
+                : 'Personal calendar reminder'
+              : language === 'bn'
+              ? 'পরবর্তী পিরিয়ডের সম্ভাব্য তারিখ'
+              : 'Estimated next period',
+            body: mod02Reminder.discreet
+              ? language === 'bn'
+                ? 'গোপনীয় প্রিভিউ চালু — বিস্তারিত দেখতে খুলুন'
+                : 'Discreet preview on — open to view details'
+              : formatDate(nextPeriod, language),
             tone: 'info',
             Icon: CalendarHeart,
             onSelect: () => {

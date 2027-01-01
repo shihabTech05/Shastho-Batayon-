@@ -440,15 +440,25 @@ export async function validateReportFileBytes(
       return { valid: false, reason: 'corrupt_image' };
     }
   } else if (mimeType === 'image/jpeg') {
-    const isJpeg =
-      bytes.byteLength >= 16 &&
+    const hasJpegStart =
+      bytes.byteLength >= 32 &&
       bytes[0] === 0xff &&
       bytes[1] === 0xd8 &&
       bytes[2] === 0xff;
-    if (!isJpeg) return { valid: false, reason: 'corrupt_image' };
+    let hasEoi = false;
+    if (hasJpegStart) {
+      const scanStart = Math.max(3, bytes.byteLength - 64);
+      for (let i = bytes.byteLength - 2; i >= scanStart; i--) {
+        if (bytes[i] === 0xff && bytes[i + 1] === 0xd9) {
+          hasEoi = true;
+          break;
+        }
+      }
+    }
+    if (!hasJpegStart || !hasEoi) return { valid: false, reason: 'corrupt_image' };
   } else if (mimeType === 'image/webp') {
-    const isWebp =
-      bytes.byteLength >= 16 &&
+    const isRiffWebp =
+      bytes.byteLength >= 28 &&
       bytes[0] === 0x52 && // R
       bytes[1] === 0x49 && // I
       bytes[2] === 0x46 && // F
@@ -457,7 +467,14 @@ export async function validateReportFileBytes(
       bytes[9] === 0x45 && // E
       bytes[10] === 0x42 && // B
       bytes[11] === 0x50;   // P
-    if (!isWebp) return { valid: false, reason: 'corrupt_image' };
+    if (!isRiffWebp) return { valid: false, reason: 'corrupt_image' };
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const riffSize = view.getUint32(4, true);
+    const chunkTag = String.fromCharCode(bytes[12], bytes[13], bytes[14], bytes[15]);
+    const validChunkTag = chunkTag === 'VP8 ' || chunkTag === 'VP8L' || chunkTag === 'VP8X';
+    if (!validChunkTag || riffSize < 12 || riffSize + 8 > bytes.byteLength + 1) {
+      return { valid: false, reason: 'corrupt_image' };
+    }
   }
 
   // In browser runtimes, confirm the image actually decodes cleanly

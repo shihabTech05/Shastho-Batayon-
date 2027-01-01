@@ -161,6 +161,14 @@ export function FamilyModuleView() {
         entityType: 'family',
         entityId: next.id,
         personId: next.id,
+        fieldKey: 'other',
+        localPayload: {
+          action: 'dependent_add',
+          dependentId: next.id,
+          name: next.name,
+          relationship: next.relationship,
+          dob: next.dob,
+        },
         summary: { bn: `নির্ভরশীল যোগ: ${next.name}`, en: `Added dependent: ${next.name}` },
       });
     }
@@ -219,6 +227,13 @@ export function FamilyModuleView() {
       queueSyncChange({
         entityType: 'family',
         entityId: next.id,
+        fieldKey: 'other',
+        localPayload: {
+          action: 'invite_send',
+          invitationId: next.id,
+          mobile: next.mobile,
+          relationship: next.relationship,
+        },
         summary: { bn: `পরিবারের আমন্ত্রণ: ${next.name}`, en: `Family invite: ${next.name}` },
       });
     }
@@ -273,6 +288,13 @@ export function FamilyModuleView() {
       queueSyncChange({
         entityType: 'family',
         entityId: id,
+        fieldKey: 'other',
+        localPayload: {
+          action: 'invite_status_update',
+          invitationId: id,
+          status,
+          scopes: status === 'accepted' ? scopes || [] : [],
+        },
         summary: { bn: 'আমন্ত্রণের অবস্থা হালনাগাদ', en: 'Invitation status updated' },
       });
     }
@@ -830,6 +852,13 @@ export function FamilyModuleView() {
                         entityType: 'module',
                         entityId: 'MOD-01',
                         personId: selectedDep.id,
+                        fieldKey: 'other',
+                        localPayload: {
+                          action: 'dependent_vaccine_add',
+                          personId: selectedDep.id,
+                          vaccineName: depVacName.trim(),
+                          dueDate: depVacDate,
+                        },
                         summary: {
                           bn: `${selectedDep.name}-এর টিকা যোগ`,
                           en: `Added vaccine for ${selectedDep.name}`,

@@ -164,6 +164,12 @@ export function JiggashaPage() {
     const normalized = normalizeStrandedConversations(conversations);
     if (normalized.changed) {
       setConversations(normalized.conversations);
+      if (
+        activeConversationId &&
+        !normalized.conversations.some((c) => c.id === activeConversationId)
+      ) {
+        setActiveConversationId(null);
+      }
       if (normalized.recoveredDraft && !input.trim()) {
         setInput(normalized.recoveredDraft);
         writeSavedDraft(activeOwnerRef.current, normalized.recoveredDraft);
@@ -614,6 +620,16 @@ export function JiggashaPage() {
                 >
                   <RefreshCw className="h-3 w-3" />
                   {t('retry', language)}
+                </button>
+              )}
+              {user && conversations.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setHistoryOpen(true)}
+                  className="inline-flex items-center gap-1 font-semibold text-[#52555A] hover:text-[#1F1F1F] cursor-pointer"
+                >
+                  <History className="h-3 w-3" />
+                  <span>{t('chatHistory', language)}</span>
                 </button>
               )}
               <button

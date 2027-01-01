@@ -219,7 +219,10 @@ function buildStaticHealthGuideReply(question: string, language: Language): Jigg
       sender: 'ai',
       text: match.answer[language],
       timestamp: new Date().toISOString(),
-      sourceLabel: match.sourceLabel,
+      sourceLabel: {
+        bn: `সেবা নির্দেশিকা (স্ট্যাটিক গাইড — লাইভ AI নয়) · ${match.sourceLabel.bn}`,
+        en: `Service Guide (Static — not live AI) · ${match.sourceLabel.en}`,
+      },
       sourceLink,
       isEmergency,
       canEscalate: match.needsHuman || isEmergency,
@@ -283,10 +286,6 @@ export const geminiJiggashaClient: JiggashaChatAdapter = {
         };
       } | null;
 
-      if (data?.code === 'MISSING_KEY' && !response.ok) {
-        return buildStaticHealthGuideReply(latestUserQuestion, language);
-      }
-
       if (!response.ok || !data || !data.ok) {
         return { ok: false, code: data?.code || 'UPSTREAM_ERROR' };
       }
@@ -322,7 +321,10 @@ export const geminiJiggashaClient: JiggashaChatAdapter = {
         sender: 'ai',
         text: reply.answer,
         timestamp: new Date().toISOString(),
-        sourceLabel: { bn: reply.sourceLabel, en: reply.sourceLabel },
+        sourceLabel: {
+          bn: `জিজ্ঞাসা AI (Gemini) · ${reply.sourceLabel}`,
+          en: `Jiggasha AI (Gemini) · ${reply.sourceLabel}`,
+        },
         sourceLink,
         isEmergency,
         canEscalate: reply.needsHuman || isEmergency,

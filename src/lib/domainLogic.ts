@@ -404,13 +404,13 @@ export function normalizeStrandedConversations(conversations: ChatConversation[]
 } {
   let changed = false;
   let recoveredDraft = '';
-  const next = conversations.map((conv) => {
+  const next = conversations.flatMap((conv) => {
     const hasPendingMsg = conv.messages.some((m) => m.pending);
     const isStrandedBusy =
       conv.lifecycle === 'ai_responding' ||
       conv.lifecycle === 'queued' ||
       conv.lifecycle === 'assigned';
-    if (!hasPendingMsg && !isStrandedBusy) return conv;
+    if (!hasPendingMsg && !isStrandedBusy) return [conv];
 
     changed = true;
     const pendingUser = [...conv.messages].reverse().find((m) => m.pending && m.sender === 'user');
@@ -418,17 +418,20 @@ export function normalizeStrandedConversations(conversations: ChatConversation[]
       recoveredDraft = pendingUser.text;
     }
     const cleanedMessages = conv.messages.filter((m) => !m.pending);
+    if (cleanedMessages.length === 0) {
+      return [];
+    }
     const nextLifecycle =
       conv.lifecycle === 'queued' || conv.lifecycle === 'assigned'
         ? ('failed_transfer' as const)
-        : cleanedMessages.length > 0
-        ? ('response_received' as const)
-        : ('new' as const);
-    return {
-      ...conv,
-      lifecycle: nextLifecycle,
-      messages: cleanedMessages,
-    };
+        : ('response_received' as const);
+    return [
+      {
+        ...conv,
+        lifecycle: nextLifecycle,
+        messages: cleanedMessages,
+      },
+    ];
   });
   return { conversations: next, changed, recoveredDraft };
 }

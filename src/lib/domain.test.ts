@@ -29,6 +29,7 @@ import { DIRECTORY_ITEMS, INITIAL_FEED_ITEMS, createInitialModuleState } from '.
 import { findLocationCoords } from '../data/locations';
 import { isValidRealDateIso, localTodayIso } from './dates';
 import { authAdapter } from './mockServices';
+import { geminiJiggashaClient } from './jiggashaClient';
 import {
   createSampleReportFile,
   detectVerifiedSampleKeyFromBlob,
@@ -661,5 +662,134 @@ test('NOT-02: getPersonReminderSetting keeps self and dependent MOD-01 reminder 
   assert.equal(getPersonReminderSetting(ms, 'MOD-01', 'dep-1', 'en').enabled, true);
   assert.equal(getPersonReminderSetting(ms, 'MOD-01', 'dep-2', 'en').enabled, false);
 });
+
+test('CHAT-01: 503 MISSING_KEY returns error without static-guide masking; 404 static host labels non-AI; 200 labels Gemini', async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    // 1. 503 MISSING_KEY must NEVER be masked by static guide
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ ok: false, code: 'MISSING_KEY', message: 'Key missing' }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+    const res503 = await geminiJiggashaClient.send(
+      [{ role: 'user', text: 'Where is the nearest govt hospital?' }],
+      'en'
+    );
+    assert.equal(res503.ok, false);
+    if (!res503.ok) {
+      assert.equal(res503.code, 'MISSING_KEY');
+    }
+
+    // 2. 404 static host (e.g. GitHub Pages) returns explicitly non-AI static guide label
+    globalThis.fetch = (async () =>
+      new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain' } })) as typeof fetch;
+    const res404 = await geminiJiggashaClient.send(
+      [{ role: 'user', text: 'Where is the nearest govt hospital?' }],
+      'en'
+    );
+    assert.equal(res404.ok, true);
+    if (res404.ok) {
+      assert.equal(res404.model, 'shastho-batayon-guide');
+      assert.match(res404.message.sourceLabel?.en || '', /Static — not live AI/i);
+      assert.match(res404.message.sourceLabel?.bn || '', /লাইভ AI নয়/);
+    }
+
+    // 3. 200 live server response carries explicit Gemini sourceLabel
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          ok: true,
+          model: 'gemini-3.5-flash-lite',
+          reply: {
+            answer: 'Visit your nearest government Upazila Health Complex.',
+            needsHuman: false,
+            urgency: 'routine',
+            sourceLabel: 'DGHS Public Health Guidance',
+            suggestedRoute: 'search',
+            suggestedSearchCategory: 'pharmacy',
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )) as typeof fetch;
+    const res200 = await geminiJiggashaClient.send(
+      [{ role: 'user', text: 'Where can I get free medicine?' }],
+      'en'
+    );
+    assert.equal(res200.ok, true);
+    if (res200.ok) {
+      assert.equal(res200.model, 'gemini-3.5-flash-lite');
+      assert.match(res200.message.sourceLabel?.en || '', /Gemini/);
+      assert.match(res200.message.sourceLabel?.bn || '', /Gemini/);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('CHAT-03: normalizeStrandedConversations drops 0-message ghost thread while recovering first-turn draft', () => {
+  const ghost: ChatConversation[] = [
+    {
+      id: 'chat-ghost',
+      title: 'First question interrupted by reload',
+      createdAt: '2026-12-30T10:00:00Z',
+      updatedAt: '2026-12-30T10:00:00Z',
+      lifecycle: 'ai_responding',
+      consentToShareContext: false,
+      isGuest: false,
+      messages: [
+        {
+          id: 'm1',
+          sender: 'user',
+          text: 'First question interrupted by reload',
+          timestamp: '2026-12-30T10:00:00Z',
+          pending: true,
+        },
+      ],
+    },
+  ];
+  const { conversations, recoveredDraft } = normalizeStrandedConversations(ghost);
+  assert.equal(recoveredDraft, 'First question interrupted by reload');
+  assert.equal(conversations.length, 0);
+});
+
+test('REC-01: rejects truncated JPEG without EOI and magic-only WebP without VP8 chunk; accepts valid minimal JPEG/WebP', async () => {
+  // Truncated JPEG (missing FF D9 EOI)
+  const truncatedJpg = new Uint8Array(40);
+  truncatedJpg.set([0xff, 0xd8, 0xff, 0xe0], 0);
+  assert.deepEqual(
+    await validateReportFileBytes(new Blob([truncatedJpg], { type: 'image/jpeg' }), 'image/jpeg', 5 * 1024 * 1024),
+    { valid: false, reason: 'corrupt_image' }
+  );
+
+  // Valid minimal JPEG header + EOI
+  const validJpg = new Uint8Array(40);
+  validJpg.set([0xff, 0xd8, 0xff, 0xe0], 0);
+  validJpg.set([0xff, 0xd9], 38);
+  assert.deepEqual(
+    await validateReportFileBytes(new Blob([validJpg], { type: 'image/jpeg' }), 'image/jpeg', 5 * 1024 * 1024),
+    { valid: true }
+  );
+
+  // Magic-only WebP without VP8/VP8L/VP8X chunk
+  const forgedWebp = new Uint8Array(32);
+  forgedWebp.set([0x52, 0x49, 0x46, 0x46, 24, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x00, 0x00, 0x00, 0x00], 0);
+  assert.deepEqual(
+    await validateReportFileBytes(new Blob([forgedWebp], { type: 'image/webp' }), 'image/webp', 5 * 1024 * 1024),
+    { valid: false, reason: 'corrupt_image' }
+  );
+
+  // Valid minimal WebP with VP8L chunk
+  const validWebp = new Uint8Array(32);
+  validWebp.set(
+    [0x52, 0x49, 0x46, 0x46, 24, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x4c],
+    0
+  );
+  assert.deepEqual(
+    await validateReportFileBytes(new Blob([validWebp], { type: 'image/webp' }), 'image/webp', 5 * 1024 * 1024),
+    { valid: true }
+  );
+});
+
 
 

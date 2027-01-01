@@ -967,6 +967,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      const revKey = `${item.entityType}:${item.entityId}:${item.personId || ''}`;
+      const currentRev = entityRevisionsRef.current[revKey] || 0;
+      const itemRev = item.revision ?? 1;
+      if (item.baseRevision !== undefined && itemRev < currentRev) {
+        showToast(
+          language === 'bn'
+            ? 'নতুনতর সংস্করণ ইতিমধ্যেই সংরক্ষিত থাকায় পুরোনো দ্বন্দ্ব প্রয়োগ করা হয়নি'
+            : 'A newer revision is already saved — stale conflict was not applied',
+          'warning'
+        );
+        setSyncQueue((prev) => prev.filter((q) => q.id !== id));
+        return;
+      }
+
+      entityRevisionsRef.current = {
+        ...entityRevisionsRef.current,
+        [revKey]: Math.max(currentRev, itemRev) + 1,
+      };
+
       if (result.userPatch) {
         setUser((prev) => {
           if (!prev) return prev;
@@ -997,16 +1016,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const simulateConflictDemo = useCallback(() => {
     const localAddr = user?.address || 'ব্যাংক টাউন, সাভার (স্থানীয়)';
     const remoteAddr = 'থানা স্ট্যান্ড, সাভার (পূর্ববর্তী সার্ভার)';
+    const entityId = user?.id || 'self';
+    const personId = user?.id;
+    const revKey = `profile:${entityId}:${personId || ''}`;
+    const baseRev = Math.max(1, entityRevisionsRef.current[revKey] || 1);
+    const nextRev = baseRev + 1;
     setSyncQueue((prev) => [
       {
         id: `conflict-${Date.now()}`,
         ownerId: user?.id,
-        personId: user?.id,
+        personId,
         entityType: 'profile',
-        entityId: user?.id || 'self',
+        entityId,
         fieldKey: 'address',
-        baseRevision: 1,
-        revision: 2,
+        baseRevision: baseRev,
+        revision: nextRev,
         summary: {
           bn: 'ঠিকানা পরিবর্তনে দ্বন্দ্ব শনাক্ত হয়েছে',
           en: 'Conflict detected in saved address',

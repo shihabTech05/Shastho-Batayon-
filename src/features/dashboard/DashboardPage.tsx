@@ -402,8 +402,11 @@ export function DashboardPage() {
     });
 
     if (id === 'MOD-07') {
+      const invIds = invitations.map((inv) => inv.id);
       setDependents([]);
       setInvitations([]);
+      invIds.forEach((invId) => removeSyncItemsByEntity(invId));
+      removeSyncItemsByEntity('MOD-07');
       if (depIds.size > 0) {
         setReports((prev) => prev.filter((r) => !depIds.has(r.personId)));
         depIds.forEach((depId) => removeSyncItemsForPerson(depId));

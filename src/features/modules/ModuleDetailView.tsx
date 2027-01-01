@@ -26,7 +26,7 @@ import { isValidRealDateIso, localTodayIso } from '../../lib/dates';
 import { computePregnancyProgress, estimateNextPeriodDate, getPersonReminderSetting } from '../../lib/domainLogic';
 import { formatDate, formatDigits, formatRelationship, pickText, t } from '../../lib/i18n';
 import { isValidDobIso, isValidMeasurementValue } from '../../lib/validation';
-import type { ModuleId, ReminderSetting } from '../../types';
+import type { ModuleId, ReminderSetting, SyncQueueItem } from '../../types';
 
 export function ModuleDetailView() {
   const {
@@ -108,12 +108,25 @@ export function ModuleDetailView() {
   const [childForm, setChildForm] = useState({ name: '', dob: '', sex: 'female' as 'female' | 'male' });
   const [childError, setChildError] = useState('');
 
-  const markQueue = (labelBn: string, labelEn: string) => {
+  const markQueue = (
+    labelBn: string,
+    labelEn: string,
+    extra?: {
+      fieldKey?: SyncQueueItem['fieldKey'];
+      localValue?: string;
+      localPayload?: Record<string, unknown>;
+      personId?: string;
+      entityId?: string;
+    }
+  ) => {
     if (isOffline) {
       queueSyncChange({
         entityType: 'module',
-        entityId: moduleId,
-        personId: moduleId === 'MOD-01' ? selectedVacPersonId : undefined,
+        entityId: extra?.entityId || moduleId,
+        personId: extra?.personId ?? (moduleId === 'MOD-01' ? selectedVacPersonId : undefined),
+        fieldKey: extra?.fieldKey || 'other',
+        localValue: extra?.localValue,
+        localPayload: extra?.localPayload,
         summary: { bn: labelBn, en: labelEn },
       });
     }
@@ -143,7 +156,15 @@ export function ModuleDetailView() {
         },
       };
     });
-    markQueue('রিমাইন্ডার পছন্দ পরিবর্তন', 'Reminder settings updated');
+    markQueue('রিমাইন্ডার পছন্দ পরিবর্তন', 'Reminder settings updated', {
+      fieldKey: 'other',
+      localPayload: {
+        action: 'reminder_update',
+        moduleId,
+        personId: moduleId === 'MOD-01' ? selectedVacPersonId : 'self',
+        patch,
+      },
+    });
   };
 
   // Block male personal access to MOD-02 even via deep state (DASH-04)
@@ -324,7 +345,14 @@ export function ModuleDetailView() {
                                 'info'
                               );
                             }
-                            markQueue('টিকা রেকর্ড হালনাগাদ', 'Vaccination record updated');
+                            markQueue('টিকা রেকর্ড হালনাগাদ', 'Vaccination record updated', {
+                              localPayload: {
+                                action: 'vaccine_toggle',
+                                entryId: entry.id,
+                                personId: selectedVacPersonId,
+                                status: togglingToDone ? 'completed' : 'upcoming',
+                              },
+                            });
                           }}
                         >
                           <Check className="h-4 w-4" />
@@ -367,7 +395,13 @@ export function ModuleDetailView() {
                                 entries: prev.vaccination.entries.filter((e) => e.id !== entry.id),
                               },
                             }));
-                            markQueue('টিকা রেকর্ড মোছা হয়েছে', 'Vaccination entry removed');
+                            markQueue('টিকা রেকর্ড মোছা হয়েছে', 'Vaccination entry removed', {
+                              localPayload: {
+                                action: 'vaccine_delete',
+                                entryId: entry.id,
+                                personId: selectedVacPersonId,
+                              },
+                            });
                           }}
                           className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#E8C2B9] text-[#9B2C27] hover:bg-[#F8EAE6] cursor-pointer"
                         >
@@ -476,13 +510,22 @@ export function ModuleDetailView() {
                           setNewVacName('');
                           setNewVacDate('');
                           setVacError('');
-                          markQueue('টিকা রেকর্ড সংশোধন', 'Updated vaccination entry');
+                          markQueue('টিকা রেকর্ড সংশোধন', 'Updated vaccination entry', {
+                            localPayload: {
+                              action: 'vaccine_edit',
+                              entryId: editingVacId,
+                              personId: selectedVacPersonId,
+                              vaccineName: newVacName.trim(),
+                              dueDate: newVacDate,
+                            },
+                          });
                           showToast(
                             language === 'bn' ? 'টিকার তথ্য হালনাগাদ হয়েছে' : 'Vaccine entry updated',
                             'success'
                           );
                           return;
                         }
+                        const newEntryId = `vac-${Date.now()}`;
                         setModuleState((prev) => ({
                           ...prev,
                           setupDone: { ...prev.setupDone, 'MOD-01': true },
@@ -492,7 +535,7 @@ export function ModuleDetailView() {
                             entries: [
                               ...prev.vaccination.entries,
                               {
-                                id: `vac-${Date.now()}`,
+                                id: newEntryId,
                                 personId: selectedVacPersonId,
                                 vaccineName: { bn: newVacName.trim(), en: newVacName.trim() },
                                 dueDate: newVacDate,
@@ -506,7 +549,15 @@ export function ModuleDetailView() {
                         setNewVacName('');
                         setNewVacDate('');
                         setVacError('');
-                        markQueue('নতুন টিকা সংযুক্ত', 'Added vaccination entry');
+                        markQueue('নতুন টিকা সংযুক্ত', 'Added vaccination entry', {
+                          localPayload: {
+                            action: 'vaccine_add',
+                            entryId: newEntryId,
+                            personId: selectedVacPersonId,
+                            vaccineName: newVacName.trim(),
+                            dueDate: newVacDate,
+                          },
+                        });
                         showToast(
                           language === 'bn'
                             ? `${selectedVacPersonName}-এর টিকার তথ্য যোগ হয়েছে`
@@ -648,7 +699,9 @@ export function ModuleDetailView() {
                               logs: prev.period.logs.filter((l) => l.id !== log.id),
                             },
                           }));
-                          markQueue('পিরিয়ড লগ মোছা হয়েছে', 'Period log deleted');
+                          markQueue('পিরিয়ড লগ মোছা হয়েছে', 'Period log deleted', {
+                            localPayload: { action: 'period_log_delete', logId: log.id },
+                          });
                         }}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E8C2B9] text-[#9B2C27] hover:bg-[#F8EAE6] cursor-pointer"
                       >
@@ -746,7 +799,15 @@ export function ModuleDetailView() {
                       setEditingLogId(null);
                       setPeriodNote('');
                       setPeriodError('');
-                      markQueue('পিরিয়ড লগ সংরক্ষিত', 'Period log saved');
+                      markQueue('পিরিয়ড লগ সংরক্ষিত', 'Period log saved', {
+                        fieldKey: 'period.cycleLength',
+                        localValue: String(parsedLen),
+                        localPayload: {
+                          cycleLength: parsedLen,
+                          startDate: newPeriodStart,
+                          notes: periodNote.trim() || undefined,
+                        },
+                      });
                       showToast(language === 'bn' ? 'লগ সংরক্ষিত হয়েছে' : 'Cycle log saved', 'success');
                     }}
                   >
@@ -987,7 +1048,14 @@ export function ModuleDetailView() {
                             isClinicianConfirmed: draftPregConfirmed,
                           },
                         }));
-                        markQueue('গর্ভাবস্থার তারিখ পরিবর্তন', 'Pregnancy EDD updated');
+                        markQueue('গর্ভাবস্থার তারিখ পরিবর্তন', 'Pregnancy EDD updated', {
+                          fieldKey: 'pregnancy.edd',
+                          localValue: draftPregEdd,
+                          localPayload: {
+                            edd: draftPregEdd,
+                            isClinicianConfirmed: draftPregConfirmed,
+                          },
+                        });
                         setPregEditOpen(false);
                         showToast(language === 'bn' ? 'তথ্য সংরক্ষিত হয়েছে' : 'Pregnancy date updated', 'success');
                       }}
@@ -1046,7 +1114,13 @@ export function ModuleDetailView() {
                       setPregApptTitle('');
                       setPregApptDate('');
                       setPregApptSheetOpen(false);
-                      markQueue('চেকআপ সংযুক্ত', 'Antenatal checkup added');
+                      markQueue('চেকআপ সংযুক্ত', 'Antenatal checkup added', {
+                        localPayload: {
+                          action: 'pregnancy_appointment_add',
+                          title: pregApptTitle.trim(),
+                          date: pregApptDate,
+                        },
+                      });
                       showToast(language === 'bn' ? 'চেকআপ যোগ হয়েছে' : 'Appointment added', 'success');
                     }}
                   >
@@ -1155,7 +1229,14 @@ export function ModuleDetailView() {
                           },
                         }));
                         setDeliveryPlanOpen(false);
-                        markQueue('ডেলিভারি পরিকল্পনা হালনাগাদ', 'Delivery plan updated');
+                        markQueue('ডেলিভারি পরিকল্পনা হালনাগাদ', 'Delivery plan updated', {
+                          fieldKey: 'delivery.edd',
+                          localValue: draftDeliveryEdd,
+                          localPayload: {
+                            edd: draftDeliveryEdd,
+                            preferredFacility: draftPreferredFacility.trim(),
+                          },
+                        });
                         showToast(language === 'bn' ? 'পরিকল্পনা সংরক্ষিত হয়েছে' : 'Delivery plan saved', 'success');
                       }}
                     >
@@ -1272,7 +1353,12 @@ export function ModuleDetailView() {
                         'MOD-05': { ...prev.reminders['MOD-05'], enabled: false },
                       },
                     }));
-                    markQueue('ডেলিভারি সম্পন্ন ও রিমাইন্ডার বন্ধ', 'Delivery recorded & reminders paused');
+                    markQueue('ডেলিভারি সম্পন্ন ও রিমাইন্ডার বন্ধ', 'Delivery recorded & reminders paused', {
+                      localPayload: {
+                        action: 'delivery_completed',
+                        deliveredDate: selected,
+                      },
+                    });
                     showToast(
                       language === 'bn'
                         ? `জন্মের তারিখ (${formatDate(selected, 'bn')}) সংরক্ষিত হয়েছে এবং গর্ভাবস্থা/ডেলিভারির রিমাইন্ডার বন্ধ করা হয়েছে।`
@@ -1449,7 +1535,15 @@ export function ModuleDetailView() {
                           setMeasureHeight('');
                           setMeasureError('');
                           setMeasureSheetOpen(false);
-                          markQueue('শিশুর ওজন/উচ্চতা যোগ', 'Child measurement logged');
+                          markQueue('শিশুর ওজন/উচ্চতা যোগ', 'Child measurement logged', {
+                            personId: selectedChild.linkedDependentId || selectedChild.id,
+                            localPayload: {
+                              action: 'child_measurement_add',
+                              childId: selectedChild.id,
+                              weightKg: w && w.ok ? w.value : undefined,
+                              heightCm: h && h.ok ? h.value : undefined,
+                            },
+                          });
                           showToast(language === 'bn' ? 'তথ্য সংরক্ষিত হয়েছে' : 'Measurement added', 'success');
                         }}
                       >
@@ -1588,6 +1682,17 @@ export function ModuleDetailView() {
                       }));
                       setChildForm({ name: '', dob: '', sex: 'female' });
                       setChildSheetOpen(false);
+                      markQueue('নতুন শিশুর প্রোফাইল যোগ', 'Child profile created', {
+                        personId: depId,
+                        localPayload: {
+                          action: 'child_profile_add',
+                          childId,
+                          linkedDependentId: depId,
+                          name: childForm.name.trim(),
+                          dob: childForm.dob,
+                          sex: childForm.sex,
+                        },
+                      });
                       showToast(
                         language === 'bn'
                           ? 'শিশুর প্রোফাইল তৈরি হয়েছে এবং পরিবারের তালিকায় যুক্ত হয়েছে'

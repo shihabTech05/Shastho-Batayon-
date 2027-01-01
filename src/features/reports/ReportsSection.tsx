@@ -51,10 +51,13 @@ import {
   buildBlobKey,
   deleteOriginalBlob,
   getOriginalBlob,
+  ownerStorageKey,
+  readStorage,
   saveOriginalBlob,
+  writeStorage,
 } from '../../lib/storage';
 import { MAX_REPORT_SIZE_BYTES } from '../../lib/validation';
-import type { ExtractedField, MedicalReport } from '../../types';
+import type { ExtractedField, MedicalReport, ShareSession } from '../../types';
 
 type ReportsViewMode = 'list' | 'add' | 'detail' | 'edit';
 
@@ -397,6 +400,14 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
         entityType: 'report',
         entityId: id,
         personId: targetPersonId,
+        fieldKey: 'other',
+        localPayload: {
+          action: 'report_upload_queued',
+          reportId: id,
+          fileName: file.name,
+          mimeType: file.type,
+          fileSize: file.size,
+        },
         summary: {
           bn: `রিপোর্ট আপলোড অপেক্ষমাণ: ${file.name}`,
           en: `Pending report upload: ${file.name}`,
@@ -626,36 +637,34 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
     }
     if (target.hasOriginalBlob) {
       const removed = await deleteOriginalBlob(buildBlobKey(target.ownerId || ownerAtStart, target.id));
-      if (
-        activeOwnerRef.current !== ownerAtStart ||
-        asyncEpochRef.current !== epochAtStart ||
-        getOwnerEpoch() !== ownerEpochAtStart
-      ) {
-        return;
-      }
       if (!removed) {
-        showToast(
-          language === 'bn'
-            ? 'লোকাল স্টোরেজ থেকে মূল ফাইলটি মুছতে সমস্যা হয়েছে — আবার চেষ্টা করুন'
-            : 'Could not remove the original file from browser storage. Please retry.',
-          'error'
-        );
-        setConfirmDeleteId(null);
+        if (
+          activeOwnerRef.current === ownerAtStart &&
+          asyncEpochRef.current === epochAtStart &&
+          getOwnerEpoch() === ownerEpochAtStart
+        ) {
+          showToast(
+            language === 'bn'
+              ? 'লোকাল স্টোরেজ থেকে মূল ফাইলটি মুছতে সমস্যা হয়েছে — আবার চেষ্টা করুন'
+              : 'Could not remove the original file from browser storage. Please retry.',
+            'error'
+          );
+          setConfirmDeleteId(null);
+        }
         return;
       }
     }
-    setReports((prev) => prev.filter((r) => r.id !== target.id));
-    removeSyncItemsByEntity(target.id);
+
     const nowIso = new Date().toISOString();
-    setShareSessions((prev) =>
-      prev.map((s) => {
+    const revokeReferencingSessions = (sessions: ShareSession[]) =>
+      sessions.map((s) => {
         const referencesReport =
           s.reportIds.includes(target.id) ||
           (s.scope === 'full_history' && s.personId === target.personId);
         if (s.status === 'active' && referencesReport) {
           return {
             ...s,
-            status: 'revoked',
+            status: 'revoked' as const,
             reportIds: s.reportIds.filter((rid) => rid !== target.id),
             audit: [
               ...s.audit,
@@ -663,7 +672,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                 id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
                 sessionId: s.id,
                 timestamp: nowIso,
-                action: 'revoked',
+                action: 'revoked' as const,
                 detail: {
                   bn: 'সংশ্লিষ্ট চিকিৎসা প্রতিবেদন মুছে ফেলায় শেয়ার সেশন স্বয়ংক্রিয়ভাবে বাতিল হয়েছে',
                   en: 'Share session automatically revoked after a shared report was deleted',
@@ -676,17 +685,51 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
           ...s,
           reportIds: s.reportIds.filter((rid) => rid !== target.id),
         };
-      })
-    );
-    setConfirmDeleteId(null);
-    setSelectedReport(null);
-    setViewMode('list');
-    showToast(
-      language === 'bn'
-        ? 'প্রতিবেদন ও মূল ফাইল মুছে ফেলা হয়েছে'
-        : 'Report and original attachment deleted',
-      'info'
-    );
+      });
+
+    // REC-06: If owner changed while blob delete was in flight, reconcile the originating owner snapshot on disk so metadata never diverges from deleted blob
+    if (activeOwnerRef.current !== ownerAtStart || getOwnerEpoch() !== ownerEpochAtStart) {
+      const targetOwnerId = target.ownerId || ownerAtStart;
+      if (targetOwnerId && targetOwnerId !== 'guest') {
+        const snapKey = ownerStorageKey(targetOwnerId, 'private');
+        const snap = readStorage<{
+          reports?: MedicalReport[];
+          syncQueue?: { entityId: string }[];
+          shareSessions?: ShareSession[];
+          [k: string]: unknown;
+        } | null>(snapKey, null);
+        if (snap) {
+          writeStorage(snapKey, {
+            ...snap,
+            reports: Array.isArray(snap.reports) ? snap.reports.filter((r) => r.id !== target.id) : snap.reports,
+            syncQueue: Array.isArray(snap.syncQueue)
+              ? snap.syncQueue.filter((q) => q.entityId !== target.id)
+              : snap.syncQueue,
+            shareSessions: Array.isArray(snap.shareSessions)
+              ? revokeReferencingSessions(snap.shareSessions)
+              : snap.shareSessions,
+          });
+        }
+      }
+      return;
+    }
+
+    // Same owner is still active: always commit metadata, sync queue, and share revocation even if ReportsSection unmounted mid-delete
+    setReports((prev) => prev.filter((r) => r.id !== target.id));
+    removeSyncItemsByEntity(target.id);
+    setShareSessions((prev) => revokeReferencingSessions(prev));
+
+    if (asyncEpochRef.current === epochAtStart) {
+      setConfirmDeleteId(null);
+      setSelectedReport(null);
+      setViewMode('list');
+      showToast(
+        language === 'bn'
+          ? 'প্রতিবেদন ও মূল ফাইল মুছে ফেলা হয়েছে'
+          : 'Report and original attachment deleted',
+        'info'
+      );
+    }
   };
 
   const handleSaveEdit = () => {
@@ -706,6 +749,12 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
       entityType: 'report',
       entityId: updated.id,
       personId: updated.personId,
+      fieldKey: 'other',
+      localPayload: {
+        action: 'report_corrected',
+        documentType: updated.documentType,
+        fieldsCount: updated.extractedFields.length,
+      },
       summary: {
         bn: `রিপোর্ট সংশোধিত: ${updated.documentType}`,
         en: `Report corrected: ${updated.documentType}`,
