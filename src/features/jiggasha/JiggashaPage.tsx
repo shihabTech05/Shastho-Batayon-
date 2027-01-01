@@ -71,6 +71,7 @@ export function JiggashaPage() {
     setActiveConversationId,
     openSearchWith,
     navigateTab,
+    goBack,
     showToast,
   } = useApp();
 
@@ -489,7 +490,7 @@ export function JiggashaPage() {
   };
 
   const handleChatBack = () => {
-    navigateTab(user ? 'dashboard' : 'feed');
+    goBack();
   };
 
   return (

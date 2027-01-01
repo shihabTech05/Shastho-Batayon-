@@ -44,7 +44,10 @@ export function ModuleDetailView() {
     setDependents,
   } = useApp();
 
-  const moduleId: ModuleId = activeModuleId || 'MOD-01';
+  const moduleId: ModuleId =
+    activeModuleId && !(activeModuleId === 'MOD-02' && user?.sex === 'male')
+      ? activeModuleId
+      : 'MOD-01';
   const meta = MODULE_META[moduleId];
 
   const selectedVacPersonId =

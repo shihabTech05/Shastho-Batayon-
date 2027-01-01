@@ -46,6 +46,7 @@ export function HealthFeedPage() {
     feedItems,
     openSearchWith,
     navigateTab,
+    navigateTo,
     openAuthModal,
     isOffline,
     feedCachedAt,
@@ -593,7 +594,7 @@ export function HealthFeedPage() {
                 fullWidth
                 onClick={() => {
                   setSelectedItem(null);
-                  navigateTab('jiggasha');
+                  navigateTo('jiggasha');
                 }}
               >
                 <MessageCircleHeart className="h-4 w-4" />
@@ -779,7 +780,7 @@ export function HealthFeedPage() {
               fullWidth
               onClick={() => {
                 setPortalDetailOpen(false);
-                navigateTab('jiggasha');
+                navigateTo('jiggasha');
               }}
             >
               <MessageCircleHeart className="h-4 w-4" />

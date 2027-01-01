@@ -17,6 +17,18 @@ import {
   normalizeStrandedSyncQueue,
   removeSyncQueueItemsForPerson,
 } from '../lib/domainLogic';
+import {
+  buildInitialRouteStack,
+  deriveActiveTab,
+  isModuleAllowedForSex,
+  makeRouteEntry,
+  parseRouteFromHash,
+  popRouteStack,
+  pushRouteEntry,
+  routeEntryToHash,
+  shouldBypassInitialSplash,
+  type RouteEntry,
+} from '../lib/routing';
 import { detectVerifiedSampleKeyFromBlob } from '../lib/sampleFiles';
 import {
   buildBlobKey,
@@ -195,51 +207,6 @@ function saveOwnerSnapshot(ownerId: string, snapshot: OwnerPrivateSnapshot): boo
   return writeStorage(ownerStorageKey(ownerId, 'data'), snapshot);
 }
 
-function parseRouteFromHash(hash: string, signedIn: boolean): {
-  route: AppRoute;
-  moduleId: ModuleId | null;
-  doctorSessionId: string | null;
-} {
-  const clean = hash.replace(/^#\/?/, '').trim();
-  if (clean.startsWith('doctor/')) {
-    const id = clean.slice('doctor/'.length).trim();
-    return { route: 'doctor_view', moduleId: null, doctorSessionId: id || null };
-  }
-  if (clean.startsWith('module/')) {
-    const mod = clean.slice('module/'.length).trim() as ModuleId;
-    if (signedIn && /^MOD-0[1-7]$/.test(mod)) {
-      return { route: mod === 'MOD-07' ? 'family' : 'module_detail', moduleId: mod, doctorSessionId: null };
-    }
-  }
-  if (clean === 'feed') return { route: 'feed', moduleId: null, doctorSessionId: null };
-  if (clean === 'search') return { route: 'search', moduleId: null, doctorSessionId: null };
-  if (clean === 'jiggasha') return { route: 'jiggasha', moduleId: null, doctorSessionId: null };
-  if (signedIn && clean === 'dashboard') return { route: 'dashboard', moduleId: null, doctorSessionId: null };
-  if (signedIn && clean === 'profile') return { route: 'profile', moduleId: null, doctorSessionId: null };
-  if (signedIn && clean === 'profile/info') return { route: 'profile_info', moduleId: null, doctorSessionId: null };
-  if (signedIn && clean === 'profile/reports') return { route: 'profile_reports', moduleId: null, doctorSessionId: null };
-  if (signedIn && clean === 'profile/share') return { route: 'profile_share', moduleId: null, doctorSessionId: null };
-  if (signedIn && clean === 'profile/sync') return { route: 'profile_sync', moduleId: null, doctorSessionId: null };
-  if (signedIn && clean === 'profile/privacy') return { route: 'profile_privacy', moduleId: null, doctorSessionId: null };
-  if (signedIn && clean === 'profile/helpline') return { route: 'profile_helpline', moduleId: null, doctorSessionId: null };
-  if (signedIn && clean === 'family') return { route: 'family', moduleId: 'MOD-07', doctorSessionId: null };
-  return { route: signedIn ? 'dashboard' : 'feed', moduleId: null, doctorSessionId: null };
-}
-
-function routeToHash(route: AppRoute, moduleId: ModuleId | null, doctorSessionId: string | null): string {
-  if (route === 'doctor_view' && doctorSessionId) return `#/doctor/${doctorSessionId}`;
-  if (route === 'module_detail' && moduleId) return `#/module/${moduleId}`;
-  if (route === 'family') return '#/family';
-  if (route === 'profile') return '#/profile';
-  if (route === 'profile_info') return '#/profile/info';
-  if (route === 'profile_reports') return '#/profile/reports';
-  if (route === 'profile_share') return '#/profile/share';
-  if (route === 'profile_sync') return '#/profile/sync';
-  if (route === 'profile_privacy') return '#/profile/privacy';
-  if (route === 'profile_helpline') return '#/profile/helpline';
-  return `#/${route}`;
-}
-
 interface AppContextValue {
   language: Language;
   setLanguage: (lang: Language) => void;
@@ -345,15 +312,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(() =>
     readStorage<UserProfile | null>(GLOBAL_KEYS.user, null)
   );
-  const [onboardingComplete, setOnboardingComplete] = useState<boolean>(() => {
-    if (readStorage<UserProfile | null>(GLOBAL_KEYS.user, null)) return true;
-    if (readStorage<boolean>(GLOBAL_KEYS.onboardingDone, false)) return true;
-    if (typeof window !== 'undefined') {
-      const h = window.location.hash.replace(/^#\/?/, '').trim();
-      if (h.length > 0 && h !== 'feed' && h !== 'dashboard') return true;
-    }
-    return false;
-  });
+  const [onboardingComplete, setOnboardingComplete] = useState<boolean>(() =>
+    shouldBypassInitialSplash({
+      hasUser: Boolean(readStorage<UserProfile | null>(GLOBAL_KEYS.user, null)),
+      onboardingDone: readStorage<boolean>(GLOBAL_KEYS.onboardingDone, false),
+      hash: typeof window !== 'undefined' ? window.location.hash : '',
+      search: typeof window !== 'undefined' ? window.location.search : '',
+    })
+  );
   const [splashOpen, setSplashOpen] = useState(false);
   const [localUsers, setLocalUsers] = useState<UserProfile[]>(() => initAuthoritativeLocalUsers());
 
@@ -361,25 +327,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     () =>
       parseRouteFromHash(
         typeof window !== 'undefined' ? window.location.hash : '',
-        Boolean(user)
+        Boolean(user),
+        user?.sex
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
 
-  const [routeStack, setRouteStack] = useState<AppRoute[]>(() => [initialParsed.route]);
-  const [activeModuleId, setActiveModuleId] = useState<ModuleId | null>(initialParsed.moduleId);
-  const [activeDoctorSessionId, setActiveDoctorSessionId] = useState<string | null>(
-    initialParsed.doctorSessionId
+  const [routeStack, setRouteStack] = useState<RouteEntry[]>(() =>
+    buildInitialRouteStack(initialParsed.entry, Boolean(user))
   );
 
-  const route = routeStack[routeStack.length - 1] || (user ? 'dashboard' : 'feed');
-  const activeTab: MainTab =
-    route === 'dashboard' || route === 'feed' || route === 'search' || route === 'jiggasha'
-      ? route
-      : user
-      ? 'dashboard'
-      : 'feed';
+  const currentEntry = routeStack[routeStack.length - 1] || makeRouteEntry(user ? 'dashboard' : 'feed');
+  const route = currentEntry.route;
+  const activeModuleId = currentEntry.moduleId;
+  const activeDoctorSessionId = currentEntry.doctorSessionId;
+  const activeTab: MainTab = deriveActiveTab(routeStack, Boolean(user));
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('login');
@@ -471,11 +434,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  // Track ownerId and monotonic owner epoch to prevent stale async completions across account switches
+  // Track ownerId, user sex, and monotonic owner epoch to prevent stale async completions across account switches
   const activeOwnerIdRef = useRef<string | null>(user?.id || null);
+  const activeUserSexRef = useRef<UserProfile['sex'] | null>(user?.sex || null);
   const ownerEpochRef = useRef(0);
   const syncRunTokenRef = useRef(0);
   const getOwnerEpoch = useCallback(() => ownerEpochRef.current, []);
+
+  useEffect(() => {
+    activeUserSexRef.current = user?.sex || null;
+  }, [user?.sex]);
 
   // Persist global UI preferences
   useEffect(() => {
@@ -545,30 +513,44 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     user,
   ]);
 
-  // Sync URL hash for refresh & browser Back/Forward
-  const skipHashPushRef = useRef(false);
+  // Sync URL hash for refresh & browser Back/Forward without creating Back-button redirect traps
+  const hashSyncModeRef = useRef<'skip' | 'replace' | 'push'>('replace');
   useEffect(() => {
     if (!onboardingComplete && !user) return;
-    if (skipHashPushRef.current) {
-      skipHashPushRef.current = false;
-      return;
-    }
-    const nextHash = routeToHash(route, activeModuleId, activeDoctorSessionId);
+    const mode = hashSyncModeRef.current;
+    hashSyncModeRef.current = 'push';
+    if (mode === 'skip') return;
+
+    const nextHash = routeEntryToHash(currentEntry);
     if (window.location.hash !== nextHash) {
-      window.history.pushState({ route, activeModuleId, activeDoctorSessionId }, '', nextHash);
+      if (mode === 'replace') {
+        window.history.replaceState(currentEntry, '', nextHash);
+      } else {
+        window.history.pushState(currentEntry, '', nextHash);
+      }
     }
-  }, [activeDoctorSessionId, activeModuleId, onboardingComplete, route, user]);
+  }, [currentEntry, onboardingComplete, user]);
 
   useEffect(() => {
-    const onPopState = () => {
-      const parsed = parseRouteFromHash(window.location.hash, Boolean(activeOwnerIdRef.current));
-      skipHashPushRef.current = true;
-      setActiveModuleId(parsed.moduleId);
-      setActiveDoctorSessionId(parsed.doctorSessionId);
-      setRouteStack([parsed.route]);
+    const syncFromLocationHash = () => {
+      const signedIn = Boolean(activeOwnerIdRef.current);
+      const parsed = parseRouteFromHash(window.location.hash, signedIn, activeUserSexRef.current);
+      setSplashOpen(false);
+      hashSyncModeRef.current = parsed.normalized ? 'replace' : 'skip';
+      setRouteStack(buildInitialRouteStack(parsed.entry, signedIn));
+      if (parsed.normalized) {
+        const cleanHash = routeEntryToHash(parsed.entry);
+        if (window.location.hash !== cleanHash) {
+          window.history.replaceState(parsed.entry, '', cleanHash);
+        }
+      }
     };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    window.addEventListener('popstate', syncFromLocationHash);
+    window.addEventListener('hashchange', syncFromLocationHash);
+    return () => {
+      window.removeEventListener('popstate', syncFromLocationHash);
+      window.removeEventListener('hashchange', syncFromLocationHash);
+    };
   }, []);
 
   // Real browser connectivity events
@@ -606,60 +588,71 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const navigateTab = useCallback((tab: MainTab) => {
-    setActiveModuleId(null);
-    setActiveDoctorSessionId(null);
-    setRouteStack([tab]);
+    setSplashOpen(false);
+    setRouteStack([makeRouteEntry(tab)]);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
-  const navigateTo = useCallback((next: AppRoute) => {
-    setRouteStack((prev) => (prev[prev.length - 1] === next ? prev : [...prev, next]));
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  }, []);
+  const navigateTo = useCallback(
+    (next: AppRoute) => {
+      setSplashOpen(false);
+      setRouteStack((prev) => pushRouteEntry(prev, makeRouteEntry(next), Boolean(activeOwnerIdRef.current)));
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    },
+    []
+  );
 
   const goBack = useCallback(() => {
-    setRouteStack((prev) => {
-      if (prev.length <= 1) return [user ? 'dashboard' : 'feed'];
-      const next = prev.slice(0, -1);
-      if (next[next.length - 1] !== 'module_detail') {
-        setActiveModuleId(null);
-      }
-      return next;
-    });
+    setSplashOpen(false);
+    setRouteStack((prev) => popRouteStack(prev, Boolean(user)));
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [user]);
 
   const openModule = useCallback(
     (id: ModuleId) => {
-      setActiveModuleId(id);
-      if (id === 'MOD-07') {
-        navigateTo('family');
-      } else {
-        navigateTo('module_detail');
+      if (!isModuleAllowedForSex(id, activeUserSexRef.current)) {
+        showToast(
+          language === 'bn'
+            ? 'প্রোফাইল তথ্য অনুযায়ী এই মডিউলটি প্রযোজ্য নয়।'
+            : 'This module is not applicable for your profile.',
+          'info'
+        );
+        return;
       }
+      setSplashOpen(false);
+      const entry = id === 'MOD-07' ? makeRouteEntry('family', 'MOD-07') : makeRouteEntry('module_detail', id);
+      setRouteStack((prev) => pushRouteEntry(prev, entry, Boolean(activeOwnerIdRef.current)));
+      window.scrollTo({ top: 0, behavior: 'auto' });
     },
-    [navigateTo]
+    [language, showToast]
   );
 
   const openSearchWith = useCallback((category: SearchCategory | 'all', query = '') => {
+    setSplashOpen(false);
     setSearchState((prev) => ({
       ...prev,
       category,
       query,
       selectedId: null,
     }));
-    setRouteStack(['search']);
+    setRouteStack([makeRouteEntry('search')]);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
-  const openDoctorView = useCallback(
-    (sessionId: string) => {
-      setActiveDoctorSessionId(sessionId);
-      navigateTo('doctor_view');
-    },
-    [navigateTo]
-  );
+  const openDoctorView = useCallback((sessionId: string) => {
+    setSplashOpen(false);
+    setRouteStack((prev) =>
+      pushRouteEntry(prev, makeRouteEntry('doctor_view', null, sessionId), Boolean(activeOwnerIdRef.current))
+    );
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
 
-  const openSplash = useCallback(() => setSplashOpen(true), []);
+  const openSplash = useCallback(() => {
+    setSplashOpen(true);
+    if (typeof window !== 'undefined') {
+      window.history.pushState({ splash: true }, '', window.location.hash || '#/dashboard');
+    }
+  }, []);
   const closeSplash = useCallback(() => setSplashOpen(false), []);
 
   const openAuthModal = useCallback((mode: 'login' | 'register' = 'login') => {
@@ -680,7 +673,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setAuthModalMode(openAuthMode);
         setAuthModalOpen(true);
       } else if (!user) {
-        setRouteStack(['feed']);
+        hashSyncModeRef.current = 'replace';
+        setRouteStack([makeRouteEntry('feed')]);
       }
     },
     [user]
@@ -1036,10 +1030,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         snap.needsModuleOnboarding = false;
       }
       activeOwnerIdRef.current = profile.id;
+      activeUserSexRef.current = profile.sex;
       entityRevisionsRef.current = { ...(snap.entityRevisions || {}) };
 
       setOnboardingComplete(true);
       writeStorage(GLOBAL_KEYS.onboardingDone, true);
+      setSplashOpen(false);
       setUser(profile);
       setLocalUsers((prev) => [profile, ...prev.filter((u) => u.id !== profile.id && u.mobile !== profile.mobile)]);
       if (profile.divisionId) {
@@ -1061,10 +1057,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setLastSyncedAt(snap.lastSyncedAt);
       setNeedsModuleOnboarding(snap.needsModuleOnboarding);
       setActiveConversationId(null);
-      setActiveDoctorSessionId(null);
 
       setAuthModalOpen(false);
-      setRouteStack(['dashboard']);
+      hashSyncModeRef.current = 'replace';
+      setRouteStack([makeRouteEntry('dashboard')]);
       showToast(
         language === 'bn'
           ? `স্বাগতম, ${profile.name}!`
@@ -1080,6 +1076,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setUser((prev) => {
         if (!prev) return prev;
         const next = { ...prev, ...patch };
+        activeUserSexRef.current = next.sex;
         setLocalUsers((users) => [next, ...users.filter((u) => u.id !== next.id)]);
         if (patch.sex === 'male') {
           setModuleState((ms) => ({
@@ -1087,6 +1084,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             enabledModules: ms.enabledModules.filter((id) => id !== 'MOD-02'),
             moduleOrder: ms.moduleOrder.filter((id) => id !== 'MOD-02'),
           }));
+          setRouteStack((stack) => {
+            const cleaned = stack.filter((e) => !(e.route === 'module_detail' && e.moduleId === 'MOD-02'));
+            return cleaned.length > 0 ? cleaned : [makeRouteEntry('dashboard')];
+          });
         } else if (patch.sex === 'female') {
           setModuleState((ms) => ({
             ...ms,
@@ -1145,11 +1146,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     syncEpochRef.current += 1;
     syncInFlightRef.current = false;
     activeOwnerIdRef.current = null;
+    activeUserSexRef.current = null;
     entityRevisionsRef.current = {};
+    setSplashOpen(false);
+    setAuthModalOpen(false);
     setUser(null);
     setNeedsModuleOnboarding(false);
-    setActiveModuleId(null);
-    setActiveDoctorSessionId(null);
     setConversations([]);
     setActiveConversationId(null);
     setDependents([]);
@@ -1159,7 +1161,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setSyncQueue([]);
     setModuleState(createInitialModuleState('female'));
     removeStorage(GLOBAL_KEYS.user);
-    setRouteStack(['feed']);
+    hashSyncModeRef.current = 'replace';
+    setRouteStack([makeRouteEntry('feed')]);
     showToast(
       language === 'bn' ? 'সফলভাবে লগআউট হয়েছে — আপনার স্থানীয় তথ্য নিরাপদ আছে' : 'Signed out — your local data remains saved for next sign-in',
       'info'
@@ -1215,10 +1218,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     entityRevisionsRef.current = {};
     setLocalUsers((prev) => prev.filter((u) => u.id !== ownerId));
     activeOwnerIdRef.current = null;
+    activeUserSexRef.current = null;
+    setSplashOpen(false);
+    setAuthModalOpen(false);
     setUser(null);
     setNeedsModuleOnboarding(false);
-    setActiveModuleId(null);
-    setActiveDoctorSessionId(null);
     setConversations([]);
     setActiveConversationId(null);
     setDependents([]);
@@ -1228,7 +1232,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setSyncQueue([]);
     setModuleState(createInitialModuleState('female'));
     removeStorage(GLOBAL_KEYS.user);
-    setRouteStack(['feed']);
+    hashSyncModeRef.current = 'replace';
+    setRouteStack([makeRouteEntry('feed')]);
     return true;
   }, [user]);
 

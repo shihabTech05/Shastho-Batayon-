@@ -69,6 +69,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [readNotifIds, setReadNotifIds] = useState<string[]>([]);
   const [navCompact, setNavCompact] = useState(false);
 
+  // Reset read notification state whenever active account changes
+  useEffect(() => {
+    setReadNotifIds([]);
+    setNotificationsOpen(false);
+  }, [user?.id]);
+
   // NAV-01: Guest => Health Feed | Search | Jiggasha
   // NAV-02: Registered => Dashboard (first!) | Health Feed | Search | Jiggasha
   const tabs: { id: MainTab; label: string; Icon: typeof Newspaper }[] = user
@@ -147,58 +153,62 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const items: AppNotificationItem[] = [];
 
     if (user) {
-      const missedVax = moduleState.vaccination.entries.filter((e) => e.status === 'missed');
-      const upcomingVax = moduleState.vaccination.entries.filter((e) => e.status === 'upcoming');
-      if (missedVax.length > 0) {
-        items.push({
-          id: `vax-missed-${missedVax[0].id}`,
-          title:
-            language === 'bn'
-              ? `${formatDigits(missedVax.length, language)}টি টিকা মিস হয়েছে`
-              : `${missedVax.length} missed vaccination dose`,
-          body: `${pickText(missedVax[0].vaccineName, language)} · ${formatDate(missedVax[0].dueDate, language)}`,
-          tone: 'urgent',
-          Icon: Syringe,
-          onSelect: () => {
-            setNotificationsOpen(false);
-            openModule('MOD-01');
-          },
-        });
-      }
-      if (upcomingVax.length > 0) {
-        items.push({
-          id: `vax-up-${upcomingVax[0].id}`,
-          title:
-            language === 'bn' ? 'আসন্ন টিকার স্মরণিকা' : 'Upcoming vaccination reminder',
-          body: `${pickText(upcomingVax[0].vaccineName, language)} · ${formatDate(upcomingVax[0].dueDate, language)}`,
-          tone: 'brand',
-          Icon: Syringe,
-          onSelect: () => {
-            setNotificationsOpen(false);
-            openModule('MOD-01');
-          },
-        });
+      if (moduleState.enabledModules.includes('MOD-01')) {
+        const missedVax = moduleState.vaccination.entries.filter((e) => e.status === 'missed');
+        const upcomingVax = moduleState.vaccination.entries.filter((e) => e.status === 'upcoming');
+        if (missedVax.length > 0) {
+          items.push({
+            id: `vax-missed-${missedVax[0].id}`,
+            title:
+              language === 'bn'
+                ? `${formatDigits(missedVax.length, language)}টি টিকা মিস হয়েছে`
+                : `${missedVax.length} missed vaccination dose`,
+            body: `${pickText(missedVax[0].vaccineName, language)} · ${formatDate(missedVax[0].dueDate, language)}`,
+            tone: 'urgent',
+            Icon: Syringe,
+            onSelect: () => {
+              setNotificationsOpen(false);
+              openModule('MOD-01');
+            },
+          });
+        }
+        if (upcomingVax.length > 0) {
+          items.push({
+            id: `vax-up-${upcomingVax[0].id}`,
+            title:
+              language === 'bn' ? 'আসন্ন টিকার স্মরণিকা' : 'Upcoming vaccination reminder',
+            body: `${pickText(upcomingVax[0].vaccineName, language)} · ${formatDate(upcomingVax[0].dueDate, language)}`,
+            tone: 'brand',
+            Icon: Syringe,
+            onSelect: () => {
+              setNotificationsOpen(false);
+              openModule('MOD-01');
+            },
+          });
+        }
       }
 
-      const pendingInv = invitations.filter((i) => i.status === 'pending');
-      if (pendingInv.length > 0) {
-        items.push({
-          id: `fam-inv-${pendingInv.length}`,
-          title:
-            language === 'bn'
-              ? `${formatDigits(pendingInv.length, language)}টি পরিবার আমন্ত্রণ অপেক্ষমাণ`
-              : `${pendingInv.length} family invitation(s) pending`,
-          body:
-            language === 'bn'
-              ? `${pendingInv[0].name}-এর সাথে স্বাস্থ্য তথ্য শেয়ার আমন্ত্রণ`
-              : `Family sharing invite with ${pendingInv[0].name}`,
-          tone: 'info',
-          Icon: Users,
-          onSelect: () => {
-            setNotificationsOpen(false);
-            navigateTo('family');
-          },
-        });
+      if (moduleState.enabledModules.includes('MOD-07')) {
+        const pendingInv = invitations.filter((i) => i.status === 'pending');
+        if (pendingInv.length > 0) {
+          items.push({
+            id: `fam-inv-${pendingInv.length}`,
+            title:
+              language === 'bn'
+                ? `${formatDigits(pendingInv.length, language)}টি পরিবার আমন্ত্রণ অপেক্ষমাণ`
+                : `${pendingInv.length} family invitation(s) pending`,
+            body:
+              language === 'bn'
+                ? `${pendingInv[0].name}-এর সাথে স্বাস্থ্য তথ্য শেয়ার আমন্ত্রণ`
+                : `Family sharing invite with ${pendingInv[0].name}`,
+            tone: 'info',
+            Icon: Users,
+            onSelect: () => {
+              setNotificationsOpen(false);
+              openModule('MOD-07');
+            },
+          });
+        }
       }
 
       if (moduleState.enabledModules.includes('MOD-04') && moduleState.setupDone['MOD-04']) {
@@ -681,6 +691,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Button
                 variant="secondary"
                 fullWidth
+                disabled={unreadCount === 0}
                 onClick={() => setReadNotifIds(notifications.map((n) => n.id))}
               >
                 <CheckCircle2 className="h-4 w-4" />

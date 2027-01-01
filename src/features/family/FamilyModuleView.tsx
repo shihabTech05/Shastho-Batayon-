@@ -1008,11 +1008,11 @@ export function FamilyModuleView() {
                     variant="secondary"
                     onClick={() => {
                       setSelectedDep(null);
-                      navigateTo('profile');
+                      navigateTo('profile_reports');
                     }}
                   >
                     <FileText className="h-3.5 w-3.5" />
-                    <span>{language === 'bn' ? 'প্রোফাইলে খুলুন' : 'Manage in Profile'}</span>
+                    <span>{language === 'bn' ? 'প্রতিবেদন খুলুন' : 'Open Reports'}</span>
                   </Button>
                 </div>
                 {depReports.length === 0 ? (
