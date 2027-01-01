@@ -280,7 +280,7 @@ export interface MedicalReport {
   mimeType: string;
   fileSize: number;
   hasOriginalBlob: boolean; // stored in IndexedDB
-  sampleFixtureKey?: 'cbc' | 'sugar' | 'prescription' | 'unknown';
+  sampleFixtureKey?: 'cbc' | 'sugar' | 'prescription' | 'lipid' | 'thyroid' | 'unknown';
   uploadedAt: string;
   reportDate: string;
   documentType: string;

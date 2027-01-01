@@ -1,17 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Activity,
+  AlertCircle,
   AlertTriangle,
   ArrowLeft,
+  Baby,
+  CheckCircle2,
   ChevronRight,
   Download,
+  Droplets,
   Edit3,
+  ExternalLink,
   Eye,
   FileText,
   Filter,
+  FlaskConical,
+  HeartPulse,
+  Maximize2,
+  MessageSquareText,
   Plus,
   RefreshCw,
   Search,
+  Stethoscope,
   Trash2,
+  TrendingDown,
+  TrendingUp,
   Upload,
   WifiOff,
   X,
@@ -42,6 +55,12 @@ import {
   t,
 } from '../../lib/i18n';
 import {
+  analyzeField,
+  buildReportAnalysisSummary,
+  createSampleReportSheetDataUrl,
+  type FieldRangeStatus,
+} from '../../lib/reportAnalysis';
+import {
   createSampleReportFile,
   detectVerifiedSampleKeyFromBlob,
   validateReportFileBytes,
@@ -57,6 +76,101 @@ import { MAX_REPORT_SIZE_BYTES } from '../../lib/validation';
 import type { ExtractedField, MedicalReport } from '../../types';
 
 type ReportsViewMode = 'list' | 'add' | 'detail' | 'edit';
+type ReportCategoryFilter = 'all' | 'cbc' | 'sugar' | 'lipid' | 'thyroid' | 'pediatric';
+
+function getReportVisualMeta(report: MedicalReport) {
+  const dt = report.documentType.toLowerCase();
+  if (dt.includes('pediatric') || dt.includes('child')) {
+    return {
+      key: 'pediatric' as const,
+      Icon: Baby,
+      boxCls: 'bg-[#E6F1FB] text-[#1A5D94] border-[#C5DCF1]',
+    };
+  }
+  if (report.sampleFixtureKey === 'lipid' || dt.includes('lipid') || dt.includes('cholesterol')) {
+    return {
+      key: 'lipid' as const,
+      Icon: HeartPulse,
+      boxCls: 'bg-[#EEF0FA] text-[#3F4FA3] border-[#CDD3EE]',
+    };
+  }
+  if (report.sampleFixtureKey === 'thyroid' || dt.includes('thyroid') || dt.includes('iron')) {
+    return {
+      key: 'thyroid' as const,
+      Icon: FlaskConical,
+      boxCls: 'bg-[#E6F4F1] text-[#0E6A5A] border-[#BEE2DB]',
+    };
+  }
+  if (
+    report.sampleFixtureKey === 'sugar' ||
+    dt.includes('glucose') ||
+    dt.includes('hba1c') ||
+    dt.includes('sugar')
+  ) {
+    return {
+      key: 'sugar' as const,
+      Icon: Activity,
+      boxCls: 'bg-[#FDF1DF] text-[#9A5B06] border-[#F0D4A8]',
+    };
+  }
+  if (report.sampleFixtureKey === 'cbc' || dt.includes('cbc') || dt.includes('blood')) {
+    return {
+      key: 'cbc' as const,
+      Icon: Droplets,
+      boxCls: 'bg-[#FCEBE9] text-[#A52D26] border-[#F0C6C1]',
+    };
+  }
+  if (report.sampleFixtureKey === 'prescription' || dt.includes('prescription') || dt.includes('visit')) {
+    return {
+      key: 'other' as const,
+      Icon: Stethoscope,
+      boxCls: 'bg-[#E7F0F7] text-[#064E7B] border-[#C3D8E9]',
+    };
+  }
+  return {
+    key: 'other' as const,
+    Icon: FileText,
+    boxCls: 'bg-[#EEF1F5] text-[#4A5360] border-[#D5DCE4]',
+  };
+}
+
+function getFieldTone(status: FieldRangeStatus) {
+  switch (status) {
+    case 'normal':
+      return {
+        textCls: 'text-[#0B6342]',
+        valueCls: 'text-[#064E7B]',
+        markerCls: 'bg-[#0B6342] ring-[#CBE8D8]',
+        panelCls: 'border-[#DCEAE2] bg-[#F7FBF9]',
+        Icon: CheckCircle2,
+      };
+    case 'borderline_low':
+    case 'borderline_high':
+      return {
+        textCls: 'text-[#8A5300]',
+        valueCls: 'text-[#8A5300]',
+        markerCls: 'bg-[#C47B09] ring-[#F4DEB5]',
+        panelCls: 'border-[#EEDAB2] bg-[#FFFBF2]',
+        Icon: AlertTriangle,
+      };
+    case 'outside_range':
+      return {
+        textCls: 'text-[#A22620]',
+        valueCls: 'text-[#A22620]',
+        markerCls: 'bg-[#B43232] ring-[#F2C6C2]',
+        panelCls: 'border-[#ECC6C2] bg-[#FFF7F6]',
+        Icon: AlertCircle,
+      };
+    default:
+      return {
+        textCls: 'text-[#274978]',
+        valueCls: 'text-[#064E7B]',
+        markerCls: 'bg-[#274978] ring-[#C9D8EC]',
+        panelCls: 'border-[#E2E6ED] bg-[#F8FAFC]',
+        Icon: FileText,
+      };
+  }
+}
 
 /**
  * Solid-white top navigation bar for child views.
@@ -123,8 +237,11 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filterPersonId, setFilterPersonId] = useState<string>('all');
   const [filterDocType, setFilterDocType] = useState<string>('all');
+  const [filterCategory, setFilterCategory] = useState<ReportCategoryFilter>('all');
   const [filterFromDate, setFilterFromDate] = useState('');
   const [filterToDate, setFilterToDate] = useState('');
+  const [activeTrendKey, setActiveTrendKey] = useState<string>('hemoglobin');
+  const [attachmentModalOpen, setAttachmentModalOpen] = useState(false);
   const [selectedReport, setSelectedReport] = useState<MedicalReport | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [originalMissing, setOriginalMissing] = useState(false);
@@ -145,6 +262,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
     setViewMode('list');
     setTargetPersonId(user?.id || 'self');
     setSelectedReport(null);
+    setAttachmentModalOpen(false);
     setStagedFile(null);
     setStagedSampleKey(null);
     setUploadError('');
@@ -152,6 +270,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
     setConfirmReprocessReport(null);
     setFilterPersonId('all');
     setFilterDocType('all');
+    setFilterCategory('all');
   }, [ownerId, user?.id]);
 
   useEffect(() => {
@@ -190,12 +309,43 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
     ];
   }, [language, reports]);
 
+  const activeReports = useMemo(
+    () => reports.filter((r) => r.status !== 'deleted'),
+    [reports]
+  );
+
+  const overviewStats = useMemo(() => {
+    let totalParams = 0;
+    let normalParams = 0;
+    let attentionParams = 0;
+    for (const rep of activeReports) {
+      for (const f of rep.extractedFields) {
+        totalParams += 1;
+        const a = analyzeField(f, language);
+        if (a.status === 'normal') normalParams += 1;
+        else if (
+          a.status === 'borderline_low' ||
+          a.status === 'borderline_high' ||
+          a.status === 'outside_range'
+        ) {
+          attentionParams += 1;
+        }
+      }
+    }
+    return {
+      totalReports: activeReports.length,
+      totalParams,
+      normalParams,
+      attentionParams,
+    };
+  }, [activeReports, language]);
+
   const visibleReports = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return reports.filter((r) => {
-      if (r.status === 'deleted') return false;
+    return activeReports.filter((r) => {
       if (filterPersonId !== 'all' && r.personId !== filterPersonId) return false;
       if (filterDocType !== 'all' && r.documentType !== filterDocType) return false;
+      if (filterCategory !== 'all' && getReportVisualMeta(r).key !== filterCategory) return false;
       if (filterFromDate && r.reportDate < filterFromDate) return false;
       if (filterToDate && r.reportDate > filterToDate) return false;
       if (!q) return true;
@@ -211,7 +361,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
         r.extractedFields.some((f) => f.testName.toLowerCase().includes(q))
       );
     });
-  }, [filterDocType, filterFromDate, filterPersonId, filterToDate, language, reports, searchQuery]);
+  }, [activeReports, filterCategory, filterDocType, filterFromDate, filterPersonId, filterToDate, language, searchQuery]);
 
   // Comparable trends scoped to selected person (or self by default) with strict unit matching (REC-04)
   const trendPersonId = filterPersonId === 'all' ? user?.id || 'self' : filterPersonId;
@@ -219,48 +369,106 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
     const defs: {
       key: string;
       unit: string;
+      tabLabel: { bn: string; en: string };
       title: { bn: string; en: string };
+      refText: string;
       min: number;
       max: number;
+      accent: string;
     }[] = [
       {
         key: 'hemoglobin',
         unit: 'g/dL',
+        tabLabel: { bn: 'হিমোগ্লোবিন', en: 'Hb' },
         title: {
-          bn: 'হিমোগ্লোবিন (Hb) তুলনা',
-          en: 'Hemoglobin (Hb) Comparison',
+          bn: 'হিমোগ্লোবিন (Hb) পরিবর্তন',
+          en: 'Hemoglobin (Hb) Trend',
         },
+        refText: '12.0–15.5 g/dL',
         min: 8,
         max: 16,
+        accent: '#A52D26',
       },
       {
         key: 'glucose_fasting',
         unit: 'mmol/L',
+        tabLabel: { bn: 'ব্লাড সুগার', en: 'FBS' },
         title: {
-          bn: 'ফাস্টিং ব্লাড সুগার তুলনা',
-          en: 'Fasting Blood Sugar Comparison',
+          bn: 'ফাস্টিং ব্লাড সুগার পরিবর্তন',
+          en: 'Fasting Blood Sugar Trend',
         },
+        refText: '3.9–5.6 mmol/L',
         min: 3,
-        max: 12,
+        max: 9,
+        accent: '#9A5B06',
+      },
+      {
+        key: 'hba1c',
+        unit: '%',
+        tabLabel: { bn: 'HbA1c', en: 'HbA1c' },
+        title: {
+          bn: 'HbA1c (৩ মাসের গড় শর্করা)',
+          en: 'HbA1c (3-Month Average)',
+        },
+        refText: '4.0–5.6%',
+        min: 4,
+        max: 8,
+        accent: '#0E6A5A',
+      },
+      {
+        key: 'platelets',
+        unit: '/cmm',
+        tabLabel: { bn: 'প্লাটিলেট', en: 'Platelets' },
+        title: {
+          bn: 'প্লাটিলেট সংখ্যা তুলনা',
+          en: 'Platelet Count Comparison',
+        },
+        refText: '150,000–450,000 /cmm',
+        min: 100000,
+        max: 460000,
+        accent: '#064E7B',
+      },
+      {
+        key: 'esr',
+        unit: 'mm/hr',
+        tabLabel: { bn: 'ESR', en: 'ESR' },
+        title: {
+          bn: 'ইএসআর (ESR) তুলনা',
+          en: 'ESR Comparison',
+        },
+        refText: '0–20 mm/hr',
+        min: 0,
+        max: 40,
+        accent: '#3F4FA3',
       },
     ];
     return defs
       .map((def) => {
-        const pts: { id: string; date: string; value: number }[] = [];
-        for (const r of reports) {
-          if (r.personId !== trendPersonId || r.status === 'deleted') continue;
+        const pts: { id: string; date: string; value: number; statusLabel: string; status: FieldRangeStatus }[] = [];
+        for (const r of activeReports) {
+          if (r.personId !== trendPersonId) continue;
           const match = r.extractedFields.find(
             (f) => f.comparableKey === def.key && f.unit === def.unit && f.numericValue !== undefined
           );
           if (match && match.numericValue !== undefined) {
-            pts.push({ id: `${r.id}-${match.id}`, date: r.reportDate, value: match.numericValue });
+            const analyzed = analyzeField(match, language);
+            pts.push({
+              id: `${r.id}-${match.id}`,
+              date: r.reportDate,
+              value: match.numericValue,
+              statusLabel: analyzed.statusLabel,
+              status: analyzed.status,
+            });
           }
         }
         pts.sort((a, b) => a.date.localeCompare(b.date));
         return { ...def, pts };
       })
       .filter((tItem) => tItem.pts.length >= 2);
-  }, [reports, trendPersonId]);
+  }, [activeReports, language, trendPersonId]);
+
+  const currentTrend =
+    comparableTrends.find((item) => item.key === activeTrendKey) || comparableTrends[0] || null;
 
   // Load exact original blob from owner-scoped IndexedDB when inspecting report
   useEffect(() => {
@@ -748,6 +956,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
   const activeFilterCount = [
     filterPersonId !== 'all',
     filterDocType !== 'all',
+    filterCategory !== 'all',
     Boolean(filterFromDate),
     Boolean(filterToDate),
   ].filter(Boolean).length;
@@ -1192,10 +1401,18 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
   }
 
   // =========================================================================
-  // STATE 1a: READ-ONLY REPORT DETAIL VIEW (with Edit action in top bar)
+  // STATE 1a: READ-ONLY REPORT DETAIL VIEW (Detailed Medical Analysis + Sample Sheet)
   // =========================================================================
   if (viewMode === 'detail' && selectedReport) {
     const st = statusMeta(selectedReport.status);
+    const visual = getReportVisualMeta(selectedReport);
+    const VisualIcon = visual.Icon;
+    const analysis = buildReportAnalysisSummary(selectedReport, language);
+    const sampleSheetUrl = !selectedReport.hasOriginalBlob
+      ? createSampleReportSheetDataUrl(selectedReport, language)
+      : null;
+    const sampleSheetDownloadName = selectedReport.fileName.replace(/\.(pdf|png|jpg|jpeg|webp)$/i, '') + '_sample_sheet.svg';
+
     return (
       <div className="animate-page-in">
         {onBack && (
@@ -1204,6 +1421,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
             subtitle={`${selectedReport.personName} · ${formatDate(selectedReport.reportDate, language)}`}
             onBack={() => {
               setSelectedReport(null);
+              setAttachmentModalOpen(false);
               setViewMode('list');
             }}
             action={
@@ -1223,31 +1441,73 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
           />
         )}
 
-        <div className="mx-auto max-w-2xl space-y-4">
-          {/* Summary Header Card */}
-          <Card className="p-4 sm:p-5 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="mx-auto max-w-2xl space-y-4 pb-6">
+          {/* Executive Medical Analysis Overview */}
+          <Card className="p-4 sm:p-5 space-y-3.5">
+            <div className="flex items-start gap-3">
               <span
-                className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-bold ${st.badgeCls}`}
+                className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${visual.boxCls}`}
               >
-                {pickText({ bn: st.bn, en: st.en }, language)}
+                <VisualIcon className="h-6 w-6" strokeWidth={2.1} />
               </span>
-              <span className="text-xs font-semibold text-[#52555A] tabular-nums">
-                {formatFileSize(selectedReport.fileSize, language)}
-              </span>
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold text-[#52555A]">
+                  <span className={selectedReport.status === 'confirmed' ? 'text-[#0B6342]' : selectedReport.status === 'failed' ? 'text-[#A22620]' : 'text-[#8A5300]'}>
+                    {pickText({ bn: st.bn, en: st.en }, language)}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{formatDate(selectedReport.reportDate, language)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums">{formatFileSize(selectedReport.fileSize, language)}</span>
+                </div>
+                <h2 className="text-[17px] font-bold leading-snug text-[#1F1F1F]">
+                  {formatLocalizedDocumentType(selectedReport.documentType, language)}
+                </h2>
+                <p className="text-xs font-medium text-[#52555A]">
+                  {selectedReport.personName} · {formatLocalizedProvider(selectedReport.provider, language)}
+                </p>
+              </div>
             </div>
-            <div className="text-sm font-medium text-[#52555A]">
-              {selectedReport.personName} ·{' '}
-              {formatLocalizedProvider(selectedReport.provider, language)} ·{' '}
-              {formatDate(selectedReport.reportDate, language)}
+
+            {/* Plain-language executive analysis summary */}
+            <div className="rounded-2xl border border-[#DCE5F0] bg-[#F5F9FD] p-3.5 space-y-2">
+              <div className="text-xs font-bold text-[#064E7B]">
+                {language === 'bn' ? 'বিস্তারিত বিশ্লেষণ' : 'Detailed Analysis Summary'}
+              </div>
+              <p className="text-[13.5px] leading-relaxed text-[#1F2933]">
+                {analysis.executiveSummary}
+              </p>
+              {analysis.highlights.length > 0 && (
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-0.5 text-xs font-semibold">
+                  {analysis.highlights.map((h, i) => (
+                    <span
+                      key={i}
+                      className={
+                        h.tone === 'good'
+                          ? 'text-[#0B6342]'
+                          : h.tone === 'warn'
+                          ? 'text-[#8A5300]'
+                          : 'text-[#274978]'
+                      }
+                    >
+                      {i > 0 && (
+                        <span className="mr-2.5 text-[#9AA5B1]" aria-hidden="true">
+                          ·
+                        </span>
+                      )}
+                      {h.label}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             {selectedReport.extractionSource === 'ai_sample_fixture' && (
-              <div className="rounded-xl border border-[#C4D2E8] bg-[#E4ECF7] p-3 text-xs font-semibold text-[#274978]">
+              <p className="text-[11.5px] font-medium text-[#52555A]">
                 {language === 'bn'
-                  ? 'যাচাইকৃত তথ্য সারাংশ — প্রয়োজনে চিকিৎসককে দেখান।'
-                  : 'Extracted summary — review with your clinician.'}
-              </div>
+                  ? 'নমুনা বিশ্লেষণ: নিচের ব্যাখ্যাগুলো কেবল রেফারেন্স সীমা বোঝার জন্য তৈরি — এটি কোনো চূড়ান্ত রোগ নির্ণয় নয়।'
+                  : 'Sample analysis: explanations below illustrate reference ranges only and are not a clinical diagnosis.'}
+              </p>
             )}
 
             {selectedReport.extractionSource === 'manual' && (
@@ -1259,19 +1519,28 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
             )}
 
             {selectedReport.uncertaintyNote && (
-              <div className="flex items-start gap-2 rounded-xl border border-[#E5D2AE] bg-[#F6EBD4] p-3 text-xs font-semibold text-[#5E4111]">
+              <div className="flex items-start gap-2 rounded-xl border border-[#E5D2AE] bg-[#F6EBD4] p-3 text-xs font-semibold leading-relaxed text-[#5E4111]">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{pickText(selectedReport.uncertaintyNote, language)}</span>
               </div>
             )}
           </Card>
 
-          {/* Structured Results (Read-only) */}
-          <Card className="p-4 sm:p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-[#1F1F1F]">
-                {language === 'bn' ? 'ফলাফলের বিবরণ' : 'Structured Results'}
-              </h2>
+          {/* Parameter-by-Parameter Medical Analysis */}
+          <Card className="p-4 sm:p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-[#1F1F1F]">
+                  {language === 'bn' ? 'প্রতিটি পরীক্ষার ব্যাখ্যা ও সীমা' : 'Parameter Breakdown'}
+                </h2>
+                {analysis.analyzedFields.length > 0 && (
+                  <p className="text-xs font-medium text-[#52555A]">
+                    {language === 'bn'
+                      ? `${formatDigits(analysis.analyzedFields.length, language)}টি মান বিশ্লেষণ করা হয়েছে`
+                      : `${analysis.analyzedFields.length} measurement(s) explained`}
+                  </p>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => {
@@ -1279,52 +1548,170 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                   setEditDocType(selectedReport.documentType);
                   setViewMode('edit');
                 }}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-[#064E7B] hover:bg-[#E4EFF7] cursor-pointer"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-sm font-bold text-[#064E7B] hover:bg-[#E4EFF7] cursor-pointer"
               >
                 <Edit3 className="h-4 w-4" />
                 <span>{language === 'bn' ? 'সংশোধন' : 'Edit'}</span>
               </button>
             </div>
 
-            {selectedReport.extractedFields.length === 0 ? (
-              <p className="rounded-xl bg-[#F5F7FB] p-4 text-sm font-medium text-[#52555A]">
+            {analysis.analyzedFields.length === 0 ? (
+              <div className="rounded-2xl bg-[#F5F7FB] p-4 text-sm font-medium leading-relaxed text-[#52555A]">
                 {language === 'bn'
-                  ? 'কোনো মান নিষ্কাশিত হয়নি। "সংশোধন" বাটনে ট্যাপ করে নিজে তথ্য যোগ করতে পারেন।'
-                  : 'No structured values extracted yet. Tap "Edit" to add results manually.'}
-              </p>
+                  ? 'কোনো মান নিষ্কাশিত হয়নি। "সংশোধন" বাটনে ট্যাপ করে নিজে তথ্য যোগ করলে প্রতিটি পরীক্ষার সহজ ব্যাখ্যা ও রেফারেন্স বার দেখতে পাবেন।'
+                  : 'No structured values extracted yet. Tap "Edit" to add results manually and see reference-range explanations.'}
+              </div>
             ) : (
-              <div className="divide-y divide-[#E0DDE3] overflow-hidden rounded-xl border border-[#DDD8DF]">
-                {selectedReport.extractedFields.map((f) => (
-                  <div
-                    key={f.id}
-                    className="flex items-center justify-between gap-3 bg-white px-4 py-3 text-sm"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-bold text-[#1F1F1F]">{f.testName}</div>
-                      <div className="text-xs font-medium text-[#52555A]">
-                        {language === 'bn' ? 'স্বাভাবিক সীমা:' : 'Ref:'} {f.referenceRange}
+              <div className="space-y-3">
+                {analysis.analyzedFields.map((item) => {
+                  const tone = getFieldTone(item.status);
+                  const StatusIcon = tone.Icon;
+                  return (
+                    <div
+                      key={item.field.id}
+                      className={`rounded-2xl border p-3.5 space-y-2.5 ${tone.panelCls}`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="text-[14.5px] font-bold leading-snug text-[#1F1F1F]">
+                            {item.displayName}
+                          </h3>
+                          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11.5px] font-semibold">
+                            <span className={`inline-flex items-center gap-1 whitespace-nowrap ${tone.textCls}`}>
+                              <StatusIcon className="h-3.5 w-3.5 shrink-0" />
+                              <span>{item.statusLabel}</span>
+                            </span>
+                            <span className="whitespace-nowrap text-[#52555A] tabular-nums">
+                              {language === 'bn' ? 'স্বাভাবিক সীমা:' : 'Ref:'}{' '}
+                              {item.field.referenceRange}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="shrink-0 text-right">
+                          <div className={`text-lg font-bold leading-tight tabular-nums ${tone.valueCls}`}>
+                            {item.field.value}
+                          </div>
+                          {item.field.unit && (
+                            <div className="text-[11px] font-semibold text-[#52555A]">
+                              {item.field.unit}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Visual Reference Range Bar */}
+                      {item.parsedRange && item.barPct !== null && (
+                        <div className="space-y-1 pt-0.5">
+                          <div className="relative h-2.5 w-full rounded-full bg-[#E3E7EE]">
+                            <div
+                              className="absolute inset-y-0 rounded-full bg-[#BFE2CF]"
+                              style={{
+                                left: `${item.parsedRange.zoneStartPct}%`,
+                                width: `${Math.max(
+                                  6,
+                                  item.parsedRange.zoneEndPct - item.parsedRange.zoneStartPct
+                                )}%`,
+                              }}
+                              aria-hidden="true"
+                            />
+                            <span
+                              className={`absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white ring-2 ${tone.markerCls}`}
+                              style={{ left: `${item.barPct}%` }}
+                              aria-hidden="true"
+                            />
+                          </div>
+                          <div className="flex items-center justify-between text-[10.5px] font-medium text-[#666A70] tabular-nums">
+                            <span>
+                              {item.parsedRange.min !== undefined
+                                ? `${formatDigits(Number(item.parsedRange.min.toFixed(1)), language)}`
+                                : '0'}
+                            </span>
+                            <span className="text-[#0B6342]">
+                              {language === 'bn' ? 'সবুজ অংশ: স্বাভাবিক সীমা' : 'Green zone: reference range'}
+                            </span>
+                            <span>
+                              {item.parsedRange.max !== undefined
+                                ? `${formatDigits(Number(item.parsedRange.max.toFixed(1)), language)}`
+                                : ''}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Plain-language Medical Explanation */}
+                      <div className="space-y-1 border-t border-black/6 pt-2 text-[12.5px] leading-relaxed">
+                        <p className="text-[#3C424A]">
+                          <span className="font-bold text-[#1F1F1F]">
+                            {language === 'bn' ? 'কী বোঝায়: ' : 'What it measures: '}
+                          </span>
+                          {item.explanation}
+                        </p>
+                        <p className="text-[#2E3947]">
+                          <span className="font-bold text-[#064E7B]">
+                            {language === 'bn' ? 'পরামর্শ: ' : 'Note: '}
+                          </span>
+                          {item.guidance}
+                        </p>
                       </div>
                     </div>
-                    <div className="text-right font-bold tabular-nums text-[#064E7B]">
-                      {f.value}{' '}
-                      <span className="text-xs font-semibold text-[#52555A]">{f.unit}</span>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </Card>
 
-          {/* Original Attachment Preview */}
+          {/* Practical Questions for Doctor */}
+          {analysis.doctorQuestions.length > 0 && (
+            <Card className="p-4 sm:p-5 space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#E4EFF7] text-[#064E7B]">
+                  <MessageSquareText className="h-4.5 w-4.5" />
+                </span>
+                <h2 className="text-base font-bold text-[#1F1F1F]">
+                  {language === 'bn'
+                    ? 'ডাক্তারের সাথে পরামর্শের বিষয়'
+                    : 'Questions to Ask Your Doctor'}
+                </h2>
+              </div>
+              <ul className="space-y-2">
+                {analysis.doctorQuestions.map((q, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2.5 text-[13px] leading-relaxed text-[#2F3742]"
+                  >
+                    <span className="mt-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EEF3F8] text-[11px] font-bold text-[#064E7B] tabular-nums">
+                      {formatDigits(idx + 1, language)}
+                    </span>
+                    <span>{q}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+
+          {/* Attachment Preview: Sample Report Sheet OR Original Upload (with clean PDF fallback!) */}
           <Card className="p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="truncate text-sm font-bold text-[#1F1F1F]">
-                {selectedReport.fileName}
-              </span>
-              {previewUrl && (
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-[#1F1F1F]">
+                  {selectedReport.hasOriginalBlob
+                    ? language === 'bn'
+                      ? 'সংযুক্ত মূল নথি'
+                      : 'Original Attachment'
+                    : language === 'bn'
+                    ? 'নমুনা প্রতিবেদন সংযুক্তি'
+                    : 'Sample Report Attachment'}
+                </h2>
+                <p className="truncate text-xs font-medium text-[#52555A]">
+                  {selectedReport.fileName}
+                </p>
+              </div>
+
+              {(previewUrl || sampleSheetUrl) && (
                 <a
-                  href={previewUrl}
-                  download={selectedReport.fileName}
+                  href={previewUrl || sampleSheetUrl || '#'}
+                  download={previewUrl ? selectedReport.fileName : sampleSheetDownloadName}
                   className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-[#B9CFE2] bg-[#E4EFF7] px-3 text-xs font-bold text-[#064E7B] hover:bg-[#D6E7F5]"
                 >
                   <Download className="h-4 w-4" />
@@ -1343,26 +1730,99 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                   : 'Original attachment is missing from browser storage. You can edit values manually or delete this record.'}
               </div>
             )}
+
+            {/* Case 1: Uploaded original image */}
             {previewUrl && selectedReport.mimeType.startsWith('image/') && (
-              <img
-                src={previewUrl}
-                alt={selectedReport.fileName}
-                className="max-h-64 w-full rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] object-contain"
-              />
+              <div className="space-y-2">
+                <img
+                  src={previewUrl}
+                  alt={selectedReport.fileName}
+                  className="max-h-72 w-full rounded-2xl border border-[#DDD8DF] bg-[#F5F7FB] object-contain"
+                />
+                <button
+                  type="button"
+                  onClick={() => setAttachmentModalOpen(true)}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-bold text-[#064E7B] hover:bg-[#E4EFF7] cursor-pointer"
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                  <span>{language === 'bn' ? 'বড় করে দেখুন' : 'View full size'}</span>
+                </button>
+              </div>
             )}
+
+            {/* Case 2: Uploaded original PDF — clean resilient preview card (never broken sad-file iframe!) */}
             {previewUrl && selectedReport.mimeType === 'application/pdf' && (
-              <iframe
-                title={selectedReport.fileName}
-                src={previewUrl}
-                className="h-64 w-full rounded-xl border border-[#DDD8DF] bg-white"
-              />
+              <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#DCE5F0] bg-gradient-to-b from-[#F8FAFD] to-[#EEF4FA] px-4 py-7 text-center">
+                <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-[#EBC7C3] bg-[#FDF1F0] text-[#B43232] shadow-2xs">
+                  <FileText className="h-7 w-7" strokeWidth={1.9} />
+                </span>
+                <div className="max-w-sm space-y-1">
+                  <p className="break-all text-sm font-bold text-[#1F1F1F]">
+                    {selectedReport.fileName}
+                  </p>
+                  <p className="text-xs font-medium text-[#52555A] tabular-nums">
+                    PDF · {formatFileSize(selectedReport.fileSize, language)} ·{' '}
+                    {language === 'bn'
+                      ? 'মূল ফাইল নিরাপদে সংরক্ষিত'
+                      : 'Original preserved privately'}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  <a
+                    href={previewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#DCE5F0] bg-white px-4 text-xs font-bold text-[#064E7B] hover:bg-[#E4EFF7]"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    <span>{language === 'bn' ? 'PDF খুলুন' : 'Open PDF'}</span>
+                  </a>
+                  <a
+                    href={previewUrl}
+                    download={selectedReport.fileName}
+                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#064E7B] px-4 text-xs font-bold text-white hover:bg-[#043B5E]"
+                  >
+                    <Download className="h-4 w-4" />
+                    <span>{language === 'bn' ? 'ডাউনলোড করুন' : 'Download PDF'}</span>
+                  </a>
+                </div>
+              </div>
             )}
-            {!selectedReport.hasOriginalBlob && (
-              <p className="text-xs font-medium text-[#52555A]">
-                {language === 'bn'
-                  ? 'পূর্বনির্ধারিত সারাংশ প্রতিবেদন (সংযুক্ত ফাইল নেই)।'
-                  : 'Summary record without binary attachment.'}
-              </p>
+
+            {/* Case 3: Built-in synthetic sample lab report sheet attachment */}
+            {!selectedReport.hasOriginalBlob && sampleSheetUrl && (
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() => setAttachmentModalOpen(true)}
+                  className="group relative block w-full overflow-hidden rounded-2xl border border-[#D7E0EC] bg-[#F3F6FA] transition-colors hover:border-[#064E7B] cursor-pointer"
+                >
+                  <img
+                    src={sampleSheetUrl}
+                    alt={
+                      language === 'bn'
+                        ? `${formatLocalizedDocumentType(selectedReport.documentType, language)} নমুনা প্রতিবেদন`
+                        : `${formatLocalizedDocumentType(selectedReport.documentType, language)} sample sheet`
+                    }
+                    className="max-h-80 w-full object-contain"
+                  />
+                </button>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11.5px] font-medium text-[#52555A]">
+                    {language === 'bn'
+                      ? 'প্রদর্শনের জন্য সংযুক্ত নমুনা শিট'
+                      : 'Synthetic sample sheet attached for preview'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAttachmentModalOpen(true)}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-bold text-[#064E7B] hover:bg-[#E4EFF7] cursor-pointer"
+                  >
+                    <Maximize2 className="h-3.5 w-3.5" />
+                    <span>{language === 'bn' ? 'পূর্ণ পর্দায় দেখুন' : 'Expand sheet'}</span>
+                  </button>
+                </div>
+              </div>
             )}
           </Card>
 
@@ -1400,24 +1860,70 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
           </div>
         </div>
 
+        {/* Full-screen attachment viewer modal */}
+        <Modal
+          open={attachmentModalOpen}
+          onClose={() => setAttachmentModalOpen(false)}
+          title={selectedReport.fileName}
+          maxWidth="max-w-2xl"
+          footer={
+            <div className="flex items-center justify-end gap-2">
+              <Button variant="secondary" size="sm" onClick={() => setAttachmentModalOpen(false)}>
+                {t('close', language)}
+              </Button>
+              {(previewUrl || sampleSheetUrl) && (
+                <a
+                  href={previewUrl || sampleSheetUrl || '#'}
+                  download={previewUrl ? selectedReport.fileName : sampleSheetDownloadName}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#064E7B] px-4 text-sm font-bold text-white hover:bg-[#043B5E]"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>{language === 'bn' ? 'ডাউনলোড' : 'Download'}</span>
+                </a>
+              )}
+            </div>
+          }
+        >
+          {(previewUrl && selectedReport.mimeType.startsWith('image/')) || sampleSheetUrl ? (
+            <img
+              src={
+                previewUrl && selectedReport.mimeType.startsWith('image/')
+                  ? previewUrl
+                  : sampleSheetUrl || ''
+              }
+              alt={selectedReport.fileName}
+              className="w-full rounded-xl border border-[#DCE5F0] bg-[#F3F6FA] object-contain"
+            />
+          ) : null}
+        </Modal>
+
         {dialogs}
       </div>
     );
   }
 
   // =========================================================================
-  // STATE 1: READ-ONLY REPORTS LIBRARY (Default clean landing state)
+  // STATE 1: READ-ONLY REPORTS LIBRARY (Alive Diagnostic Overview + Cards)
   // =========================================================================
+  const categoryTabs: { id: ReportCategoryFilter; bn: string; en: string }[] = [
+    { id: 'all', bn: 'সব', en: 'All' },
+    { id: 'cbc', bn: 'সিবিসি / রক্ত', en: 'CBC / Blood' },
+    { id: 'sugar', bn: 'সুগার ও HbA1c', en: 'Glucose' },
+    { id: 'lipid', bn: 'লিপিড', en: 'Lipid' },
+    { id: 'thyroid', bn: 'থাইরয়েড ও আয়রন', en: 'Thyroid & Iron' },
+    { id: 'pediatric', bn: 'শিশু স্বাস্থ্য', en: 'Pediatric' },
+  ];
+
   return (
     <div className="animate-page-in">
       {onBack && (
         <ReportsTopBar
           title={t('medicalReports', language)}
           subtitle={
-            reports.filter((r) => r.status !== 'deleted').length > 0
+            activeReports.length > 0
               ? language === 'bn'
-                ? `${formatDigits(reports.filter((r) => r.status !== 'deleted').length, language)}টি সংরক্ষিত প্রতিবেদন`
-                : `${reports.filter((r) => r.status !== 'deleted').length} saved report(s)`
+                ? `${formatDigits(activeReports.length, language)}টি সংরক্ষিত প্রতিবেদন`
+                : `${activeReports.length} saved report(s)`
               : undefined
           }
           onBack={onBack}
@@ -1537,6 +2043,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                       setSearchQuery('');
                       setFilterPersonId('all');
                       setFilterDocType('all');
+                      setFilterCategory('all');
                       setFilterFromDate('');
                       setFilterToDate('');
                     }}
@@ -1549,39 +2056,132 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
           )}
         </div>
 
-        {/* Clean Horizontal Comparable Trends (only when >= 2 same-person, same-unit points exist) */}
-        {comparableTrends.map((trend) => (
-          <Card key={trend.key} className="space-y-3 p-4 sm:p-5">
-            <div>
-              <h2 className="text-sm font-bold text-[#1F1F1F]">
-                {pickText(trend.title, language)}
-              </h2>
-              <p className="text-xs font-medium text-[#52555A]">
-                {language === 'bn'
-                  ? `একক: ${trend.unit} · শুধুমাত্র তথ্য তুলনার জন্য (রোগ নির্ণয় নয়)`
-                  : `Unit: ${trend.unit} · Side-by-side comparison only (not a diagnosis)`}
-              </p>
+        {/* Live Diagnostic Snapshot Strip */}
+        {overviewStats.totalReports > 0 && (
+          <Card className="p-4">
+            <div className="grid grid-cols-4 divide-x divide-[#EAE7EE] text-center">
+              <div className="px-1">
+                <div className="text-lg font-bold tabular-nums text-[#064E7B] sm:text-xl">
+                  {formatDigits(overviewStats.totalReports, language)}
+                </div>
+                <div className="text-[11px] font-medium text-[#52555A]">
+                  {language === 'bn' ? 'প্রতিবেদন' : 'Reports'}
+                </div>
+              </div>
+              <div className="px-1">
+                <div className="text-lg font-bold tabular-nums text-[#1F1F1F] sm:text-xl">
+                  {formatDigits(overviewStats.totalParams, language)}
+                </div>
+                <div className="text-[11px] font-medium text-[#52555A]">
+                  {language === 'bn' ? 'পরীক্ষা' : 'Tests'}
+                </div>
+              </div>
+              <div className="px-1">
+                <div className="text-lg font-bold tabular-nums text-[#0B6342] sm:text-xl">
+                  {formatDigits(overviewStats.normalParams, language)}
+                </div>
+                <div className="text-[11px] font-medium text-[#52555A]">
+                  {language === 'bn' ? 'স্বাভাবিক' : 'In range'}
+                </div>
+              </div>
+              <div className="px-1">
+                <div className="text-lg font-bold tabular-nums text-[#8A5300] sm:text-xl">
+                  {formatDigits(overviewStats.attentionParams, language)}
+                </div>
+                <div className="text-[11px] font-medium text-[#52555A]">
+                  {language === 'bn' ? 'নজর দিন' : 'Watch'}
+                </div>
+              </div>
             </div>
+          </Card>
+        )}
+
+        {/* Interactive Multi-Diagnosis Trend Board (only when >= 2 same-person, same-unit points exist) */}
+        {currentTrend && (
+          <Card className="space-y-3.5 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-[#1F1F1F]">
+                  {pickText(currentTrend.title, language)}
+                </h2>
+                <p className="text-[11.5px] font-medium text-[#52555A]">
+                  {language === 'bn'
+                    ? `স্বাভাবিক সীমা: ${currentTrend.refText} · শুধুমাত্র তথ্য তুলনা (রোগ নির্ণয় নয়)`
+                    : `Ref: ${currentTrend.refText} · Value comparison only (not a diagnosis)`}
+                </p>
+              </div>
+              {(() => {
+                const first = currentTrend.pts[0];
+                const last = currentTrend.pts[currentTrend.pts.length - 1];
+                const diff = Number((last.value - first.value).toFixed(2));
+                if (diff === 0) return null;
+                const up = diff > 0;
+                return (
+                  <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold tabular-nums text-[#064E7B]">
+                    {up ? (
+                      <TrendingUp className="h-4 w-4" />
+                    ) : (
+                      <TrendingDown className="h-4 w-4" />
+                    )}
+                    <span>
+                      {up ? '+' : ''}
+                      {formatDigits(diff, language)} {currentTrend.unit}
+                    </span>
+                  </span>
+                );
+              })()}
+            </div>
+
+            {comparableTrends.length > 1 && (
+              <div className="flex items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+                {comparableTrends.map((tItem) => {
+                  const active = tItem.key === currentTrend.key;
+                  return (
+                    <button
+                      key={tItem.key}
+                      type="button"
+                      onClick={() => setActiveTrendKey(tItem.key)}
+                      className={`min-h-[34px] shrink-0 rounded-xl px-3 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                        active
+                          ? 'bg-[#064E7B] text-white'
+                          : 'bg-[#EEF2F7] text-[#3C4654] hover:bg-[#E1E8F2]'
+                      }`}
+                    >
+                      {pickText(tItem.tabLabel, language)}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             <div className="space-y-2.5">
-              {trend.pts.map((pt) => {
+              {currentTrend.pts.map((pt) => {
                 const pct = Math.min(
                   100,
-                  Math.max(18, ((pt.value - trend.min) / (trend.max - trend.min)) * 100)
+                  Math.max(16, ((pt.value - currentTrend.min) / (currentTrend.max - currentTrend.min)) * 100)
                 );
+                const statusTone =
+                  pt.status === 'normal'
+                    ? 'text-[#0B6342]'
+                    : pt.status === 'info'
+                    ? 'text-[#52555A]'
+                    : 'text-[#8A5300]';
                 return (
                   <div key={pt.id} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="font-semibold text-[#52555A]">
                         {formatDate(pt.date, language)}
+                        <span className="mx-1.5 text-[#C1C7D0]" aria-hidden="true">·</span>
+                        <span className={statusTone}>{pt.statusLabel}</span>
                       </span>
                       <span className="font-bold tabular-nums text-[#064E7B]">
-                        {formatDigits(pt.value, language)} {trend.unit}
+                        {formatDigits(pt.value, language)} {currentTrend.unit}
                       </span>
                     </div>
-                    <div className="h-3 w-full overflow-hidden rounded-full bg-[#E4EFF7]">
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EAEFF5]">
                       <div
-                        className="h-full rounded-full bg-[#064E7B] transition-all"
-                        style={{ width: `${pct}%` }}
+                        className="h-full rounded-full transition-all"
+                        style={{ width: `${pct}%`, backgroundColor: currentTrend.accent }}
                       />
                     </div>
                   </div>
@@ -1589,9 +2189,30 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
               })}
             </div>
           </Card>
-        ))}
+        )}
 
-        {/* Reports List (Read-only cards) */}
+        {/* Quick Category Filter Tabs */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+          {categoryTabs.map((tab) => {
+            const active = filterCategory === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFilterCategory(tab.id)}
+                className={`min-h-[38px] shrink-0 rounded-xl border px-3 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                  active
+                    ? 'border-[#064E7B] bg-[#064E7B] text-white'
+                    : 'border-[#E0DDE3] bg-white text-[#3F454D] hover:border-[#B9CFE2] hover:bg-[#F5F9FC]'
+                }`}
+              >
+                {language === 'bn' ? tab.bn : tab.en}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Reports List (Read-only rich cards, zero pill clutter) */}
         {visibleReports.length === 0 ? (
           <EmptyState
             illustration={<EmptyRecordsIllustration className="h-24 w-28" />}
@@ -1621,7 +2242,19 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {visibleReports.map((rep) => {
               const st = statusMeta(rep.status);
+              const visual = getReportVisualMeta(rep);
+              const VisualIcon = visual.Icon;
+              const summary = buildReportAnalysisSummary(rep, language);
               const displayType = formatLocalizedDocumentType(rep.documentType, language);
+              const statusTextCls =
+                rep.status === 'confirmed'
+                  ? 'text-[#0B6342]'
+                  : rep.status === 'failed'
+                  ? 'text-[#A22620]'
+                  : rep.status === 'processing'
+                  ? 'text-[#274978]'
+                  : 'text-[#8A5300]';
+
               return (
                 <button
                   key={rep.id}
@@ -1630,32 +2263,71 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                     setSelectedReport(rep);
                     setEditFields(rep.extractedFields);
                     setEditDocType(rep.documentType);
+                    setAttachmentModalOpen(false);
                     setViewMode('detail');
                   }}
-                  className="group flex flex-col justify-between rounded-2xl border border-[#DDD8DF] bg-white p-4 text-left shadow-[0_1px_2px_rgba(31,31,31,0.04)] transition-colors hover:border-[#064E7B] hover:bg-[#FAF9FB] cursor-pointer"
+                  className="group flex flex-col justify-between rounded-2xl border border-[#DDD8DF] bg-white p-4 text-left shadow-[0_1px_2px_rgba(31,31,31,0.04)] transition-colors hover:border-[#064E7B] hover:bg-[#FAFBFD] cursor-pointer"
                 >
                   <div className="flex items-start gap-3">
-                    <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C4D2E8] bg-[#E4ECF7] text-[#274978]">
-                      <FileText className="h-5 w-5" />
+                    <span
+                      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${visual.boxCls}`}
+                    >
+                      <VisualIcon className="h-5.5 w-5.5" strokeWidth={2.1} />
                     </span>
                     <div className="min-w-0 flex-1 space-y-1">
-                      <span
-                        className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${st.badgeCls}`}
-                      >
-                        {pickText({ bn: st.bn, en: st.en }, language)}
-                      </span>
-                      <h3 className="truncate text-base font-bold text-[#1F1F1F]">
+                      <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-[#1F1F1F]">
                         {displayType}
                       </h3>
-                      <div className="truncate text-xs font-medium text-[#52555A]">
-                        {rep.personName} · {formatDate(rep.reportDate, language)}
+                      <div className="flex flex-wrap items-center gap-x-1.5 text-xs font-medium text-[#52555A]">
+                        <span className={`font-semibold ${statusTextCls}`}>
+                          {pickText({ bn: st.bn, en: st.en }, language)}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{rep.personName}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{formatDate(rep.reportDate, language)}</span>
                       </div>
+                      {summary.analyzedFields.length > 0 && (
+                        <div className="text-[11.5px] font-medium text-[#52555A] tabular-nums">
+                          {language === 'bn'
+                            ? `${formatDigits(summary.analyzedFields.length, language)}টি পরীক্ষা`
+                            : `${summary.analyzedFields.length} tests`}
+                          {summary.normalCount > 0 && (
+                            <>
+                              <span className="mx-1.5 text-[#C1C7D0]" aria-hidden="true">·</span>
+                              <span className="font-semibold text-[#0B6342]">
+                                {language === 'bn'
+                                  ? `${formatDigits(summary.normalCount, language)} স্বাভাবিক`
+                                  : `${summary.normalCount} normal`}
+                              </span>
+                            </>
+                          )}
+                          {summary.attentionCount > 0 && (
+                            <>
+                              <span className="mx-1.5 text-[#C1C7D0]" aria-hidden="true">·</span>
+                              <span className="font-semibold text-[#8A5300]">
+                                {language === 'bn'
+                                  ? `${formatDigits(summary.attentionCount, language)} নজর দিন`
+                                  : `${summary.attentionCount} review`}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      )}
                     </div>
                     <ChevronRight className="mt-1 h-5 w-5 shrink-0 text-[#52555A] transition-transform group-hover:translate-x-0.5 group-hover:text-[#064E7B]" />
                   </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-[#E0DDE3] pt-2.5 text-xs font-medium text-[#52555A]">
-                    <span className="max-w-[70%] truncate">{rep.fileName}</span>
-                    <span className="tabular-nums">{formatFileSize(rep.fileSize, language)}</span>
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#EAE7EE] pt-2.5 text-[11.5px] font-medium text-[#52555A]">
+                    <span className="truncate">
+                      {rep.hasOriginalBlob
+                        ? rep.fileName
+                        : language === 'bn'
+                        ? `নমুনা শিট সংযুক্ত · ${rep.fileName}`
+                        : `Sample sheet · ${rep.fileName}`}
+                    </span>
+                    <span className="shrink-0 tabular-nums">
+                      {formatFileSize(rep.fileSize, language)}
+                    </span>
                   </div>
                 </button>
               );

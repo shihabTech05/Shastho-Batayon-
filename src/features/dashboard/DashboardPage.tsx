@@ -8,10 +8,10 @@ import {
   Building2,
   CheckCircle2,
   ChevronRight,
+  Info,
   Pill,
-  Settings2,
+  SlidersHorizontal,
   Stethoscope,
-  Trash2,
 } from 'lucide-react';
 import { ModuleIcon } from '../../components/ui/Icons';
 import {
@@ -24,7 +24,6 @@ import {
   BottomSheet,
   Button,
   EmptyState,
-  ToggleSwitch,
 } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
 import { MODULE_META } from '../../data/fixtures';
@@ -35,7 +34,6 @@ import {
   getPersonReminderSetting,
 } from '../../lib/domainLogic';
 import { formatDate, formatDigits, pickText, t } from '../../lib/i18n';
-import { buildBlobKey, deleteOriginalBlob } from '../../lib/storage';
 import type { ModuleId, SearchCategory } from '../../types';
 
 export function DashboardPage() {
@@ -48,16 +46,8 @@ export function DashboardPage() {
     openSearchWith,
     navigateTo,
     dependents,
-    setDependents,
     invitations,
-    setInvitations,
     reports,
-    setReports,
-    shareSessions,
-    setShareSessions,
-    removeSyncItemsByEntity,
-    removeSyncItemsForPerson,
-    getOwnerEpoch,
     needsModuleOnboarding,
     setNeedsModuleOnboarding,
     isOffline,
@@ -66,7 +56,7 @@ export function DashboardPage() {
   } = useApp();
 
   const [manageOpen, setManageOpen] = useState(needsModuleOnboarding);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<ModuleId | null>(null);
+  const [closedModuleNotice, setClosedModuleNotice] = useState(false);
 
   const applicableIds = useMemo(
     () => getApplicableModuleIds(user?.sex || 'female'),
@@ -87,6 +77,7 @@ export function DashboardPage() {
     if (manageOpen) {
       setDraftEnabledModules(moduleState.enabledModules);
       setDraftModuleOrder(orderedIds);
+      setClosedModuleNotice(false);
     }
   }, [manageOpen, moduleState.enabledModules, orderedIds]);
 
@@ -194,6 +185,9 @@ export function DashboardPage() {
     setDraftEnabledModules((prev) => {
       const exists = prev.includes(id);
       if (enabled) return exists ? prev : [...prev, id];
+      if (exists) {
+        setClosedModuleNotice(true);
+      }
       return prev.filter((m) => m !== id);
     });
   };
@@ -282,180 +276,6 @@ export function DashboardPage() {
     }
   };
 
-  const handleDeleteModuleHistory = async (id: ModuleId) => {
-    const depIds = new Set(dependents.map((d) => d.id));
-    const depReports = id === 'MOD-07' ? reports.filter((r) => depIds.has(r.personId)) : [];
-    const ownerAtStart = user?.id || '';
-    const epochAtStart = getOwnerEpoch();
-
-    // DASH-05 & OFF-04: Clean up dependent original blobs in IndexedDB before mutating state
-    if (id === 'MOD-07' && depReports.length > 0) {
-      const removedBlobReportIds = new Set<string>();
-      for (const rep of depReports) {
-        if (rep.hasOriginalBlob) {
-          const removed = await deleteOriginalBlob(buildBlobKey(rep.ownerId || ownerAtStart, rep.id));
-          if (getOwnerEpoch() !== epochAtStart) return;
-          if (!removed) {
-            if (removedBlobReportIds.size > 0) {
-              setReports((prev) => prev.filter((r) => !removedBlobReportIds.has(r.id)));
-              removedBlobReportIds.forEach((rid) => removeSyncItemsByEntity(rid));
-              showToast(
-                language === 'bn'
-                  ? `আংশিক পরিষ্কার হয়েছে: ${formatDigits(removedBlobReportIds.size, language)}টি সংযুক্ত ফাইল ও তথ্য সরানো হয়েছে, তবে একটি ফাইল মুছতে সমস্যা হওয়ায় বাকি তথ্য অক্ষত আছে।`
-                  : `Partial cleanup: ${removedBlobReportIds.size} attachment(s) were removed, while remaining dependent records were kept after a storage error.`,
-                'warning'
-              );
-            } else {
-              showToast(
-                language === 'bn'
-                  ? 'নির্ভরশীলের সংযুক্ত মূল ফাইল মুছতে সমস্যা হয়েছে — কোনো তথ্য মোছা হয়নি।'
-                  : 'Could not remove a dependent original attachment from storage — deletion cancelled.',
-                'error'
-              );
-            }
-            setConfirmDeleteId(null);
-            return;
-          }
-          removedBlobReportIds.add(rep.id);
-        }
-      }
-    }
-    if (getOwnerEpoch() !== epochAtStart) return;
-
-    setModuleState((prev) => {
-      const next = {
-        ...prev,
-        setupDone: { ...prev.setupDone, [id]: false },
-        reminders: {
-          ...prev.reminders,
-          [id]: {
-            ...prev.reminders[id],
-            enabled: false,
-            dismissedIds: [],
-          },
-        },
-        personReminders: prev.personReminders ? { ...prev.personReminders } : {},
-      };
-      if (id === 'MOD-01') {
-        next.vaccination = {
-          ...prev.vaccination,
-          targetPersonId: 'self',
-          dob: '',
-          entries: [],
-        };
-        if (next.personReminders) {
-          for (const key of Object.keys(next.personReminders)) {
-            if (key.startsWith('MOD-01:')) delete next.personReminders[key];
-          }
-        }
-      }
-      if (id === 'MOD-02') {
-        next.period = { ...prev.period, lastPeriodStart: '', logs: [] };
-      }
-      if (id === 'MOD-03') {
-        next.tips = { interests: [], ageGroup: 'adult', paused: false };
-      }
-      if (id === 'MOD-04') {
-        next.pregnancy = {
-          edd: '',
-          isClinicianConfirmed: false,
-          appointments: [],
-          notes: '',
-        };
-      }
-      if (id === 'MOD-05') {
-        next.delivery = {
-          edd: '',
-          preferredFacility: '',
-          emergencyContact: '',
-          reusedFromPregnancy: false,
-          deliveredDate: undefined,
-          checklist: prev.delivery.checklist.map((c) => ({ ...c, done: false })),
-        };
-      }
-      if (id === 'MOD-06') {
-        next.child = { selectedChildId: null, profiles: [] };
-      }
-      if (id === 'MOD-07' && depIds.size > 0) {
-        next.vaccination = {
-          ...prev.vaccination,
-          targetPersonId: depIds.has(prev.vaccination.targetPersonId) ? 'self' : prev.vaccination.targetPersonId,
-          entries: prev.vaccination.entries.filter((e) => !depIds.has(e.personId)),
-        };
-        const remainingChildren = prev.child.profiles.filter(
-          (c) => !(c.linkedDependentId && depIds.has(c.linkedDependentId))
-        );
-        next.child = {
-          selectedChildId:
-            prev.child.selectedChildId && remainingChildren.some((c) => c.id === prev.child.selectedChildId)
-              ? prev.child.selectedChildId
-              : remainingChildren[0]?.id || null,
-          profiles: remainingChildren,
-        };
-        if (next.personReminders) {
-          for (const depId of depIds) {
-            delete next.personReminders[`MOD-01:${depId}`];
-          }
-        }
-      }
-      return next;
-    });
-
-    if (id === 'MOD-07') {
-      const invIds = invitations.map((inv) => inv.id);
-      setDependents([]);
-      setInvitations([]);
-      invIds.forEach((invId) => removeSyncItemsByEntity(invId));
-      removeSyncItemsByEntity('MOD-07');
-      if (depIds.size > 0) {
-        setReports((prev) => prev.filter((r) => !depIds.has(r.personId)));
-        depIds.forEach((depId) => removeSyncItemsForPerson(depId));
-        depReports.forEach((r) => removeSyncItemsByEntity(r.id));
-        const nowIso = new Date().toISOString();
-        setShareSessions((prev) =>
-          prev.map((s) =>
-            depIds.has(s.personId) && s.status === 'active'
-              ? {
-                  ...s,
-                  status: 'revoked',
-                  audit: [
-                    ...s.audit,
-                    {
-                      id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-                      sessionId: s.id,
-                      timestamp: nowIso,
-                      action: 'revoked',
-                      detail: {
-                        bn: 'পরিবার মডিউলের নির্ভরশীল তথ্য মোছায় শেয়ার সেশন বাতিল হয়েছে',
-                        en: 'Share session revoked after linked family dependent records were cleared',
-                      },
-                    },
-                  ],
-                }
-              : s
-          )
-        );
-      }
-    }
-
-    if (isOffline) {
-      queueSyncChange({
-        entityType: 'module',
-        entityId: `${id}_history_clear`,
-        fieldKey: 'other',
-        localPayload: { action: 'history_cleared', moduleId: id, clearedAt: new Date().toISOString() },
-        summary: {
-          bn: `${MODULE_META[id].title.bn} ইতিহাস মোছা হয়েছে`,
-          en: `${MODULE_META[id].title.en} history cleared`,
-        },
-      });
-    }
-    setConfirmDeleteId(null);
-    showToast(
-      language === 'bn' ? 'নির্বাচিত মডিউলের ইতিহাস মুছে ফেলা হয়েছে' : 'Module history deleted',
-      'success'
-    );
-  };
 
   const getModuleCardData = (
     id: ModuleId
@@ -697,10 +517,11 @@ export function DashboardPage() {
         <button
           type="button"
           onClick={() => setManageOpen(true)}
-          className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-2xl border border-[#DCE5F0] bg-white px-3.5 text-sm font-bold text-[#1F1F1F] shadow-2xs transition-colors hover:bg-[#E4EFF7]/60 cursor-pointer"
+          aria-label={t('manageModules', language)}
+          title={t('manageModules', language)}
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#DCE5F0] bg-white text-[#064E7B] shadow-2xs transition-colors hover:border-[#B9CFE2] hover:bg-[#EBF4FA] active:scale-[0.97] cursor-pointer"
         >
-          <Settings2 className="h-4 w-4 text-[#064E7B]" />
-          <span>{language === 'bn' ? 'মডিউল' : 'Manage'}</span>
+          <SlidersHorizontal className="h-5 w-5" strokeWidth={2.2} />
         </button>
       </div>
 
@@ -790,7 +611,7 @@ export function DashboardPage() {
           description={t('noModulesDesc', language)}
           action={
             <Button onClick={() => setManageOpen(true)}>
-              <Settings2 className="h-4.5 w-4.5" />
+              <SlidersHorizontal className="h-4.5 w-4.5" />
               <span>{t('manageModules', language)}</span>
             </Button>
           }
@@ -909,7 +730,7 @@ export function DashboardPage() {
         </div>
       </section>
 
-      {/* Personalization Sheet: Enable / Disable / Reorder / Delete History (DASH-02, DASH-05) */}
+      {/* Personalization Sheet: Clean Enable / Disable / Reorder UI (DASH-02, DASH-05) */}
       <BottomSheet
         open={manageOpen}
         onClose={() => {
@@ -941,39 +762,108 @@ export function DashboardPage() {
         }
       >
         <div className="space-y-3">
-          <p className="text-xs text-[#52555A]">
-            {language === 'bn'
-              ? 'মডিউল বন্ধ করলে এটি কেবল ড্যাশবোর্ড থেকে লুকানো থাকে — সংরক্ষিত তথ্য মুছে যায় না।'
-              : 'Disabling a module hides it from Dashboard without deleting your saved history.'}
-          </p>
+          {/* Quiet summary bar */}
+          <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#52555A]">
+            <span className="tabular-nums font-semibold text-[#064E7B]">
+              {language === 'bn'
+                ? `${formatDigits(draftEnabledApplicable.length, language)} / ${formatDigits(draftModuleOrder.length, language)}টি চালু`
+                : `${draftEnabledApplicable.length} of ${draftModuleOrder.length} active`}
+            </span>
+            <span>
+              {language === 'bn'
+                ? 'চালু/বন্ধ করুন ও ক্রম বদলান'
+                : 'Toggle & reorder cards'}
+            </span>
+          </div>
+
+          {/* Shown ONLY after the user toggles at least one module off */}
+          {closedModuleNotice && (
+            <div
+              role="status"
+              className="flex items-start gap-2.5 rounded-2xl border border-[#C4D6E4] bg-[#EBF4FA] px-3.5 py-2.5 text-xs font-semibold leading-relaxed text-[#064E7B] animate-fade-in"
+            >
+              <Info className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                {language === 'bn'
+                  ? 'মডিউল বন্ধ করলে এটি কেবল ড্যাশবোর্ড থেকে লুকানো থাকে — সংরক্ষিত তথ্য মুছে যায় না।'
+                  : 'Disabling a module hides it from Dashboard without deleting your saved history.'}
+              </span>
+            </div>
+          )}
 
           {user?.sex === 'male' && (
-            <div className="rounded-xl border border-[#C4D2E8] bg-[#E4ECF7] p-3 text-xs text-[#274978]">
+            <div className="rounded-2xl border border-[#C4D2E8] bg-[#E4ECF7] px-3.5 py-2.5 text-xs font-medium text-[#274978]">
               {language === 'bn'
                 ? 'প্রোফাইল তথ্য অনুযায়ী ব্যক্তিগত পিরিয়ড ট্র্যাকার প্রদর্শন করা হয়নি।'
                 : 'Based on profile applicability, personal Period Tracker is not shown.'}
             </div>
           )}
 
-          <div className="divide-y divide-[#E8E5EC] rounded-2xl border border-[#E0DDE3]">
+          <div className="space-y-2.5">
             {draftModuleOrder.map((id, idx) => {
               const meta = MODULE_META[id];
               const enabled = draftEnabledModules.includes(id);
               return (
-                <div key={id} className="space-y-2 p-3.5">
-                  <div className="flex items-start gap-3">
+                <div
+                  key={id}
+                  className={`rounded-2xl border p-3 transition-colors ${
+                    enabled
+                      ? 'border-[#B9CFE2] bg-[#F4F8FC]'
+                      : 'border-[#E4E1E9] bg-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
                     <ModuleIcon moduleId={id} size="sm" />
-                    <div className="min-w-0 flex-1">
-                      <ToggleSwitch
-                        checked={enabled}
-                        onChange={(v) => toggleDraftModule(id, v)}
-                        label={pickText(meta.title, language)}
-                        description={pickText(meta.desc, language)}
+
+                    <button
+                      type="button"
+                      onClick={() => toggleDraftModule(id, !enabled)}
+                      className="min-w-0 flex-1 text-left cursor-pointer"
+                    >
+                      <div className="truncate text-[15px] font-bold leading-snug text-[#1F1F1F]">
+                        {pickText(meta.title, language)}
+                      </div>
+                      <div className="mt-0.5 line-clamp-1 text-xs font-medium text-[#52555A]">
+                        {pickText(meta.desc, language)}
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={enabled}
+                      aria-label={pickText(meta.title, language)}
+                      onClick={() => toggleDraftModule(id, !enabled)}
+                      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                        enabled ? 'bg-[#064E7B]' : 'bg-[#D0CCD6]'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
+                          enabled ? 'translate-x-6' : 'translate-x-1'
+                        }`}
                       />
-                    </div>
+                    </button>
                   </div>
-                  <div className="flex items-center justify-between pl-12 text-xs">
-                    <div className="flex items-center gap-2">
+
+                  {/* Compact reorder row */}
+                  <div className="mt-2.5 flex items-center justify-between border-t border-[#E6E3EB]/80 pt-2">
+                    <span className="text-[11px] font-semibold text-[#666A70] tabular-nums">
+                      {language === 'bn'
+                        ? `অবস্থান ${formatDigits(idx + 1, language)}`
+                        : `Order #${idx + 1}`}
+                      {' · '}
+                      <span className={enabled ? 'text-[#064E7B]' : 'text-[#666A70]'}>
+                        {enabled
+                          ? language === 'bn'
+                            ? 'ড্যাশবোর্ডে দৃশ্যমান'
+                            : 'Shown on dashboard'
+                          : language === 'bn'
+                          ? 'লুকানো'
+                          : 'Hidden'}
+                      </span>
+                    </span>
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         disabled={idx === 0}
@@ -983,7 +873,7 @@ export function DashboardPage() {
                             ? `${meta.title.bn} উপরে সরান`
                             : `Move ${meta.title.en} up`
                         }
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#E0DDE3] bg-white disabled:opacity-40 cursor-pointer"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#DDD8E2] bg-white text-[#1F1F1F] transition-colors hover:border-[#064E7B] hover:text-[#064E7B] disabled:opacity-35 cursor-pointer"
                       >
                         <ArrowUp className="h-4 w-4" />
                       </button>
@@ -996,87 +886,17 @@ export function DashboardPage() {
                             ? `${meta.title.bn} নিচে সরান`
                             : `Move ${meta.title.en} down`
                         }
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#E0DDE3] bg-white disabled:opacity-40 cursor-pointer"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#DDD8E2] bg-white text-[#1F1F1F] transition-colors hover:border-[#064E7B] hover:text-[#064E7B] disabled:opacity-35 cursor-pointer"
                       >
                         <ArrowDown className="h-4 w-4" />
                       </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeleteId(id)}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 font-semibold text-[#9B2C27] hover:bg-[#F8EAE6] cursor-pointer"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      <span>{language === 'bn' ? 'ইতিহাস মুছুন' : 'Delete history'}</span>
-                    </button>
                   </div>
                 </div>
               );
             })}
           </div>
         </div>
-      </BottomSheet>
-
-      {/* Separate Confirmed Record Deletion Dialog (DASH-05) */}
-      <BottomSheet
-        open={Boolean(confirmDeleteId)}
-        onClose={() => setConfirmDeleteId(null)}
-        title={language === 'bn' ? 'ইতিহাস মুছে ফেলার নিশ্চিতকরণ' : 'Confirm history deletion'}
-        footer={
-          confirmDeleteId ? (
-            <div className="grid grid-cols-2 gap-2.5">
-              <Button variant="secondary" fullWidth onClick={() => setConfirmDeleteId(null)}>
-                {t('cancel', language)}
-              </Button>
-              <Button
-                variant="danger"
-                fullWidth
-                onClick={() => void handleDeleteModuleHistory(confirmDeleteId)}
-              >
-                {t('delete', language)}
-              </Button>
-            </div>
-          ) : undefined
-        }
-      >
-        {confirmDeleteId &&
-          (() => {
-            const depIds = new Set(dependents.map((d) => d.id));
-            const linkedVacCount = moduleState.vaccination.entries.filter((e) =>
-              depIds.has(e.personId)
-            ).length;
-            const linkedChildCount = moduleState.child.profiles.filter((c) =>
-              Boolean(c.linkedDependentId && depIds.has(c.linkedDependentId))
-            ).length;
-            const linkedReportCount = reports.filter((r) => depIds.has(r.personId)).length;
-            const linkedShareCount = shareSessions.filter(
-              (s) => depIds.has(s.personId) && s.status === 'active'
-            ).length;
-
-            return (
-              <div className="space-y-4">
-                <p className="text-sm text-[#1F1F1F]">
-                  {language === 'bn'
-                    ? `আপনি কি নিশ্চিতভাবে "${pickText(MODULE_META[confirmDeleteId].title, language)}" মডিউলের সব সংরক্ষিত তথ্য মুছে ফেলতে চান?`
-                    : `Are you sure you want to permanently delete all saved records inside "${pickText(MODULE_META[confirmDeleteId].title, language)}"?`}
-                </p>
-                {confirmDeleteId === 'MOD-07' && (
-                  <div className="space-y-1 rounded-xl border border-[#E5D2AE] bg-[#F6EBD4] p-3 text-xs text-[#5E4111]">
-                    <div className="font-bold">
-                      {language === 'bn'
-                        ? 'নির্ভরশীল সদস্যদের সংযুক্ত তথ্যও পরিষ্কার হবে (আপনার নিজের তথ্য অক্ষত থাকবে):'
-                        : 'Linked dependent records will also be cleaned up (your own personal records remain untouched):'}
-                    </div>
-                    <div>
-                      {language === 'bn'
-                        ? `নির্ভরশীল: ${formatDigits(dependents.length, language)} · টিকা: ${formatDigits(linkedVacCount, language)} · শিশু প্রোফাইল: ${formatDigits(linkedChildCount, language)} · প্রতিবেদন: ${formatDigits(linkedReportCount, language)} · সক্রিয় শেয়ার: ${formatDigits(linkedShareCount, language)}`
-                        : `Dependents: ${dependents.length} · Vaccines: ${linkedVacCount} · Linked children: ${linkedChildCount} · Reports: ${linkedReportCount} · Active shares: ${linkedShareCount}`}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })()}
       </BottomSheet>
     </div>
   );

@@ -977,6 +977,9 @@ export function formatLocalizedDocumentType(docType: string, language: Language)
     'cbc blood report': { bn: 'সিবিসি রক্ত পরীক্ষা (নমুনা)', en: 'CBC Blood Report' },
     'complete blood count (cbc)': { bn: 'সিবিসি রক্ত পরীক্ষা (নমুনা)', en: 'Complete Blood Count (CBC)' },
     'blood glucose report': { bn: 'রক্তে শর্করা পরীক্ষা (নমুনা)', en: 'Blood Glucose Report' },
+    'blood glucose & hba1c report': { bn: 'রক্তে শর্করা ও HbA1c পরীক্ষা (নমুনা)', en: 'Blood Glucose & HbA1c Report' },
+    'lipid profile': { bn: 'লিপিড প্রোফাইল / কোলেস্টেরল (নমুনা)', en: 'Lipid Profile' },
+    'thyroid & iron panel': { bn: 'থাইরয়েড ও আয়রন প্যানেল (নমুনা)', en: 'Thyroid & Iron Panel' },
     'prescription / visit note': { bn: 'প্রেসক্রিপশন / ভিজিট নোট (নমুনা)', en: 'Prescription / Visit Note' },
     'pediatric checkup note': { bn: 'শিশু স্বাস্থ্য পরীক্ষা নোট (নমুনা)', en: 'Pediatric Checkup Note' },
     'uploaded document (needs review)': { bn: 'আপলোডকৃত নথি (পর্যালোচনা প্রয়োজন)', en: 'Uploaded Document (Needs Review)' },
@@ -998,6 +1001,15 @@ export function formatLocalizedProvider(provider: string, language: Language): s
   }
   if (key.includes('সাভার স্বাস্থ্য কমপ্লেক্স ল্যাব') || key.includes('savar health complex lab')) {
     return language === 'bn' ? 'সাভার স্বাস্থ্য কমপ্লেক্স ল্যাব (নমুনা)' : 'Savar Health Complex Lab (Sample)';
+  }
+  if (key.includes('ডায়াবেটিস কেয়ার ইউনিট') || key.includes('diabetes care unit')) {
+    return language === 'bn' ? 'ডায়াবেটিস কেয়ার ইউনিট (নমুনা)' : 'Diabetes Care Unit (Sample)';
+  }
+  if (key.includes('কার্ডিয়াক ও মেটাবলিক ল্যাব') || key.includes('cardiac & metabolic lab')) {
+    return language === 'bn' ? 'কার্ডিয়াক ও মেটাবলিক ল্যাব (নমুনা)' : 'Cardiac & Metabolic Lab (Sample)';
+  }
+  if (key.includes('হরমোন ও ডায়াগনস্টিক ল্যাব') || key.includes('hormone & diagnostic lab')) {
+    return language === 'bn' ? 'হরমোন ও ডায়াগনস্টিক ল্যাব (নমুনা)' : 'Hormone & Diagnostic Lab (Sample)';
   }
   if (key.includes('শিশু বহির্বিভাগ') || key.includes('pediatric opd')) {
     return language === 'bn' ? 'শিশু বহির্বিভাগ (নমুনা)' : 'Pediatric OPD (Sample)';
