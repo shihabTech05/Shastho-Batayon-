@@ -27,8 +27,10 @@ export type PregnancyFruitKey =
   | 'eggplant'
   | 'coconut'
   | 'squash'
+  | 'pomelo'
   | 'pineapple'
   | 'melon'
+  | 'miniwatermelon'
   | 'watermelon';
 
 export interface PregnancyStageGuide {
@@ -406,7 +408,7 @@ const STAGE_GUIDES: PregnancyStageGuide[] = [
   {
     minWeek: 31,
     maxWeek: 32,
-    fruitKey: 'coconut',
+    fruitKey: 'pomelo',
     fruitLabel: { bn: 'জাম্বুরা', en: 'Pomelo' },
     orbColors: { core: '#FDA4AF', glow: 'rgba(253, 164, 175, 0.42)', badge: '#881337' },
     lengthLabel: { bn: '৪১–৪২.৫ সেমি', en: '41–42.5 cm' },
@@ -469,7 +471,7 @@ const STAGE_GUIDES: PregnancyStageGuide[] = [
   {
     minWeek: 37,
     maxWeek: 38,
-    fruitKey: 'melon',
+    fruitKey: 'miniwatermelon',
     fruitLabel: { bn: 'ছোট তরমুজ', en: 'Mini Watermelon' },
     orbColors: { core: '#6EE7B7', glow: 'rgba(110, 231, 183, 0.45)', badge: '#065F46' },
     lengthLabel: { bn: '৪৮.৬–৪৯.৮ সেমি', en: '48.6–49.8 cm' },
@@ -512,7 +514,7 @@ const STAGE_GUIDES: PregnancyStageGuide[] = [
     minWeek: 41,
     maxWeek: 42,
     fruitKey: 'watermelon',
-    fruitLabel: { bn: 'পূর্ণাঙ্গ তরমুজ', en: 'Watermelon' },
+    fruitLabel: { bn: 'বড় তরমুজ (৪১+ সপ্তাহ)', en: 'Large Watermelon (41+ w)' },
     orbColors: { core: '#5EEAD4', glow: 'rgba(94, 234, 212, 0.45)', badge: '#134E4A' },
     lengthLabel: { bn: '৫১.৫+ সেমি', en: '51.5+ cm' },
     weightLabel: { bn: '~৩.৫–৩.৭ কেজি', en: '~3.5–3.7 kg' },
@@ -640,6 +642,10 @@ export function getPregnancyStageGuide(week: number): PregnancyStageGuide {
     STAGE_GUIDES.find((g) => clamped >= g.minWeek && clamped <= g.maxWeek) ||
     STAGE_GUIDES[STAGE_GUIDES.length - 1]
   );
+}
+
+export function getAllPregnancySizeStages(): readonly PregnancyStageGuide[] {
+  return STAGE_GUIDES;
 }
 
 export function getTrimesterGuide(trimester: 1 | 2 | 3): TrimesterGuideInfo {

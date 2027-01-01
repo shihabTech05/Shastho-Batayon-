@@ -1620,6 +1620,8 @@ test('MOD-04: pregnancyGuide calculates week+day, trimester, size stage (weeks 1
     assert.ok(stage.babyHighlight.en.length > 0 && stage.momTip.bn.length > 0);
   }
   assert.equal(getPregnancyStageGuide(15).fruitKey, 'orange');
+  assert.equal(getPregnancyStageGuide(32).fruitKey, 'pomelo');
+  assert.equal(getPregnancyStageGuide(38).fruitKey, 'miniwatermelon');
   assert.equal(getPregnancyStageGuide(99).fruitKey, 'watermelon');
 
   assert.equal(getTrimesterGuide(1).checklist.length, 3);
