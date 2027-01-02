@@ -369,7 +369,7 @@ export function HealthFeedPage() {
               onClick={() => openSearchWith(id, '')}
               className="group flex flex-col items-center gap-1.5 p-2.5 text-center hover:bg-[#FAFBFD] sm:flex-row sm:gap-3 sm:p-3.5 sm:text-left"
             >
-              <span className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${bg} ${iconColor} transition-transform group-hover:scale-105`}>
+              <span className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${bg} ${iconColor} transition-colors duration-200 ease-in-out`}>
                 <Icon className="h-5.5 w-5.5" strokeWidth={2.2} />
               </span>
               <span className="text-[11px] font-bold leading-tight text-[#1F1F1F] sm:text-sm">

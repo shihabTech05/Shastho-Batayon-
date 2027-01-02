@@ -216,7 +216,7 @@ export function SearchPage() {
               type="button"
               aria-pressed={active}
               onClick={() => handleToggleCard(card.id)}
-              className={`flex flex-col items-start gap-2.5 rounded-2xl p-3.5 sm:p-4 text-left transition-all cursor-pointer ${
+              className={`flex flex-col items-start gap-2.5 rounded-2xl p-3.5 sm:p-4 text-left transition-all duration-200 ease-in-out cursor-pointer ${
                 active
                   ? `${card.bg} ring-2 ring-[#064E7B]`
                   : 'bg-white card-shadow-subtle hover:bg-[#FAF9FB]'

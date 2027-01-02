@@ -431,7 +431,7 @@ export function FamilyModuleView() {
               setDepConsentChecked(false);
               setAddDepOpen(true);
             }}
-            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#064E7B] px-3 text-xs font-bold text-white shadow-[0_4px_12px_rgba(6,78,123,0.22)] transition-all hover:bg-[#043B5E] active:scale-[0.98] cursor-pointer sm:text-sm"
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#064E7B] px-3 text-xs font-bold text-white shadow-[0_4px_12px_rgba(6,78,123,0.22)] transition-all duration-200 ease-in-out hover:bg-[#043B5E] cursor-pointer sm:text-sm"
           >
             <Users className="h-4 w-4 shrink-0" />
             <span className="truncate">
@@ -441,7 +441,7 @@ export function FamilyModuleView() {
           <button
             type="button"
             onClick={() => setInviteOpen(true)}
-            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-white px-3 text-xs font-bold text-[#064E7B] card-shadow-subtle transition-all hover:bg-[#F7FBFF] active:scale-[0.98] cursor-pointer sm:text-sm"
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-white px-3 text-xs font-bold text-[#064E7B] card-shadow-subtle transition-all duration-200 ease-in-out hover:bg-[#F7FBFF] cursor-pointer sm:text-sm"
           >
             <UserPlus className="h-4 w-4 shrink-0" />
             <span className="truncate">
@@ -528,7 +528,7 @@ export function FamilyModuleView() {
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <span>{language === 'bn' ? 'আলাদা প্রোফাইল' : 'Open profile'}</span>
-                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                      <ArrowRight className="h-3.5 w-3.5 transition-colors duration-200 ease-in-out" />
                     </span>
                   </div>
                 </Card>
@@ -645,7 +645,7 @@ export function FamilyModuleView() {
                     <button
                       type="button"
                       onClick={() => openRecipientSimulator(inv)}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#E8F3FA] px-3.5 text-xs font-bold text-[#064E7B] transition-colors hover:bg-[#DAEBF7] active:scale-95 cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#E8F3FA] px-3.5 text-xs font-bold text-[#064E7B] transition-colors hover:bg-[#DAEBF7] cursor-pointer"
                     >
                       <Check className="h-4 w-4" />
                       <span>
@@ -660,7 +660,7 @@ export function FamilyModuleView() {
                       <button
                         type="button"
                         onClick={() => setSelectedInv(inv)}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#EDF4FA] px-3.5 text-xs font-bold text-[#064E7B] transition-colors hover:bg-[#DFECF7] active:scale-95 cursor-pointer"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#EDF4FA] px-3.5 text-xs font-bold text-[#064E7B] transition-colors hover:bg-[#DFECF7] cursor-pointer"
                       >
                         <ShieldCheck className="h-4 w-4" />
                         <span>{language === 'bn' ? 'অনুমতি দেখুন' : 'View permissions'}</span>
@@ -668,7 +668,7 @@ export function FamilyModuleView() {
                       <button
                         type="button"
                         onClick={() => openRecipientSimulator(inv)}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#EEF6F4] px-3.5 text-xs font-bold text-[#0B5D5C] transition-colors hover:bg-[#E1F0EC] active:scale-95 cursor-pointer"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#EEF6F4] px-3.5 text-xs font-bold text-[#0B5D5C] transition-colors hover:bg-[#E1F0EC] cursor-pointer"
                       >
                         <span>
                           {language === 'bn' ? 'প্রাপক দৃশ্য (ডেমো)' : 'Recipient view (demo)'}
@@ -677,7 +677,7 @@ export function FamilyModuleView() {
                       <button
                         type="button"
                         onClick={() => updateInviteStatus(inv.id, 'revoked')}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#FDF2F0] px-3.5 text-xs font-bold text-[#9B2C27] transition-colors hover:bg-[#F9E3DF] active:scale-95 cursor-pointer"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#FDF2F0] px-3.5 text-xs font-bold text-[#9B2C27] transition-colors hover:bg-[#F9E3DF] cursor-pointer"
                       >
                         <span>{language === 'bn' ? 'অ্যাক্সেস বাতিল' : 'Revoke'}</span>
                       </button>
@@ -687,7 +687,7 @@ export function FamilyModuleView() {
                     <button
                       type="button"
                       onClick={() => updateInviteStatus(inv.id, 'pending')}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#EDF4FA] px-3.5 text-xs font-bold text-[#064E7B] transition-colors hover:bg-[#DFECF7] active:scale-95 cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#EDF4FA] px-3.5 text-xs font-bold text-[#064E7B] transition-colors hover:bg-[#DFECF7] cursor-pointer"
                     >
                       <span>{language === 'bn' ? 'পুনরায় আমন্ত্রণ পাঠান' : 'Re-invite'}</span>
                     </button>

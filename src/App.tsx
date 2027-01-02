@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { Component, Suspense, lazy, useEffect, type ErrorInfo, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
 import { AppShell } from './components/layout/AppShell';
 import { LoadingState } from './components/ui/Primitives';
 import { AppProvider, useApp } from './context/AppContext';
@@ -122,6 +122,21 @@ function AppRoutes() {
     navigateTab,
   } = useApp();
 
+  const [langPulse, setLangPulse] = useState(false);
+  const prevLangRef = useRef(language);
+
+  useEffect(() => {
+    if (prevLangRef.current === language) return;
+    prevLangRef.current = language;
+    setLangPulse(false);
+    const raf = window.requestAnimationFrame(() => setLangPulse(true));
+    const timer = window.setTimeout(() => setLangPulse(false), 300);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [language]);
+
   useEffect(() => {
     if (!browserOnline) return;
     const timer = window.setTimeout(() => {
@@ -185,26 +200,28 @@ function AppRoutes() {
 
   return (
     <AppShell>
-      <RouteErrorBoundary
-        routeKey={route}
-        language={language}
-        onGoBack={() => navigateTab(user ? 'dashboard' : 'feed')}
-      >
-        <Suspense fallback={<LoadingState label={t('loading', language)} />}>
-          <div
-            key={`${route}-${activeModuleId ?? ''}`}
-            className={
-              navDirection === 'back'
-                ? 'animate-page-back'
-                : navDirection === 'forward'
-                ? 'animate-page-forward'
-                : 'animate-page-tab'
-            }
-          >
-            {renderScreen()}
-          </div>
-        </Suspense>
-      </RouteErrorBoundary>
+      <div className={langPulse ? 'animate-lang-page-fade' : ''}>
+        <RouteErrorBoundary
+          routeKey={route}
+          language={language}
+          onGoBack={() => navigateTab(user ? 'dashboard' : 'feed')}
+        >
+          <Suspense fallback={<LoadingState label={t('loading', language)} />}>
+            <div
+              key={`${route}-${activeModuleId ?? ''}`}
+              className={
+                navDirection === 'back'
+                  ? 'animate-page-back'
+                  : navDirection === 'forward'
+                  ? 'animate-page-forward'
+                  : 'animate-page-tab'
+              }
+            >
+              {renderScreen()}
+            </div>
+          </Suspense>
+        </RouteErrorBoundary>
+      </div>
       <AuthModal />
     </AppShell>
   );

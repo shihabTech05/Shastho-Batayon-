@@ -1442,7 +1442,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
     const sampleSheetDownloadName = selectedReport.fileName.replace(/\.(pdf|png|jpg|jpeg|webp)$/i, '') + '_sample_sheet.svg';
 
     return (
-      <div className="animate-page-in">
+      <div>
         {onBack && (
           <ReportsTopBar
             title={formatLocalizedDocumentType(selectedReport.documentType, language)}
@@ -1948,7 +1948,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
   ];
 
   return (
-    <div className="animate-page-in">
+    <div>
       {onBack && (
         <ReportsTopBar
           title={t('medicalReports', language)}
@@ -2234,7 +2234,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                     </div>
                     <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EAEFF5]">
                       <div
-                        className="h-full rounded-full transition-all"
+                        className="h-full rounded-full transition-all duration-200 ease-in-out"
                         style={{ width: `${pct}%`, backgroundColor: currentTrend.accent }}
                       />
                     </div>
@@ -2376,7 +2376,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                         </div>
                       )}
                     </div>
-                    <ChevronRight className="mt-1 h-5 w-5 shrink-0 text-[#52555A] transition-transform group-hover:translate-x-0.5 group-hover:text-[#064E7B]" />
+                    <ChevronRight className="mt-1 h-5 w-5 shrink-0 text-[#52555A] transition-colors duration-200 ease-in-out group-hover:text-[#064E7B]" />
                   </div>
                   <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#EAE7EE] pt-2.5 text-[11.5px] font-medium text-[#52555A]">
                     <span className="truncate">

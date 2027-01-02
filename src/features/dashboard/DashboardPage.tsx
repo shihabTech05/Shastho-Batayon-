@@ -629,7 +629,7 @@ export function DashboardPage() {
           onClick={() => setManageOpen(true)}
           aria-label={t('manageModules', language)}
           title={t('manageModules', language)}
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#DCE5F0] bg-white text-[#064E7B] shadow-2xs transition-colors hover:border-[#B9CFE2] hover:bg-[#EBF4FA] active:scale-[0.97] cursor-pointer"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#DCE5F0] bg-white text-[#064E7B] shadow-2xs transition-colors hover:border-[#B9CFE2] hover:bg-[#EBF4FA] cursor-pointer"
         >
           <SlidersHorizontal className="h-5 w-5" strokeWidth={2.2} />
         </button>
@@ -666,7 +666,7 @@ export function DashboardPage() {
                 aria-hidden="true"
               >
                 <div
-                  className="h-full rounded-full bg-[#064E7B] transition-all duration-300"
+                  className="h-full rounded-full bg-[#064E7B] transition-all duration-200 ease-in-out duration-300"
                   style={{ width: `${Math.max(4, Math.min(100, careSnapshot.percent))}%` }}
                 />
               </div>
@@ -815,7 +815,7 @@ export function DashboardPage() {
                         ? 'বিরতি'
                         : 'Paused'}
                     </span>
-                    <ChevronRight className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${style.accentText}`} />
+                    <ChevronRight className={`h-4 w-4 shrink-0 transition-colors duration-200 ease-in-out ${style.accentText}`} />
                   </div>
                 </Card>
               );
@@ -1079,7 +1079,7 @@ export function DashboardPage() {
                       }`}
                     >
                       <span
-                        className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
+                        className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-colors duration-200 ease-in-out ${
                           enabled ? 'translate-x-6' : 'translate-x-1'
                         }`}
                       />
@@ -1113,7 +1113,7 @@ export function DashboardPage() {
                             ? `${meta.title.bn} উপরে সরান`
                             : `Move ${meta.title.en} up`
                         }
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#1F1F1F] shadow-[0_1px_4px_rgba(31,31,31,0.08)] transition-all hover:bg-[#064E7B] hover:text-white active:scale-95 disabled:opacity-35 disabled:hover:bg-white disabled:hover:text-[#1F1F1F] cursor-pointer"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#1F1F1F] shadow-[0_1px_4px_rgba(31,31,31,0.08)] transition-all duration-200 ease-in-out hover:bg-[#064E7B] hover:text-white disabled:opacity-35 disabled:hover:bg-white disabled:hover:text-[#1F1F1F] cursor-pointer"
                       >
                         <ArrowUp className="h-4 w-4" />
                       </button>
@@ -1126,7 +1126,7 @@ export function DashboardPage() {
                             ? `${meta.title.bn} নিচে সরান`
                             : `Move ${meta.title.en} down`
                         }
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#1F1F1F] shadow-[0_1px_4px_rgba(31,31,31,0.08)] transition-all hover:bg-[#064E7B] hover:text-white active:scale-95 disabled:opacity-35 disabled:hover:bg-white disabled:hover:text-[#1F1F1F] cursor-pointer"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#1F1F1F] shadow-[0_1px_4px_rgba(31,31,31,0.08)] transition-all duration-200 ease-in-out hover:bg-[#064E7B] hover:text-white disabled:opacity-35 disabled:hover:bg-white disabled:hover:text-[#1F1F1F] cursor-pointer"
                       >
                         <ArrowDown className="h-4 w-4" />
                       </button>
@@ -1164,7 +1164,7 @@ export function DashboardPage() {
                 </span>
               </span>
               <ChevronDown
-                className={`h-4.5 w-4.5 shrink-0 text-[#9B2C27] transition-transform duration-200 ${
+                className={`h-4.5 w-4.5 shrink-0 text-[#9B2C27] transition-colors duration-200 ease-in-out duration-200 ${
                   deleteHistoryExpanded ? 'rotate-180' : ''
                 }`}
               />

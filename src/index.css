@@ -150,7 +150,7 @@
 @keyframes sheet-up {
   from {
     transform: translateY(100%);
-    opacity: 0.85;
+    opacity: 0.9;
   }
   to {
     transform: translateY(0);
@@ -158,14 +158,36 @@
   }
 }
 
+@keyframes sheet-down {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(100%);
+    opacity: 0.85;
+  }
+}
+
 @keyframes sheet-up-desktop {
   from {
-    transform: translateY(42px);
+    transform: translateY(56px);
     opacity: 0;
   }
   to {
     transform: translateY(0);
     opacity: 1;
+  }
+}
+
+@keyframes sheet-down-desktop {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(44px);
+    opacity: 0;
   }
 }
 
@@ -174,6 +196,55 @@
     opacity: 0;
   }
   to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes lang-swap {
+  0% {
+    opacity: 0.25;
+    transform: translateY(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lang-spin {
+  0% {
+    transform: rotate(-180deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes lang-page-fade {
+  0% {
+    opacity: 0.55;
+  }
+  100% {
     opacity: 1;
   }
 }
@@ -224,12 +295,8 @@
 
 @keyframes sb-pop-in {
   0% {
-    transform: scale(0.84) translateY(10px);
+    transform: scale(0.88) translateY(8px);
     opacity: 0;
-  }
-  65% {
-    transform: scale(1.03) translateY(-2px);
-    opacity: 1;
   }
   100% {
     transform: scale(1) translateY(0);
@@ -273,37 +340,64 @@
 }
 
 .animate-sheet-up {
-  animation: sheet-up 0.3s ease-in-out;
+  animation: sheet-up 0.32s ease-in-out both;
+}
+
+.animate-sheet-down {
+  animation: sheet-down 0.24s ease-in-out both;
 }
 
 @media (min-width: 640px) {
   .animate-sheet-up {
-    animation: sheet-up-desktop 0.28s ease-in-out;
+    animation: sheet-up-desktop 0.3s ease-in-out both;
+  }
+  .animate-sheet-down {
+    animation: sheet-down-desktop 0.22s ease-in-out both;
   }
 }
 
 .animate-fade-in {
-  animation: fade-in 0.22s ease-in-out;
+  animation: fade-in 0.24s ease-in-out both;
+}
+
+.animate-fade-out {
+  animation: fade-out 0.22s ease-in-out both;
+}
+
+.animate-toast-in {
+  animation: toast-in 0.26s ease-in-out both;
+}
+
+.animate-lang-swap {
+  animation: lang-swap 0.26s ease-in-out both;
+}
+
+.animate-lang-spin {
+  animation: lang-spin 0.3s ease-in-out both;
+}
+
+.animate-lang-page-fade {
+  animation: lang-page-fade 0.28s ease-in-out both;
 }
 
 .animate-page-in {
-  animation: page-in 0.26s ease-in-out;
+  animation: page-in 0.26s ease-in-out both;
 }
 
 .animate-page-forward {
-  animation: page-forward 0.26s ease-in-out;
+  animation: page-forward 0.28s ease-in-out both;
 }
 
 .animate-page-back {
-  animation: page-back 0.26s ease-in-out;
+  animation: page-back 0.28s ease-in-out both;
 }
 
 .animate-page-tab {
-  animation: page-tab 0.22s ease-in-out;
+  animation: page-tab 0.22s ease-in-out both;
 }
 
 .animate-pop-in {
-  animation: sb-pop-in 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: sb-pop-in 0.28s ease-in-out both;
 }
 
 .animate-float-gentle {
@@ -311,7 +405,7 @@
 }
 
 .animate-pulse-ring {
-  animation: sb-pulse-ring 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: sb-pulse-ring 2s ease-in-out infinite;
 }
 
 .animate-sparkle {
@@ -320,7 +414,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-sheet-up,
+  .animate-sheet-down,
   .animate-fade-in,
+  .animate-fade-out,
+  .animate-toast-in,
+  .animate-lang-swap,
+  .animate-lang-spin,
+  .animate-lang-page-fade,
   .animate-page-in,
   .animate-page-forward,
   .animate-page-back,
@@ -330,6 +430,9 @@
   .animate-pulse-ring,
   .animate-sparkle {
     animation: none !important;
+  }
+  html {
+    scroll-behavior: auto;
   }
 }
 
@@ -384,15 +487,4 @@
     rgba(255, 255, 255, 0) 64%,
     rgba(255, 255, 255, 0.24) 100%
   );
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-sheet-up,
-  .animate-fade-in,
-  .animate-page-in {
-    animation: none;
-  }
-  html {
-    scroll-behavior: auto;
-  }
 }

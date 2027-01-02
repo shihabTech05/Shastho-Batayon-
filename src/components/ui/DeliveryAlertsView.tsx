@@ -265,7 +265,7 @@ export function DeliveryAlertsView({
               <button
                 type="button"
                 onClick={openPlanEditor}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-4 text-xs font-bold text-[#7A4A10] card-shadow-subtle transition-all hover:bg-[#FFFDF8] active:scale-95 cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-4 text-xs font-bold text-[#7A4A10] card-shadow-subtle transition-all duration-200 ease-in-out hover:bg-[#FFFDF8] cursor-pointer"
               >
                 <Edit3 className="h-3.5 w-3.5" />
                 <span>
@@ -366,7 +366,7 @@ export function DeliveryAlertsView({
 
         <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F3ECE0]" aria-hidden="true">
           <div
-            className={`h-full rounded-full transition-all duration-300 ${
+            className={`h-full rounded-full transition-all duration-200 ease-in-out duration-300 ${
               allReady ? 'bg-[#0E7C7B]' : 'bg-[#C57B1C]'
             }`}
             style={{ width: `${checklistPct}%` }}
@@ -390,7 +390,7 @@ export function DeliveryAlertsView({
                 />
                 <span
                   aria-hidden="true"
-                  className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-all ${
+                  className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-all duration-200 ease-in-out ${
                     item.done
                       ? 'bg-[#0E7C7B] text-white scale-100'
                       : 'bg-white text-transparent shadow-[inset_0_0_0_2px_#CBD5E1]'
@@ -445,7 +445,7 @@ export function DeliveryAlertsView({
           <button
             type="submit"
             disabled={!newItemText.trim()}
-            className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-xl bg-[#064E7B] px-4 text-xs font-bold text-white transition-all hover:bg-[#043B5E] active:scale-95 disabled:opacity-45 cursor-pointer"
+            className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-xl bg-[#064E7B] px-4 text-xs font-bold text-white transition-all duration-200 ease-in-out hover:bg-[#043B5E] disabled:opacity-45 cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>{language === 'bn' ? 'যোগ' : 'Add'}</span>

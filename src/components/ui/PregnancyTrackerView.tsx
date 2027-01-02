@@ -1783,7 +1783,7 @@ export function PregnancyTrackerView({
 
               <div>
                 <div
-                  className={`text-2xl font-bold text-[#3D2705] tabular-nums transition-transform duration-200 ${
+                  className={`text-2xl font-bold text-[#3D2705] tabular-nums transition-colors duration-200 ease-in-out duration-200 ${
                     kickAnimating ? 'scale-110' : 'scale-100'
                   }`}
                 >
@@ -1809,7 +1809,7 @@ export function PregnancyTrackerView({
               <button
                 type="button"
                 onClick={handleAddKick}
-                className="min-h-[42px] w-full rounded-xl bg-[#8A540E] px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#704309] active:scale-[0.97] transition cursor-pointer"
+                className="min-h-[42px] w-full rounded-xl bg-[#8A540E] px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#704309] transition cursor-pointer"
               >
                 + {language === 'bn' ? '১টি নড়াচড়া যোগ' : '1 Kick'}
               </button>

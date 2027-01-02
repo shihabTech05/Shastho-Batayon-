@@ -349,7 +349,7 @@ export function DailyTipsView({
               <button
                 type="button"
                 onClick={() => onTogglePaused(!tipsState.paused)}
-                className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-xs font-bold transition-all active:scale-95 cursor-pointer ${
+                className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-xs font-bold transition-all duration-200 ease-in-out cursor-pointer ${
                   tipsState.paused
                     ? 'bg-[#064E7B] text-white shadow-[0_4px_12px_rgba(6,78,123,0.22)] hover:bg-[#043B5E]'
                     : 'bg-white text-[#064E7B] card-shadow-subtle hover:bg-[#F7FCFB]'
@@ -394,7 +394,7 @@ export function DailyTipsView({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onToggleTopic(id)}
-                className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 text-[13px] font-bold transition-all active:scale-95 cursor-pointer ${
+                className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 text-[13px] font-bold transition-all duration-200 ease-in-out cursor-pointer ${
                   active ? activeCls : idleCls
                 }`}
               >
@@ -419,7 +419,7 @@ export function DailyTipsView({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => onChangeAgeGroup(group.id)}
-                  className={`min-h-[40px] rounded-xl px-2.5 text-xs font-bold transition-all active:scale-95 cursor-pointer ${
+                  className={`min-h-[40px] rounded-xl px-2.5 text-xs font-bold transition-all duration-200 ease-in-out cursor-pointer ${
                     selected
                       ? 'bg-white text-[#065E5A] shadow-[0_2px_6px_rgba(31,31,31,0.07)]'
                       : 'text-[#52555A] hover:text-[#1F1F1F]'
@@ -493,7 +493,7 @@ export function DailyTipsView({
                     <BookOpen className="h-3.5 w-3.5" />
                     <span>{language === 'bn' ? 'বিস্তারিত পড়ুন' : 'Read full tip'}</span>
                   </span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  <ArrowRight className="h-3.5 w-3.5 transition-colors duration-200 ease-in-out" />
                 </div>
               </Card>
             );

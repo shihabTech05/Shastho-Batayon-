@@ -90,14 +90,20 @@ export function LanguageSwitchButton({
       data-testid={testId}
       aria-label={ariaLabel}
       title={isBn ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন'}
-      className={`group inline-flex h-10 items-center gap-1.5 rounded-full bg-[#EFF4FA] pl-1.5 pr-2.5 text-xs font-bold text-[#1F1F1F] shadow-[0_2px_8px_rgba(6,78,123,0.08)] transition-all hover:bg-[#E2EDF8] active:scale-[0.97] whitespace-nowrap shrink-0 cursor-pointer ${className}`}
+      className={`group inline-flex h-10 items-center gap-1.5 rounded-full bg-[#EFF4FA] pl-1.5 pr-2.5 text-xs font-bold text-[#1F1F1F] shadow-[0_2px_6px_-2px_rgba(6,78,123,0.16)] transition-[background-color,box-shadow,color] duration-200 ease-in-out hover:bg-[#E2EDF8] hover:shadow-[0_3px_8px_-2px_rgba(6,78,123,0.22)] whitespace-nowrap shrink-0 cursor-pointer ${className}`}
     >
-      <LanguageIcon language={language} className="h-[22px] w-[22px]" />
-      <span className="leading-none tracking-tight">
+      <span key={`icon-${language}`} className="inline-flex shrink-0 animate-lang-swap">
+        <LanguageIcon language={language} className="h-[22px] w-[22px]" />
+      </span>
+      <span
+        key={`lbl-${language}`}
+        className="leading-none tracking-tight animate-lang-swap"
+      >
         {isBn ? 'বাংলা' : 'EN'}
       </span>
       <ArrowLeftRight
-        className="h-3 w-3 text-[#064E7B]/70 transition-transform group-hover:scale-110"
+        key={`swap-${language}`}
+        className="h-3 w-3 text-[#064E7B]/75 transition-colors duration-200 ease-in-out group-hover:text-[#064E7B] animate-lang-spin"
         strokeWidth={2.4}
         aria-hidden="true"
       />

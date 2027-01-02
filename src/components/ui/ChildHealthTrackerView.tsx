@@ -383,7 +383,7 @@ export function ChildHealthTrackerView({
               <button
                 type="button"
                 onClick={() => onOpenVaccinations(selectedChild.linkedDependentId)}
-                className="flex min-h-[46px] items-center justify-between gap-2 rounded-xl bg-[#DFF2EE] px-3.5 text-xs font-bold text-[#095956] transition-all hover:bg-[#D2ECE7] active:scale-[0.98] cursor-pointer"
+                className="flex min-h-[46px] items-center justify-between gap-2 rounded-xl bg-[#DFF2EE] px-3.5 text-xs font-bold text-[#095956] transition-all duration-200 ease-in-out hover:bg-[#D2ECE7] cursor-pointer"
               >
                 <span className="inline-flex items-center gap-2 truncate">
                   <Syringe className="h-4 w-4 shrink-0" />
@@ -394,7 +394,7 @@ export function ChildHealthTrackerView({
               <button
                 type="button"
                 onClick={onOpenReports}
-                className="flex min-h-[46px] items-center justify-between gap-2 rounded-xl bg-white px-3.5 text-xs font-bold text-[#064E7B] card-shadow-subtle transition-all hover:bg-[#F7FBFF] active:scale-[0.98] cursor-pointer"
+                className="flex min-h-[46px] items-center justify-between gap-2 rounded-xl bg-white px-3.5 text-xs font-bold text-[#064E7B] card-shadow-subtle transition-all duration-200 ease-in-out hover:bg-[#F7FBFF] cursor-pointer"
               >
                 <span className="inline-flex items-center gap-2 truncate">
                   <FileText className="h-4 w-4 shrink-0" />
@@ -427,7 +427,7 @@ export function ChildHealthTrackerView({
                   setMeasureError('');
                   setMeasureSheetOpen(true);
                 }}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-[#064E7B] px-3.5 text-xs font-bold text-white shadow-[0_4px_12px_rgba(6,78,123,0.2)] transition-all hover:bg-[#043B5E] active:scale-95 cursor-pointer"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-[#064E7B] px-3.5 text-xs font-bold text-white shadow-[0_4px_12px_rgba(6,78,123,0.2)] transition-all duration-200 ease-in-out hover:bg-[#043B5E] cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
                 <span>{language === 'bn' ? 'যোগ করুন' : 'Log'}</span>
@@ -464,7 +464,7 @@ export function ChildHealthTrackerView({
                         <button
                           type="button"
                           onClick={() => setTrendMetric('weight')}
-                          className={`min-h-[34px] rounded-lg px-3 text-xs font-bold transition-all cursor-pointer ${
+                          className={`min-h-[34px] rounded-lg px-3 text-xs font-bold transition-all duration-200 ease-in-out cursor-pointer ${
                             isWeight
                               ? 'bg-[#064E7B] text-white shadow-xs'
                               : 'text-[#475569] hover:text-[#1F1F1F]'
@@ -475,7 +475,7 @@ export function ChildHealthTrackerView({
                         <button
                           type="button"
                           onClick={() => setTrendMetric('height')}
-                          className={`min-h-[34px] rounded-lg px-3 text-xs font-bold transition-all cursor-pointer ${
+                          className={`min-h-[34px] rounded-lg px-3 text-xs font-bold transition-all duration-200 ease-in-out cursor-pointer ${
                             !isWeight
                               ? 'bg-[#0E7C7B] text-white shadow-xs'
                               : 'text-[#475569] hover:text-[#1F1F1F]'
@@ -529,7 +529,7 @@ export function ChildHealthTrackerView({
                             }`}
                           >
                             <div
-                              className={`h-full rounded-full transition-all duration-300 ${
+                              className={`h-full rounded-full transition-all duration-200 ease-in-out duration-300 ${
                                 isWeight
                                   ? isLatest
                                     ? 'bg-[#064E7B]'
@@ -582,7 +582,7 @@ export function ChildHealthTrackerView({
                       type="button"
                       aria-label={language === 'bn' ? 'মাপ মুছুন' : 'Delete measurement'}
                       onClick={() => onDeleteMeasurement(selectedChild.id, m.id)}
-                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F0] text-[#9B2C27] transition-colors hover:bg-[#F9E2DE] active:scale-95 cursor-pointer"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F0] text-[#9B2C27] transition-colors hover:bg-[#F9E2DE] cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -616,7 +616,7 @@ export function ChildHealthTrackerView({
                   setApptDate('');
                   setApptSheetOpen(true);
                 }}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#EDF4FC] px-3.5 text-xs font-bold text-[#064E7B] transition-colors hover:bg-[#DFECF9] active:scale-95 cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#EDF4FC] px-3.5 text-xs font-bold text-[#064E7B] transition-colors hover:bg-[#DFECF9] cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
                 <span>{language === 'bn' ? 'চেকআপ যোগ' : 'Add visit'}</span>
@@ -699,7 +699,7 @@ export function ChildHealthTrackerView({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setGuideTab(g.id)}
-                    className={`min-h-[42px] rounded-xl px-2 text-xs font-bold transition-all cursor-pointer ${
+                    className={`min-h-[42px] rounded-xl px-2 text-xs font-bold transition-all duration-200 ease-in-out cursor-pointer ${
                       active
                         ? 'bg-white text-[#064E7B] shadow-[0_2px_6px_rgba(31,31,31,0.07)]'
                         : 'text-[#52555A] hover:text-[#1F1F1F]'

@@ -215,11 +215,11 @@ export function FamilyAvatarSwitcher({
               aria-pressed={active}
               aria-label={item.roleLabel ? `${item.name} (${item.roleLabel})` : item.name}
               onClick={() => onSelect(item.id)}
-              className="flex min-h-[44px] w-[66px] shrink-0 flex-col items-center gap-2 cursor-pointer group active:scale-95 transition-transform"
+              className="flex min-h-[44px] w-[66px] shrink-0 flex-col items-center gap-2 cursor-pointer group transition-colors duration-200 ease-in-out"
             >
               <div className="relative">
                 <div
-                  className={`h-14 w-14 overflow-hidden rounded-full border-2 p-0.5 bg-white transition-all ${
+                  className={`h-14 w-14 overflow-hidden rounded-full border-2 p-0.5 bg-white transition-all duration-200 ease-in-out ${
                     active
                       ? `${accentBorderClass} ${accentRingStyle} scale-105`
                       : 'border-[#DCE3EA] opacity-85 group-hover:opacity-100'
@@ -251,7 +251,7 @@ export function FamilyAvatarSwitcher({
             type="button"
             onClick={onAdd}
             aria-label={addAriaLabel || addLabel}
-            className="flex w-[66px] shrink-0 flex-col items-center gap-2 cursor-pointer group active:scale-95 transition-transform"
+            className="flex w-[66px] shrink-0 flex-col items-center gap-2 cursor-pointer group transition-colors duration-200 ease-in-out"
           >
             <div className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-[#B7C9DA] bg-white text-[#064E7B] transition-colors group-hover:border-[#064E7B] group-hover:bg-[#E7F1F8]">
               <UserPlus className="h-5 w-5" />

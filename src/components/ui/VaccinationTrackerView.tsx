@@ -540,7 +540,7 @@ export function VaccinationTrackerView({
             </div>
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#E5EFF7]">
               <div
-                className={`h-full rounded-full transition-all duration-500 ease-out ${
+                className={`h-full rounded-full transition-all duration-200 ease-in-out duration-500 ease-out ${
                   stats.status === 'all_done'
                     ? 'bg-[#0E7C7B]'
                     : stats.status === 'missed'
@@ -569,7 +569,7 @@ export function VaccinationTrackerView({
                   timelineRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
               }}
-              className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-[#064E7B] px-3 text-xs font-bold text-white shadow-[0_4px_12px_rgba(6,78,123,0.22)] transition-all hover:bg-[#043B5E] active:scale-[0.98] cursor-pointer sm:text-sm"
+              className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-[#064E7B] px-3 text-xs font-bold text-white shadow-[0_4px_12px_rgba(6,78,123,0.22)] transition-all duration-200 ease-in-out hover:bg-[#043B5E] cursor-pointer sm:text-sm"
             >
               <span>
                 {stats.nextDue
@@ -585,7 +585,7 @@ export function VaccinationTrackerView({
             <button
               type="button"
               onClick={() => setCardOpen(true)}
-              className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-[#064E7B] card-shadow-subtle transition-all hover:bg-[#F7FBFF] active:scale-[0.98] cursor-pointer sm:text-sm"
+              className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-[#064E7B] card-shadow-subtle transition-all duration-200 ease-in-out hover:bg-[#F7FBFF] cursor-pointer sm:text-sm"
             >
               <Award className="h-4 w-4" />
               <span>{language === 'bn' ? 'টিকা কার্ড' : 'Vaccine card'}</span>
@@ -635,7 +635,7 @@ export function VaccinationTrackerView({
               </div>
             </div>
           </div>
-          <ArrowRight className="h-4.5 w-4.5 shrink-0 text-[#0B5D5C] transition-transform group-hover:translate-x-0.5" />
+          <ArrowRight className="h-4.5 w-4.5 shrink-0 text-[#0B5D5C] transition-colors duration-200 ease-in-out" />
         </Card>
       )}
 
@@ -654,7 +654,7 @@ export function VaccinationTrackerView({
             <button
               type="button"
               onClick={onFindCentres}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#EDF4FA] px-3 text-xs font-bold text-[#064E7B] transition-colors hover:bg-[#DFECF7] active:scale-95 cursor-pointer"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#EDF4FA] px-3 text-xs font-bold text-[#064E7B] transition-colors hover:bg-[#DFECF7] cursor-pointer"
             >
               <Search className="h-3.5 w-3.5" />
               <span>{language === 'bn' ? 'টিকাদান কেন্দ্র' : 'Find centres'}</span>
@@ -678,7 +678,7 @@ export function VaccinationTrackerView({
                 ? 'টিকা বা রোগের নাম খুঁজুন...'
                 : 'Search vaccine or disease...'
             }
-            className="w-full min-h-[44px] rounded-xl bg-[#F3F6FA] pl-10 pr-3.5 text-sm text-[#1F1F1F] placeholder:text-[#666A70] transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#064E7B]/20"
+            className="w-full min-h-[44px] rounded-xl bg-[#F3F6FA] pl-10 pr-3.5 text-sm text-[#1F1F1F] placeholder:text-[#666A70] transition-all duration-200 ease-in-out focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#064E7B]/20"
           />
         </div>
 
@@ -698,7 +698,7 @@ export function VaccinationTrackerView({
                 key={tab.id}
                 type="button"
                 onClick={() => setStatusFilter(tab.id)}
-                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer active:scale-95 ${
+                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all duration-200 ease-in-out cursor-pointer ${
                   active
                     ? 'bg-[#064E7B] text-white shadow-[0_3px_10px_rgba(6,78,123,0.2)]'
                     : 'bg-[#F2F5F8] text-[#42464D] hover:bg-[#E7EEF5]'
@@ -794,7 +794,7 @@ export function VaccinationTrackerView({
                     tone={isDone ? 'green' : isMissed ? 'rose' : 'blue'}
                     elevation="subtle"
                     radius="lg"
-                    className="overflow-hidden transition-all"
+                    className="overflow-hidden transition-all duration-200 ease-in-out"
                   >
                     {/* Tappable Header opens Vaccine Detail Sheet */}
                     <button
@@ -863,7 +863,7 @@ export function VaccinationTrackerView({
                       <button
                         type="button"
                         onClick={() => handleToggleWithCelebration(entry)}
-                        className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-all active:scale-95 cursor-pointer ${
+                        className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-all duration-200 ease-in-out cursor-pointer ${
                           isDone
                             ? 'bg-white text-[#42464D] shadow-[0_1px_4px_rgba(31,31,31,0.06)] hover:bg-[#F1F5F9]'
                             : 'bg-[#064E7B] text-white shadow-[0_3px_10px_rgba(6,78,123,0.18)] hover:bg-[#043B5E]'
@@ -884,7 +884,7 @@ export function VaccinationTrackerView({
                         type="button"
                         aria-label={language === 'bn' ? 'সম্পাদনা' : 'Edit'}
                         onClick={() => openEditSheet(entry)}
-                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#064E7B] shadow-[0_1px_4px_rgba(31,31,31,0.06)] transition-colors hover:bg-[#E4EFF7] active:scale-95 cursor-pointer"
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#064E7B] shadow-[0_1px_4px_rgba(31,31,31,0.06)] transition-colors hover:bg-[#E4EFF7] cursor-pointer"
                       >
                         <Edit3 className="h-4 w-4" />
                       </button>
@@ -892,7 +892,7 @@ export function VaccinationTrackerView({
                         type="button"
                         aria-label={language === 'bn' ? 'টিকা রেকর্ড মুছুন' : 'Delete vaccine entry'}
                         onClick={() => onDeleteEntry(entry.id)}
-                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#9B2C27] shadow-[0_1px_4px_rgba(31,31,31,0.06)] transition-colors hover:bg-[#F8EAE6] active:scale-95 cursor-pointer"
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#9B2C27] shadow-[0_1px_4px_rgba(31,31,31,0.06)] transition-colors hover:bg-[#F8EAE6] cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -1040,7 +1040,7 @@ export function VaccinationTrackerView({
                       key={disease.id}
                       type="button"
                       onClick={() => setActiveDiseaseIdx(idx)}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer active:scale-95 ${
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all duration-200 ease-in-out cursor-pointer ${
                         active
                           ? `${detailAccent.chipActive} shadow-xs`
                           : 'border-[#DCE2E8] bg-white text-[#42464D] hover:bg-[#F5F8FB]'
@@ -1241,7 +1241,7 @@ export function VaccinationTrackerView({
                         setFormName(presetVal);
                         setFormError('');
                       }}
-                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer active:scale-95 ${
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition-all duration-200 ease-in-out cursor-pointer ${
                         active
                           ? 'border-[#064E7B] bg-[#064E7B] text-white'
                           : 'border-[#DCE3EA] bg-white text-[#374151] hover:border-[#064E7B]/50 hover:bg-[#F5F8FB]'

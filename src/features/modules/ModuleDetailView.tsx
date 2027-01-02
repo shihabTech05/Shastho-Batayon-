@@ -235,7 +235,7 @@ export function ModuleDetailView() {
                 : 'Reminder settings (Off)'
             }
             title={language === 'bn' ? 'রিমাইন্ডার সেটিংস' : 'Reminder settings'}
-            className={`relative inline-flex h-11 w-11 items-center justify-center rounded-xl border transition-all active:scale-95 cursor-pointer ${
+            className={`relative inline-flex h-11 w-11 items-center justify-center rounded-xl border transition-all duration-200 ease-in-out cursor-pointer ${
               reminder.enabled
                 ? 'border-[#B9DFDC] bg-[#E6F4F3] text-[#064E7B] hover:bg-[#D5ECE9]'
                 : 'border-[#DDD8DF] bg-[#F5F7FB] text-[#666A70] hover:bg-[#EAECEF]'
@@ -1137,7 +1137,7 @@ export function ModuleDetailView() {
                     key={opt.id}
                     type="button"
                     onClick={() => updateReminder({ frequency: opt.id })}
-                    className={`min-h-[42px] rounded-xl border px-2 text-xs font-bold transition-all active:scale-95 cursor-pointer ${
+                    className={`min-h-[42px] rounded-xl border px-2 text-xs font-bold transition-all duration-200 ease-in-out cursor-pointer ${
                       active
                         ? 'border-[#064E7B] bg-[#064E7B] text-white shadow-xs'
                         : 'border-[#DCE2E8] bg-white text-[#42464D] hover:bg-[#F5F8FB]'

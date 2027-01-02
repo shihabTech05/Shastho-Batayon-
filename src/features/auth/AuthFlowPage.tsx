@@ -121,7 +121,7 @@ function SegmentedOtpBoxes({
               refs.current[idx + 1]?.focus();
             }
           }}
-          className={`h-14 w-full rounded-2xl border-2 text-center text-2xl font-bold tabular-nums text-[#1F1F1F] outline-none transition-all ${
+          className={`h-14 w-full rounded-2xl border-2 text-center text-2xl font-bold tabular-nums text-[#1F1F1F] outline-none transition-all duration-200 ease-in-out ${
             hasError
               ? 'border-[#B43232] bg-[#F8EAE6]'
               : digit
@@ -650,7 +650,7 @@ export function AuthFlowPage() {
       }}
       className="fixed inset-0 z-50 overflow-hidden overscroll-none bg-[#1F1F1F]/45 backdrop-blur-[2px] md:flex md:items-center md:justify-center md:p-6 animate-fade-in"
     >
-      <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-white md:h-auto md:min-h-[640px] md:max-h-[92dvh] md:max-w-lg md:rounded-[32px] md:border md:border-[#DDD8DF] md:shadow-[0_24px_70px_rgba(31,31,31,0.18)]">
+      <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-white animate-sheet-up md:h-auto md:min-h-[640px] md:max-h-[92dvh] md:max-w-lg md:rounded-[32px] md:border md:border-[#DDD8DF] md:shadow-[0_24px_70px_rgba(31,31,31,0.18)]">
         {/* Top bar — only shown cleanly inside stepper & login OTP */}
         {(mode === 'register' && signupStep !== 'success') || (mode === 'login' && loginStep === 'otp') ? (
           <div className="sticky top-0 z-20 shrink-0 border-b border-[#E8E5EC] bg-white/95 px-4 pb-3 pt-header-safe backdrop-blur-md sm:px-5 md:pt-3">
@@ -1355,7 +1355,7 @@ export function AuthFlowPage() {
                         }`}
                       >
                         <span
-                          className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                          className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-colors duration-200 ease-in-out ${
                             active ? 'translate-x-6' : 'translate-x-1'
                           }`}
                         />

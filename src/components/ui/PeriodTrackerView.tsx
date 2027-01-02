@@ -684,7 +684,7 @@ export function PeriodTrackerView({
                   <button
                     type="button"
                     onClick={() => openNewLogSheet(previewIso || todayIso)}
-                    className="pointer-events-auto inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#064E7B] px-3.5 text-xs font-bold text-white shadow-sm hover:bg-[#043B5E] active:scale-95 transition-transform cursor-pointer"
+                    className="pointer-events-auto inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#064E7B] px-3.5 text-xs font-bold text-white shadow-sm hover:bg-[#043B5E] transition-colors duration-200 ease-in-out cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>{language === 'bn' ? 'লগ' : 'Log'}</span>
@@ -692,7 +692,7 @@ export function PeriodTrackerView({
                   <button
                     type="button"
                     onClick={resetToToday}
-                    className="pointer-events-auto inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#F1F5F9] px-3 text-xs font-bold text-[#064E7B] hover:bg-[#E2E8F0] active:scale-95 transition-transform cursor-pointer"
+                    className="pointer-events-auto inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#F1F5F9] px-3 text-xs font-bold text-[#064E7B] hover:bg-[#E2E8F0] transition-colors duration-200 ease-in-out cursor-pointer"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>{language === 'bn' ? 'আজ' : 'Today'}</span>
@@ -724,7 +724,7 @@ export function PeriodTrackerView({
                 <button
                   type="button"
                   onClick={() => openNewLogSheet(todayIso)}
-                  className="pointer-events-auto mt-2 inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#064E7B] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#043B5E] active:scale-95 transition-transform cursor-pointer"
+                  className="pointer-events-auto mt-2 inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#064E7B] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#043B5E] transition-colors duration-200 ease-in-out cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>
@@ -794,7 +794,7 @@ export function PeriodTrackerView({
               key={item.id}
               type="button"
               onClick={() => openPhaseGuide(item.id)}
-              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-transparent px-1.5 py-1 transition-all hover:border-[#DCE3EA] hover:bg-white active:scale-95 cursor-pointer sm:gap-1.5 sm:px-2.5"
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-transparent px-1.5 py-1 transition-all duration-200 ease-in-out hover:border-[#DCE3EA] hover:bg-white cursor-pointer sm:gap-1.5 sm:px-2.5"
             >
               <span className="h-2 w-2 rounded-full shrink-0 sm:h-2.5 sm:w-2.5" style={{ backgroundColor: item.dot }} />
               <span>{language === 'bn' ? item.bn : item.en}</span>
@@ -892,10 +892,10 @@ export function PeriodTrackerView({
                     setSelectedMood(active ? undefined : m.id);
                     setCheckinSavedAt(null);
                   }}
-                  className="flex flex-col items-center gap-1.5 rounded-2xl py-1 cursor-pointer active:scale-95 transition-transform"
+                  className="flex flex-col items-center gap-1.5 rounded-2xl py-1 cursor-pointer transition-colors duration-200 ease-in-out"
                 >
                   <span
-                    className={`inline-flex h-12 w-12 items-center justify-center rounded-full border text-2xl transition-all ${
+                    className={`inline-flex h-12 w-12 items-center justify-center rounded-full border text-2xl transition-all duration-200 ease-in-out ${
                       active
                         ? `${m.activeCls} shadow-sm scale-105 animate-pop-in`
                         : 'border-[#E2DEE6] bg-[#F8F6FA] hover:border-[#C9C2D1]'
@@ -932,10 +932,10 @@ export function PeriodTrackerView({
                     setSelectedSymptoms((prev) => toggleSymptom(prev, sym.id));
                     setCheckinSavedAt(null);
                   }}
-                  className="flex flex-col items-center gap-1.5 rounded-2xl py-1 cursor-pointer active:scale-95 transition-transform"
+                  className="flex flex-col items-center gap-1.5 rounded-2xl py-1 cursor-pointer transition-colors duration-200 ease-in-out"
                 >
                   <span
-                    className={`inline-flex h-11 w-11 items-center justify-center rounded-full border text-xl transition-all ${
+                    className={`inline-flex h-11 w-11 items-center justify-center rounded-full border text-xl transition-all duration-200 ease-in-out ${
                       active
                         ? 'border-[#D95F5F] bg-[#FDEEEE] shadow-sm scale-105 animate-pop-in'
                         : 'border-[#E2DEE6] bg-[#F8F6FA] hover:border-[#C9C2D1]'
@@ -1404,7 +1404,7 @@ export function PeriodTrackerView({
                   key={offset}
                   type="button"
                   onClick={() => setDraftJumpDate(iso)}
-                  className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-transform active:scale-95 cursor-pointer ${
+                  className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-colors duration-200 ease-in-out cursor-pointer ${
                     active
                       ? 'border-[#064E7B] bg-[#064E7B] text-white'
                       : 'border-[#DCE3EA] bg-[#F8FAFC] text-[#374151] hover:border-[#064E7B]/40'
@@ -1451,7 +1451,7 @@ export function PeriodTrackerView({
             return (
               <div
                 key={card.id}
-                className={`rounded-2xl border p-3.5 space-y-1.5 transition-all ${st.softBg} ${
+                className={`rounded-2xl border p-3.5 space-y-1.5 transition-all duration-200 ease-in-out ${st.softBg} ${
                   isFocused
                     ? 'border-[#064E7B] ring-2 ring-[#064E7B]/30 shadow-xs'
                     : isCurrent

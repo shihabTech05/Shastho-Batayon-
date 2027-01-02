@@ -340,7 +340,7 @@ export function ProfilePage() {
   ];
 
   return (
-    <div className="space-y-5 pb-4 animate-page-in">
+    <div className="space-y-5 pb-4">
       {/* Spacious Umbra-Teal Profile Hero (+20% height for comfortable visual presence) */}
       <section
         data-testid="profile-hero-banner"
@@ -382,7 +382,7 @@ export function ProfilePage() {
               type="button"
               onClick={() => setPhotoSheetOpen(true)}
               aria-label={language === 'bn' ? 'প্রোফাইল ছবি পরিবর্তন করুন' : 'Change profile photo'}
-              className="group relative inline-flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-3 border-white/45 bg-white/15 text-2xl font-bold text-white shadow-md backdrop-blur-sm transition-transform hover:scale-[1.03] cursor-pointer"
+              className="group relative inline-flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-3 border-white/45 bg-white/15 text-2xl font-bold text-white shadow-md backdrop-blur-sm transition-colors duration-200 ease-in-out cursor-pointer"
             >
               {user?.avatarDataUrl ? (
                 <img
@@ -398,7 +398,7 @@ export function ProfilePage() {
               type="button"
               onClick={() => setPhotoSheetOpen(true)}
               aria-label={language === 'bn' ? 'ছবি পরিবর্তন করুন' : 'Edit photo'}
-              className="absolute -right-0.5 -bottom-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#0D3859] bg-white text-[#064E7B] shadow-sm transition-transform hover:scale-105 cursor-pointer"
+              className="absolute -right-0.5 -bottom-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#0D3859] bg-white text-[#064E7B] shadow-sm transition-colors duration-200 ease-in-out cursor-pointer"
             >
               <Camera className="h-3.5 w-3.5" />
             </button>
@@ -455,7 +455,7 @@ export function ProfilePage() {
                         >
                           <Icon className="h-4.5 w-4.5" strokeWidth={2.2} />
                         </span>
-                        <ChevronRight className="hidden h-4 w-4 text-[#52555A]/75 transition-transform group-hover:translate-x-0.5 sm:block" />
+                        <ChevronRight className="hidden h-4 w-4 text-[#52555A]/75 transition-colors duration-200 ease-in-out sm:block" />
                       </div>
                       <div className="min-w-0 sm:mt-1">
                         <div className="truncate text-[14px] font-bold leading-snug text-[#1F1F1F]">
@@ -466,7 +466,7 @@ export function ProfilePage() {
                         </div>
                       </div>
                     </div>
-                    <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#52555A]/75 transition-transform group-hover:translate-x-0.5 sm:hidden" />
+                    <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#52555A]/75 transition-colors duration-200 ease-in-out sm:hidden" />
                   </>
                 ) : (
                   <>
@@ -476,7 +476,7 @@ export function ProfilePage() {
                       >
                         <Icon className="h-4.5 w-4.5" strokeWidth={2.2} />
                       </span>
-                      <ChevronRight className="h-4 w-4 text-[#52555A]/75 transition-transform group-hover:translate-x-0.5" />
+                      <ChevronRight className="h-4 w-4 text-[#52555A]/75 transition-colors duration-200 ease-in-out" />
                     </div>
                     <div className="mt-2.5 min-w-0">
                       <div className="truncate text-[14px] font-bold leading-snug text-[#1F1F1F]">
@@ -517,12 +517,14 @@ export function ProfilePage() {
                   className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconBg} ${iconColor}`}
                 >
                   {id === 'language' ? (
-                    <LanguageIcon language={language} className="h-5.5 w-5.5" />
+                    <span key={`prof-lang-${language}`} className="inline-flex animate-lang-swap">
+                      <LanguageIcon language={language} className="h-5.5 w-5.5" />
+                    </span>
                   ) : (
                     <Icon className="h-4.5 w-4.5" strokeWidth={2.2} />
                   )}
                 </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-[#52555A]/70 transition-transform group-hover:translate-x-0.5 sm:hidden" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-[#52555A]/70 transition-colors duration-200 ease-in-out sm:hidden" />
                 <div className="hidden min-w-0 sm:block">
                   <div className="truncate text-[14px] font-bold leading-snug text-[#1F1F1F]">
                     {title}
@@ -540,7 +542,7 @@ export function ProfilePage() {
                   {value}
                 </div>
               </div>
-              <ChevronRight className="hidden h-4 w-4 shrink-0 text-[#52555A]/70 transition-transform group-hover:translate-x-0.5 sm:block" />
+              <ChevronRight className="hidden h-4 w-4 shrink-0 text-[#52555A]/70 transition-colors duration-200 ease-in-out sm:block" />
             </Card>
           ))}
         </div>
@@ -577,7 +579,7 @@ export function ProfilePage() {
                   </div>
                 </div>
               </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-[#52555A]/70 transition-transform group-hover:translate-x-0.5" />
+              <ChevronRight className="h-4 w-4 shrink-0 text-[#52555A]/70 transition-colors duration-200 ease-in-out" />
             </button>
           ))}
         </Card>
@@ -692,7 +694,7 @@ export function ProfilePage() {
                     key={preset.id}
                     type="button"
                     onClick={() => setDraftAvatarUrl(preset.url)}
-                    className={`flex flex-col items-center gap-1.5 rounded-2xl border p-2.5 transition-all cursor-pointer ${
+                    className={`flex flex-col items-center gap-1.5 rounded-2xl border p-2.5 transition-all duration-200 ease-in-out cursor-pointer ${
                       selected
                         ? 'border-[#064E7B] bg-[#E4EFF7]'
                         : 'border-[#E0DDE3] bg-white hover:border-[#064E7B]/50'
@@ -1046,7 +1048,7 @@ export function ProfileReportsPage() {
 export function ProfileSharePage() {
   const { language, goBack } = useApp();
   return (
-    <div className="animate-page-in">
+    <div>
       <ChildPageBar title={t('qrShare', language)} onBack={goBack} />
       <QRShareSection />
     </div>
@@ -1092,7 +1094,7 @@ export function ProfileSyncPage() {
     : t('online', language);
 
   return (
-    <div className="animate-page-in">
+    <div>
       <ChildPageBar
         title={t('settingsSync', language)}
         subtitle={`${t('lastSynced', language)}: ${formatDate(lastSyncedAt, language)} ${formatTime(lastSyncedAt, language)}`}
@@ -1331,7 +1333,7 @@ export function ProfilePrivacyPage() {
   if (!user) return null;
 
   return (
-    <div className="animate-page-in">
+    <div>
       <ChildPageBar
         title={language === 'bn' ? 'গোপনীয়তা ও নিরাপত্তা' : 'Privacy & Security'}
         onBack={goBack}
@@ -1692,7 +1694,7 @@ export function ProfileHelplinePage() {
   };
 
   return (
-    <div className="animate-page-in">
+    <div>
       <ChildPageBar
         title={language === 'bn' ? '১৬২৬৩ হেল্পলাইন ও আইভিআর' : '16263 Helpline & IVR'}
         onBack={goBack}

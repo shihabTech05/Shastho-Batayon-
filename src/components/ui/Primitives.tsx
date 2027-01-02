@@ -305,7 +305,7 @@ export function ToggleSwitch({
         }`}
       >
         <span
-          className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+          className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-colors duration-200 ease-in-out ${
             checked ? 'translate-x-6' : 'translate-x-1'
           }`}
         />
@@ -521,24 +521,46 @@ export function Modal({
     };
   }, [open]);
 
-  if (!open) return null;
+  const [mounted, setMounted] = useState(open);
+  const [closing, setClosing] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      setClosing(false);
+      return;
+    }
+    if (!mounted) return;
+    setClosing(true);
+    const timer = window.setTimeout(() => {
+      setMounted(false);
+      setClosing(false);
+    }, 230);
+    return () => window.clearTimeout(timer);
+  }, [open, mounted]);
+
+  if (!mounted) return null;
   const closeLabel = isBnDocument() ? 'বন্ধ করুন' : 'Close';
   const backLabel = isBnDocument() ? 'পেছনে যান' : 'Back';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center overflow-hidden overscroll-none bg-[#1F1F1F]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4 animate-fade-in"
+      className={`fixed inset-0 z-50 flex items-end justify-center overflow-hidden overscroll-none bg-[#1F1F1F]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4 ${
+        closing ? 'animate-fade-out pointer-events-none' : 'animate-fade-in'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-label={title}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && !closing) onClose();
       }}
     >
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`m-0 flex max-h-[92dvh] w-full max-w-none flex-col overflow-hidden rounded-t-3xl rounded-b-none bg-white shadow-[0_-8px_36px_rgba(31,31,31,0.18)] sm:m-4 sm:max-h-[88vh] ${SM_MAX_WIDTH[maxWidth] || 'sm:max-w-lg'} sm:rounded-2xl sm:shadow-2xl animate-sheet-up outline-none`}
+        className={`m-0 flex max-h-[92dvh] w-full max-w-none flex-col overflow-hidden rounded-t-3xl rounded-b-none bg-white shadow-[0_-8px_36px_rgba(31,31,31,0.18)] sm:m-4 sm:max-h-[88vh] ${SM_MAX_WIDTH[maxWidth] || 'sm:max-w-lg'} sm:rounded-2xl sm:shadow-2xl ${
+          closing ? 'animate-sheet-down' : 'animate-sheet-up'
+        } outline-none`}
       >
         {/* Mobile drag handle indicator */}
         <div className="flex shrink-0 justify-center pt-2.5 pb-1 sm:hidden" aria-hidden="true">
@@ -553,7 +575,7 @@ export function Modal({
                 type="button"
                 onClick={onBack}
                 aria-label={backLabel}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] text-[#1F1F1F] transition-colors duration-200 ease-in-out hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
               >
                 <ArrowLeft className="h-5 w-5" strokeWidth={2.2} />
               </button>
@@ -570,7 +592,7 @@ export function Modal({
                 type="button"
                 onClick={onClose}
                 aria-label={closeLabel}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] text-[#1F1F1F] transition-colors duration-200 ease-in-out hover:bg-[#E4EFF7] hover:text-[#064E7B] cursor-pointer"
               >
                 <X className="h-5 w-5" strokeWidth={2.2} />
               </button>
@@ -677,7 +699,7 @@ export function EditorPageShell({
   return (
     <div
       data-testid="editor-page-shell"
-      className={`fixed inset-0 z-40 flex flex-col overflow-hidden overscroll-none bg-[#F5F7FB] animate-page-in md:static md:z-auto md:mx-auto md:h-[calc(100dvh-7.5rem)] md:w-full ${maxWidth} md:overflow-hidden md:rounded-3xl md:border md:border-[#E0DDE3] md:bg-[#F5F7FB] md:shadow-xs`}
+      className={`fixed inset-0 z-40 flex flex-col overflow-hidden overscroll-none bg-[#F5F7FB] animate-sheet-up md:static md:z-auto md:mx-auto md:h-[calc(100dvh-7.5rem)] md:w-full ${maxWidth} md:animate-page-forward md:overflow-hidden md:rounded-3xl md:border md:border-[#E0DDE3] md:bg-[#F5F7FB] md:shadow-xs`}
     >
       {/* Top Bar: Back + Header + Optional Cross only */}
       <header className="flex shrink-0 items-center justify-between gap-2.5 border-b border-[#E0DDE3] bg-white px-4 pb-3 pt-header-safe shadow-[0_1px_2px_rgba(31,31,31,0.04)] sm:px-5 md:py-3">
