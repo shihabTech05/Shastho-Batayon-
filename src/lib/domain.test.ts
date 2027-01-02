@@ -8,6 +8,7 @@ import {
   computePregnancyProgress,
   computeSchematicDistanceKm,
   countUniqueSucceededSyncOps,
+  deleteBlobsAtomicallyWithCompensation,
   detectUrgentHealthSignal,
   enqueueDeduplicatedSync,
   estimateNextPeriodDate,
@@ -19,7 +20,9 @@ import {
   formatLocalizedSharedSummaryText,
   getApplicableModuleIds,
   getAuthorizedSharedSummary,
+  getCompletedAgeYearsFromDob,
   getCycleVisualSummary,
+  getDailyTipsSummary,
   getDeliveryDataForPerson,
   getEligibleCaregiverDependents,
   getLegacySyncRevisionKey,
@@ -30,6 +33,7 @@ import {
   hydrateSyncRecordState,
   isChildDependentRelationship,
   isDependentEligibleForModule,
+  isExplicitAdultRelationship,
   isModuleApplicableForUser,
   migrateLegacySyncRevisions,
   normalizeStrandedConversations,
@@ -44,6 +48,8 @@ import {
   analyzeField,
   buildComparableReportTrends,
   buildReportAnalysisSummary,
+  extractMeasurementMethod,
+  inferComparableKey,
   parseReferenceRange,
   parseStrictNumericValue,
 } from './reportAnalysis';
@@ -2152,6 +2158,241 @@ test('Checkpoint 6D: computePregnancyProgress matches getPregnancyWeekDetails da
   assert.equal(prog.extraDays, 6);
   assert.equal(prog.percentComplete, 40);
 });
+
+test('Checkpoint 7A: DOB-aware reproductive eligibility blocks toddlers regardless of relationship label and allows authorized adult daughters', () => {
+  const refToday = '2027-01-02';
+  const baseToddler = INITIAL_FAMILY_DEPENDENTS[0]; // DOB 2024-08-14 (age 2)
+  assert.equal(getCompletedAgeYearsFromDob('2024-08-14', refToday), 2);
+  assert.equal(getCompletedAgeYearsFromDob('2000-05-01', refToday), 26);
+  assert.equal(getCompletedAgeYearsFromDob('2028-01-01', refToday), null); // future DOB
+  assert.equal(isExplicitAdultRelationship('dependent'), false);
+  assert.equal(isExplicitAdultRelationship('spouse'), true);
+
+  for (const rel of ['child', 'dependent', 'relative', 'other', 'spouse']) {
+    const dep = { ...baseToddler, id: `dep-toddler-${rel}`, relationship: rel, sex: 'female' as const };
+    assert.equal(isDependentEligibleForModule(dep, 'MOD-02', refToday), false, `MOD-02 must block toddler (${rel})`);
+    assert.equal(isDependentEligibleForModule(dep, 'MOD-04', refToday), false, `MOD-04 must block toddler (${rel})`);
+    assert.equal(isDependentEligibleForModule(dep, 'MOD-05', refToday), false, `MOD-05 must block toddler (${rel})`);
+    assert.equal(canTrackModuleForPerson('female', 'MOD-02', dep.id, [dep]), false);
+    assert.equal(canTrackModuleForPerson('female', 'MOD-04', dep.id, [dep]), false);
+    assert.equal(canTrackModuleForPerson('female', 'MOD-05', dep.id, [dep]), false);
+    // Toddler remains eligible for child care and vaccines
+    assert.equal(isDependentEligibleForModule(dep, 'MOD-01', refToday), true);
+    assert.equal(isDependentEligibleForModule(dep, 'MOD-06', refToday), true);
+  }
+
+  // Generic relationship with missing DOB is conservatively blocked for reproductive modules
+  const genericNoDob = {
+    ...baseToddler,
+    id: 'dep-generic-nodob',
+    relationship: 'dependent',
+    dob: '',
+    sex: 'female' as const,
+  };
+  assert.equal(isDependentEligibleForModule(genericNoDob, 'MOD-02', refToday), false);
+
+  // Adult daughter (relationship 'child', DOB age 26) must NOT be blocked solely by relationship
+  const adultDaughter = {
+    ...baseToddler,
+    id: 'dep-adult-daughter',
+    relationship: 'child',
+    dob: '2000-05-01',
+    sex: 'female' as const,
+    authorizedNote: 'Consented adult daughter',
+  };
+  assert.equal(isDependentEligibleForModule(adultDaughter, 'MOD-02', refToday), true);
+  assert.equal(isDependentEligibleForModule(adultDaughter, 'MOD-04', refToday), true);
+  assert.equal(isDependentEligibleForModule(adultDaughter, 'MOD-05', refToday), true);
+  assert.equal(isDependentEligibleForModule(adultDaughter, 'MOD-06', refToday), false);
+
+  // Without consent/authorization even an adult daughter stays blocked
+  const unconsentedDaughter = { ...adultDaughter, authorizedNote: '' };
+  assert.equal(isDependentEligibleForModule(unconsentedDaughter, 'MOD-02', refToday), false);
+});
+
+test('Checkpoint 7B: report comparability isolates insulin from glucose, separates lab methods/units/statuses/provenance', () => {
+  // Insulin & non-glucose fasting tests must NEVER map to glucose_fasting / glucose_pp
+  assert.equal(
+    inferComparableKey({ id: 'i1', testName: 'Fasting insulin', value: '8.2', unit: 'uIU/mL', referenceRange: '2.6-24.9' }),
+    undefined
+  );
+  assert.equal(
+    inferComparableKey({ id: 'i2', testName: 'Post-meal insulin', value: '24', unit: 'uIU/mL', referenceRange: '' }),
+    undefined
+  );
+  assert.equal(
+    inferComparableKey({ id: 'i3', testName: 'Fasting cortisol', value: '12', unit: 'ug/dL', referenceRange: '' }),
+    undefined
+  );
+  assert.equal(
+    inferComparableKey({ id: 'g1', testName: 'Fasting Blood Sugar', value: '5.4', unit: 'mmol/L', referenceRange: '3.9-5.6' }),
+    'glucose_fasting'
+  );
+  assert.equal(
+    inferComparableKey({ id: 'g2', testName: '2h Post-Meal Glucose (PP)', value: '7.1', unit: 'mmol/L', referenceRange: '<7.8' }),
+    'glucose_pp'
+  );
+
+  // Method extraction keeps explicit or parenthetical qualifiers distinct
+  assert.equal(
+    extractMeasurementMethod({ id: 'm1', testName: 'Hemoglobin (method A)', value: '12', unit: 'g/dL', referenceRange: '12-15' }).key,
+    'method a'
+  );
+  assert.equal(
+    extractMeasurementMethod({ id: 'm2', testName: 'Hemoglobin (method B)', value: '12.5', unit: 'g/dL', referenceRange: '12-15' }).key,
+    'method b'
+  );
+  assert.equal(
+    extractMeasurementMethod({ id: 'm3', testName: 'Hemoglobin (Hb)', value: '12.5', unit: 'g/dL', referenceRange: '12-15' }).key,
+    'unspecified'
+  );
+
+  // Incompatible method A vs method B must NOT merge into one trend series
+  const methodReports = [
+    {
+      ...INITIAL_REPORTS[0],
+      id: 'rep-m1',
+      reportDate: '2026-10-01',
+      status: 'confirmed' as const,
+      extractionSource: 'manual' as const,
+      extractedFields: [
+        { id: 'fm1', testName: 'Hemoglobin (method A)', value: '12.1', unit: 'g/dL', referenceRange: '12.0–15.5' },
+      ],
+    },
+    {
+      ...INITIAL_REPORTS[0],
+      id: 'rep-m2',
+      reportDate: '2026-11-01',
+      status: 'confirmed' as const,
+      extractionSource: 'manual' as const,
+      extractedFields: [
+        { id: 'fm2', testName: 'Hemoglobin (method B)', value: '13.2', unit: 'g/dL', referenceRange: '12.0–15.5' },
+      ],
+    },
+  ];
+  assert.equal(buildComparableReportTrends(methodReports, 'user-rahima', 'en').length, 0);
+
+  // Same explicit method merges properly and surfaces methodLabel
+  const sameMethodReports = [
+    {
+      ...methodReports[0],
+      extractedFields: [
+        { id: 'fm1', testName: 'Hemoglobin', method: 'HPLC', value: '12.1', unit: 'g/dL', referenceRange: '12.0–15.5' },
+      ],
+    },
+    {
+      ...methodReports[1],
+      extractedFields: [
+        { id: 'fm2', testName: 'Hemoglobin', method: 'HPLC', value: '13.2', unit: 'g/dL', referenceRange: '12.0–15.5' },
+      ],
+    },
+  ];
+  const sameMethodTrends = buildComparableReportTrends(sameMethodReports, 'user-rahima', 'en');
+  assert.equal(sameMethodTrends.length, 1);
+  assert.equal(sameMethodTrends[0].methodLabel, 'HPLC');
+
+  // Non-confirmed statuses (needs_review / failed) and mismatched unit casing stay excluded/separated
+  const unverifiedReports = [
+    { ...sameMethodReports[0], status: 'needs_review' as const },
+    { ...sameMethodReports[1], status: 'confirmed' as const },
+  ];
+  assert.equal(buildComparableReportTrends(unverifiedReports, 'user-rahima', 'en').length, 0);
+
+  const unitCaseReports = [
+    { ...sameMethodReports[0], extractedFields: [{ ...sameMethodReports[0].extractedFields[0], unit: 'g/dL' }] },
+    { ...sameMethodReports[1], extractedFields: [{ ...sameMethodReports[1].extractedFields[0], unit: 'g/dl' }] },
+  ];
+  assert.equal(buildComparableReportTrends(unitCaseReports, 'user-rahima', 'en').length, 0);
+
+  // Sample fixture records and verified manual records must NOT merge into the same series
+  const mixedProvReports = [
+    { ...sameMethodReports[0], extractionSource: 'ai_sample_fixture' as const },
+    { ...sameMethodReports[1], extractionSource: 'manual' as const },
+  ];
+  assert.equal(buildComparableReportTrends(mixedProvReports, 'user-rahima', 'en').length, 0);
+});
+
+test('Checkpoint 7C: Daily Tips summary distinguishes 0 selected topics from general fallback tips', () => {
+  const emptySelection = getDailyTipsSummary([], 4);
+  assert.equal(emptySelection.selectedTopicCount, 0);
+  assert.equal(emptySelection.showingGeneralFallback, true);
+  assert.equal(emptySelection.availableTipCount, 4);
+
+  const chosenTopics = getDailyTipsSummary(['hydration', 'nutrition'], 2);
+  assert.equal(chosenTopics.selectedTopicCount, 2);
+  assert.equal(chosenTopics.showingGeneralFallback, false);
+  assert.equal(chosenTopics.availableTipCount, 2);
+});
+
+test('Checkpoint 7D: atomic blob deletion compensates on 2nd-delete failure and reports unrecoverable keys truthfully', async () => {
+  // Case 1: 2nd delete fails, rollback restores 1st blob cleanly
+  const store1 = new Map<string, string>([
+    ['k1', 'blob-1'],
+    ['k2', 'blob-2'],
+  ]);
+  const res1 = await deleteBlobsAtomicallyWithCompensation(['k1', 'k2'], {
+    readBlob: async (k) => store1.get(k) ?? null,
+    deleteBlob: async (k) => {
+      if (k === 'k2') return false;
+      store1.delete(k);
+      return true;
+    },
+    restoreBlob: async (k, v) => {
+      store1.set(k, v);
+      return true;
+    },
+    shouldAbort: () => false,
+  });
+  assert.equal(res1.ok, false);
+  assert.deepEqual(res1.restoredKeys, ['k1']);
+  assert.deepEqual(res1.unrecoverableDeletedKeys, []);
+  assert.equal(store1.get('k1'), 'blob-1');
+  assert.equal(store1.get('k2'), 'blob-2');
+
+  // Case 2: 2nd delete fails AND restore of 1st fails -> reports unrecoverableDeletedKeys
+  const store2 = new Map<string, string>([
+    ['k1', 'blob-1'],
+    ['k2', 'blob-2'],
+  ]);
+  const res2 = await deleteBlobsAtomicallyWithCompensation(['k1', 'k2'], {
+    readBlob: async (k) => store2.get(k) ?? null,
+    deleteBlob: async (k) => {
+      if (k === 'k2') return false;
+      store2.delete(k);
+      return true;
+    },
+    restoreBlob: async () => false,
+    shouldAbort: () => false,
+  });
+  assert.equal(res2.ok, false);
+  assert.deepEqual(res2.unrecoverableDeletedKeys, ['k1']);
+
+  // Case 3: Owner epoch flips mid-flight after 1st delete -> aborts and restores 1st blob
+  const store3 = new Map<string, string>([
+    ['k1', 'blob-1'],
+    ['k2', 'blob-2'],
+  ]);
+  let aborted = false;
+  const res3 = await deleteBlobsAtomicallyWithCompensation(['k1', 'k2'], {
+    readBlob: async (k) => store3.get(k) ?? null,
+    deleteBlob: async (k) => {
+      store3.delete(k);
+      if (k === 'k1') aborted = true;
+      return true;
+    },
+    restoreBlob: async (k, v) => {
+      store3.set(k, v);
+      return true;
+    },
+    shouldAbort: () => aborted,
+  });
+  assert.equal(res3.ok, false);
+  assert.equal(res3.aborted, true);
+  assert.deepEqual(res3.restoredKeys, ['k1']);
+  assert.equal(store3.get('k1'), 'blob-1');
+  assert.equal(store3.get('k2'), 'blob-2');
+});
+
 
 
 

@@ -304,6 +304,7 @@ export interface ExtractedField {
   unit: string;
   referenceRange: string;
   comparableKey?: string; // e.g., 'hemoglobin', 'glucose_fasting'
+  method?: string; // optional explicit lab method/condition (e.g. 'HPLC', 'ELISA', 'method A')
   numericValue?: number;
 }
 

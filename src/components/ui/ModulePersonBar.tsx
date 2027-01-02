@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { HeartHandshake, UserPlus } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { getEligibleCaregiverDependents, isChildDependentRelationship } from '../../lib/domainLogic';
+import {
+  getCompletedAgeYearsFromDob,
+  getEligibleCaregiverDependents,
+  isChildDependentRelationship,
+  isDependentEligibleForModule,
+} from '../../lib/domainLogic';
 import { isValidDobIso } from '../../lib/validation';
 import { formatRelationship, t } from '../../lib/i18n';
 import type { FamilyDependent, ModuleId } from '../../types';
@@ -75,8 +80,11 @@ export function ModulePersonBar({
 
     const newId = `dep-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
     const targetSex: 'female' | 'male' | 'other' = requireFemale ? 'female' : sex;
-    const isChild = isChildDependentRelationship(relationship);
-    const newDep: FamilyDependent = {
+    const ageYears = dob ? getCompletedAgeYearsFromDob(dob) : null;
+    const isChild =
+      (isChildDependentRelationship(relationship) && (ageYears === null || ageYears < 18)) ||
+      (ageYears !== null && ageYears < 18);
+    const candidateDep: FamilyDependent = {
       id: newId,
       kind: 'dependent',
       name: name.trim(),
@@ -93,12 +101,23 @@ export function ModulePersonBar({
           : 'Authorized family caregiver',
       enabledModules: isChild
         ? ['MOD-01', 'MOD-06']
-        : targetSex === 'female'
+        : targetSex === 'female' && (!requireFemale || ageYears === null || ageYears >= 10)
         ? ['MOD-01', 'MOD-02', 'MOD-04', 'MOD-05']
         : ['MOD-01'],
       vaccineCount: 0,
       reportCount: 0,
     };
+
+    if (requireFemale && !isDependentEligibleForModule(candidateDep, moduleId)) {
+      setError(
+        language === 'bn'
+          ? 'এই জন্মতারিখ বা সম্পর্কের জন্য এই ব্যক্তিগত ট্র্যাকারটি প্রযোজ্য নয়। অনুগ্রহ করে সঠিক প্রাপ্তবয়স্ক প্রোফাইল দিন।'
+          : 'This tracker is not applicable for the entered date of birth or relationship. Please provide an eligible adult profile.'
+      );
+      return;
+    }
+
+    const newDep = candidateDep;
 
     setDependents((prev) => [newDep, ...prev]);
     onSelectPerson(newId);

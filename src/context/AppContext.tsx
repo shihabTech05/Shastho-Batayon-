@@ -14,6 +14,7 @@ import {
   canTrackModuleForPerson,
   clearModuleHistoryInState,
   countUniqueSucceededSyncOps,
+  deleteBlobsAtomicallyWithCompensation,
   enqueueDeduplicatedSync,
   extractReportFixture,
   getSyncRevisionKey,
@@ -47,6 +48,7 @@ import {
   ownerSnapshotKey,
   readStorage,
   removeStorage,
+  saveOriginalBlob,
   writeStorage,
 } from '../lib/storage';
 import type {
@@ -1463,21 +1465,87 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       );
 
       if (next.removedReportIds.length > 0) {
-        for (const removed of next.removedReportIds) {
-          const ok = await deleteOriginalBlob(buildBlobKey(ownerId, removed.id));
-          if (ownerEpochRef.current !== ownerEpochAtStart || activeOwnerIdRef.current !== ownerId) {
+        const keyToReportMeta = new Map<string, { id: string; personId: string }>();
+        const blobKeys = next.removedReportIds.map((removed) => {
+          const bk = buildBlobKey(ownerId, removed.id);
+          keyToReportMeta.set(bk, removed);
+          return bk;
+        });
+
+        const deleteRes = await deleteBlobsAtomicallyWithCompensation(blobKeys, {
+          readBlob: getOriginalBlob,
+          deleteBlob: deleteOriginalBlob,
+          restoreBlob: saveOriginalBlob,
+          shouldAbort: () =>
+            ownerEpochRef.current !== ownerEpochAtStart || activeOwnerIdRef.current !== ownerId,
+        });
+
+        if (!deleteRes.ok) {
+          const unrecoverableMetas = deleteRes.unrecoverableDeletedKeys
+            .map((k) => keyToReportMeta.get(k))
+            .filter((m): m is { id: string; personId: string } => Boolean(m));
+
+          // If any deleted original could not be restored, remove its dangling metadata/queue/share
+          // pointers strictly on the originating owner's snapshot — never mutate a newly active owner.
+          if (unrecoverableMetas.length > 0) {
+            const originKey = ownerSnapshotKey(ownerId);
+            const isSameActiveOwner =
+              ownerEpochRef.current === ownerEpochAtStart && activeOwnerIdRef.current === ownerId;
+            const existingSnap = readStorage<OwnerPrivateSnapshot | null>(originKey, null);
+            let reconciledReports = existingSnap?.reports ?? reports;
+            let reconciledQueue = existingSnap?.syncQueue ?? syncQueue;
+            let reconciledShares = existingSnap?.shareSessions ?? shareSessions;
+            for (const meta of unrecoverableMetas) {
+              const rec = reconcileDeletedReportInSnapshot(
+                {
+                  reports: reconciledReports,
+                  syncQueue: reconciledQueue,
+                  shareSessions: reconciledShares,
+                },
+                meta.id,
+                meta.personId
+              );
+              reconciledReports = rec.reports;
+              reconciledQueue = rec.syncQueue;
+              reconciledShares = rec.shareSessions;
+            }
+            if (existingSnap) {
+              saveOwnerSnapshot(ownerId, {
+                ...existingSnap,
+                reports: reconciledReports,
+                syncQueue: reconciledQueue,
+                shareSessions: reconciledShares,
+              });
+            }
+            if (isSameActiveOwner) {
+              setReports(reconciledReports);
+              setSyncQueue(reconciledQueue);
+              setShareSessions(reconciledShares);
+              setStorageWarning(true);
+              showToast(
+                language === 'bn'
+                  ? 'সব মূল ফাইল মোছা যায়নি; যেসব ফাইল পুনরুদ্ধার হয়নি সেগুলোর রেফারেন্স নিরাপদে সরানো হয়েছে।'
+                  : 'Not all original files could be deleted; unrecoverable file references were safely cleaned up.',
+                'error'
+              );
+            }
             return false;
           }
-          if (!ok) {
+
+          if (
+            ownerEpochRef.current === ownerEpochAtStart &&
+            activeOwnerIdRef.current === ownerId &&
+            !deleteRes.aborted
+          ) {
             setStorageWarning(true);
             showToast(
               language === 'bn'
-                ? 'সংযুক্ত মূল ফাইল মুছতে সমস্যা হয়েছে — কোনো তথ্য আংশিকভাবে মুছে ফেলা হয়নি।'
-                : 'Could not delete stored original attachment — saved history was preserved.',
+                ? 'সংযুক্ত মূল ফাইল মুছতে সমস্যা হয়েছে — কোনো তথ্য আংশিকভাবে মুছে ফেলা হয়নি, মূল ফাইলগুলো সংরক্ষিত আছে।'
+                : 'Could not delete stored original attachment — original files were preserved and saved history was not removed.',
               'error'
             );
-            return false;
           }
+          return false;
         }
       }
 
@@ -1514,7 +1582,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         needsModuleOnboarding,
         entityRevisions: next.entityRevisions,
       });
-      if (!savedOk) setStorageWarning(true);
+      if (!savedOk) {
+        setStorageWarning(true);
+        showToast(
+          language === 'bn'
+            ? 'ইতিহাস মুছে ফেলা হয়েছে, তবে ব্রাউজার স্টোরেজে সংরক্ষণ করতে সমস্যা হয়েছে — পুনরায় লোড করার আগে জায়গা খালি করুন।'
+            : 'History was cleared in memory, but saving to browser storage failed. Free storage space before reloading.',
+          'error'
+        );
+        return false;
+      }
 
       showToast(
         language === 'bn'

@@ -35,6 +35,7 @@ import {
   formatLocalizedSharedSummaryText,
   getAuthorizedSharedSummary,
   getPersonReminderSetting,
+  getCompletedAgeYearsFromDob,
   isChildDependentRelationship,
   isDependentEligibleForModule,
 } from '../../lib/domainLogic';
@@ -86,6 +87,7 @@ export function FamilyModuleView() {
     sex: 'female' as FamilyDependent['sex'],
     notes: '',
   });
+  const [depConsentChecked, setDepConsentChecked] = useState(true);
   const [depError, setDepError] = useState('');
   const [invForm, setInvForm] = useState({
     name: '',
@@ -115,6 +117,18 @@ export function FamilyModuleView() {
       );
       return;
     }
+    if (!depConsentChecked) {
+      setDepError(
+        language === 'bn'
+          ? 'অভিভাবক বা সদস্যের অনুমোদনের বিষয়টি নিশ্চিত করুন।'
+          : 'Confirm caregiver authority or member consent before saving.'
+      );
+      return;
+    }
+    const ageYears = getCompletedAgeYearsFromDob(depForm.dob);
+    const isChildProfile =
+      (isChildDependentRelationship(depForm.relationship) && (ageYears === null || ageYears < 18)) ||
+      (ageYears !== null && ageYears < 18);
     const next: FamilyDependent = {
       id: `dep-${Date.now()}`,
       kind: 'dependent',
@@ -126,7 +140,7 @@ export function FamilyModuleView() {
         language === 'bn'
           ? 'অভিভাবক কর্তৃক পরিচালিত প্রোফাইল (নমুনা)'
           : 'Caregiver-managed dependent profile (sample)',
-      enabledModules: isChildDependentRelationship(depForm.relationship)
+      enabledModules: isChildProfile
         ? ['MOD-01', 'MOD-06']
         : ['MOD-01'],
       notes: depForm.notes.trim() || undefined,
@@ -135,7 +149,7 @@ export function FamilyModuleView() {
     };
     setDependents((prev) => [...prev, next]);
     // Unify child identity with MOD-06 child profiles
-    if (isChildDependentRelationship(depForm.relationship)) {
+    if (isChildProfile) {
       const childId = `child-${Date.now()}`;
       setModuleState((prev) => ({
         ...prev,
@@ -167,6 +181,7 @@ export function FamilyModuleView() {
       }));
     }
     setDepForm({ name: '', relationship: 'child', dob: '', sex: 'female', notes: '' });
+    setDepConsentChecked(true);
     setAddDepOpen(false);
     if (isOffline) {
       queueSyncChange({
@@ -566,7 +581,7 @@ export function FamilyModuleView() {
               type="submit"
               form="add-dependent-form"
               fullWidth
-              disabled={!depForm.name.trim() || !isValidDobIso(depForm.dob)}
+              disabled={!depForm.name.trim() || !isValidDobIso(depForm.dob) || !depConsentChecked}
             >
               {t('save', language)}
             </Button>
@@ -621,6 +636,22 @@ export function FamilyModuleView() {
             value={depForm.notes}
             onChange={(e) => setDepForm((f) => ({ ...f, notes: e.target.value }))}
           />
+          <label className="flex min-h-[44px] items-start gap-2.5 rounded-xl border border-[#DCE6F0] bg-[#F5F9FC] p-3 text-xs text-[#2C3E50] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={depConsentChecked}
+              onChange={(e) => {
+                setDepConsentChecked(e.target.checked);
+                setDepError('');
+              }}
+              className="mt-0.5 h-4 w-4 accent-[#064E7B]"
+            />
+            <span>
+              {language === 'bn'
+                ? 'অভিভাবক হিসেবে বা সংশ্লিষ্ট সদস্যের সম্মতিতে তার স্বাস্থ্য তথ্য আলাদাভাবে পরিচালনা করছি।'
+                : 'I confirm I am an authorized caregiver or have consent to manage this separate profile.'}
+            </span>
+          </label>
         </form>
       </BottomSheet>
 

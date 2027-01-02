@@ -108,6 +108,7 @@ interface DailyTipsViewProps {
   language: Language;
   tipsState: ModuleState['tips'];
   isOffline: boolean;
+  reminderEnabled?: boolean;
   onToggleTopic: (topic: string) => void;
   onChangeAgeGroup: (ageGroup: string) => void;
   onTogglePaused: (paused: boolean) => void;
@@ -117,6 +118,7 @@ export function DailyTipsView({
   language,
   tipsState,
   isOffline,
+  reminderEnabled = false,
   onToggleTopic,
   onChangeAgeGroup,
   onTogglePaused,
@@ -128,8 +130,8 @@ export function DailyTipsView({
       tipsState.interests.length === 0 || tipsState.interests.includes(tip.category)
   );
   const selectedTip = DAILY_HEALTH_TIPS.find((t) => t.id === selectedTipId) || null;
-  const activeTopicCount =
-    tipsState.interests.length > 0 ? tipsState.interests.length : TOPICS.length;
+  const selectedTopicCount = tipsState.interests.length;
+  const showingGeneralFallback = selectedTopicCount === 0;
 
   return (
     <div className="space-y-4">
@@ -170,9 +172,21 @@ export function DailyTipsView({
                 : 'Preventive Health Guidance'}
             </h2>
             <p className="text-xs leading-relaxed text-[#4C5559] sm:text-sm">
+              {showingGeneralFallback
+                ? language === 'bn'
+                  ? `০টি বিষয় নির্বাচিত · ${formatDigits(visibleTips.length, language)}টি সাধারণ নমুনা টিপস দেখানো হচ্ছে`
+                  : `0 topics selected · showing ${visibleTips.length} general sample tips`
+                : language === 'bn'
+                ? `${formatDigits(selectedTopicCount, language)}টি বিষয় নির্বাচিত · ${formatDigits(visibleTips.length, language)}টি নমুনা পরামর্শ উপলব্ধ`
+                : `${selectedTopicCount} topic(s) selected · ${visibleTips.length} sample tip(s) available`}
+              {' · '}
               {language === 'bn'
-                ? `${formatDigits(activeTopicCount, language)}টি বিষয় নির্বাচন করা আছে · ${formatDigits(visibleTips.length, language)}টি নমুনা পরামর্শ উপলব্ধ`
-                : `${activeTopicCount} topic(s) active · ${visibleTips.length} sample tip(s) available`}
+                ? reminderEnabled && !tipsState.paused
+                  ? 'রিমাইন্ডার চালু'
+                  : 'রিমাইন্ডার বন্ধ'
+                : reminderEnabled && !tipsState.paused
+                ? 'Reminders on'
+                : 'Reminders paused'}
             </p>
 
             <div className="pt-1">

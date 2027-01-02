@@ -552,26 +552,32 @@ export function getFieldNumericValue(field: ExtractedField): number | undefined 
 export function inferComparableKey(field: ExtractedField): string | undefined {
   if (field.comparableKey && FIELD_GUIDES[field.comparableKey]) return field.comparableKey;
   const n = field.testName.toLowerCase();
-  if (n.includes('hemoglobin') || n.includes('(hb)')) return 'hemoglobin';
-  if (n.includes('wbc')) return 'wbc';
+  const isGlucoseAnalyte =
+    /\b(glucose|sugar|fbs|rbs|ppbs|blood sugar)\b/.test(n) &&
+    !/\b(insulin|c-peptide|lipid|cholesterol|triglyceride|cortisol|gh|growth hormone)\b/.test(n);
+
+  if (n.includes('hemoglobin') || /\bhb\b/.test(n)) return 'hemoglobin';
+  if (/\bwbc\b/.test(n) || n.includes('white blood')) return 'wbc';
   if (n.includes('platelet')) return 'platelets';
-  if (n.includes('rbc')) return 'rbc';
-  if (n.includes('hematocrit') || n.includes('pcv')) return 'hematocrit';
-  if (n.includes('esr')) return 'esr';
-  if (n.includes('fasting')) return 'glucose_fasting';
-  if (n.includes('post-meal') || n.includes('pp')) return 'glucose_pp';
-  if (n.includes('hba1c')) return 'hba1c';
+  if (/\brbc\b/.test(n) || n.includes('red blood')) return 'rbc';
+  if (n.includes('hematocrit') || /\bpcv\b/.test(n)) return 'hematocrit';
+  if (/\besr\b/.test(n)) return 'esr';
+  if (isGlucoseAnalyte && /\bfasting\b|\bfbs\b/.test(n)) return 'glucose_fasting';
+  if (isGlucoseAnalyte && (n.includes('post-meal') || n.includes('postprandial') || /\bpp\b|\bppbs\b/.test(n))) {
+    return 'glucose_pp';
+  }
+  if (/\bhba1c\b/.test(n)) return 'hba1c';
   if (n.includes('total cholesterol')) return 'total_cholesterol';
-  if (n.includes('hdl')) return 'hdl';
-  if (n.includes('ldl')) return 'ldl';
+  if (/\bhdl\b/.test(n)) return 'hdl';
+  if (/\bldl\b/.test(n)) return 'ldl';
   if (n.includes('triglyceride')) return 'triglycerides';
-  if (n.includes('tsh')) return 'tsh';
+  if (/\btsh\b/.test(n)) return 'tsh';
   if (n.includes('ferritin')) return 'ferritin';
   if (n.includes('vitamin d')) return 'vitamin_d';
-  if (n.includes('weight')) return 'weight_kg';
-  if (n.includes('height')) return 'height_cm';
-  if (n.includes('temperature')) return 'temp_f';
-  if (n.includes('blood pressure') || n.includes('bp')) return 'bp_note';
+  if (/\bweight\b/.test(n)) return 'weight_kg';
+  if (/\bheight\b/.test(n)) return 'height_cm';
+  if (/\btemperature\b/.test(n)) return 'temp_f';
+  if (n.includes('blood pressure') || /\bbp\b/.test(n)) return 'bp_note';
   return undefined;
 }
 
@@ -853,6 +859,7 @@ export interface ComparableTrendSeries {
   key: string;
   unit: string;
   contextTag: string;
+  methodLabel?: string;
   tabLabel: { bn: string; en: string };
   title: { bn: string; en: string };
   accent: string;
@@ -918,14 +925,68 @@ const TREND_SERIES_META: Record<
   },
 };
 
+const BENIGN_ANALYTE_ABBRS = new Set([
+  'hb',
+  'wbc',
+  'rbc',
+  'pcv',
+  'esr',
+  'fasting',
+  'fbs',
+  'rbs',
+  'pp',
+  'ppbs',
+  'post-meal',
+  '2h',
+  'total',
+  'blood',
+  'tsh',
+  'ldl',
+  'hdl',
+  'hba1c',
+  '3-mo avg',
+]);
+
+/**
+ * Extracts explicit measurement method/condition qualifiers so incompatible lab
+ * methods (e.g., "Hemoglobin (method A)" vs "Hemoglobin (method B)", ELISA vs CLIA)
+ * are never merged into a single longitudinal trend series.
+ */
+export function extractMeasurementMethod(field: ExtractedField): {
+  key: string;
+  label?: string;
+} {
+  const explicit = (field.method || '').trim().replace(/\s+/g, ' ');
+  if (explicit) {
+    return { key: explicit.toLowerCase(), label: explicit };
+  }
+  const matches = field.testName.match(/\(([^)]+)\)/g) || [];
+  const qualifiers: string[] = [];
+  for (const rawMatch of matches) {
+    const inner = rawMatch.slice(1, -1).trim().replace(/\s+/g, ' ');
+    if (!inner) continue;
+    if (BENIGN_ANALYTE_ABBRS.has(inner.toLowerCase())) continue;
+    qualifiers.push(inner);
+  }
+  if (qualifiers.length > 0) {
+    const label = qualifiers.join(' / ');
+    return { key: label.toLowerCase(), label };
+  }
+  return { key: 'unspecified' };
+}
+
 function detectMeasurementContext(field: ExtractedField, key: string): string {
   const text = `${field.testName} ${field.referenceRange}`.toLowerCase();
-  if (key === 'glucose_fasting' || key === 'glucose_pp' || text.includes('glucose') || text.includes('sugar')) {
-    if (text.includes('random') || text.includes('rbs')) return 'random';
-    if (text.includes('post') || text.includes('2h') || text.includes('pp') || key === 'glucose_pp') {
+  if (
+    key === 'glucose_fasting' ||
+    key === 'glucose_pp' ||
+    /\b(glucose|sugar|fbs|rbs|ppbs)\b/.test(text)
+  ) {
+    if (/\brandom\b|\brbs\b/.test(text)) return 'random';
+    if (text.includes('post') || /\b2h\b|\bpp\b|\bppbs\b/.test(text) || key === 'glucose_pp') {
       return 'post_meal';
     }
-    if (text.includes('fasting') || text.includes('fbs') || key === 'glucose_fasting') {
+    if (/\bfasting\b|\bfbs\b/.test(text) || key === 'glucose_fasting') {
       return 'fasting';
     }
     return 'unspecified';
@@ -934,8 +995,9 @@ function detectMeasurementContext(field: ExtractedField, key: string): string {
 }
 
 /**
- * Builds comparable longitudinal trends strictly per person, comparable analyte key,
- * exact normalized unit, and compatible measurement condition (REC-04).
+ * Builds comparable longitudinal trends strictly per person, confirmed status,
+ * comparable analyte key, exact unit string, compatible measurement context,
+ * lab method qualifier, and sample-vs-verified provenance (REC-04).
  * Uses ZERO hardcoded universal reference ranges — each point preserves its own
  * reported reference interval, provider, date, and sample provenance.
  */
@@ -946,11 +1008,20 @@ export function buildComparableReportTrends(
 ): ComparableTrendSeries[] {
   const grouped = new Map<
     string,
-    { key: string; unitDisplay: string; contextTag: string; pts: ComparableTrendPoint[] }
+    {
+      key: string;
+      unitDisplay: string;
+      contextTag: string;
+      methodLabel?: string;
+      pts: ComparableTrendPoint[];
+    }
   >();
 
   for (const r of reports) {
-    if (r.status === 'deleted' || r.personId !== personId || !r.reportDate) continue;
+    if (r.status !== 'confirmed' || r.personId !== personId || !r.reportDate) continue;
+    const isSample = r.extractionSource === 'ai_sample_fixture';
+    const provenanceTag = isSample ? 'sample' : 'verified';
+
     for (const f of r.extractedFields) {
       const key = inferComparableKey(f);
       if (!key || !TREND_SERIES_META[key]) continue;
@@ -958,9 +1029,9 @@ export function buildComparableReportTrends(
       if (numeric === undefined) continue;
       const unitTrimmed = (f.unit || '').trim();
       if (!unitTrimmed) continue;
-      const unitNorm = unitTrimmed.toLowerCase();
       const contextTag = detectMeasurementContext(f, key);
-      const bucketKey = `${key}::${unitNorm}::${contextTag}`;
+      const methodInfo = extractMeasurementMethod(f);
+      const bucketKey = `${key}::${unitTrimmed}::${contextTag}::${methodInfo.key}::${provenanceTag}`;
       const analyzed = analyzeField(f, language);
 
       if (!grouped.has(bucketKey)) {
@@ -968,6 +1039,7 @@ export function buildComparableReportTrends(
           key,
           unitDisplay: unitTrimmed,
           contextTag,
+          methodLabel: methodInfo.label,
           pts: [],
         });
       }
@@ -982,7 +1054,7 @@ export function buildComparableReportTrends(
         provider: formatLocalizedProvider(r.provider, language),
         statusLabel: analyzed.statusLabel,
         status: analyzed.status,
-        isSample: r.extractionSource === 'ai_sample_fixture',
+        isSample,
       });
     }
   }
@@ -1008,6 +1080,7 @@ export function buildComparableReportTrends(
       key: bucket.key,
       unit: bucket.unitDisplay,
       contextTag: bucket.contextTag,
+      methodLabel: bucket.methodLabel,
       tabLabel: meta.tabLabel,
       title: meta.title,
       accent: meta.accent,

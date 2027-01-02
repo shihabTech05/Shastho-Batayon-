@@ -502,6 +502,7 @@ export function ModuleDetailView() {
           language={language}
           tipsState={moduleState.tips}
           isOffline={isOffline}
+          reminderEnabled={Boolean(moduleState.reminders['MOD-03']?.enabled)}
           onToggleTopic={(topic) => {
             const active = moduleState.tips.interests.includes(topic);
             const nextInterests = active

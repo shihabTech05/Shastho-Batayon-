@@ -1478,8 +1478,61 @@ export function getCycleVisualSummary(
 }
 
 /**
- * Identifies child/minor dependent relationships that must never be offered
- * adult reproductive/maternal trackers (MOD-02, MOD-04, MOD-05).
+ * Computes completed age in whole years from a validated ISO DOB date string
+ * relative to a validated ISO reference date (defaults to local today).
+ * Returns null if DOB is missing, invalid, or in the future.
+ */
+export function getCompletedAgeYearsFromDob(
+  dob?: string,
+  todayIso: string = localTodayIso()
+): number | null {
+  const cleanDob = (dob || '').trim();
+  const cleanToday = (todayIso || '').trim();
+  if (!isValidRealDateIso(cleanDob) || !isValidRealDateIso(cleanToday)) return null;
+  if (cleanDob > cleanToday) return null;
+
+  const [by, bm, bd] = cleanDob.split('-').map(Number);
+  const [ty, tm, td] = cleanToday.split('-').map(Number);
+  let age = ty - by;
+  if (tm < bm || (tm === bm && td < bd)) {
+    age -= 1;
+  }
+  return age >= 0 ? age : null;
+}
+
+/**
+ * Identifies explicit adult family relationships where missing DOB may still be
+ * handled conservatively as an adult fixture (e.g. spouse/parent). Generic labels
+ * such as 'dependent', 'relative', or 'other' are NOT treated as explicit adults.
+ */
+export function isExplicitAdultRelationship(relationship?: string): boolean {
+  const norm = (relationship || '').trim().toLowerCase();
+  if (!norm) return false;
+  return (
+    norm === 'spouse' ||
+    norm === 'wife' ||
+    norm === 'husband' ||
+    norm === 'parent' ||
+    norm === 'mother' ||
+    norm === 'father' ||
+    norm === 'grandparent' ||
+    norm === 'জীবনসঙ্গী' ||
+    norm === 'স্ত্রী' ||
+    norm === 'স্বামী' ||
+    norm === 'মা' ||
+    norm === 'বাবা' ||
+    norm === 'দাদা' ||
+    norm === 'দাদি' ||
+    norm === 'নানা' ||
+    norm === 'নানি'
+  );
+}
+
+/**
+ * Identifies child/minor dependent relationships for default child care setup.
+ * Note: eligibility for reproductive modules must also check validated DOB age so
+ * generic 'dependent' labels never expose toddlers and adult daughters aged 18+
+ * are not misclassified as minors solely by relationship.
  */
 export function isChildDependentRelationship(relationship?: string): boolean {
   const norm = (relationship || '').trim().toLowerCase();
@@ -1500,24 +1553,37 @@ export function isChildDependentRelationship(relationship?: string): boolean {
 /**
  * Shared caregiver eligibility and consent rule enforced across Family, Dashboard,
  * module switchers, reminders, deep links, and sharing.
- * Excludes children and clearly inapplicable profiles from Period, Pregnancy, and Delivery
- * without inventing unsupported clinical age thresholds.
+ * Uses validated DOB age + relationship/authorization context so young children
+ * are excluded regardless of relationship label (e.g. 'dependent', 'relative', 'other')
+ * while adult daughters (DOB age >= 18) and consented adult female spouses remain eligible.
  */
 export function isDependentEligibleForModule(
   dep: FamilyDependent,
-  moduleId: ModuleId
+  moduleId: ModuleId,
+  todayIso: string = localTodayIso()
 ): boolean {
   const hasAuthorization = Boolean((dep.authorizedNote || '').trim());
   if (!hasAuthorization) return false;
 
+  const ageYears = getCompletedAgeYearsFromDob(dep.dob, todayIso);
+
   if (moduleId === 'MOD-02' || moduleId === 'MOD-04' || moduleId === 'MOD-05') {
     if (dep.sex !== 'female') return false;
+    if (ageYears !== null) {
+      // Unequivocally exclude toddlers and young children regardless of relationship label.
+      if (ageYears < 10) return false;
+      // Exclude minor children labeled as child/daughter; never block adult daughters (18+).
+      if (isChildDependentRelationship(dep.relationship) && ageYears < 18) return false;
+      return true;
+    }
+    // Missing/invalid DOB: block child labels and generic labels conservatively.
     if (isChildDependentRelationship(dep.relationship)) return false;
-    return true;
+    return isExplicitAdultRelationship(dep.relationship);
   }
 
   if (moduleId === 'MOD-06') {
-    return isChildDependentRelationship(dep.relationship);
+    if (ageYears !== null && ageYears >= 18) return false;
+    return isChildDependentRelationship(dep.relationship) || (ageYears !== null && ageYears < 18);
   }
 
   return true;
@@ -1525,9 +1591,10 @@ export function isDependentEligibleForModule(
 
 export function getEligibleCaregiverDependents(
   dependents: FamilyDependent[],
-  moduleId: ModuleId
+  moduleId: ModuleId,
+  todayIso: string = localTodayIso()
 ): FamilyDependent[] {
-  return dependents.filter((d) => isDependentEligibleForModule(d, moduleId));
+  return dependents.filter((d) => isDependentEligibleForModule(d, moduleId, todayIso));
 }
 
 export function canTrackModuleForPerson(
@@ -1860,3 +1927,159 @@ export function clearModuleHistoryInState(
     entityRevisions: nextRevisions,
   };
 }
+
+/**
+ * Pure summary for Daily Health Tips so UI never claims all general topics are
+ * "active" when the user has selected 0 topics.
+ */
+export function getDailyTipsSummary(
+  interests: string[],
+  matchingTipCount: number
+): {
+  selectedTopicCount: number;
+  showingGeneralFallback: boolean;
+  availableTipCount: number;
+} {
+  const selectedTopicCount = interests.length;
+  return {
+    selectedTopicCount,
+    showingGeneralFallback: selectedTopicCount === 0,
+    availableTipCount: matchingTipCount,
+  };
+}
+
+export interface AtomicBlobDeleteResult {
+  ok: boolean;
+  aborted: boolean;
+  restoredKeys: string[];
+  unrecoverableDeletedKeys: string[];
+  failedKey: string | null;
+}
+
+/**
+ * Atomically deletes a list of original report blobs with pre-delete snapshot
+ * backup and rollback compensation. If a later delete fails or shouldAbort()
+ * flips true mid-flight (e.g. owner epoch changed), previously deleted blobs
+ * are restored from their snapshots. Any keys that could NOT be restored are
+ * returned in unrecoverableDeletedKeys so the caller reconciles metadata
+ * truthfully without falsely claiming originals were preserved.
+ */
+export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
+  keys: string[],
+  adapters: {
+    readBlob: (key: string) => Promise<TBlob | null>;
+    deleteBlob: (key: string) => Promise<boolean>;
+    restoreBlob: (key: string, blob: TBlob) => Promise<boolean>;
+    shouldAbort: () => boolean;
+  }
+): Promise<AtomicBlobDeleteResult> {
+  if (keys.length === 0) {
+    return {
+      ok: true,
+      aborted: false,
+      restoredKeys: [],
+      unrecoverableDeletedKeys: [],
+      failedKey: null,
+    };
+  }
+
+  // Phase 1: Snapshot existing originals before any destructive delete
+  const backups = new Map<string, TBlob | null>();
+  for (const key of keys) {
+    if (adapters.shouldAbort()) {
+      return {
+        ok: false,
+        aborted: true,
+        restoredKeys: [],
+        unrecoverableDeletedKeys: [],
+        failedKey: null,
+      };
+    }
+    try {
+      const existing = await adapters.readBlob(key);
+      backups.set(key, existing);
+    } catch {
+      backups.set(key, null);
+    }
+  }
+
+  const deletedKeys: string[] = [];
+  const compensate = async (): Promise<{ restoredKeys: string[]; unrecoverableDeletedKeys: string[] }> => {
+    const restoredKeys: string[] = [];
+    const unrecoverableDeletedKeys: string[] = [];
+    for (const delKey of deletedKeys) {
+      const snap = backups.get(delKey);
+      if (snap === null || snap === undefined) {
+        // Blob was not present prior to deletion, nothing to restore
+        continue;
+      }
+      try {
+        const restored = await adapters.restoreBlob(delKey, snap);
+        if (restored) {
+          restoredKeys.push(delKey);
+        } else {
+          unrecoverableDeletedKeys.push(delKey);
+        }
+      } catch {
+        unrecoverableDeletedKeys.push(delKey);
+      }
+    }
+    return { restoredKeys, unrecoverableDeletedKeys };
+  };
+
+  // Phase 2: Delete sequentially with immediate rollback on failure or abort
+  for (const key of keys) {
+    if (adapters.shouldAbort()) {
+      const comp = await compensate();
+      return {
+        ok: false,
+        aborted: true,
+        restoredKeys: comp.restoredKeys,
+        unrecoverableDeletedKeys: comp.unrecoverableDeletedKeys,
+        failedKey: null,
+      };
+    }
+
+    let ok = false;
+    try {
+      ok = await adapters.deleteBlob(key);
+    } catch {
+      ok = false;
+    }
+
+    if (ok) {
+      deletedKeys.push(key);
+    }
+
+    if (!ok) {
+      const comp = await compensate();
+      return {
+        ok: false,
+        aborted: adapters.shouldAbort(),
+        restoredKeys: comp.restoredKeys,
+        unrecoverableDeletedKeys: comp.unrecoverableDeletedKeys,
+        failedKey: key,
+      };
+    }
+
+    if (adapters.shouldAbort()) {
+      const comp = await compensate();
+      return {
+        ok: false,
+        aborted: true,
+        restoredKeys: comp.restoredKeys,
+        unrecoverableDeletedKeys: comp.unrecoverableDeletedKeys,
+        failedKey: null,
+      };
+    }
+  }
+
+  return {
+    ok: true,
+    aborted: false,
+    restoredKeys: [],
+    unrecoverableDeletedKeys: [],
+    failedKey: null,
+  };
+}
+

@@ -1303,6 +1303,22 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
+                      <div className="col-span-3 sm:col-span-5">
+                        <Input
+                          value={f.method || ''}
+                          aria-label={language === 'bn' ? 'পদ্ধতি বা শর্ত (ঐচ্ছিক)' : 'Method or condition (optional)'}
+                          placeholder={
+                            language === 'bn'
+                              ? 'পদ্ধতি / শর্ত (ঐচ্ছিক)'
+                              : 'Method / condition (optional)'
+                          }
+                          onChange={(e) => {
+                            const copy = [...editFields];
+                            copy[idx] = { ...f, method: e.target.value };
+                            setEditFields(copy);
+                          }}
+                        />
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -2030,8 +2046,8 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                 </div>
                 <p className="text-[11.5px] font-medium text-[#52555A]">
                   {language === 'bn'
-                    ? `একক: ${currentTrend.unit} · প্রতিটি প্রতিবেদনের নিজস্ব প্রদত্ত সীমা অনুযায়ী তুলনা (রোগ নির্ণয় নয়)`
-                    : `Unit: ${currentTrend.unit} · Compared per each report's own interval (not a diagnosis)`}
+                    ? `একক: ${currentTrend.unit}${currentTrend.methodLabel ? ` · পদ্ধতি: ${currentTrend.methodLabel}` : ''} · প্রতিটি প্রতিবেদনের নিজস্ব প্রদত্ত সীমা অনুযায়ী তুলনা (রোগ নির্ণয় নয়)`
+                    : `Unit: ${currentTrend.unit}${currentTrend.methodLabel ? ` · Method: ${currentTrend.methodLabel}` : ''} · Compared per each report's own interval (not a diagnosis)`}
                 </p>
               </div>
               {(() => {

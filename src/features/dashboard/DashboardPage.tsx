@@ -432,24 +432,39 @@ export function DashboardPage() {
               : 'Track cycle',
         };
       }
-      case 'MOD-03':
+      case 'MOD-03': {
+        const selectedCount = moduleState.tips.interests.length;
+        const reminderOn = Boolean(moduleState.reminders['MOD-03']?.enabled) && !moduleState.tips.paused;
         return {
           metric:
-            !isSetup && moduleState.tips.interests.length === 0
+            selectedCount === 0
               ? language === 'bn'
                 ? 'বিষয় বেছে নিন'
                 : 'Pick topics'
               : language === 'bn'
-              ? `${formatDigits(moduleState.tips.interests.length, language)}টি বিষয়`
-              : `${moduleState.tips.interests.length} topic(s)`,
+              ? `${formatDigits(selectedCount, language)}টি বিষয়`
+              : `${selectedCount} topic(s)`,
           detail: moduleState.tips.paused
             ? language === 'bn'
               ? 'টিপস বিরতিতে'
               : 'Tips paused'
+            : selectedCount === 0
+            ? language === 'bn'
+              ? reminderOn
+                ? 'সাধারণ টিপস · রিমাইন্ডার চালু'
+                : 'সাধারণ টিপস · রিমাইন্ডার বন্ধ'
+              : reminderOn
+              ? 'General tips · Reminders on'
+              : 'General tips · Reminders paused'
+            : reminderOn
+            ? language === 'bn'
+              ? 'দৈনিক টিপস ও রিমাইন্ডার চালু'
+              : 'Tips & reminders active'
             : language === 'bn'
-            ? 'দৈনিক টিপস চালু'
-            : 'Daily tips active',
+            ? 'টিপস চালু · রিমাইন্ডার বন্ধ'
+            : 'Tips on · Reminders paused',
         };
+      }
       case 'MOD-04': {
         const prog = computePregnancyProgress(moduleState.pregnancy.edd);
         const pct = prog ? prog.percentComplete : 0;
