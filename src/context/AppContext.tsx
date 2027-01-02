@@ -23,8 +23,10 @@ import {
   normalizeStrandedSyncQueue,
   readSyncRevisionForItem,
   reconcileDeletedReportInSnapshot,
+  reconcilePendingModuleDeletionJournal,
   removeSyncQueueItemsForPerson,
   revokeShareSessionsForDeletedReport,
+  type PendingModuleDeleteJournal,
 } from '../lib/domainLogic';
 import {
   buildInitialRouteStack,
@@ -46,6 +48,8 @@ import {
   deleteOwnerOriginalBlobs,
   getOriginalBlob,
   ownerSnapshotKey,
+  ownerStorageKey,
+  readOriginalBlobStrict,
   readStorage,
   removeStorage,
   saveOriginalBlob,
@@ -209,14 +213,69 @@ function loadOwnerSnapshot(profile: UserProfile, isNewRegistration = false): Own
         }
       : r
   );
+  const pendingDelKey = ownerStorageKey(profile.id, 'pending_module_del');
+  const pendingDel = readStorage<PendingModuleDeleteJournal | null>(pendingDelKey, null);
+
+  let finalModuleState = saved.moduleState;
+  let finalDependents = saved.dependents || fallback.dependents;
+  let finalInvitations = saved.invitations || fallback.invitations;
+  let finalReports = recoveredReports;
+  let finalShareSessions = saved.shareSessions || fallback.shareSessions;
+  let finalQueue = recoveredQueue;
+  let finalRevisions = migrateLegacySyncRevisions(saved.entityRevisions, recoveredQueue);
+
+  if (pendingDel && pendingDel.moduleId) {
+    const recResult = reconcilePendingModuleDeletionJournal(
+      {
+        moduleState: finalModuleState,
+        dependents: finalDependents,
+        invitations: finalInvitations,
+        reports: finalReports,
+        shareSessions: finalShareSessions,
+        syncQueue: finalQueue,
+        entityRevisions: finalRevisions,
+      },
+      pendingDel
+    );
+    if (recResult.action === 'noop_clear_marker') {
+      removeStorage(pendingDelKey);
+    } else if (recResult.applied) {
+      finalModuleState = recResult.nextState.moduleState;
+      finalDependents = recResult.nextState.dependents;
+      finalInvitations = recResult.nextState.invitations;
+      finalReports = recResult.nextState.reports;
+      finalShareSessions = recResult.nextState.shareSessions;
+      finalQueue = recResult.nextState.syncQueue;
+      finalRevisions = recResult.nextState.entityRevisions;
+      const savedReconciled = writeStorage(key, {
+        ...fallback,
+        ...saved,
+        moduleState: finalModuleState,
+        dependents: finalDependents,
+        invitations: finalInvitations,
+        reports: finalReports,
+        shareSessions: finalShareSessions,
+        conversations: normalizedChatResult.conversations,
+        syncQueue: finalQueue,
+        entityRevisions: finalRevisions,
+      });
+      if (savedReconciled && recResult.action === 'apply_committed_and_clear') {
+        removeStorage(pendingDelKey);
+      }
+    }
+  }
+
   return {
     ...fallback,
     ...saved,
-    moduleState: saved.moduleState,
+    moduleState: finalModuleState,
+    dependents: finalDependents,
+    invitations: finalInvitations,
     conversations: normalizedChatResult.conversations,
-    reports: recoveredReports,
-    syncQueue: recoveredQueue,
-    entityRevisions: migrateLegacySyncRevisions(saved.entityRevisions, recoveredQueue),
+    reports: finalReports,
+    shareSessions: finalShareSessions,
+    syncQueue: finalQueue,
+    entityRevisions: finalRevisions,
   };
 }
 
@@ -1464,30 +1523,92 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         { moduleId, personId, selfUserId: ownerId }
       );
 
-      if (next.removedReportIds.length > 0) {
-        const keyToReportMeta = new Map<string, { id: string; personId: string }>();
-        const blobKeys = next.removedReportIds.map((removed) => {
-          const bk = buildBlobKey(ownerId, removed.id);
-          keyToReportMeta.set(bk, removed);
-          return bk;
-        });
+      const pendingDelKey = ownerStorageKey(ownerId, 'pending_module_del');
+      const hasOriginalDeletes = next.removedReportIds.length > 0;
+      const keyToReportMeta = new Map<string, { id: string; personId: string }>();
+      const blobKeys = next.removedReportIds.map((removed) => {
+        const bk = buildBlobKey(ownerId, removed.id);
+        keyToReportMeta.set(bk, removed);
+        return bk;
+      });
+      const journalBase: PendingModuleDeleteJournal = {
+        id: `pmd-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        phase: 'prepared',
+        moduleId,
+        personId,
+        selfUserId: ownerId,
+        reportIds: next.removedReportIds,
+        blobKeys,
+        deletedBlobKeys: [],
+        createdAt: new Date().toISOString(),
+      };
 
+      // Stage an immutable prepared journal ONLY when original blobs will be deleted.
+      // Prepared phase NEVER clears metadata on restart before blobs are actually committed.
+      if (hasOriginalDeletes) {
+        const markerSaved = writeStorage(pendingDelKey, journalBase);
+        if (!markerSaved) {
+          setStorageWarning(true);
+          showToast(
+            language === 'bn'
+              ? 'ব্রাউজার স্টোরেজে জায়গা না থাকায় মোছার প্রক্রিয়া বাতিল করা হয়েছে — কোনো মূল ফাইল মোছা হয়নি।'
+              : 'Storage is full or unavailable — deletion was aborted before removing any original files.',
+            'error'
+          );
+          return false;
+        }
+      }
+
+      if (hasOriginalDeletes) {
         const deleteRes = await deleteBlobsAtomicallyWithCompensation(blobKeys, {
-          readBlob: getOriginalBlob,
+          readBlob: readOriginalBlobStrict,
           deleteBlob: deleteOriginalBlob,
           restoreBlob: saveOriginalBlob,
           shouldAbort: () =>
             ownerEpochRef.current !== ownerEpochAtStart || activeOwnerIdRef.current !== ownerId,
+          onBeforeFirstDelete: () =>
+            writeStorage(pendingDelKey, {
+              ...journalBase,
+              phase: 'committing',
+              deletedBlobKeys: [],
+            }),
+          onAfterBlobDeleted: (_deletedKey, allDeletedKeys) => {
+            writeStorage(pendingDelKey, {
+              ...journalBase,
+              phase: 'committing',
+              deletedBlobKeys: allDeletedKeys,
+            });
+          },
         });
 
         if (!deleteRes.ok) {
+          if (deleteRes.readFailedKey) {
+            // No destructive deletes occurred because Phase 1 could not safely snapshot all originals.
+            removeStorage(pendingDelKey);
+            if (ownerEpochRef.current === ownerEpochAtStart && activeOwnerIdRef.current === ownerId) {
+              setStorageWarning(true);
+              showToast(
+                language === 'bn'
+                  ? 'সংযুক্ত মূল ফাইল পড়া যায়নি — নিরাপত্তার জন্য কোনো ফাইল বা ইতিহাস মোছা হয়নি।'
+                  : 'Stored original attachment could not be read — no files or saved history were deleted.',
+                'error'
+              );
+            }
+            return false;
+          }
+
           const unrecoverableMetas = deleteRes.unrecoverableDeletedKeys
             .map((k) => keyToReportMeta.get(k))
             .filter((m): m is { id: string; personId: string } => Boolean(m));
 
-          // If any deleted original could not be restored, remove its dangling metadata/queue/share
-          // pointers strictly on the originating owner's snapshot — never mutate a newly active owner.
+          // If any deleted original could not be restored, remove ONLY its exact dangling
+          // metadata/queue/share pointers on the originating owner's snapshot — never blanket-wipe.
           if (unrecoverableMetas.length > 0) {
+            writeStorage(pendingDelKey, {
+              ...journalBase,
+              phase: 'committing',
+              unrecoverableBlobKeys: deleteRes.unrecoverableDeletedKeys,
+            });
             const originKey = ownerSnapshotKey(ownerId);
             const isSameActiveOwner =
               ownerEpochRef.current === ownerEpochAtStart && activeOwnerIdRef.current === ownerId;
@@ -1510,12 +1631,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               reconciledShares = rec.shareSessions;
             }
             if (existingSnap) {
-              saveOwnerSnapshot(ownerId, {
+              const recSaved = saveOwnerSnapshot(ownerId, {
                 ...existingSnap,
                 reports: reconciledReports,
                 syncQueue: reconciledQueue,
                 shareSessions: reconciledShares,
               });
+              if (recSaved) removeStorage(pendingDelKey);
+            } else {
+              removeStorage(pendingDelKey);
             }
             if (isSameActiveOwner) {
               setReports(reconciledReports);
@@ -1532,6 +1656,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             return false;
           }
 
+          // All deleted originals were safely restored (or none were deleted yet)
+          removeStorage(pendingDelKey);
           if (
             ownerEpochRef.current === ownerEpochAtStart &&
             activeOwnerIdRef.current === ownerId &&
@@ -1547,10 +1673,64 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
           return false;
         }
+
+        // All target original blobs are now deleted — mark journal committed BEFORE metadata write.
+        writeStorage(pendingDelKey, {
+          ...journalBase,
+          phase: 'committed',
+          deletedBlobKeys: blobKeys,
+        });
       }
 
       if (ownerEpochRef.current !== ownerEpochAtStart || activeOwnerIdRef.current !== ownerId) {
+        // Owner switched after blobs were deleted; committed journal stays scoped to ownerId.
         return false;
+      }
+
+      const savedOk = saveOwnerSnapshot(ownerId, {
+        moduleState: next.moduleState,
+        dependents: next.dependents,
+        invitations: next.invitations,
+        reports: next.reports,
+        shareSessions: next.shareSessions,
+        conversations,
+        syncQueue: next.syncQueue,
+        lastSyncedAt,
+        needsModuleOnboarding,
+        entityRevisions: next.entityRevisions,
+      });
+
+      if (!savedOk) {
+        setStorageWarning(true);
+        if (hasOriginalDeletes) {
+          // Blobs were already deleted and journal is in 'committed' phase for reload reconciliation.
+          entityRevisionsRef.current = next.entityRevisions;
+          setModuleState(next.moduleState);
+          setDependents(next.dependents);
+          setInvitations(next.invitations);
+          setReports(next.reports);
+          setShareSessions(next.shareSessions);
+          setSyncQueue(next.syncQueue);
+          showToast(
+            language === 'bn'
+              ? 'ইতিহাস মুছে ফেলা হয়েছে, তবে ব্রাউজার স্টোরেজে সংরক্ষণ করতে সমস্যা হয়েছে — পুনরুদ্ধার জার্নাল সংরক্ষিত আছে।'
+              : 'History was cleared in memory, but saving to browser storage failed — committed recovery journal retained for next reload.',
+            'error'
+          );
+        } else {
+          // Zero originals were deleted and no recovery marker exists — keep state truthful and intact.
+          showToast(
+            language === 'bn'
+              ? 'ব্রাউজার স্টোরেজে সংরক্ষণ করা যায়নি — সংরক্ষিত ইতিহাস অপরিবর্তিত আছে।'
+              : 'Could not save deletion to browser storage — saved history remains unchanged.',
+            'error'
+          );
+        }
+        return false;
+      }
+
+      if (hasOriginalDeletes) {
+        removeStorage(pendingDelKey);
       }
 
       entityRevisionsRef.current = next.entityRevisions;
@@ -1568,29 +1748,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             (personId === 'self' || activeCaregiverTarget.personId === personId)))
       ) {
         setActiveCaregiverTarget(null);
-      }
-
-      const savedOk = saveOwnerSnapshot(ownerId, {
-        moduleState: next.moduleState,
-        dependents: next.dependents,
-        invitations: next.invitations,
-        reports: next.reports,
-        shareSessions: next.shareSessions,
-        conversations,
-        syncQueue: next.syncQueue,
-        lastSyncedAt,
-        needsModuleOnboarding,
-        entityRevisions: next.entityRevisions,
-      });
-      if (!savedOk) {
-        setStorageWarning(true);
-        showToast(
-          language === 'bn'
-            ? 'ইতিহাস মুছে ফেলা হয়েছে, তবে ব্রাউজার স্টোরেজে সংরক্ষণ করতে সমস্যা হয়েছে — পুনরায় লোড করার আগে জায়গা খালি করুন।'
-            : 'History was cleared in memory, but saving to browser storage failed. Free storage space before reloading.',
-          'error'
-        );
-        return false;
       }
 
       showToast(

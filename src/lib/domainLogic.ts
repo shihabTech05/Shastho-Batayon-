@@ -1553,9 +1553,10 @@ export function isChildDependentRelationship(relationship?: string): boolean {
 /**
  * Shared caregiver eligibility and consent rule enforced across Family, Dashboard,
  * module switchers, reminders, deep links, and sharing.
- * Uses validated DOB age + relationship/authorization context so young children
- * are excluded regardless of relationship label (e.g. 'dependent', 'relative', 'other')
- * while adult daughters (DOB age >= 18) and consented adult female spouses remain eligible.
+ * Fails closed for missing, invalid, or future DOBs and applies a consistent
+ * age gate independent of relationship labels (e.g. 'dependent', 'spouse',
+ * 'child', 'relative'). Adult daughters (DOB age >= 18) and consented adult
+ * female spouses remain eligible; minors and ambiguous records are excluded.
  */
 export function isDependentEligibleForModule(
   dep: FamilyDependent,
@@ -1565,25 +1566,24 @@ export function isDependentEligibleForModule(
   const hasAuthorization = Boolean((dep.authorizedNote || '').trim());
   if (!hasAuthorization) return false;
 
-  const ageYears = getCompletedAgeYearsFromDob(dep.dob, todayIso);
+  const rawDob = (dep.dob || '').trim();
+  const ageYears = getCompletedAgeYearsFromDob(rawDob, todayIso);
 
   if (moduleId === 'MOD-02' || moduleId === 'MOD-04' || moduleId === 'MOD-05') {
     if (dep.sex !== 'female') return false;
-    if (ageYears !== null) {
-      // Unequivocally exclude toddlers and young children regardless of relationship label.
-      if (ageYears < 10) return false;
-      // Exclude minor children labeled as child/daughter; never block adult daughters (18+).
-      if (isChildDependentRelationship(dep.relationship) && ageYears < 18) return false;
-      return true;
-    }
-    // Missing/invalid DOB: block child labels and generic labels conservatively.
-    if (isChildDependentRelationship(dep.relationship)) return false;
-    return isExplicitAdultRelationship(dep.relationship);
+    // Fail closed for missing, invalid, or future DOBs regardless of relationship label.
+    if (ageYears === null) return false;
+    // Apply a consistent prototype adult gate independent of relationship labels
+    // (never bypasses minors labeled 'dependent'; never blocks consented adult daughters 18+).
+    return ageYears >= 18;
   }
 
   if (moduleId === 'MOD-06') {
-    if (ageYears !== null && ageYears >= 18) return false;
-    return isChildDependentRelationship(dep.relationship) || (ageYears !== null && ageYears < 18);
+    // Reject invalid/future DOBs explicitly.
+    if (rawDob && ageYears === null) return false;
+    if (ageYears !== null) return ageYears < 18;
+    // Missing DOB: fail closed unless explicitly marked as a child relationship.
+    return isChildDependentRelationship(dep.relationship);
   }
 
   return true;
@@ -1601,12 +1601,13 @@ export function canTrackModuleForPerson(
   userSex: UserProfile['sex'],
   moduleId: ModuleId,
   personId: string,
-  dependents: FamilyDependent[]
+  dependents: FamilyDependent[],
+  todayIso: string = localTodayIso()
 ): boolean {
   if (personId === 'self') {
     return isModuleApplicableForUser(moduleId, userSex);
   }
-  const eligible = getEligibleCaregiverDependents(dependents, moduleId);
+  const eligible = getEligibleCaregiverDependents(dependents, moduleId, todayIso);
   return eligible.some((d) => d.id === personId);
 }
 
@@ -1948,29 +1949,37 @@ export function getDailyTipsSummary(
   };
 }
 
+export type AtomicBlobReadOutcome<TBlob> =
+  | TBlob
+  | null
+  | { status: 'found'; blob: TBlob }
+  | { status: 'missing' }
+  | { status: 'error'; error?: unknown };
+
 export interface AtomicBlobDeleteResult {
   ok: boolean;
   aborted: boolean;
   restoredKeys: string[];
   unrecoverableDeletedKeys: string[];
   failedKey: string | null;
+  readFailedKey?: string | null;
 }
 
 /**
  * Atomically deletes a list of original report blobs with pre-delete snapshot
- * backup and rollback compensation. If a later delete fails or shouldAbort()
- * flips true mid-flight (e.g. owner epoch changed), previously deleted blobs
- * are restored from their snapshots. Any keys that could NOT be restored are
- * returned in unrecoverableDeletedKeys so the caller reconciles metadata
- * truthfully without falsely claiming originals were preserved.
+ * backup and rollback compensation. Distinguishes truly missing blobs from
+ * unreadable/throwing reads — if ANY read throws or returns `{ status: 'error' }`
+ * during Phase 1, it aborts BEFORE any destructive delete occurs.
  */
 export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
   keys: string[],
   adapters: {
-    readBlob: (key: string) => Promise<TBlob | null>;
+    readBlob: (key: string) => Promise<AtomicBlobReadOutcome<TBlob>>;
     deleteBlob: (key: string) => Promise<boolean>;
     restoreBlob: (key: string, blob: TBlob) => Promise<boolean>;
     shouldAbort: () => boolean;
+    onBeforeFirstDelete?: () => boolean;
+    onAfterBlobDeleted?: (deletedKey: string, allDeletedKeys: string[]) => void;
   }
 ): Promise<AtomicBlobDeleteResult> {
   if (keys.length === 0) {
@@ -1980,10 +1989,12 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
       restoredKeys: [],
       unrecoverableDeletedKeys: [],
       failedKey: null,
+      readFailedKey: null,
     };
   }
 
-  // Phase 1: Snapshot existing originals before any destructive delete
+  // Phase 1: Snapshot existing originals before any destructive delete.
+  // Never interpret a read exception or error status as "missing".
   const backups = new Map<string, TBlob | null>();
   for (const key of keys) {
     if (adapters.shouldAbort()) {
@@ -1993,13 +2004,40 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
         restoredKeys: [],
         unrecoverableDeletedKeys: [],
         failedKey: null,
+        readFailedKey: null,
       };
     }
     try {
-      const existing = await adapters.readBlob(key);
-      backups.set(key, existing);
+      const outcome = await adapters.readBlob(key);
+      if (
+        outcome !== null &&
+        typeof outcome === 'object' &&
+        'status' in outcome &&
+        (outcome.status === 'found' || outcome.status === 'missing' || outcome.status === 'error')
+      ) {
+        if (outcome.status === 'error') {
+          return {
+            ok: false,
+            aborted: false,
+            restoredKeys: [],
+            unrecoverableDeletedKeys: [],
+            failedKey: key,
+            readFailedKey: key,
+          };
+        }
+        backups.set(key, outcome.status === 'found' ? outcome.blob : null);
+      } else {
+        backups.set(key, outcome as TBlob | null);
+      }
     } catch {
-      backups.set(key, null);
+      return {
+        ok: false,
+        aborted: false,
+        restoredKeys: [],
+        unrecoverableDeletedKeys: [],
+        failedKey: key,
+        readFailedKey: key,
+      };
     }
   }
 
@@ -2010,7 +2048,7 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
     for (const delKey of deletedKeys) {
       const snap = backups.get(delKey);
       if (snap === null || snap === undefined) {
-        // Blob was not present prior to deletion, nothing to restore
+        // Confirmed missing prior to deletion — nothing to restore.
         continue;
       }
       try {
@@ -2027,7 +2065,27 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
     return { restoredKeys, unrecoverableDeletedKeys };
   };
 
-  // Phase 2: Delete sequentially with immediate rollback on failure or abort
+  // Phase 2: Transition to committing before any destructive delete occurs.
+  if (adapters.onBeforeFirstDelete) {
+    let canProceed = false;
+    try {
+      canProceed = adapters.onBeforeFirstDelete();
+    } catch {
+      canProceed = false;
+    }
+    if (!canProceed) {
+      return {
+        ok: false,
+        aborted: true,
+        restoredKeys: [],
+        unrecoverableDeletedKeys: [],
+        failedKey: null,
+        readFailedKey: null,
+      };
+    }
+  }
+
+  // Delete sequentially with immediate rollback on failure or abort.
   for (const key of keys) {
     if (adapters.shouldAbort()) {
       const comp = await compensate();
@@ -2037,6 +2095,7 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
         restoredKeys: comp.restoredKeys,
         unrecoverableDeletedKeys: comp.unrecoverableDeletedKeys,
         failedKey: null,
+        readFailedKey: null,
       };
     }
 
@@ -2049,6 +2108,13 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
 
     if (ok) {
       deletedKeys.push(key);
+      if (adapters.onAfterBlobDeleted) {
+        try {
+          adapters.onAfterBlobDeleted(key, [...deletedKeys]);
+        } catch {
+          // Best-effort progress update; final phase transition commits durably.
+        }
+      }
     }
 
     if (!ok) {
@@ -2059,6 +2125,7 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
         restoredKeys: comp.restoredKeys,
         unrecoverableDeletedKeys: comp.unrecoverableDeletedKeys,
         failedKey: key,
+        readFailedKey: null,
       };
     }
 
@@ -2070,6 +2137,7 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
         restoredKeys: comp.restoredKeys,
         unrecoverableDeletedKeys: comp.unrecoverableDeletedKeys,
         failedKey: null,
+        readFailedKey: null,
       };
     }
   }
@@ -2080,6 +2148,143 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
     restoredKeys: [],
     unrecoverableDeletedKeys: [],
     failedKey: null,
+    readFailedKey: null,
   };
 }
 
+export type PendingModuleDeletePhase = 'prepared' | 'committing' | 'committed';
+
+export interface PendingModuleDeleteJournal {
+  id: string;
+  phase: PendingModuleDeletePhase;
+  moduleId: ModuleId;
+  personId: string;
+  selfUserId: string;
+  reportIds: { id: string; personId: string }[];
+  blobKeys: string[];
+  deletedBlobKeys: string[];
+  unrecoverableBlobKeys?: string[];
+  createdAt: string;
+}
+
+export interface ModuleHistoryStateSlice {
+  moduleState: ModuleState;
+  dependents: FamilyDependent[];
+  invitations: FamilyInvitation[];
+  reports: MedicalReport[];
+  shareSessions: ShareSession[];
+  syncQueue: SyncQueueItem[];
+  entityRevisions: Record<string, number>;
+}
+
+export interface ReconcileJournalResult {
+  nextState: ModuleHistoryStateSlice;
+  action: 'noop_clear_marker' | 'apply_committed_and_clear' | 'retain_interrupted_marker';
+  applied: boolean;
+}
+
+/**
+ * DASH-05 / REC-06 / OFF-04: Pure crash-recovery reconciler for staged module deletions.
+ * - `prepared`: NEVER clears metadata or dependents (no original bytes were deleted). Clears marker.
+ * - `committing`: NEVER blanket-replays module deletion. Only removes exact confirmed
+ *   `unrecoverableBlobKeys` report pointers if present; preserves all other reports/dependents
+ *   and retains the marker until inspected/recovered.
+ * - `committed`: All target blobs were deleted before crash; reconciles the committed target
+ *   while preserving any newer unrelated reports NOT listed in `journal.reportIds`.
+ */
+export function reconcilePendingModuleDeletionJournal(
+  currentState: ModuleHistoryStateSlice,
+  journal: PendingModuleDeleteJournal | null | undefined,
+  nowIso = new Date().toISOString()
+): ReconcileJournalResult {
+  if (!journal || !journal.moduleId) {
+    return { nextState: currentState, action: 'noop_clear_marker', applied: false };
+  }
+
+  // Legacy markers written without a phase are treated conservatively as prepared (do NOT wipe).
+  const phase = journal.phase || 'prepared';
+
+  if (phase === 'prepared') {
+    return { nextState: currentState, action: 'noop_clear_marker', applied: false };
+  }
+
+  if (phase === 'committing') {
+    const unrecSet = new Set(journal.unrecoverableBlobKeys || []);
+    if (unrecSet.size === 0) {
+      return {
+        nextState: currentState,
+        action: 'retain_interrupted_marker',
+        applied: false,
+      };
+    }
+    const targetReportIds = new Map<string, string>();
+    journal.reportIds.forEach((r) => targetReportIds.set(r.id, r.personId));
+    let reports = currentState.reports;
+    let syncQueue = currentState.syncQueue;
+    let shareSessions = currentState.shareSessions;
+    let changed = false;
+    for (let i = 0; i < journal.blobKeys.length; i++) {
+      const bk = journal.blobKeys[i];
+      if (!unrecSet.has(bk)) continue;
+      const meta = journal.reportIds[i];
+      if (!meta || !targetReportIds.has(meta.id)) continue;
+      const rec = reconcileDeletedReportInSnapshot(
+        { reports, syncQueue, shareSessions },
+        meta.id,
+        meta.personId
+      );
+      if (rec.reports.length !== reports.length || rec.syncQueue.length !== syncQueue.length) {
+        changed = true;
+      }
+      reports = rec.reports;
+      syncQueue = rec.syncQueue;
+      shareSessions = rec.shareSessions;
+    }
+    return {
+      nextState: {
+        ...currentState,
+        reports,
+        syncQueue,
+        shareSessions,
+      },
+      action: 'retain_interrupted_marker',
+      applied: changed,
+    };
+  }
+
+  // phase === 'committed'
+  const committedReportIds = new Set((journal.reportIds || []).map((r) => r.id));
+  const cleared = clearModuleHistoryInState(
+    currentState,
+    {
+      moduleId: journal.moduleId,
+      personId: journal.personId,
+      selfUserId: journal.selfUserId,
+    },
+    nowIso
+  );
+
+  // Preserve any newer unrelated reports that were NOT part of the committed journal snapshot.
+  const preservedReports = currentState.reports.filter((r) => !committedReportIds.has(r.id));
+
+  // Keep share sessions invalidated for any removed report IDs, plus what clearModuleHistoryInState revoked.
+  const clearedShareMap = new Map(cleared.shareSessions.map((s) => [s.id, s]));
+  const finalShares = currentState.shareSessions.map((s) => {
+    const updated = clearedShareMap.get(s.id);
+    return updated ? updated : s;
+  });
+
+  return {
+    nextState: {
+      moduleState: cleared.moduleState,
+      dependents: cleared.dependents,
+      invitations: cleared.invitations,
+      reports: preservedReports,
+      shareSessions: finalShares,
+      syncQueue: cleared.syncQueue,
+      entityRevisions: cleared.entityRevisions,
+    },
+    action: 'apply_committed_and_clear',
+    applied: true,
+  };
+}

@@ -59,6 +59,7 @@ import {
   buildComparableReportTrends,
   buildReportAnalysisSummary,
   createSampleReportSheetDataUrl,
+  extractMeasurementMethod,
   inferComparableKey,
   parseStrictNumericValue,
   type FieldRangeStatus,
@@ -246,6 +247,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
   const [editFields, setEditFields] = useState<ExtractedField[]>([]);
   const [editDocType, setEditDocType] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [confirmDiscardEdit, setConfirmDiscardEdit] = useState(false);
   const [confirmReprocessReport, setConfirmReprocessReport] = useState<MedicalReport | null>(null);
 
   useEffect(() => {
@@ -780,16 +782,61 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
 
   const handleSaveEdit = () => {
     if (!selectedReport) return;
+    const origById = new Map(selectedReport.extractedFields.map((orig) => [orig.id, orig]));
+    const cleanedFields: ExtractedField[] = editFields
+      .filter((f) => f.testName.trim())
+      .map((f) => {
+        const cleanedTestName = f.testName.trim();
+        const cleanedValue = f.value.trim();
+        const cleanedUnit = f.unit.trim();
+        const cleanedRef = f.referenceRange.trim();
+        let cleanedMethod = (f.method || '').trim().replace(/\s+/g, ' ');
+        const origField = origById.get(f.id);
+        const origNameNorm = (origField?.testName || '').trim().toLowerCase();
+        const newNameNorm = cleanedTestName.toLowerCase();
+        const origMethodNorm = (origField?.method || '').trim().replace(/\s+/g, ' ');
+        // Clear any stale inherited method when analyte name changes without an explicit method edit.
+        if (origField && origNameNorm !== newNameNorm && cleanedMethod === origMethodNorm) {
+          cleanedMethod = '';
+        }
+        const parsedNum = parseStrictNumericValue(cleanedValue);
+        const nextField: ExtractedField = {
+          ...f,
+          testName: cleanedTestName,
+          value: cleanedValue,
+          unit: cleanedUnit,
+          referenceRange: cleanedRef,
+          method: cleanedMethod || undefined,
+          numericValue: parsedNum,
+          comparableKey: undefined,
+        };
+        // Always recompute analyte identity from the current testName so stale keys never survive edits.
+        nextField.comparableKey = inferComparableKey(nextField);
+        return nextField;
+      });
+    const hasMissingValues = cleanedFields.length === 0 || cleanedFields.some((fld) => !fld.value);
+    const hasAmbiguousMethod = cleanedFields.some((fld) => extractMeasurementMethod(fld).ambiguous);
+    const needsFurtherReview = hasMissingValues || hasAmbiguousMethod;
     const updated: MedicalReport = {
       ...selectedReport,
       documentType: editDocType.trim() || selectedReport.documentType,
-      extractedFields: editFields.filter((f) => f.testName.trim()),
+      extractedFields: cleanedFields,
       extractionSource: 'manual',
-      status: 'confirmed',
-      uncertaintyNote: undefined,
+      status: needsFurtherReview ? 'needs_review' : 'confirmed',
+      uncertaintyNote: needsFurtherReview
+        ? {
+            bn: hasAmbiguousMethod
+              ? 'পদ্ধতি বা শর্ত অস্পষ্ট বা পরস্পরবিরোধী হওয়ায় প্রবণতা তুলনায় যুক্ত করা হয়নি — অনুগ্রহ করে যাচাই করুন।'
+              : 'কিছু পরীক্ষার মান বা পরিচয় অসম্পূর্ণ রয়েছে — নিশ্চিত করার আগে পুনরায় যাচাই করুন।',
+            en: hasAmbiguousMethod
+              ? 'Measurement method or condition is ambiguous or conflicting and was excluded from trend merging — please review.'
+              : 'One or more test values or identities are incomplete — please review before treating as confirmed.',
+          }
+        : undefined,
     };
     setReports((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
     setSelectedReport(updated);
+    setConfirmDiscardEdit(false);
     setViewMode('detail');
     queueSyncChange({
       entityType: 'report',
@@ -800,6 +847,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
         action: 'report_corrected',
         documentType: updated.documentType,
         fieldsCount: updated.extractedFields.length,
+        methodsSetCount: updated.extractedFields.filter((f) => Boolean(f.method)).length,
       },
       summary: {
         bn: `রিপোর্ট সংশোধিত: ${updated.documentType}`,
@@ -910,6 +958,35 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
           {language === 'bn'
             ? 'এই প্রতিবেদন ও এর সংরক্ষিত মূল ফাইলটি স্থায়ীভাবে মুছে যাবে এবং শেয়ার সেশন থেকে সরানো হবে।'
             : 'This report and its stored original attachment will be permanently deleted and removed from active share sessions.'}
+        </p>
+      </Modal>
+      <Modal
+        open={confirmDiscardEdit}
+        onClose={() => setConfirmDiscardEdit(false)}
+        title={language === 'bn' ? 'অসংরক্ষিত পরিবর্তন বাদ দেবেন?' : 'Discard unsaved changes?'}
+        maxWidth="max-w-sm"
+        footer={
+          <div className="grid grid-cols-2 gap-2.5">
+            <Button variant="secondary" fullWidth onClick={() => setConfirmDiscardEdit(false)}>
+              {language === 'bn' ? 'সম্পাদনা চালিয়ে যান' : 'Keep editing'}
+            </Button>
+            <Button
+              variant="danger"
+              fullWidth
+              onClick={() => {
+                setConfirmDiscardEdit(false);
+                setViewMode('detail');
+              }}
+            >
+              {language === 'bn' ? 'বাদ দিন' : 'Discard'}
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm text-[#52555A]">
+          {language === 'bn'
+            ? 'আপনার করা পরিবর্তনগুলো সংরক্ষণ করা হয়নি। বেরিয়ে গেলে এগুলো হারিয়ে যাবে।'
+            : 'Your report edits have not been saved yet. Leaving now will discard them.'}
         </p>
       </Modal>
     </>
@@ -1162,6 +1239,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
       value: f.value.trim(),
       unit: f.unit.trim(),
       referenceRange: f.referenceRange.trim(),
+      method: (f.method || '').trim().replace(/\s+/g, ' '),
     }));
     const normalizedOriginalFields = selectedReport.extractedFields.map((f) => ({
       id: f.id,
@@ -1169,23 +1247,31 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
       value: f.value.trim(),
       unit: f.unit.trim(),
       referenceRange: f.referenceRange.trim(),
+      method: (f.method || '').trim().replace(/\s+/g, ' '),
     }));
     const isEditDirty =
       editDocType.trim() !== selectedReport.documentType.trim() ||
       JSON.stringify(normalizedCurrentFields) !== JSON.stringify(normalizedOriginalFields);
     const canSaveEdit = isEditDirty && Boolean(editDocType.trim());
+    const requestExitEdit = () => {
+      if (isEditDirty) {
+        setConfirmDiscardEdit(true);
+      } else {
+        setViewMode('detail');
+      }
+    };
 
     return (
       <>
         <EditorPageShell
           title={language === 'bn' ? 'তথ্য সম্পাদনা' : 'Edit report'}
           subtitle={selectedReport.personName}
-          onBack={() => setViewMode('detail')}
-          onClose={() => setViewMode('detail')}
+          onBack={requestExitEdit}
+          onClose={requestExitEdit}
           maxWidth="max-w-2xl"
           footer={
             <div className="grid grid-cols-2 gap-2.5">
-              <Button variant="secondary" fullWidth onClick={() => setViewMode('detail')}>
+              <Button variant="secondary" fullWidth onClick={requestExitEdit}>
                 {t('cancel', language)}
               </Button>
               <Button fullWidth disabled={!canSaveEdit} onClick={handleSaveEdit}>
@@ -1518,6 +1604,11 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                               {language === 'bn' ? 'প্রদত্ত সীমা:' : 'Reported ref:'}{' '}
                               {item.field.referenceRange}
                             </span>
+                            {item.field.method && (
+                              <span className="text-[#52555A] break-words">
+                                {language === 'bn' ? 'পদ্ধতি:' : 'Method:'} {item.field.method}
+                              </span>
+                            )}
                           </div>
                         </div>
 

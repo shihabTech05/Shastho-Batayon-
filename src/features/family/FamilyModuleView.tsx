@@ -87,7 +87,7 @@ export function FamilyModuleView() {
     sex: 'female' as FamilyDependent['sex'],
     notes: '',
   });
-  const [depConsentChecked, setDepConsentChecked] = useState(true);
+  const [depConsentChecked, setDepConsentChecked] = useState(false);
   const [depError, setDepError] = useState('');
   const [invForm, setInvForm] = useState({
     name: '',
@@ -181,7 +181,7 @@ export function FamilyModuleView() {
       }));
     }
     setDepForm({ name: '', relationship: 'child', dob: '', sex: 'female', notes: '' });
-    setDepConsentChecked(true);
+    setDepConsentChecked(false);
     setAddDepOpen(false);
     if (isOffline) {
       queueSyncChange({
@@ -355,7 +355,12 @@ export function FamilyModuleView() {
       />
 
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => setAddDepOpen(true)}>
+        <Button
+          onClick={() => {
+            setDepConsentChecked(false);
+            setAddDepOpen(true);
+          }}
+        >
           <Users className="h-4.5 w-4.5" />
           <span>{language === 'bn' ? 'নির্ভরশীল যোগ করুন' : 'Add dependent'}</span>
         </Button>

@@ -45,7 +45,7 @@ export function ModulePersonBar({
   const safeDefaultRel = requireFemale && defaultRelationship === 'child' ? 'spouse' : defaultRelationship;
   const [relationship, setRelationship] = useState(safeDefaultRel);
   const [sex, setSex] = useState<'female' | 'male' | 'other'>(requireFemale ? 'female' : 'female');
-  const [authorized, setAuthorized] = useState(true);
+  const [authorized, setAuthorized] = useState(false);
   const [error, setError] = useState('');
 
   const eligible = getEligibleCaregiverDependents(dependents, moduleId);
@@ -55,7 +55,7 @@ export function ModulePersonBar({
     setDob('');
     setRelationship(safeDefaultRel);
     setSex(requireFemale ? 'female' : 'female');
-    setAuthorized(true);
+    setAuthorized(false);
     setError('');
     setAddOpen(true);
   };
@@ -63,6 +63,14 @@ export function ModulePersonBar({
   const handleSaveMember = () => {
     if (!name.trim()) {
       setError(language === 'bn' ? 'সদস্যের নাম লিখুন।' : 'Enter member name.');
+      return;
+    }
+    if (requireFemale && !dob) {
+      setError(
+        language === 'bn'
+          ? 'যোগ্যতা যাচাই করতে জন্মতারিখ দিন।'
+          : 'Enter date of birth to confirm eligibility for this tracker.'
+      );
       return;
     }
     if (dob && !isValidDobIso(dob)) {
@@ -101,7 +109,7 @@ export function ModulePersonBar({
           : 'Authorized family caregiver',
       enabledModules: isChild
         ? ['MOD-01', 'MOD-06']
-        : targetSex === 'female' && (!requireFemale || ageYears === null || ageYears >= 10)
+        : targetSex === 'female' && ageYears !== null && ageYears >= 18
         ? ['MOD-01', 'MOD-02', 'MOD-04', 'MOD-05']
         : ['MOD-01'],
       vaccineCount: 0,
@@ -294,8 +302,17 @@ export function ModulePersonBar({
             />
           )}
           <Input
-            label={language === 'bn' ? 'জন্ম তারিখ (ঐচ্ছিক)' : 'Date of birth (optional)'}
+            label={
+              requireFemale
+                ? language === 'bn'
+                  ? 'জন্ম তারিখ *'
+                  : 'Date of birth *'
+                : language === 'bn'
+                ? 'জন্ম তারিখ (ঐচ্ছিক)'
+                : 'Date of birth (optional)'
+            }
             type="date"
+            required={requireFemale}
             value={dob}
             onChange={(e) => {
               setDob(e.target.value);
@@ -313,9 +330,13 @@ export function ModulePersonBar({
               className="mt-0.5 h-4 w-4 accent-[#064E7B]"
             />
             <span>
-              {language === 'bn'
-                ? 'তার সম্মতিতে এবং কেবল তার স্বাস্থ্যের যত্ন ও স্মরণিকার জন্য এই তথ্য সংরক্ষণ করছি।'
-                : 'I am saving this profile with her consent solely for care tracking and reminders.'}
+              {requireFemale
+                ? language === 'bn'
+                  ? 'তার সম্মতিতে এবং কেবল তার স্বাস্থ্যের যত্ন ও স্মরণিকার জন্য এই তথ্য সংরক্ষণ করছি।'
+                  : 'I am saving this profile with her consent solely for care tracking and reminders.'
+                : language === 'bn'
+                ? 'সংশ্লিষ্ট ব্যক্তির সম্মতিতে বা অনুমোদিত অভিভাবক হিসেবে কেবল স্বাস্থ্য যত্ন ও স্মরণিকার জন্য এই তথ্য সংরক্ষণ করছি।'
+                : 'I am saving this profile with consent or caregiver authority solely for care tracking and reminders.'}
             </span>
           </label>
           {error && (

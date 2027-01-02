@@ -550,23 +550,50 @@ export function getFieldNumericValue(field: ExtractedField): number | undefined 
 }
 
 export function inferComparableKey(field: ExtractedField): string | undefined {
-  if (field.comparableKey && FIELD_GUIDES[field.comparableKey]) return field.comparableKey;
-  const n = field.testName.toLowerCase();
+  const rawName = (field.testName || '').trim();
+  const n = rawName.toLowerCase();
+
+  // Never trust a stored comparableKey when testName is absent/unverifiable.
+  if (!n) {
+    return undefined;
+  }
+
   const isGlucoseAnalyte =
     /\b(glucose|sugar|fbs|rbs|ppbs|blood sugar)\b/.test(n) &&
     !/\b(insulin|c-peptide|lipid|cholesterol|triglyceride|cortisol|gh|growth hormone)\b/.test(n);
 
-  if (n.includes('hemoglobin') || /\bhb\b/.test(n)) return 'hemoglobin';
+  // Check HbA1c / glycated hemoglobin strictly BEFORE general hemoglobin.
+  if (
+    /\bhba1c\b/.test(n) ||
+    /\ba1c\b/.test(n) ||
+    /\bh(?:a)?emoglobin\s*a1c\b/.test(n) ||
+    /\bglycated\s*h(?:a)?emoglobin\b/.test(n) ||
+    /\bglycosylated\s*h(?:a)?emoglobin\b/.test(n)
+  ) {
+    return 'hba1c';
+  }
+  const isDistinctHemoglobinIndex =
+    /\b(mean\s+corpuscular|mch|mchc|mcv|rdw|fetal|hbf|hbs|sickle|carboxy|methemoglobin|methaemoglobin|sulfhemoglobin|sulphaemoglobin|urine|stool|fecal|faecal|free|electrophoresis|variant)\b/.test(
+      n
+    );
+  if (
+    !isDistinctHemoglobinIndex &&
+    (/\bhemoglobin\b/.test(n) || /\bhaemoglobin\b/.test(n) || /\bhb\b/.test(n))
+  ) {
+    return 'hemoglobin';
+  }
   if (/\bwbc\b/.test(n) || n.includes('white blood')) return 'wbc';
   if (n.includes('platelet')) return 'platelets';
   if (/\brbc\b/.test(n) || n.includes('red blood')) return 'rbc';
-  if (n.includes('hematocrit') || /\bpcv\b/.test(n)) return 'hematocrit';
+  if (n.includes('hematocrit') || n.includes('haematocrit') || /\bpcv\b/.test(n)) return 'hematocrit';
   if (/\besr\b/.test(n)) return 'esr';
   if (isGlucoseAnalyte && /\bfasting\b|\bfbs\b/.test(n)) return 'glucose_fasting';
-  if (isGlucoseAnalyte && (n.includes('post-meal') || n.includes('postprandial') || /\bpp\b|\bppbs\b/.test(n))) {
+  if (
+    isGlucoseAnalyte &&
+    (n.includes('post-meal') || n.includes('post meal') || n.includes('postprandial') || /\bpp\b|\bppbs\b/.test(n))
+  ) {
     return 'glucose_pp';
   }
-  if (/\bhba1c\b/.test(n)) return 'hba1c';
   if (n.includes('total cholesterol')) return 'total_cholesterol';
   if (/\bhdl\b/.test(n)) return 'hdl';
   if (/\bldl\b/.test(n)) return 'ldl';
@@ -947,31 +974,108 @@ const BENIGN_ANALYTE_ABBRS = new Set([
   '3-mo avg',
 ]);
 
+const PLAIN_METHOD_PATTERN =
+  /\b(?:method|assay|technique|platform)\s*[:#-]?\s*([a-z0-9][a-z0-9._/-]*(?:\s*(?:\/|&|\+)\s*[a-z0-9._/-]+)*)/gi;
+const KNOWN_LAB_METHOD_PATTERN =
+  /\b(hplc|elisa|clia|eclia|cmia|ria|hexokinase|enzymatic|colorimetric|cyanmethemoglobin|capillary|venous|arterial|westergren|nephelometry|turbidimetry|immunoassay|spectrophotometry|ion[- ]selective|ise|rt-pcr|pcr|lateral[- ]flow|rapid[- ]antigen|microscopy)(?:\s*(?:\/|&|\+)\s*[a-z0-9._-]+)*/gi;
+const AMBIGUOUS_METHOD_WORD_PATTERN =
+  /\b(unknown|unspecified|ambiguous|unclear|unverified|other|none|tbd|n\/a)\b/i;
+const COMPOUND_METHOD_SEPARATOR_PATTERN = /(?:\/|&|\+|\s+or\s+|\s+vs\.?\s+)/i;
+
+function isAmbiguousMethodQualifier(raw: string): boolean {
+  const norm = raw.trim().replace(/\s+/g, ' ').toLowerCase();
+  if (!norm) return true;
+  if (AMBIGUOUS_METHOD_WORD_PATTERN.test(norm)) return true;
+  // Compound method strings like "method A/B", "ELISA/CLIA", "A + B" are ambiguous.
+  if (COMPOUND_METHOD_SEPARATOR_PATTERN.test(norm)) return true;
+  return false;
+}
+
+function extractNameQualifiers(testName: string): string[] {
+  const seen = new Set<string>();
+  const qualifiers: string[] = [];
+  const pushUnique = (raw: string) => {
+    const clean = raw.trim().replace(/\s+/g, ' ');
+    if (!clean) return;
+    const norm = clean.toLowerCase();
+    if (BENIGN_ANALYTE_ABBRS.has(norm) || seen.has(norm)) return;
+    seen.add(norm);
+    qualifiers.push(clean);
+  };
+
+  // 1. Parenthetical qualifiers, e.g. "(method A)", "(HPLC)", "(unknown)"
+  const parenMatches = testName.match(/\(([^)]+)\)/g) || [];
+  for (const rawMatch of parenMatches) {
+    pushUnique(rawMatch.slice(1, -1));
+  }
+
+  // Strip parenthetical groups before scanning plain text to avoid duplicating "method A"
+  const withoutParens = testName.replace(/\([^)]*\)/g, ' ');
+
+  // 2. Plain-text "method A", "method A/B", "method: B", "assay 2", "technique X"
+  PLAIN_METHOD_PATTERN.lastIndex = 0;
+  let pm: RegExpExecArray | null;
+  while ((pm = PLAIN_METHOD_PATTERN.exec(withoutParens)) !== null) {
+    pushUnique(pm[0]);
+  }
+
+  // 3. Plain-text recognized laboratory method/specimen tokens
+  KNOWN_LAB_METHOD_PATTERN.lastIndex = 0;
+  let km: RegExpExecArray | null;
+  while ((km = KNOWN_LAB_METHOD_PATTERN.exec(withoutParens)) !== null) {
+    pushUnique(km[0]);
+  }
+
+  return qualifiers;
+}
+
 /**
- * Extracts explicit measurement method/condition qualifiers so incompatible lab
- * methods (e.g., "Hemoglobin (method A)" vs "Hemoglobin (method B)", ELISA vs CLIA)
- * are never merged into a single longitudinal trend series.
+ * Extracts explicit, parenthetical, and plain-text measurement method/condition
+ * qualifiers using EXACT normalized equality (no substring/prefix matching) so
+ * incompatible, unknown, compound ("method A/B"), or conflicting lab methods
+ * ("method A" vs "method A1") are never merged into a longitudinal trend series.
  */
 export function extractMeasurementMethod(field: ExtractedField): {
   key: string;
   label?: string;
+  ambiguous?: boolean;
 } {
   const explicit = (field.method || '').trim().replace(/\s+/g, ' ');
+  const nameQualifiers = extractNameQualifiers(field.testName || '');
+
   if (explicit) {
-    return { key: explicit.toLowerCase(), label: explicit };
+    const expNorm = explicit.toLowerCase();
+    if (isAmbiguousMethodQualifier(explicit)) {
+      return { key: '__ambiguous__', label: explicit, ambiguous: true };
+    }
+    const conflictingOrAmbiguous = nameQualifiers.some((q) => {
+      if (isAmbiguousMethodQualifier(q)) return true;
+      const qNorm = q.toLowerCase();
+      return qNorm !== expNorm;
+    });
+    if (conflictingOrAmbiguous) {
+      return {
+        key: '__ambiguous__',
+        label: `${explicit} / ${nameQualifiers.join(' / ')}`,
+        ambiguous: true,
+      };
+    }
+    return { key: expNorm, label: explicit };
   }
-  const matches = field.testName.match(/\(([^)]+)\)/g) || [];
-  const qualifiers: string[] = [];
-  for (const rawMatch of matches) {
-    const inner = rawMatch.slice(1, -1).trim().replace(/\s+/g, ' ');
-    if (!inner) continue;
-    if (BENIGN_ANALYTE_ABBRS.has(inner.toLowerCase())) continue;
-    qualifiers.push(inner);
+
+  if (nameQualifiers.length > 1) {
+    const label = nameQualifiers.join(' / ');
+    return { key: '__ambiguous__', label, ambiguous: true };
   }
-  if (qualifiers.length > 0) {
-    const label = qualifiers.join(' / ');
+
+  if (nameQualifiers.length === 1) {
+    const label = nameQualifiers[0];
+    if (isAmbiguousMethodQualifier(label)) {
+      return { key: '__ambiguous__', label, ambiguous: true };
+    }
     return { key: label.toLowerCase(), label };
   }
+
   return { key: 'unspecified' };
 }
 
@@ -1031,6 +1135,10 @@ export function buildComparableReportTrends(
       if (!unitTrimmed) continue;
       const contextTag = detectMeasurementContext(f, key);
       const methodInfo = extractMeasurementMethod(f);
+      // Never group ambiguous, unknown, compound, or conflicting method metadata into a trend series.
+      if (methodInfo.ambiguous) continue;
+      // For non-sample user reports, do not assume comparability solely from shared "unspecified" method.
+      if (!isSample && methodInfo.key === 'unspecified') continue;
       const bucketKey = `${key}::${unitTrimmed}::${contextTag}::${methodInfo.key}::${provenanceTag}`;
       const analyzed = analyzeField(f, language);
 

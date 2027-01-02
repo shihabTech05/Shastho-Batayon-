@@ -155,7 +155,7 @@ export function OnboardingSplash() {
                 ? 'স্বাস্থ্য অধিদপ্তর, ঢাকা'
                 : 'Directorate General of Health Services, Dhaka'
             }
-            className="h-14 w-14 object-contain sm:h-16 sm:w-16"
+            className="h-[67px] w-[67px] object-contain sm:h-[77px] sm:w-[77px]"
           />
           <div className="flex justify-end">
             <button

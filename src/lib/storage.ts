@@ -79,19 +79,48 @@ export async function saveOriginalBlob(blobKey: string, blob: Blob): Promise<boo
   });
 }
 
-export async function getOriginalBlob(blobKey: string): Promise<Blob | null> {
+export type BlobReadResult<TBlob = Blob> =
+  | { status: 'found'; blob: TBlob }
+  | { status: 'missing' }
+  | { status: 'error'; error?: unknown };
+
+export async function readOriginalBlobStrict(blobKey: string): Promise<BlobReadResult<Blob>> {
   const db = await openBlobDb();
-  if (!db) return null;
+  if (!db) {
+    return { status: 'error', error: new Error('IndexedDB unavailable') };
+  }
   return new Promise((resolve) => {
     try {
       const tx = db.transaction(STORE_NAME, 'readonly');
       const req = tx.objectStore(STORE_NAME).get(blobKey);
-      req.onsuccess = () => resolve((req.result as Blob) || null);
-      req.onerror = () => resolve(null);
-    } catch {
-      resolve(null);
+      let settled = false;
+      let pendingResult: BlobReadResult<Blob> = { status: 'missing' };
+      const done = (res: BlobReadResult<Blob>) => {
+        if (!settled) {
+          settled = true;
+          resolve(res);
+        }
+      };
+      req.onsuccess = () => {
+        if (req.result !== undefined && req.result !== null) {
+          pendingResult = { status: 'found', blob: req.result as Blob };
+        } else {
+          pendingResult = { status: 'missing' };
+        }
+      };
+      req.onerror = () => done({ status: 'error', error: req.error });
+      tx.oncomplete = () => done(pendingResult);
+      tx.onerror = () => done({ status: 'error', error: tx.error });
+      tx.onabort = () => done({ status: 'error', error: tx.error || new Error('tx_aborted') });
+    } catch (err) {
+      resolve({ status: 'error', error: err });
     }
   });
+}
+
+export async function getOriginalBlob(blobKey: string): Promise<Blob | null> {
+  const res = await readOriginalBlobStrict(blobKey);
+  return res.status === 'found' ? res.blob : null;
 }
 
 export async function deleteOriginalBlob(blobKey: string): Promise<boolean> {

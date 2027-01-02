@@ -40,9 +40,11 @@ import {
   normalizeStrandedSyncQueue,
   readSyncRevisionForItem,
   reconcileDeletedReportInSnapshot,
+  reconcilePendingModuleDeletionJournal,
   removeSyncQueueItemsForPerson,
   searchFeedItems,
   validateShareCodeAttempt,
+  type PendingModuleDeleteJournal,
 } from './domainLogic';
 import {
   analyzeField,
@@ -2392,6 +2394,454 @@ test('Checkpoint 7D: atomic blob deletion compensates on 2nd-delete failure and 
   assert.equal(store3.get('k1'), 'blob-1');
   assert.equal(store3.get('k2'), 'blob-2');
 });
+
+test('Checkpoint 8A: fail-closed DOB-aware eligibility blocks minors and missing/future DOBs independent of relationship label', () => {
+  const refToday = '2027-01-02';
+  const base = INITIAL_FAMILY_DEPENDENTS[0];
+
+  // Minor DOB 2016-01-02 (age 11) must be blocked identically whether labeled child OR dependent OR spouse
+  for (const rel of ['child', 'dependent', 'spouse', 'relative', 'other']) {
+    const minor = { ...base, id: `dep-11-${rel}`, relationship: rel, dob: '2016-01-02', sex: 'female' as const };
+    assert.equal(isDependentEligibleForModule(minor, 'MOD-02', refToday), false, `MOD-02 must block age 11 (${rel})`);
+    assert.equal(isDependentEligibleForModule(minor, 'MOD-04', refToday), false, `MOD-04 must block age 11 (${rel})`);
+    assert.equal(isDependentEligibleForModule(minor, 'MOD-05', refToday), false, `MOD-05 must block age 11 (${rel})`);
+    assert.equal(isDependentEligibleForModule(minor, 'MOD-06', refToday), true, `MOD-06 allows age 11 (${rel})`);
+  }
+
+  // Missing, invalid, and future DOB must FAIL CLOSED even for relationship: 'spouse'
+  for (const badDob of ['', 'invalid-date', '2027-02-30', '2028-01-01']) {
+    const bad = { ...base, id: `dep-bad-${badDob || 'empty'}`, relationship: 'spouse', dob: badDob, sex: 'female' as const };
+    assert.equal(isDependentEligibleForModule(bad, 'MOD-02', refToday), false, `MOD-02 must fail closed for dob="${badDob}"`);
+    assert.equal(isDependentEligibleForModule(bad, 'MOD-04', refToday), false, `MOD-04 must fail closed for dob="${badDob}"`);
+    assert.equal(isDependentEligibleForModule(bad, 'MOD-05', refToday), false, `MOD-05 must fail closed for dob="${badDob}"`);
+  }
+
+  // Invalid/future DOB also fails closed for MOD-06
+  assert.equal(
+    isDependentEligibleForModule({ ...base, relationship: 'child', dob: '2028-01-01' }, 'MOD-06', refToday),
+    false
+  );
+
+  // Consented adult female (spouse and adult daughter) remain eligible for MOD-02/04/05
+  const adultSpouse = { ...base, id: 'dep-adult-spouse', relationship: 'spouse', dob: '1995-05-10', sex: 'female' as const };
+  assert.equal(isDependentEligibleForModule(adultSpouse, 'MOD-02', refToday), true);
+  assert.equal(isDependentEligibleForModule(adultSpouse, 'MOD-04', refToday), true);
+  assert.equal(isDependentEligibleForModule(adultSpouse, 'MOD-05', refToday), true);
+  assert.equal(isDependentEligibleForModule(adultSpouse, 'MOD-06', refToday), false);
+
+  const adultDaughter = { ...base, id: 'dep-adult-daughter-8', relationship: 'child', dob: '2000-05-01', sex: 'female' as const };
+  assert.equal(canTrackModuleForPerson('female', 'MOD-02', adultDaughter.id, [adultDaughter], refToday), true);
+  assert.equal(canTrackModuleForPerson('male', 'MOD-02', 'self', [adultSpouse], refToday), false);
+});
+
+test('Checkpoint 8B: analyte identity beats stale comparableKey, HbA1c beats hemoglobin, and plain-text/conflicting methods never merge', () => {
+  // Stale incompatible comparableKey must NOT override actual testName
+  assert.equal(
+    inferComparableKey({
+      id: 's1',
+      testName: 'Fasting insulin',
+      value: '8.2',
+      unit: 'uIU/mL',
+      referenceRange: '2.6-24.9',
+      comparableKey: 'glucose_fasting',
+    }),
+    undefined
+  );
+
+  // Hemoglobin A1c / glycated hemoglobin must map to hba1c, NOT hemoglobin
+  assert.equal(
+    inferComparableKey({ id: 'h1', testName: 'Hemoglobin A1c', value: '5.8', unit: '%', referenceRange: '4.0-5.6' }),
+    'hba1c'
+  );
+  assert.equal(
+    inferComparableKey({
+      id: 'h2',
+      testName: 'Hemoglobin A1c',
+      value: '6.1',
+      unit: '%',
+      referenceRange: '4.0-5.6',
+      comparableKey: 'hemoglobin',
+    }),
+    'hba1c'
+  );
+  assert.equal(
+    inferComparableKey({ id: 'h3', testName: 'Glycated Haemoglobin', value: '5.9', unit: '%', referenceRange: '4.0-5.6' }),
+    'hba1c'
+  );
+  assert.equal(
+    inferComparableKey({ id: 'h4', testName: 'HbA1c', value: '5.6', unit: '%', referenceRange: '4.0-5.6' }),
+    'hba1c'
+  );
+  assert.equal(
+    inferComparableKey({ id: 'h5', testName: 'Hemoglobin (Hb)', value: '11.4', unit: 'g/dL', referenceRange: '12.0-15.5' }),
+    'hemoglobin'
+  );
+
+  // Plain-text methods without parentheses MUST be separated
+  const mA = extractMeasurementMethod({ id: 'pa', testName: 'Hemoglobin method A', value: '12.1', unit: 'g/dL', referenceRange: '12-15' });
+  const mB = extractMeasurementMethod({ id: 'pb', testName: 'Hemoglobin method B', value: '13.2', unit: 'g/dL', referenceRange: '12-15' });
+  assert.equal(mA.key, 'method a');
+  assert.equal(mB.key, 'method b');
+  assert.notEqual(mA.key, mB.key);
+
+  const plainMethodReports = [
+    {
+      ...INITIAL_REPORTS[0],
+      id: 'rep-pm1',
+      reportDate: '2026-10-01',
+      status: 'confirmed' as const,
+      extractionSource: 'manual' as const,
+      extractedFields: [
+        { id: 'fpm1', testName: 'Hemoglobin method A', value: '12.1', unit: 'g/dL', referenceRange: '12.0–15.5' },
+      ],
+    },
+    {
+      ...INITIAL_REPORTS[0],
+      id: 'rep-pm2',
+      reportDate: '2026-11-01',
+      status: 'confirmed' as const,
+      extractionSource: 'manual' as const,
+      extractedFields: [
+        { id: 'fpm2', testName: 'Hemoglobin method B', value: '13.2', unit: 'g/dL', referenceRange: '12.0–15.5' },
+      ],
+    },
+  ];
+  assert.equal(buildComparableReportTrends(plainMethodReports, 'user-rahima', 'en').length, 0);
+
+  // Contradictory explicit method vs testName qualifier MUST be flagged ambiguous and excluded from trends
+  const conflicting = extractMeasurementMethod({
+    id: 'pc',
+    testName: 'Hemoglobin (method B)',
+    method: 'method A',
+    value: '12.5',
+    unit: 'g/dL',
+    referenceRange: '12-15',
+  });
+  assert.equal(conflicting.ambiguous, true);
+
+  const ambiguousReports = [
+    {
+      ...plainMethodReports[0],
+      extractedFields: [
+        { id: 'fa1', testName: 'Hemoglobin (method B)', method: 'method A', value: '12.1', unit: 'g/dL', referenceRange: '12.0–15.5' },
+      ],
+    },
+    {
+      ...plainMethodReports[1],
+      extractedFields: [
+        { id: 'fa2', testName: 'Hemoglobin (method B)', method: 'method A', value: '13.2', unit: 'g/dL', referenceRange: '12.0–15.5' },
+      ],
+    },
+  ];
+  assert.equal(buildComparableReportTrends(ambiguousReports, 'user-rahima', 'en').length, 0);
+});
+
+test('Checkpoint 8C: atomic blob deletion aborts BEFORE any delete when readBlob throws or returns error status', async () => {
+  // Case 1: readBlob(k1) throws -> ZERO deletes executed, store completely intact, readFailedKey reported
+  const store1 = new Map<string, string>([
+    ['k1', 'blob-1'],
+    ['k2', 'blob-2'],
+  ]);
+  const deleteCalls1: string[] = [];
+  const res1 = await deleteBlobsAtomicallyWithCompensation(['k1', 'k2'], {
+    readBlob: async (k) => {
+      if (k === 'k1') throw new Error('idb_read_failed');
+      return store1.get(k) ?? null;
+    },
+    deleteBlob: async (k) => {
+      deleteCalls1.push(k);
+      store1.delete(k);
+      return true;
+    },
+    restoreBlob: async (k, v) => {
+      store1.set(k, v);
+      return true;
+    },
+    shouldAbort: () => false,
+  });
+  assert.equal(res1.ok, false);
+  assert.equal(res1.readFailedKey, 'k1');
+  assert.deepEqual(deleteCalls1, []);
+  assert.equal(store1.get('k1'), 'blob-1');
+  assert.equal(store1.get('k2'), 'blob-2');
+
+  // Case 2: strict { status: 'error' } outcome also aborts before any delete
+  const store2 = new Map<string, string>([
+    ['k1', 'blob-1'],
+    ['k2', 'blob-2'],
+  ]);
+  const deleteCalls2: string[] = [];
+  const res2 = await deleteBlobsAtomicallyWithCompensation(['k1', 'k2'], {
+    readBlob: async (k) =>
+      k === 'k2' ? { status: 'error', error: new Error('tx_abort') } : { status: 'found', blob: store2.get(k)! },
+    deleteBlob: async (k) => {
+      deleteCalls2.push(k);
+      store2.delete(k);
+      return true;
+    },
+    restoreBlob: async (k, v) => {
+      store2.set(k, v);
+      return true;
+    },
+    shouldAbort: () => false,
+  });
+  assert.equal(res2.ok, false);
+  assert.equal(res2.readFailedKey, 'k2');
+  assert.deepEqual(deleteCalls2, []);
+  assert.equal(store2.get('k1'), 'blob-1');
+  assert.equal(store2.get('k2'), 'blob-2');
+
+  // Case 3: abort AFTER last blob delete still compensates every deleted blob
+  const store3 = new Map<string, string>([
+    ['k1', 'blob-1'],
+    ['k2', 'blob-2'],
+  ]);
+  let abortNow = false;
+  const res3 = await deleteBlobsAtomicallyWithCompensation(['k1', 'k2'], {
+    readBlob: async (k) => ({ status: 'found', blob: store3.get(k)! }),
+    deleteBlob: async (k) => {
+      store3.delete(k);
+      if (k === 'k2') abortNow = true;
+      return true;
+    },
+    restoreBlob: async (k, v) => {
+      store3.set(k, v);
+      return true;
+    },
+    shouldAbort: () => abortNow,
+  });
+  assert.equal(res3.ok, false);
+  assert.equal(res3.aborted, true);
+  assert.deepEqual(res3.restoredKeys, ['k1', 'k2']);
+  assert.equal(store3.get('k1'), 'blob-1');
+  assert.equal(store3.get('k2'), 'blob-2');
+});
+
+test('Checkpoint 9A: distinct Hb indices, blank testName stale keys, unknown/compound/prefix methods, and unspecified user reports never falsely group', () => {
+  // 1. Distinct hemoglobin indices must NOT map to hemoglobin
+  assert.equal(
+    inferComparableKey({
+      id: 'mch',
+      testName: 'Mean Corpuscular Hemoglobin (MCH)',
+      value: '29',
+      unit: 'pg',
+      referenceRange: '27-33',
+    }),
+    undefined
+  );
+  assert.equal(
+    inferComparableKey({
+      id: 'mchc',
+      testName: 'MCHC Hemoglobin Concentration',
+      value: '33',
+      unit: 'g/dL',
+      referenceRange: '32-36',
+    }),
+    undefined
+  );
+
+  // 2. Blank testName ignores stale comparableKey
+  assert.equal(
+    inferComparableKey({
+      id: 'blank',
+      testName: '   ',
+      comparableKey: 'hemoglobin',
+      value: '12.1',
+      unit: 'g/dL',
+      referenceRange: '12-15',
+    }),
+    undefined
+  );
+
+  // 3. Unknown, compound ("method A/B"), and prefix-mismatch ("method A" vs "method A1")
+  const unk = extractMeasurementMethod({
+    id: 'u1',
+    testName: 'Hemoglobin (unknown)',
+    value: '12.1',
+    unit: 'g/dL',
+    referenceRange: '12-15',
+  });
+  assert.equal(unk.ambiguous, true);
+
+  const comp = extractMeasurementMethod({
+    id: 'c1',
+    testName: 'Hemoglobin method A/B',
+    value: '12.1',
+    unit: 'g/dL',
+    referenceRange: '12-15',
+  });
+  assert.equal(comp.ambiguous, true);
+
+  const prefixConflict = extractMeasurementMethod({
+    id: 'p1',
+    testName: 'Hemoglobin method A1',
+    method: 'method A',
+    value: '12.1',
+    unit: 'g/dL',
+    referenceRange: '12-15',
+  });
+  assert.equal(prefixConflict.ambiguous, true);
+
+  // Two confirmed user reports with unknown, compound, prefix-conflict, OR unspecified methods produce 0 trend series
+  const mkManual = (id: string, date: string, fld: typeof INITIAL_REPORTS[0]['extractedFields'][0]) => ({
+    ...INITIAL_REPORTS[0],
+    id,
+    reportDate: date,
+    status: 'confirmed' as const,
+    extractionSource: 'manual' as const,
+    extractedFields: [fld],
+  });
+
+  assert.equal(
+    buildComparableReportTrends(
+      [
+        mkManual('r-u1', '2026-10-01', { id: 'fu1', testName: 'Hemoglobin (unknown)', value: '11.5', unit: 'g/dL', referenceRange: '12-15' }),
+        mkManual('r-u2', '2026-11-01', { id: 'fu2', testName: 'Hemoglobin (unknown)', value: '12.2', unit: 'g/dL', referenceRange: '12-15' }),
+      ],
+      'user-rahima',
+      'en'
+    ).length,
+    0
+  );
+
+  assert.equal(
+    buildComparableReportTrends(
+      [
+        mkManual('r-c1', '2026-10-01', { id: 'fc1', testName: 'Hemoglobin method A/B', value: '11.5', unit: 'g/dL', referenceRange: '12-15' }),
+        mkManual('r-c2', '2026-11-01', { id: 'fc2', testName: 'Hemoglobin method A', value: '12.2', unit: 'g/dL', referenceRange: '12-15' }),
+      ],
+      'user-rahima',
+      'en'
+    ).length,
+    0
+  );
+
+  assert.equal(
+    buildComparableReportTrends(
+      [
+        mkManual('r-unsp1', '2026-10-01', { id: 'fs1', testName: 'Hemoglobin', value: '11.5', unit: 'g/dL', referenceRange: '12-15' }),
+        mkManual('r-unsp2', '2026-11-01', { id: 'fs2', testName: 'Hemoglobin', value: '12.2', unit: 'g/dL', referenceRange: '12-15' }),
+      ],
+      'user-rahima',
+      'en'
+    ).length,
+    0
+  );
+
+  // Explicit identical documented methods on confirmed user reports still compare properly
+  const matched = buildComparableReportTrends(
+    [
+      mkManual('r-ok1', '2026-10-01', { id: 'fk1', testName: 'Hemoglobin', method: 'HPLC', value: '11.5', unit: 'g/dL', referenceRange: '12-15' }),
+      mkManual('r-ok2', '2026-11-01', { id: 'fk2', testName: 'Hemoglobin', method: 'HPLC', value: '12.4', unit: 'g/dL', referenceRange: '12-15' }),
+    ],
+    'user-rahima',
+    'en'
+  );
+  assert.equal(matched.length, 1);
+  assert.equal(matched[0].pts.length, 2);
+});
+
+test('Checkpoint 9B: staged PendingModuleDeleteJournal never wipes on prepared restart, cleans only unrecoverable pointers on committing, and reconciles exact committed snapshot while preserving newer reports', () => {
+  const depChild = INITIAL_FAMILY_DEPENDENTS[0];
+  const baseState = {
+    moduleState: createInitialModuleState('female'),
+    dependents: [depChild],
+    invitations: [],
+    reports: [...INITIAL_REPORTS],
+    shareSessions: [],
+    syncQueue: [],
+    entityRevisions: {},
+  };
+  const origReportCount = baseState.reports.length;
+
+  // 1. Crash during 'prepared' phase (0 blobs deleted): must NEVER clear dependents or reports!
+  const preparedJournal: PendingModuleDeleteJournal = {
+    id: 'j-prep',
+    phase: 'prepared',
+    moduleId: 'MOD-07',
+    personId: 'self',
+    selfUserId: 'user-rahima',
+    reportIds: [{ id: INITIAL_REPORTS[0].id, personId: INITIAL_REPORTS[0].personId }],
+    blobKeys: [`user_rahima::${INITIAL_REPORTS[0].id}`],
+    deletedBlobKeys: [],
+    createdAt: '2027-01-02T00:00:00.000Z',
+  };
+  const rPrep = reconcilePendingModuleDeletionJournal(baseState, preparedJournal);
+  assert.equal(rPrep.action, 'noop_clear_marker');
+  assert.equal(rPrep.applied, false);
+  assert.equal(rPrep.nextState.dependents.length, 1);
+  assert.equal(rPrep.nextState.reports.length, origReportCount);
+
+  // 2. Legacy marker without phase also treated conservatively as prepared (never wipes)
+  const legacyNoPhase = {
+    id: 'j-leg',
+    moduleId: 'MOD-07',
+    personId: 'self',
+    selfUserId: 'user-rahima',
+    reportIds: [{ id: INITIAL_REPORTS[0].id, personId: INITIAL_REPORTS[0].personId }],
+    blobKeys: [`user_rahima::${INITIAL_REPORTS[0].id}`],
+    deletedBlobKeys: [],
+    createdAt: '2027-01-02T00:00:00.000Z',
+  } as unknown as PendingModuleDeleteJournal;
+  const rLegacy = reconcilePendingModuleDeletionJournal(baseState, legacyNoPhase);
+  assert.equal(rLegacy.action, 'noop_clear_marker');
+  assert.equal(rLegacy.nextState.dependents.length, 1);
+  assert.equal(rLegacy.nextState.reports.length, origReportCount);
+
+  // 3. Crash during 'committing' phase with 1 unrecoverable key: removes ONLY that dangling pointer, keeps dependents + other reports!
+  const childRep = INITIAL_REPORTS.find((r) => r.personId === depChild.id) || INITIAL_REPORTS[INITIAL_REPORTS.length - 1];
+  const committingJournal: PendingModuleDeleteJournal = {
+    id: 'j-commit-partial',
+    phase: 'committing',
+    moduleId: 'MOD-07',
+    personId: 'self',
+    selfUserId: 'user-rahima',
+    reportIds: [
+      { id: childRep.id, personId: childRep.personId },
+      { id: INITIAL_REPORTS[0].id, personId: INITIAL_REPORTS[0].personId },
+    ],
+    blobKeys: [`user_rahima::${childRep.id}`, `user_rahima::${INITIAL_REPORTS[0].id}`],
+    deletedBlobKeys: [`user_rahima::${childRep.id}`],
+    unrecoverableBlobKeys: [`user_rahima::${childRep.id}`],
+    createdAt: '2027-01-02T00:00:00.000Z',
+  };
+  const rPart = reconcilePendingModuleDeletionJournal(baseState, committingJournal);
+  assert.equal(rPart.action, 'retain_interrupted_marker');
+  assert.equal(rPart.applied, true);
+  assert.equal(rPart.nextState.dependents.length, 1);
+  assert.equal(rPart.nextState.reports.some((r) => r.id === childRep.id), false);
+  assert.equal(rPart.nextState.reports.some((r) => r.id === INITIAL_REPORTS[0].id), true);
+
+  // 4. Crash after 'committed' (all target blobs deleted, metadata save failed): applies exact target & preserves newer report added afterward!
+  const newerReport = {
+    ...INITIAL_REPORTS[0],
+    id: 'rep-newer-after-commit',
+    personId: depChild.id,
+    documentType: 'Follow-up Note',
+  };
+  const stateWithNewer = {
+    ...baseState,
+    reports: [...baseState.reports, newerReport],
+  };
+  const committedJournal: PendingModuleDeleteJournal = {
+    id: 'j-committed',
+    phase: 'committed',
+    moduleId: 'MOD-07',
+    personId: depChild.id,
+    selfUserId: 'user-rahima',
+    reportIds: [{ id: childRep.id, personId: childRep.personId }],
+    blobKeys: [`user_rahima::${childRep.id}`],
+    deletedBlobKeys: [`user_rahima::${childRep.id}`],
+    createdAt: '2027-01-02T00:00:00.000Z',
+  };
+  const rDone = reconcilePendingModuleDeletionJournal(stateWithNewer, committedJournal);
+  assert.equal(rDone.action, 'apply_committed_and_clear');
+  assert.equal(rDone.applied, true);
+  assert.equal(rDone.nextState.dependents.length, 0);
+  assert.equal(rDone.nextState.reports.some((r) => r.id === childRep.id), false);
+  assert.equal(rDone.nextState.reports.some((r) => r.id === newerReport.id), true);
+});
+
 
 
 
