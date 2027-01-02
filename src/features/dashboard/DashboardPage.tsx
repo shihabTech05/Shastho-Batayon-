@@ -9,6 +9,7 @@ import {
   BellOff,
   Building2,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Droplets,
   HeartPulse,
@@ -77,6 +78,7 @@ export function DashboardPage() {
 
   const [manageOpen, setManageOpen] = useState(needsModuleOnboarding);
   const [closedModuleNotice, setClosedModuleNotice] = useState(false);
+  const [deleteHistoryExpanded, setDeleteHistoryExpanded] = useState(false);
   const [deleteModuleId, setDeleteModuleId] = useState<ModuleId>('MOD-01');
   const [deletePersonId, setDeletePersonId] = useState<string>('self');
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -102,6 +104,7 @@ export function DashboardPage() {
       setDraftEnabledModules(moduleState.enabledModules);
       setDraftModuleOrder(orderedIds);
       setClosedModuleNotice(false);
+      setDeleteHistoryExpanded(false);
     }
   }, [manageOpen, moduleState.enabledModules, orderedIds]);
 
@@ -973,19 +976,28 @@ export function DashboardPage() {
           </div>
         }
       >
-        <div className="space-y-3">
-          {/* Quiet summary bar */}
-          <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#52555A]">
-            <span className="tabular-nums font-semibold text-[#064E7B]">
-              {language === 'bn'
-                ? `${formatDigits(draftEnabledApplicable.length, language)} / ${formatDigits(draftModuleOrder.length, language)}টি চালু`
-                : `${draftEnabledApplicable.length} of ${draftModuleOrder.length} active`}
-            </span>
-            <span>
-              {language === 'bn'
-                ? 'চালু/বন্ধ করুন ও ক্রম বদলান'
-                : 'Toggle & reorder cards'}
-            </span>
+        <div className="space-y-3.5">
+          {/* Flat-illustration summary header */}
+          <div className="flex items-center gap-3 rounded-2xl bg-[#EEF5FC] p-3.5">
+            <svg viewBox="0 0 48 48" className="h-11 w-11 shrink-0" aria-hidden="true">
+              <rect width="48" height="48" rx="14" fill="#FFFFFF" />
+              <rect x="9" y="9" width="13" height="13" rx="4" fill="#064E7B" />
+              <rect x="26" y="9" width="13" height="13" rx="4" fill="#7AC0EE" />
+              <rect x="9" y="26" width="13" height="13" rx="4" fill="#0E7C7B" />
+              <rect x="26" y="26" width="13" height="13" rx="4" fill="#F2B84B" />
+            </svg>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-extrabold text-[#064E7B] tabular-nums">
+                {language === 'bn'
+                  ? `${formatDigits(draftEnabledApplicable.length, language)} / ${formatDigits(draftModuleOrder.length, language)}টি মডিউল চালু`
+                  : `${draftEnabledApplicable.length} of ${draftModuleOrder.length} modules active`}
+              </div>
+              <p className="mt-0.5 text-xs font-medium text-[#4D5D6E]">
+                {language === 'bn'
+                  ? 'পছন্দমতো চালু/বন্ধ করুন ও ড্যাশবোর্ডের ক্রম সাজান'
+                  : 'Toggle cards on or off and arrange your dashboard order'}
+              </p>
+            </div>
           </div>
 
           {/* Shown ONLY after the user toggles at least one module off */}
@@ -1018,10 +1030,10 @@ export function DashboardPage() {
               return (
                 <div
                   key={id}
-                  className={`rounded-2xl p-3 transition-colors ${
+                  className={`rounded-2xl p-3.5 transition-colors ${
                     enabled
-                      ? 'bg-[#EDF4FA]'
-                      : 'bg-[#F5F7FB]'
+                      ? 'bg-[#EDF5FC]'
+                      : 'bg-[#F5F7FA]'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -1047,7 +1059,7 @@ export function DashboardPage() {
                       aria-label={pickText(meta.title, language)}
                       onClick={() => toggleDraftModule(id, !enabled)}
                       className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                        enabled ? 'bg-[#064E7B]' : 'bg-[#D0CCD6]'
+                        enabled ? 'bg-[#064E7B]' : 'bg-[#CDD3DB]'
                       }`}
                     >
                       <span
@@ -1058,14 +1070,14 @@ export function DashboardPage() {
                     </button>
                   </div>
 
-                  {/* Compact reorder row */}
-                  <div className="mt-2.5 flex items-center justify-between border-t border-[#E6E3EB]/80 pt-2">
-                    <span className="text-[11px] font-semibold text-[#666A70] tabular-nums">
+                  {/* Compact borderless reorder row */}
+                  <div className="mt-3 flex items-center justify-between pt-2 border-t border-black/[0.05]">
+                    <span className="text-[11.5px] font-semibold text-[#666A70] tabular-nums">
                       {language === 'bn'
                         ? `অবস্থান ${formatDigits(idx + 1, language)}`
                         : `Order #${idx + 1}`}
                       {' · '}
-                      <span className={enabled ? 'text-[#064E7B]' : 'text-[#666A70]'}>
+                      <span className={enabled ? 'font-bold text-[#064E7B]' : 'text-[#666A70]'}>
                         {enabled
                           ? language === 'bn'
                             ? 'ড্যাশবোর্ডে দৃশ্যমান'
@@ -1085,7 +1097,7 @@ export function DashboardPage() {
                             ? `${meta.title.bn} উপরে সরান`
                             : `Move ${meta.title.en} up`
                         }
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#DDD8E2] bg-white text-[#1F1F1F] transition-colors hover:border-[#064E7B] hover:text-[#064E7B] disabled:opacity-35 cursor-pointer"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#1F1F1F] shadow-[0_1px_4px_rgba(31,31,31,0.08)] transition-all hover:bg-[#064E7B] hover:text-white active:scale-95 disabled:opacity-35 disabled:hover:bg-white disabled:hover:text-[#1F1F1F] cursor-pointer"
                       >
                         <ArrowUp className="h-4 w-4" />
                       </button>
@@ -1098,7 +1110,7 @@ export function DashboardPage() {
                             ? `${meta.title.bn} নিচে সরান`
                             : `Move ${meta.title.en} down`
                         }
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#DDD8E2] bg-white text-[#1F1F1F] transition-colors hover:border-[#064E7B] hover:text-[#064E7B] disabled:opacity-35 cursor-pointer"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#1F1F1F] shadow-[0_1px_4px_rgba(31,31,31,0.08)] transition-all hover:bg-[#064E7B] hover:text-white active:scale-95 disabled:opacity-35 disabled:hover:bg-white disabled:hover:text-[#1F1F1F] cursor-pointer"
                       >
                         <ArrowDown className="h-4 w-4" />
                       </button>
@@ -1109,54 +1121,78 @@ export function DashboardPage() {
             })}
           </div>
 
-          {/* Separate Confirmed Module History Deletion Lifecycle (DASH-05) */}
+          {/* Separate Confirmed Module History Deletion Lifecycle (DASH-05) — Calm Collapsible Disclosure */}
           <div
             data-testid="module-history-delete-section"
-            className="mt-4 space-y-3 rounded-2xl bg-[#FBF2F1] p-3.5"
+            className="mt-4 overflow-hidden rounded-2xl bg-[#FBF2F1]"
           >
-            <div className="flex items-start gap-2.5">
-              <Trash2 className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#9B2C27]" />
-              <div className="min-w-0 space-y-0.5">
-                <div className="text-sm font-bold text-[#9B2C27]">
-                  {language === 'bn' ? 'সংরক্ষিত মডিউল ইতিহাস মুছুন' : 'Delete Saved Module History'}
-                </div>
+            <button
+              type="button"
+              aria-expanded={deleteHistoryExpanded}
+              onClick={() => setDeleteHistoryExpanded((prev) => !prev)}
+              className="flex min-h-[52px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-[#F8E7E5] cursor-pointer"
+            >
+              <span className="flex min-w-0 items-center gap-2.5">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-[#9B2C27] shadow-[0_1px_3px_rgba(155,44,39,0.08)]">
+                  <Trash2 className="h-4 w-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-bold text-[#9B2C27]">
+                    {language === 'bn' ? 'সংরক্ষিত মডিউল ইতিহাস মুছুন' : 'Delete Saved Module History'}
+                  </span>
+                  <span className="block truncate text-[11px] font-medium text-[#7A5350]">
+                    {language === 'bn'
+                      ? 'প্রয়োজনে নির্দিষ্ট মডিউলের ডেটা স্থায়ীভাবে মুছুন'
+                      : 'Permanently clear saved data for a chosen module'}
+                  </span>
+                </span>
+              </span>
+              <ChevronDown
+                className={`h-4.5 w-4.5 shrink-0 text-[#9B2C27] transition-transform duration-200 ${
+                  deleteHistoryExpanded ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {deleteHistoryExpanded && (
+              <div className="space-y-3 border-t border-[#F0DAD7] px-4 pb-4 pt-3 animate-fade-in">
                 <p className="text-xs leading-relaxed text-[#52555A]">
                   {language === 'bn'
                     ? 'উপরে মডিউল বন্ধ করলে তথ্য মুছে যায় না। নির্দিষ্ট ব্যক্তি ও মডিউলের সংরক্ষিত ইতিহাস, রিমাইন্ডার এবং অপেক্ষমাণ সিঙ্ক স্থায়ীভাবে মুছতে চাইলে এখান থেকে নিশ্চিত করুন।'
                     : 'Toggling a module off above only hides it. Use this separate step to permanently clear saved history, reminders, and queued sync edits for a chosen module and person.'}
                 </p>
+
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <Select
+                    label={language === 'bn' ? 'মডিউল নির্বাচন' : 'Select module'}
+                    value={effectiveDeleteModuleId}
+                    onChange={(val) => setDeleteModuleId(val as ModuleId)}
+                    options={deleteModuleOptions.map((id) => ({
+                      value: id,
+                      label: pickText(MODULE_META[id].title, language),
+                    }))}
+                  />
+                  <Select
+                    label={language === 'bn' ? 'ব্যক্তি / পরিসর' : 'Person / Scope'}
+                    value={effectiveDeletePersonId}
+                    onChange={setDeletePersonId}
+                    options={deletePersonOptions}
+                  />
+                </div>
+
+                <Button
+                  variant="danger"
+                  size="sm"
+                  fullWidth
+                  onClick={() => setDeleteConfirmOpen(true)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span>
+                    {language === 'bn' ? 'নির্বাচিত ইতিহাস মুছুন...' : 'Delete selected history...'}
+                  </span>
+                </Button>
               </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <Select
-                label={language === 'bn' ? 'মডিউল নির্বাচন' : 'Select module'}
-                value={effectiveDeleteModuleId}
-                onChange={(val) => setDeleteModuleId(val as ModuleId)}
-                options={deleteModuleOptions.map((id) => ({
-                  value: id,
-                  label: pickText(MODULE_META[id].title, language),
-                }))}
-              />
-              <Select
-                label={language === 'bn' ? 'ব্যক্তি / পরিসর' : 'Person / Scope'}
-                value={effectiveDeletePersonId}
-                onChange={setDeletePersonId}
-                options={deletePersonOptions}
-              />
-            </div>
-
-            <Button
-              variant="danger"
-              size="sm"
-              fullWidth
-              onClick={() => setDeleteConfirmOpen(true)}
-            >
-              <Trash2 className="h-4 w-4" />
-              <span>
-                {language === 'bn' ? 'নির্বাচিত ইতিহাস মুছুন...' : 'Delete selected history...'}
-              </span>
-            </Button>
+            )}
           </div>
         </div>
       </BottomSheet>

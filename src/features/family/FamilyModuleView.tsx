@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  ArrowRight,
   Baby,
   Bell,
   Check,
@@ -8,6 +9,7 @@ import {
   HeartPulse,
   Plus,
   ShieldCheck,
+  Syringe,
   Trash2,
   UserPlus,
   Users,
@@ -16,7 +18,6 @@ import {
 import {
   BottomSheet,
   Button,
-  Card,
   EmptyState,
   Input,
   PageHeader,
@@ -47,6 +48,50 @@ import {
   normalizeBdMobile,
 } from '../../lib/validation';
 import type { FamilyDependent, FamilyInvitation, FamilyPermissionScope } from '../../types';
+
+/**
+ * Flat-vector family care scene depicting three generations protected under a gentle arch.
+ */
+function FamilyCareHeroArtwork() {
+  return (
+    <svg
+      viewBox="0 0 132 104"
+      className="h-[88px] w-[110px] shrink-0 sm:h-[98px] sm:w-[124px]"
+      aria-hidden="true"
+    >
+      {/* Soft rounded sky-lavender canvas */}
+      <rect x="6" y="6" width="120" height="92" rx="24" fill="#DCE9F8" />
+      {/* Gentle protective dome */}
+      <path
+        d="M22 86 C22 46, 110 46, 110 86 Z"
+        fill="#FFFFFF"
+        opacity="0.72"
+      />
+      {/* Warm heart emblem at top */}
+      <circle cx="66" cy="24" r="10" fill="#E6F4F2" />
+      <path
+        d="M66 28.5 C66 28.5, 60.5 25, 60.5 22.1 C60.5 20.5, 61.8 19.3, 63.3 19.3 C64.4 19.3, 65.4 20, 66 21 C66.6 20, 67.6 19.3, 68.7 19.3 C70.2 19.3, 71.5 20.5, 71.5 22.1 C71.5 25, 66 28.5, 66 28.5 Z"
+        fill="#0E7C7B"
+      />
+      {/* Left figure: Mother / Caregiver */}
+      <circle cx="41" cy="49" r="9.5" fill="#F2BE9B" />
+      <path d="M31.5 47 C32 39, 49 38, 50.5 47 C47 43, 35 43, 31.5 47 Z" fill="#1E293B" />
+      <path d="M27 86 C27 68, 33 61, 41 61 C49 61, 55 68, 55 86 Z" fill="#064E7B" />
+      <path d="M33 63 L48 86 L40 86 L29 68 Z" fill="#257BB0" opacity="0.55" />
+      {/* Right figure: Elder / Parent */}
+      <circle cx="91" cy="49" r="9.5" fill="#EBB48F" />
+      <path d="M81.5 47 C82 39.5, 99 39.5, 100.5 47 C96 43.5, 86 43.5, 81.5 47 Z" fill="#94A3B8" />
+      <path d="M77 86 C77 68, 83 61, 91 61 C99 61, 105 68, 105 86 Z" fill="#0E7C7B" />
+      {/* Center figure: Child */}
+      <circle cx="66" cy="58" r="8.2" fill="#F5C5A3" />
+      <path d="M58 56 C59 49.5, 73 49.5, 74 56 C70 53, 62 53, 58 56 Z" fill="#292524" />
+      <path d="M54 86 C54 73, 59 68, 66 68 C73 68, 78 73, 78 86 Z" fill="#E89A3C" />
+      {/* Minimal flat accent stars */}
+      <circle cx="24" cy="24" r="3" fill="#F2B84B" />
+      <circle cx="109" cy="28" r="2.6" fill="#0E7C7B" opacity="0.55" />
+    </svg>
+  );
+}
 
 export function FamilyModuleView() {
   const {
@@ -342,6 +387,8 @@ export function FamilyModuleView() {
     return map[s];
   };
 
+  const acceptedInvCount = invitations.filter((i) => i.status === 'accepted').length;
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -354,27 +401,66 @@ export function FamilyModuleView() {
         onBack={goBack}
       />
 
-      <div className="flex flex-wrap gap-2">
-        <Button
-          onClick={() => {
-            setDepConsentChecked(false);
-            setAddDepOpen(true);
-          }}
-        >
-          <Users className="h-4.5 w-4.5" />
-          <span>{language === 'bn' ? 'নির্ভরশীল যোগ করুন' : 'Add dependent'}</span>
-        </Button>
-        <Button variant="secondary" onClick={() => setInviteOpen(true)}>
-          <UserPlus className="h-4.5 w-4.5" />
-          <span>{language === 'bn' ? 'সদস্যকে আমন্ত্রণ' : 'Invite member'}</span>
-        </Button>
+      {/* Flat-Illustration Family Care Hero + Side-by-Side Actions */}
+      <div className="rounded-[24px] bg-[#EDF4FC] p-4 sm:p-5 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="text-xs font-extrabold text-[#064E7B]">
+              {language === 'bn' ? 'পরিবারের যত্ন কেন্দ্র' : 'Family care hub'}
+            </div>
+            <h2 className="text-[19px] font-extrabold leading-snug text-[#1F1F1F]">
+              {language === 'bn'
+                ? 'সবার রেকর্ড আলাদা ও নিরাপদ'
+                : 'Separate, private care records'}
+            </h2>
+            <p className="text-xs font-medium text-[#47586B] tabular-nums">
+              {language === 'bn'
+                ? `${formatDigits(dependents.length, language)} নির্ভরশীল · ${formatDigits(acceptedInvCount, language)} যুক্ত সদস্য`
+                : `${dependents.length} dependent(s) · ${acceptedInvCount} connected`}
+            </p>
+          </div>
+          <FamilyCareHeroArtwork />
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setDepConsentChecked(false);
+              setAddDepOpen(true);
+            }}
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#064E7B] px-3 text-xs font-bold text-white shadow-[0_4px_12px_rgba(6,78,123,0.22)] transition-all hover:bg-[#043B5E] active:scale-[0.98] cursor-pointer sm:text-sm"
+          >
+            <Users className="h-4 w-4 shrink-0" />
+            <span className="truncate">
+              {language === 'bn' ? 'নির্ভরশীল যোগ করুন' : 'Add dependent'}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setInviteOpen(true)}
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-white px-3 text-xs font-bold text-[#064E7B] shadow-[0_2px_10px_rgba(6,78,123,0.08)] transition-all hover:bg-[#F7FBFF] active:scale-[0.98] cursor-pointer sm:text-sm"
+          >
+            <UserPlus className="h-4 w-4 shrink-0" />
+            <span className="truncate">
+              {language === 'bn' ? 'সদস্যকে আমন্ত্রণ' : 'Invite member'}
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* Managed Dependents (FAM-01) */}
       <section className="space-y-3">
-        <h2 className="text-base font-bold text-[#1F1F1F]">
-          {language === 'bn' ? 'পরিচালিত নির্ভরশীল সদস্য' : 'Managed Dependents'}
-        </h2>
+        <div className="flex items-baseline justify-between gap-2 px-0.5">
+          <h2 className="text-[15px] font-bold text-[#1F1F1F]">
+            {language === 'bn' ? 'পরিচালিত নির্ভরশীল সদস্য' : 'Managed Dependents'}
+          </h2>
+          <span className="text-xs font-semibold text-[#52555A] tabular-nums">
+            {formatDigits(dependents.length, language)}
+            {language === 'bn' ? ' জন' : ''}
+          </span>
+        </div>
+
         {dependents.length === 0 ? (
           <EmptyState
             title={language === 'bn' ? 'কোনো নির্ভরশীল যোগ করা হয়নি' : 'No dependents added'}
@@ -394,33 +480,51 @@ export function FamilyModuleView() {
                   key={dep.id}
                   type="button"
                   onClick={() => setSelectedDep(dep)}
-                  className="flex flex-col justify-between rounded-2xl border border-[#E0DDE3] bg-white p-4 text-left transition-all hover:border-[#064E7B]/60 hover:shadow-xs active:scale-[0.99] cursor-pointer"
+                  className="group flex flex-col justify-between rounded-[22px] bg-white p-4 text-left shadow-[0_2px_12px_rgba(31,31,31,0.045)] transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(6,78,123,0.09)] active:scale-[0.99] cursor-pointer"
                 >
                   <div className="flex items-start gap-3.5">
-                    <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 border-[#E2E8F0] bg-white p-0.5">
+                    <div className="h-13 w-13 shrink-0 overflow-hidden rounded-full bg-[#FDF0E6] p-1">
                       <FamilyAvatarSvg
                         variant={relationshipToAvatarVariant(dep.relationship, false)}
                         sex={dep.sex}
                       />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-xs font-semibold text-[#4D3B6E]">
+                      <div className="text-xs font-extrabold text-[#5B427E]">
                         {formatRelationship(dep.relationship, language)}
                       </div>
-                      <h3 className="mt-0.5 truncate text-base font-bold text-[#1F1F1F]">{dep.name}</h3>
-                      <p className="mt-0.5 text-xs text-[#52555A]">
+                      <h3 className="mt-0.5 truncate text-base font-bold text-[#1F1F1F] group-hover:text-[#064E7B]">
+                        {dep.name}
+                      </h3>
+                      <p className="mt-0.5 text-xs leading-relaxed text-[#52555A]">
                         {language === 'bn' ? 'জন্ম:' : 'DOB:'} {formatDate(dep.dob, language)} ·{' '}
                         {formatLocalizedAuthorizedNote(dep.authorizedNote, language)}
                       </p>
                     </div>
                   </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-[#E0DDE3] pt-2.5 text-xs font-semibold text-[#064E7B]">
-                    <span>
-                      {language === 'bn'
-                        ? `${formatDigits(depVacCount, language)} টিকা · ${formatDigits(depReportCount, language)} রিপোর্ট`
-                        : `${depVacCount} vaccine(s) · ${depReportCount} report(s)`}
+                  <div className="mt-3.5 flex items-center justify-between rounded-xl bg-[#F3F8FC] px-3 py-2 text-xs font-bold text-[#064E7B] transition-colors group-hover:bg-[#E8F2FA]">
+                    <span className="inline-flex items-center gap-3 tabular-nums">
+                      <span className="inline-flex items-center gap-1">
+                        <Syringe className="h-3.5 w-3.5 text-[#0E7C7B]" />
+                        <span>
+                          {language === 'bn'
+                            ? `${formatDigits(depVacCount, language)} টিকা`
+                            : `${depVacCount} vac`}
+                        </span>
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <FileText className="h-3.5 w-3.5 text-[#064E7B]" />
+                        <span>
+                          {language === 'bn'
+                            ? `${formatDigits(depReportCount, language)} রিপোর্ট`
+                            : `${depReportCount} rep`}
+                        </span>
+                      </span>
                     </span>
-                    <span>{language === 'bn' ? 'আলাদা প্রোফাইল →' : 'Open profile →'}</span>
+                    <span className="inline-flex items-center gap-1">
+                      <span>{language === 'bn' ? 'আলাদা প্রোফাইল' : 'Open profile'}</span>
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </span>
                   </div>
                 </button>
               );
@@ -431,17 +535,27 @@ export function FamilyModuleView() {
 
       {/* Independent Invited Members (FAM-02, FAM-03) */}
       <section className="space-y-3">
-        <h2 className="text-base font-bold text-[#1F1F1F]">
-          {language === 'bn' ? 'আমন্ত্রিত প্রাপ্তবয়স্ক সদস্য' : 'Invited Independent Members'}
-        </h2>
+        <div className="flex items-baseline justify-between gap-2 px-0.5">
+          <h2 className="text-[15px] font-bold text-[#1F1F1F]">
+            {language === 'bn' ? 'আমন্ত্রিত প্রাপ্তবয়স্ক সদস্য' : 'Invited Independent Members'}
+          </h2>
+          <span className="text-xs font-semibold text-[#52555A] tabular-nums">
+            {formatDigits(invitations.length, language)}
+            {language === 'bn' ? ' জন' : ''}
+          </span>
+        </div>
+
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {invitations.map((inv) => {
             const st = statusText(inv.status);
             return (
-              <Card key={inv.id} className="p-4 space-y-2.5">
+              <div
+                key={inv.id}
+                className="rounded-[22px] bg-white p-4 space-y-3 shadow-[0_2px_12px_rgba(31,31,31,0.045)]"
+              >
                 <div className="flex items-start justify-between gap-2.5">
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[#E2E8F0] bg-white p-0.5">
+                    <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-[#EAF5F1] p-1">
                       <FamilyAvatarSvg
                         variant={relationshipToAvatarVariant(inv.relationship, false)}
                         sex={
@@ -457,38 +571,45 @@ export function FamilyModuleView() {
                       />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs text-[#52555A] truncate">
-                        {formatRelationship(inv.relationship, language)} · <span className="tabular-nums">{inv.mobile}</span>
+                      <div className="text-xs font-medium text-[#52555A] truncate">
+                        {formatRelationship(inv.relationship, language)} ·{' '}
+                        <span className="tabular-nums">{inv.mobile}</span>
                       </div>
                       <h3 className="truncate text-base font-bold text-[#1F1F1F]">{inv.name}</h3>
                     </div>
                   </div>
-                  <span className={`shrink-0 text-xs font-bold ${st.cls}`}>{pickText({ bn: st.bn, en: st.en }, language)}</span>
+                  <span className={`shrink-0 text-xs font-extrabold ${st.cls}`}>
+                    {pickText({ bn: st.bn, en: st.en }, language)}
+                  </span>
                 </div>
 
                 {inv.status === 'accepted' ? (() => {
                   const summary = getAuthorizedSharedSummary(inv);
                   return (
-                    <div className="rounded-xl bg-[#F5F7FB] p-3 text-xs space-y-1">
-                      <div className="font-semibold text-[#064E7B]">
+                    <div className="rounded-2xl bg-[#F2F7FB] p-3.5 text-xs space-y-1.5">
+                      <div className="font-bold text-[#064E7B]">
                         {language === 'bn' ? 'প্রাপকের অনুমোদিত পরিসর:' : 'Recipient-granted scopes:'}{' '}
                         {inv.scopes.map(scopeLabel).join(', ') || '—'}
                       </div>
                       {summary?.basicNote && (
-                        <div className="text-[#52555A]">{pickText(summary.basicNote, language)}</div>
-                      )}
-                      {summary?.remindersActive !== undefined && (
-                        <div className="text-[#52555A]">
-                          {language === 'bn'
-                            ? `সক্রিয় রিমাইন্ডার: ${formatDigits(summary.remindersActive, language)}টি`
-                            : `Active reminders: ${summary.remindersActive}`}
+                        <div className="leading-relaxed text-[#4B5563]">
+                          {pickText(summary.basicNote, language)}
                         </div>
                       )}
-                      {summary?.vaccineUpcoming && (
-                        <div className="text-[#52555A]">
-                          {formatLocalizedSharedSummaryText(summary.vaccineUpcoming, language)}
-                        </div>
-                      )}
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[#52555A]">
+                        {summary?.remindersActive !== undefined && (
+                          <span className="font-semibold text-[#0B5D5C] tabular-nums">
+                            {language === 'bn'
+                              ? `সক্রিয় রিমাইন্ডার: ${formatDigits(summary.remindersActive, language)}টি`
+                              : `Active reminders: ${summary.remindersActive}`}
+                          </span>
+                        )}
+                        {summary?.vaccineUpcoming && (
+                          <span>
+                            {formatLocalizedSharedSummaryText(summary.vaccineUpcoming, language)}
+                          </span>
+                        )}
+                      </div>
                       {summary?.latestReportTitle && (
                         <div className="text-[#52555A]">
                           {language === 'bn' ? 'সর্বশেষ প্রতিবেদন:' : 'Latest report:'}{' '}
@@ -496,7 +617,7 @@ export function FamilyModuleView() {
                         </div>
                       )}
                       {inv.respondedByFixture && (
-                        <div className="text-[11px] text-[#52555A]">
+                        <div className="text-[11px] text-[#666A70]">
                           {language === 'bn'
                             ? `প্রাপকের সম্মতি: ${inv.respondedByFixture}`
                             : `Recipient response: ${inv.respondedByFixture}`}
@@ -505,19 +626,19 @@ export function FamilyModuleView() {
                     </div>
                   );
                 })() : (
-                  <p className="text-xs text-[#52555A]">
+                  <div className="rounded-2xl bg-[#F7F8FA] p-3 text-xs leading-relaxed text-[#52555A]">
                     {language === 'bn'
                       ? 'সদস্যের সম্মতি না পাওয়া পর্যন্ত কোনো স্বাস্থ্য তথ্য দেখা যাবে না।'
                       : 'No health records are accessible until the member accepts and grants scope.'}
-                  </p>
+                  </div>
                 )}
 
-                <div className="flex flex-wrap gap-2 pt-1">
+                <div className="flex flex-wrap gap-2 pt-0.5">
                   {inv.status === 'pending' && (
-                    <Button
-                      variant="soft"
-                      size="sm"
+                    <button
+                      type="button"
                       onClick={() => openRecipientSimulator(inv)}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#E8F3FA] px-3.5 text-xs font-bold text-[#064E7B] transition-colors hover:bg-[#DAEBF7] active:scale-95 cursor-pointer"
                     >
                       <Check className="h-4 w-4" />
                       <span>
@@ -525,48 +646,47 @@ export function FamilyModuleView() {
                           ? 'প্রাপক দৃশ্য খুলুন (ডেমো)'
                           : 'Open recipient view (demo)'}
                       </span>
-                    </Button>
+                    </button>
                   )}
                   {inv.status === 'accepted' && (
                     <>
-                      <Button
-                        variant="secondary"
-                        size="sm"
+                      <button
+                        type="button"
                         onClick={() => setSelectedInv(inv)}
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#EDF4FA] px-3.5 text-xs font-bold text-[#064E7B] transition-colors hover:bg-[#DFECF7] active:scale-95 cursor-pointer"
                       >
                         <ShieldCheck className="h-4 w-4" />
                         <span>{language === 'bn' ? 'অনুমতি দেখুন' : 'View permissions'}</span>
-                      </Button>
-                      <Button
-                        variant="soft"
-                        size="sm"
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => openRecipientSimulator(inv)}
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#EEF6F4] px-3.5 text-xs font-bold text-[#0B5D5C] transition-colors hover:bg-[#E1F0EC] active:scale-95 cursor-pointer"
                       >
                         <span>
                           {language === 'bn' ? 'প্রাপক দৃশ্য (ডেমো)' : 'Recipient view (demo)'}
                         </span>
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => updateInviteStatus(inv.id, 'revoked')}
-                        className="text-red-700 hover:bg-red-50"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#FDF2F0] px-3.5 text-xs font-bold text-[#9B2C27] transition-colors hover:bg-[#F9E3DF] active:scale-95 cursor-pointer"
                       >
-                        {language === 'bn' ? 'অ্যাক্সেস বাতিল' : 'Revoke'}
-                      </Button>
+                        <span>{language === 'bn' ? 'অ্যাক্সেস বাতিল' : 'Revoke'}</span>
+                      </button>
                     </>
                   )}
                   {(inv.status === 'declined' || inv.status === 'revoked' || inv.status === 'expired') && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
+                    <button
+                      type="button"
                       onClick={() => updateInviteStatus(inv.id, 'pending')}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#EDF4FA] px-3.5 text-xs font-bold text-[#064E7B] transition-colors hover:bg-[#DFECF7] active:scale-95 cursor-pointer"
                     >
-                      {language === 'bn' ? 'পুনরায় আমন্ত্রণ পাঠান' : 'Re-invite'}
-                    </Button>
+                      <span>{language === 'bn' ? 'পুনরায় আমন্ত্রণ পাঠান' : 'Re-invite'}</span>
+                    </button>
                   )}
                 </div>
-              </Card>
+              </div>
             );
           })}
         </div>

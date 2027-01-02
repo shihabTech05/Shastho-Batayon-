@@ -8,7 +8,6 @@ import {
   Edit3,
   Phone,
   Plus,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { isValidRealDateIso, localTodayIso } from '../../lib/dates';
@@ -17,6 +16,9 @@ import { formatDate, formatDigits, pickText, t } from '../../lib/i18n';
 import type { DeliveryData, Language } from '../../types';
 import { BottomSheet, Button, Input } from './Primitives';
 
+/**
+ * Serene flat-vector countdown badge framed with subtle warm botanical & crescent motifs.
+ */
 function DeliveryCountdownRing({
   percent,
   daysRemaining,
@@ -28,7 +30,7 @@ function DeliveryCountdownRing({
   delivered: boolean;
   language: Language;
 }) {
-  const size = 112;
+  const size = 114;
   const stroke = 9;
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
@@ -36,14 +38,29 @@ function DeliveryCountdownRing({
   const offset = circ - (clamped / 100) * circ;
 
   return (
-    <div className="relative inline-flex h-[112px] w-[112px] shrink-0 items-center justify-center">
+    <div className="relative inline-flex h-[114px] w-[114px] shrink-0 items-center justify-center">
+      {/* Subtle flat accent stars around ring */}
+      <svg
+        viewBox="0 0 132 132"
+        className="pointer-events-none absolute -inset-2.5 h-[134px] w-[134px]"
+        aria-hidden="true"
+      >
+        <circle cx="18" cy="24" r="4" fill="#E8B968" opacity="0.65" />
+        <circle cx="116" cy="20" r="3" fill="#0E7C7B" opacity="0.35" />
+        <path
+          d="M114 102 L116 106 L120 106.5 L117 109.2 L117.8 113 L114 111 L110.2 113 L111 109.2 L108 106.5 L112 106 Z"
+          fill="#D99B38"
+          opacity="0.7"
+        />
+      </svg>
+
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
-          fill="#FFFDF9"
-          stroke="#EDD8B5"
+          fill="#FFFFFF"
+          stroke="#F0DEC0"
           strokeWidth={stroke}
         />
         <circle
@@ -51,7 +68,7 @@ function DeliveryCountdownRing({
           cy={size / 2}
           r={r}
           fill="none"
-          stroke={delivered ? '#0E7C7B' : '#B46917'}
+          stroke={delivered ? '#0E7C7B' : '#C57B1C'}
           strokeWidth={stroke}
           strokeDasharray={circ}
           strokeDashoffset={offset}
@@ -63,16 +80,16 @@ function DeliveryCountdownRing({
         {delivered ? (
           <>
             <CheckCircle2 className="h-6 w-6 text-[#0E7C7B]" />
-            <span className="mt-0.5 text-[11px] font-bold text-[#065E5A]">
+            <span className="mt-0.5 text-[11px] font-extrabold text-[#065E5A]">
               {language === 'bn' ? 'সম্পন্ন' : 'Recorded'}
             </span>
           </>
         ) : daysRemaining !== null ? (
           <>
-            <span className="text-2xl font-extrabold leading-none text-[#7A4A10] tabular-nums">
+            <span className="text-[26px] font-extrabold leading-none text-[#7A4A10] tabular-nums">
               {formatDigits(daysRemaining, language)}
             </span>
-            <span className="mt-1 text-[10px] font-bold text-[#7A561A]">
+            <span className="mt-1 text-[10.5px] font-bold text-[#8A5A1A]">
               {language === 'bn' ? 'দিন বাকি' : 'days left'}
             </span>
           </>
@@ -83,6 +100,31 @@ function DeliveryCountdownRing({
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Compact flat-vector hospital bag icon for the preparation checklist header.
+ */
+function HospitalBagArtwork() {
+  return (
+    <svg viewBox="0 0 44 44" className="h-10 w-10 shrink-0" aria-hidden="true">
+      <rect width="44" height="44" rx="14" fill="#FBF0DC" />
+      {/* Handle */}
+      <path
+        d="M17 16 V13.5 C17 11.8, 18.5 10.5, 20.5 10.5 H23.5 C25.5 10.5, 27 11.8, 27 13.5 V16"
+        fill="none"
+        stroke="#8A5612"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      {/* Bag body */}
+      <rect x="11" y="16" width="22" height="17" rx="5" fill="#C57B1C" />
+      <rect x="11" y="21" width="22" height="12" rx="4" fill="#D9902C" />
+      {/* Soft care cross */}
+      <rect x="20.5" y="20.5" width="3" height="9" rx="1.5" fill="#FFFFFF" />
+      <rect x="17.5" y="23.5" width="9" height="3" rx="1.5" fill="#FFFFFF" />
+    </svg>
   );
 }
 
@@ -137,6 +179,7 @@ export function DeliveryAlertsView({
   const doneCount = deliveryData.checklist.filter((c) => c.done).length;
   const totalCount = deliveryData.checklist.length;
   const checklistPct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+  const allReady = totalCount > 0 && doneCount === totalCount;
 
   const openPlanEditor = () => {
     setDraftEdd(deliveryData.edd);
@@ -147,47 +190,63 @@ export function DeliveryAlertsView({
 
   return (
     <div className="space-y-4">
-      {/* Warm Pastel Countdown Hero */}
-      <div className="rounded-[24px] bg-gradient-to-br from-[#FCF7EC] via-[#FDF9F1] to-[#F6E9D0] p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-4">
+      {/* Warm Flat-Illustration Countdown Hero */}
+      <div className="relative overflow-hidden rounded-[24px] bg-[#FBF2E2] p-4 sm:p-5">
+        {/* Flat warm geometric backdrop curves */}
+        <svg
+          viewBox="0 0 360 180"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          aria-hidden="true"
+        >
+          <circle cx="330" cy="24" r="78" fill="#F4E2C2" opacity="0.7" />
+          <circle cx="28" cy="170" r="64" fill="#F6E8CE" opacity="0.75" />
+        </svg>
+
+        <div className="relative flex items-center justify-between gap-3.5">
           <div className="min-w-0 flex-1 space-y-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-[#7A561A]">
-                <Sparkles className="h-3 w-3" />
-                <span>
-                  {deliveryData.deliveredDate
-                    ? language === 'bn'
-                      ? 'প্রসব সম্পন্ন'
-                      : 'Delivery recorded'
-                    : language === 'bn'
-                    ? 'ডেলিভারি প্রস্তুতি'
-                    : 'Delivery readiness'}
-                </span>
+            {/* Clean unboxed status kicker */}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-extrabold text-[#8A5612]">
+              <span>
+                {deliveryData.deliveredDate
+                  ? language === 'bn'
+                    ? 'প্রসব সম্পন্ন'
+                    : 'Delivery recorded'
+                  : language === 'bn'
+                  ? 'ডেলিভারি প্রস্তুতি'
+                  : 'Delivery readiness'}
               </span>
               {personLabel && (
-                <span className="truncate rounded-full bg-[#7A561A]/10 px-2.5 py-1 text-[11px] font-bold text-[#6E4912]">
-                  {personLabel}
+                <span className="truncate font-semibold text-[#6E4912]">
+                  · {personLabel}
                 </span>
               )}
             </div>
 
             <div className="space-y-0.5">
-              <h2 className="text-lg font-bold text-[#1F1F1F] sm:text-xl">
+              <div className="text-[11.5px] font-semibold text-[#7A5D36]">
                 {deliveryData.deliveredDate
-                  ? `${language === 'bn' ? 'জন্ম তারিখ:' : 'Delivered:'} ${formatDate(
-                      deliveryData.deliveredDate,
-                      language
-                    )}`
+                  ? language === 'bn'
+                    ? 'জন্ম তারিখ'
+                    : 'Delivered on'
                   : deliveryData.edd
-                  ? `${language === 'bn' ? 'সম্ভাব্য তারিখ:' : 'Expected:'} ${formatDate(
-                      deliveryData.edd,
-                      language
-                    )}`
+                  ? language === 'bn'
+                    ? 'সম্ভাব্য তারিখ'
+                    : 'Expected date'
                   : language === 'bn'
-                  ? 'সম্ভাব্য প্রসবের তারিখ যোগ করুন'
-                  : 'Set expected delivery date'}
+                  ? 'পরিকল্পনা শুরু করুন'
+                  : 'Plan ahead'}
+              </div>
+              <h2 className="text-[20px] font-extrabold leading-tight text-[#1F1F1F] tabular-nums">
+                {deliveryData.deliveredDate
+                  ? formatDate(deliveryData.deliveredDate, language)
+                  : deliveryData.edd
+                  ? formatDate(deliveryData.edd, language)
+                  : language === 'bn'
+                  ? 'সম্ভাব্য তারিখ যোগ করুন'
+                  : 'Set expected date'}
               </h2>
-              <p className="text-xs font-medium text-[#6B5434]">
+              <p className="pt-0.5 text-xs font-medium leading-relaxed text-[#6B5434]">
                 {deliveryData.preferredFacility
                   ? deliveryData.preferredFacility
                   : language === 'bn'
@@ -195,7 +254,7 @@ export function DeliveryAlertsView({
                   : 'Save your preferred hospital and emergency contact'}
               </p>
               {deliveryData.emergencyContact && (
-                <p className="inline-flex items-center gap-1 text-xs font-semibold text-[#7A561A] tabular-nums">
+                <p className="inline-flex items-center gap-1.5 pt-0.5 text-xs font-bold text-[#7A4A10] tabular-nums">
                   <Phone className="h-3.5 w-3.5" />
                   <span>{deliveryData.emergencyContact}</span>
                 </p>
@@ -203,8 +262,12 @@ export function DeliveryAlertsView({
             </div>
 
             <div className="pt-1">
-              <Button variant="secondary" size="sm" onClick={openPlanEditor}>
-                <Edit3 className="h-4 w-4" />
+              <button
+                type="button"
+                onClick={openPlanEditor}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-4 text-xs font-bold text-[#7A4A10] shadow-[0_2px_10px_rgba(122,74,16,0.1)] transition-all hover:bg-[#FFFDF8] active:scale-95 cursor-pointer"
+              >
+                <Edit3 className="h-3.5 w-3.5" />
                 <span>
                   {deliveryData.edd
                     ? language === 'bn'
@@ -214,7 +277,7 @@ export function DeliveryAlertsView({
                     ? 'তারিখ ও হাসপাতাল যোগ করুন'
                     : 'Set up plan'}
                 </span>
-              </Button>
+              </button>
             </div>
           </div>
 
@@ -228,17 +291,17 @@ export function DeliveryAlertsView({
       </div>
 
       {/* Quick Action Tiles: Hospital & Ambulance */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2.5">
         <button
           type="button"
           onClick={onFindHospital}
-          className="flex min-h-[64px] items-center gap-2.5 rounded-2xl bg-[#EDF4FC] p-3 text-left transition-colors hover:bg-[#E1ECFA] active:scale-[0.98] cursor-pointer"
+          className="flex min-h-[68px] items-center gap-2.5 rounded-[20px] bg-[#EAF3FC] p-3 text-left transition-all hover:bg-[#DFECFA] active:scale-[0.98] cursor-pointer"
         >
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#274978] shadow-xs">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#1E4F7E] shadow-[0_2px_6px_rgba(30,79,126,0.08)]">
             <Building2 className="h-5 w-5" />
           </span>
-          <span className="min-w-0 leading-tight">
-            <span className="block text-[13px] font-bold text-[#1F1F1F]">
+          <span className="min-w-0 leading-snug">
+            <span className="block text-[12.5px] font-bold text-[#1F1F1F]">
               {language === 'bn' ? 'মাতৃসেবা হাসপাতাল' : 'Maternity Care'}
             </span>
             <span className="mt-0.5 block text-[11px] font-medium text-[#476082]">
@@ -250,13 +313,13 @@ export function DeliveryAlertsView({
         <button
           type="button"
           onClick={onFindAmbulance}
-          className="flex min-h-[64px] items-center gap-2.5 rounded-2xl bg-[#FCF0ED] p-3 text-left transition-colors hover:bg-[#F8E4DF] active:scale-[0.98] cursor-pointer"
+          className="flex min-h-[68px] items-center gap-2.5 rounded-[20px] bg-[#FCEEEA] p-3 text-left transition-all hover:bg-[#F8E3DC] active:scale-[0.98] cursor-pointer"
         >
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#A2302A] shadow-xs">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#A2302A] shadow-[0_2px_6px_rgba(162,48,42,0.08)]">
             <Ambulance className="h-5 w-5" />
           </span>
-          <span className="min-w-0 leading-tight">
-            <span className="block text-[13px] font-bold text-[#1F1F1F]">
+          <span className="min-w-0 leading-snug">
+            <span className="block text-[12.5px] font-bold text-[#1F1F1F]">
               {t('cardAmbulance', language)}
             </span>
             <span className="mt-0.5 block text-[11px] font-medium text-[#8C3C37]">
@@ -266,27 +329,40 @@ export function DeliveryAlertsView({
         </button>
       </div>
 
-      {/* Preparation Checklist with Progress Bar & Custom Item Add */}
-      <div className="rounded-2xl bg-white p-4 sm:p-5 space-y-3.5 shadow-[0_2px_10px_rgba(31,31,31,0.04)]">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-bold text-[#1F1F1F]">
-              {language === 'bn' ? 'প্রস্তুতি চেকলিস্ট' : 'Preparation Checklist'}
-            </h3>
-            <p className="text-xs text-[#52555A]">
-              {language === 'bn'
-                ? `${formatDigits(doneCount, language)}/${formatDigits(totalCount, language)}টি সম্পন্ন`
-                : `${doneCount} of ${totalCount} ready`}
-            </p>
+      {/* Tactile Interactive Preparation Checklist */}
+      <div className="rounded-[22px] bg-white p-4 sm:p-5 space-y-3.5 shadow-[0_2px_12px_rgba(31,31,31,0.045)]">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <HospitalBagArtwork />
+            <div className="min-w-0">
+              <h3 className="text-[15px] font-bold text-[#1F1F1F]">
+                {language === 'bn' ? 'প্রস্তুতি চেকলিস্ট' : 'Preparation Checklist'}
+              </h3>
+              <p className="text-xs font-medium text-[#52555A] tabular-nums">
+                {allReady
+                  ? language === 'bn'
+                    ? 'সব প্রস্তুতি সম্পন্ন হয়েছে'
+                    : 'All preparation items ready'
+                  : language === 'bn'
+                  ? `${formatDigits(doneCount, language)} / ${formatDigits(totalCount, language)}টি সম্পন্ন`
+                  : `${doneCount} of ${totalCount} ready`}
+              </p>
+            </div>
           </div>
-          <span className="rounded-full bg-[#F6EBD4] px-2.5 py-1 text-xs font-bold text-[#7A561A] tabular-nums">
+          <span
+            className={`shrink-0 text-base font-extrabold tabular-nums ${
+              allReady ? 'text-[#0E7C7B]' : 'text-[#8A5612]'
+            }`}
+          >
             {formatDigits(checklistPct, language)}%
           </span>
         </div>
 
-        <div className="h-2 w-full overflow-hidden rounded-full bg-[#F2ECE1]" aria-hidden="true">
+        <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F3ECE0]" aria-hidden="true">
           <div
-            className="h-full rounded-full bg-[#B46917] transition-all duration-300"
+            className={`h-full rounded-full transition-all duration-300 ${
+              allReady ? 'bg-[#0E7C7B]' : 'bg-[#C57B1C]'
+            }`}
             style={{ width: `${checklistPct}%` }}
           />
         </div>
@@ -295,22 +371,30 @@ export function DeliveryAlertsView({
           {deliveryData.checklist.map((item) => (
             <div
               key={item.id}
-              className={`flex min-h-[48px] items-center justify-between gap-2 rounded-xl px-3.5 py-2 transition-colors ${
-                item.done
-                  ? 'bg-[#EEF7F3]'
-                  : 'bg-[#F5F7FB]'
+              className={`flex min-h-[52px] items-center justify-between gap-2 rounded-2xl px-3.5 py-2 transition-colors ${
+                item.done ? 'bg-[#ECF7F3]' : 'bg-[#F6F8FB]'
               }`}
             >
-              <label className="flex min-h-[40px] flex-1 items-center gap-3 cursor-pointer">
+              <label className="flex min-h-[44px] flex-1 items-center gap-3 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={item.done}
                   onChange={() => onToggleChecklistItem(item.id)}
-                  className="h-5 w-5 shrink-0 accent-[#064E7B]"
+                  className="sr-only"
                 />
                 <span
+                  aria-hidden="true"
+                  className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-all ${
+                    item.done
+                      ? 'bg-[#0E7C7B] text-white scale-100'
+                      : 'bg-white text-transparent shadow-[inset_0_0_0_2px_#CBD5E1]'
+                  }`}
+                >
+                  <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                </span>
+                <span
                   className={`text-sm leading-snug ${
-                    item.done ? 'line-through text-[#52555A]' : 'font-medium text-[#1F1F1F]'
+                    item.done ? 'line-through text-[#52555A]' : 'font-semibold text-[#1F1F1F]'
                   }`}
                 >
                   {pickText(item.label, language)}
@@ -352,18 +436,24 @@ export function DeliveryAlertsView({
               onChange={(e) => setNewItemText(e.target.value)}
             />
           </div>
-          <Button type="submit" variant="secondary" disabled={!newItemText.trim()}>
+          <button
+            type="submit"
+            disabled={!newItemText.trim()}
+            className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-xl bg-[#064E7B] px-4 text-xs font-bold text-white transition-all hover:bg-[#043B5E] active:scale-95 disabled:opacity-45 cursor-pointer"
+          >
             <Plus className="h-4 w-4" />
             <span>{language === 'bn' ? 'যোগ' : 'Add'}</span>
-          </Button>
+          </button>
         </form>
       </div>
 
       {/* Record Delivery Completion */}
-      <div className="rounded-2xl bg-white p-4 sm:p-5 space-y-3 shadow-[0_2px_10px_rgba(31,31,31,0.04)]">
-        <div className="flex items-center gap-2">
-          <Calendar className="h-4 w-4 text-[#064E7B]" />
-          <h3 className="text-sm font-bold text-[#1F1F1F]">
+      <div className="rounded-[22px] bg-white p-4 sm:p-5 space-y-3 shadow-[0_2px_12px_rgba(31,31,31,0.045)]">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#EDF4FC] text-[#064E7B]">
+            <Calendar className="h-4 w-4" />
+          </span>
+          <h3 className="text-[15px] font-bold text-[#1F1F1F]">
             {language === 'bn' ? 'জন্ম সম্পন্ন হয়েছে কি?' : 'Record Delivery Completion'}
           </h3>
         </div>

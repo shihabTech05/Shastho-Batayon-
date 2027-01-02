@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  ArrowRight,
   BookOpen,
   Calendar,
   Check,
@@ -17,29 +18,111 @@ import type { ChildProfile, Language } from '../../types';
 import { FamilyAvatarSwitcher, type FamilyAvatarItem } from './FamilyAvatarSwitcher';
 import { BottomSheet, Button, EmptyState, Input, Select } from './Primitives';
 
-function ChildGrowthArtwork() {
+/**
+ * Playful flat-vector child growth scene:
+ * sunlit sky arch, wooden ruler, rising milestone bars, and cheerful star topper.
+ */
+function ChildGrowthSceneArtwork() {
   return (
     <svg
-      viewBox="0 0 96 96"
-      className="h-20 w-20 shrink-0 sm:h-24 sm:w-24"
+      viewBox="0 0 128 104"
+      className="h-[88px] w-[108px] shrink-0 sm:h-[98px] sm:w-[122px]"
       aria-hidden="true"
     >
-      <circle cx="48" cy="48" r="44" fill="#D9ECFA" />
-      <circle cx="48" cy="48" r="35" fill="#EDF7FE" />
-      {/* Ruler bar */}
-      <rect x="26" y="24" width="14" height="48" rx="4" fill="#F2B84B" />
-      <g stroke="#8A5A0A" strokeWidth="2" strokeLinecap="round">
-        <line x1="26" y1="34" x2="32" y2="34" />
-        <line x1="26" y1="44" x2="35" y2="44" />
-        <line x1="26" y1="54" x2="32" y2="54" />
-        <line x1="26" y1="64" x2="35" y2="64" />
+      <defs>
+        <clipPath id="child-growth-clip">
+          <rect x="6" y="6" width="116" height="92" rx="24" />
+        </clipPath>
+      </defs>
+      {/* Rounded sky backdrop */}
+      <rect x="6" y="6" width="116" height="92" rx="24" fill="#D7EBF9" />
+      {/* Soft clouds */}
+      <path
+        d="M22 30 C22 26.5, 25.5 24, 29 24.8 C31 21.5, 37 21.8, 39.2 25.2 C42.5 25.5, 45 27.8, 45 30 Z"
+        fill="#FFFFFF"
+        opacity="0.9"
+      />
+      {/* Gentle horizon base */}
+      <g clipPath="url(#child-growth-clip)">
+        <path
+          d="M6 78 Q64 66, 122 78 L122 100 L6 100 Z"
+          fill="#BEE0F5"
+        />
       </g>
-      {/* Rising growth bars */}
-      <rect x="46" y="54" width="8" height="18" rx="3" fill="#63A4D8" />
-      <rect x="57" y="44" width="8" height="28" rx="3" fill="#2A7FB8" />
-      <rect x="68" y="34" width="8" height="38" rx="3" fill="#064E7B" />
-      {/* Star */}
-      <circle cx="72" cy="24" r="4" fill="#0E7C7B" />
+      {/* Warm honey measuring ruler */}
+      <rect x="24" y="24" width="16" height="58" rx="5" fill="#F2B84B" />
+      <g stroke="#9C650D" strokeWidth="2.2" strokeLinecap="round">
+        <line x1="24" y1="35" x2="32" y2="35" />
+        <line x1="24" y1="46" x2="35" y2="46" />
+        <line x1="24" y1="57" x2="32" y2="57" />
+        <line x1="24" y1="68" x2="35" y2="68" />
+      </g>
+      {/* Playful rising growth bars */}
+      <rect x="49" y="59" width="14" height="23" rx="5" fill="#70B4E0" />
+      <rect x="68" y="47" width="14" height="35" rx="5" fill="#2A7FB8" />
+      <rect x="87" y="34" width="14" height="48" rx="5" fill="#064E7B" />
+      {/* Tiny milestone dots */}
+      <circle cx="56" cy="52" r="3" fill="#FFFFFF" />
+      <circle cx="75" cy="40" r="3" fill="#FFFFFF" />
+      {/* Cheerful teal star topper above tallest bar */}
+      <path
+        d="M94 15 L96.4 20.2 L102 20.9 L97.8 24.7 L98.9 30.2 L94 27.4 L89.1 30.2 L90.2 24.7 L86 20.9 L91.6 20.2 Z"
+        fill="#0E7C7B"
+      />
+      {/* Playful floating accent dot */}
+      <circle cx="109" cy="42" r="3" fill="#F2B84B" />
+    </svg>
+  );
+}
+
+/**
+ * Compact flat illustration badge for each child care guide topic.
+ */
+function CareGuideArtwork({ tabId }: { tabId: 'nutrition' | 'hygiene' | 'checkup' }) {
+  if (tabId === 'nutrition') {
+    return (
+      <svg viewBox="0 0 48 48" className="h-12 w-12 shrink-0" aria-hidden="true">
+        <rect width="48" height="48" rx="16" fill="#E4F4EC" />
+        <path d="M12 27 C12 34, 17.5 38, 24 38 C30.5 38, 36 34, 36 27 Z" fill="#0E7C7B" />
+        <circle cx="20" cy="23" r="5" fill="#F2B84B" />
+        <circle cx="28.5" cy="22.5" r="5.5" fill="#279B6E" />
+        <path d="M29 17 C29 13.5, 32 12, 34.5 12.5 C34 15.5, 31.8 17, 29 17 Z" fill="#064E7B" />
+      </svg>
+    );
+  }
+  if (tabId === 'hygiene') {
+    return (
+      <svg viewBox="0 0 48 48" className="h-12 w-12 shrink-0" aria-hidden="true">
+        <rect width="48" height="48" rx="16" fill="#E6F2FC" />
+        <path
+          d="M24 11 C24 11, 33 21.5, 33 27.5 C33 32.8, 29 37, 24 37 C19 37, 15 32.8, 15 27.5 C15 21.5, 24 11, 24 11 Z"
+          fill="#1B75B0"
+        />
+        <circle cx="35" cy="17" r="3.5" fill="#7AC0EE" />
+        <circle cx="13" cy="19" r="2.5" fill="#9ED1F4" />
+        <path
+          d="M20.5 27 C20.5 24, 22 21, 24 18.5"
+          fill="none"
+          stroke="#D4ECFC"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 48 48" className="h-12 w-12 shrink-0" aria-hidden="true">
+      <rect width="48" height="48" rx="16" fill="#FBF1DD" />
+      <rect x="12" y="14" width="24" height="22" rx="6" fill="#FFFFFF" />
+      <rect x="12" y="14" width="24" height="7" rx="3.5" fill="#064E7B" />
+      <path
+        d="M19 28 L22.5 31.5 L29.5 24.5"
+        fill="none"
+        stroke="#0E7C7B"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -167,6 +250,7 @@ export function ChildHealthTrackerView({
   const [apptDate, setApptDate] = useState('');
 
   const [guideTab, setGuideTab] = useState<(typeof CARE_GUIDES)[number]['id']>('nutrition');
+  const [trendMetric, setTrendMetric] = useState<'weight' | 'height'>('weight');
 
   const avatarItems: FamilyAvatarItem[] = profiles.map((p) => ({
     id: p.id,
@@ -190,6 +274,15 @@ export function ChildHealthTrackerView({
   const heightSeries = sortedMeasurements.filter(
     (m) => typeof m.heightCm === 'number' && Number.isFinite(m.heightCm) && isValidRealDateIso(m.date)
   );
+
+  const hasWeightTrend = weightSeries.length >= 2;
+  const hasHeightTrend = heightSeries.length >= 2;
+  const effectiveTrendMetric: 'weight' | 'height' =
+    trendMetric === 'height' && hasHeightTrend
+      ? 'height'
+      : hasWeightTrend
+      ? 'weight'
+      : 'height';
 
   const activeGuide = CARE_GUIDES.find((g) => g.id === guideTab) || CARE_GUIDES[0];
 
@@ -230,48 +323,54 @@ export function ChildHealthTrackerView({
         />
       ) : (
         <>
-          {/* Pastel Child Hero Card */}
-          <div className="rounded-[24px] bg-gradient-to-br from-[#F2F8FE] via-[#F8FBFF] to-[#E6F1FC] p-4 sm:p-5 space-y-3.5">
-            <div className="flex items-center justify-between gap-4">
+          {/* Flat-Illustration Child Growth Hero */}
+          <div className="rounded-[24px] bg-[#EBF5FD] p-4 sm:p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1 space-y-1">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold text-[#1E4E79]">
+                {/* Clean unboxed age kicker */}
+                <div className="text-xs font-extrabold text-[#1A5A8A]">
                   <span>{formatRelationship(selectedChild.relationship, language)}</span>
                   {formatChildAge(selectedChild.dob, language) && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span>{formatChildAge(selectedChild.dob, language)}</span>
-                    </>
+                    <span> · {formatChildAge(selectedChild.dob, language)}</span>
                   )}
                 </div>
-                <h2 className="truncate text-lg font-bold text-[#1F1F1F] sm:text-xl">
+                <h2 className="truncate text-[20px] font-extrabold leading-tight text-[#1F1F1F]">
                   {selectedChild.name}
                 </h2>
-                <p className="text-xs font-medium text-[#52555A] tabular-nums">
+                <p className="text-xs font-medium text-[#4D5D6E] tabular-nums">
                   {language === 'bn' ? 'জন্মতারিখ:' : 'DOB:'} {formatDate(selectedChild.dob, language)}
                 </p>
               </div>
-              <ChildGrowthArtwork />
+              <ChildGrowthSceneArtwork />
             </div>
 
             {/* Latest Weight & Height Stat Tiles */}
             <div className="grid grid-cols-2 gap-2.5">
-              <div className="rounded-2xl bg-white/95 p-3 shadow-[0_2px_8px_rgba(31,31,31,0.03)]">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#52555A]">
-                  <Scale className="h-3.5 w-3.5 text-[#064E7B]" />
-                  <span>{language === 'bn' ? 'সর্বশেষ ওজন' : 'Latest weight'}</span>
+              <div className="rounded-2xl bg-white p-3.5 shadow-[0_2px_10px_rgba(6,78,123,0.05)]">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#EBF4FC] text-[#064E7B]">
+                    <Scale className="h-4 w-4" />
+                  </span>
+                  <span className="text-[11.5px] font-bold text-[#52555A]">
+                    {language === 'bn' ? 'সর্বশেষ ওজন' : 'Latest weight'}
+                  </span>
                 </div>
-                <div className="mt-1 text-lg font-extrabold text-[#1F1F1F] tabular-nums">
+                <div className="mt-2 text-xl font-extrabold text-[#1F1F1F] tabular-nums">
                   {latestMeasurement?.weightKg !== undefined
                     ? `${formatDigits(latestMeasurement.weightKg, language)} kg`
                     : '—'}
                 </div>
               </div>
-              <div className="rounded-2xl bg-white/95 p-3 shadow-[0_2px_8px_rgba(31,31,31,0.03)]">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#52555A]">
-                  <Ruler className="h-3.5 w-3.5 text-[#0E7C7B]" />
-                  <span>{language === 'bn' ? 'সর্বশেষ উচ্চতা' : 'Latest height'}</span>
+              <div className="rounded-2xl bg-white p-3.5 shadow-[0_2px_10px_rgba(6,78,123,0.05)]">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#E7F5F2] text-[#0E7C7B]">
+                    <Ruler className="h-4 w-4" />
+                  </span>
+                  <span className="text-[11.5px] font-bold text-[#52555A]">
+                    {language === 'bn' ? 'সর্বশেষ উচ্চতা' : 'Latest height'}
+                  </span>
                 </div>
-                <div className="mt-1 text-lg font-extrabold text-[#1F1F1F] tabular-nums">
+                <div className="mt-2 text-xl font-extrabold text-[#1F1F1F] tabular-nums">
                   {latestMeasurement?.heightCm !== undefined
                     ? `${formatDigits(latestMeasurement.heightCm, language)} cm`
                     : '—'}
@@ -279,39 +378,48 @@ export function ChildHealthTrackerView({
               </div>
             </div>
 
-            {/* Quick Links: Vaccinations & Reports */}
+            {/* Borderless Quick Links: Vaccinations & Reports */}
             <div className="grid grid-cols-2 gap-2.5">
-              <Button
-                variant="secondary"
-                size="sm"
-                fullWidth
+              <button
+                type="button"
                 onClick={() => onOpenVaccinations(selectedChild.linkedDependentId)}
+                className="flex min-h-[46px] items-center justify-between gap-2 rounded-xl bg-[#DFF2EE] px-3.5 text-xs font-bold text-[#095956] transition-all hover:bg-[#D2ECE7] active:scale-[0.98] cursor-pointer"
               >
-                <Syringe className="h-4 w-4 text-[#0E7C7B]" />
-                <span>{language === 'bn' ? 'টিকার তালিকা' : 'Vaccinations'}</span>
-              </Button>
-              <Button variant="secondary" size="sm" fullWidth onClick={onOpenReports}>
-                <FileText className="h-4 w-4 text-[#064E7B]" />
-                <span>{language === 'bn' ? 'মেডিকেল রিপোর্ট' : 'Medical reports'}</span>
-              </Button>
+                <span className="inline-flex items-center gap-2 truncate">
+                  <Syringe className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{language === 'bn' ? 'টিকার তালিকা' : 'Vaccinations'}</span>
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+              </button>
+              <button
+                type="button"
+                onClick={onOpenReports}
+                className="flex min-h-[46px] items-center justify-between gap-2 rounded-xl bg-white px-3.5 text-xs font-bold text-[#064E7B] shadow-[0_2px_10px_rgba(6,78,123,0.07)] transition-all hover:bg-[#F7FBFF] active:scale-[0.98] cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2 truncate">
+                  <FileText className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{language === 'bn' ? 'মেডিকেল রিপোর্ট' : 'Reports'}</span>
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+              </button>
             </div>
           </div>
 
-          {/* Growth History & Comparable Trend Bars */}
-          <div className="rounded-2xl bg-white p-4 sm:p-5 space-y-3.5 shadow-[0_2px_10px_rgba(31,31,31,0.04)]">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-bold text-[#1F1F1F]">
+          {/* Growth History & Interactive Comparable Trend Card */}
+          <div className="rounded-[22px] bg-white p-4 sm:p-5 space-y-4 shadow-[0_2px_12px_rgba(31,31,31,0.045)]">
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="min-w-0">
+                <h3 className="text-[15px] font-bold text-[#1F1F1F]">
                   {language === 'bn' ? 'ওজন ও উচ্চতার রেকর্ড' : 'Weight & Height History'}
                 </h3>
-                <p className="text-xs text-[#52555A]">
+                <p className="text-[11.5px] text-[#52555A]">
                   {language === 'bn'
                     ? 'একই একক ও তারিখে তুলনা দেখানো হয়'
-                    : 'Comparable trends shown only for matching units and dates'}
+                    : 'Comparable trends for matching units & dates'}
                 </p>
               </div>
-              <Button
-                size="sm"
+              <button
+                type="button"
                 onClick={() => {
                   setMeasureDate(localTodayIso());
                   setMeasureWeight('');
@@ -319,94 +427,147 @@ export function ChildHealthTrackerView({
                   setMeasureError('');
                   setMeasureSheetOpen(true);
                 }}
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-[#064E7B] px-3.5 text-xs font-bold text-white shadow-[0_4px_12px_rgba(6,78,123,0.2)] transition-all hover:bg-[#043B5E] active:scale-95 cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
-                <span>{language === 'bn' ? 'ওজন/উচ্চতা যোগ' : 'Add measurement'}</span>
-              </Button>
+                <span>{language === 'bn' ? 'যোগ করুন' : 'Log'}</span>
+              </button>
             </div>
 
-            {/* Visual Comparable Trend Strip (only when >= 2 comparable points) */}
-            {(weightSeries.length >= 2 || heightSeries.length >= 2) && (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {weightSeries.length >= 2 && (() => {
-                  const maxW = Math.max(...weightSeries.map((m) => m.weightKg || 0), 1);
-                  return (
-                    <div className="rounded-xl bg-[#F2F7FD] p-3 space-y-2">
-                      <div className="text-xs font-bold text-[#064E7B]">
-                        {language === 'bn' ? 'ওজনের তুলনা (kg)' : 'Weight trend (kg)'}
-                      </div>
-                      <div className="space-y-1.5">
-                        {weightSeries.slice(-4).map((m) => (
-                          <div key={m.id} className="space-y-0.5">
-                            <div className="flex justify-between text-[11px] font-medium text-[#52555A] tabular-nums">
-                              <span>{formatDate(m.date, language)}</span>
-                              <span className="font-bold text-[#1F1F1F]">
-                                {formatDigits(m.weightKg!, language)} kg
-                              </span>
-                            </div>
-                            <div className="h-2 w-full rounded-full bg-[#DCE8F5]">
-                              <div
-                                className="h-full rounded-full bg-[#064E7B]"
-                                style={{ width: `${Math.max(12, Math.round((m.weightKg! / maxW) * 100))}%` }}
-                              />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })()}
+            {/* Interactive Comparable Trend Switcher (only when >= 2 comparable points) */}
+            {(hasWeightTrend || hasHeightTrend) && (() => {
+              const isWeight = effectiveTrendMetric === 'weight';
+              const series = isWeight ? weightSeries.slice(-4) : heightSeries.slice(-4);
+              const values = series.map((m) => (isWeight ? m.weightKg! : m.heightCm!));
+              const maxVal = Math.max(...values, 1);
+              const unit = isWeight ? 'kg' : 'cm';
+              const delta =
+                values.length >= 2
+                  ? Math.round((values[values.length - 1] - values[0]) * 10) / 10
+                  : 0;
+              const deltaLabel =
+                delta > 0
+                  ? `+${formatDigits(delta, language)} ${unit}`
+                  : delta < 0
+                  ? `${formatDigits(delta, language)} ${unit}`
+                  : `0 ${unit}`;
 
-                {heightSeries.length >= 2 && (() => {
-                  const maxH = Math.max(...heightSeries.map((m) => m.heightCm || 0), 1);
-                  return (
-                    <div className="rounded-xl bg-[#EEF8F6] p-3 space-y-2">
-                      <div className="text-xs font-bold text-[#065E5A]">
-                        {language === 'bn' ? 'উচ্চতার তুলনা (cm)' : 'Height trend (cm)'}
+              return (
+                <div
+                  className={`rounded-2xl p-3.5 space-y-3 ${
+                    isWeight ? 'bg-[#F1F7FD]' : 'bg-[#EDF8F5]'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    {hasWeightTrend && hasHeightTrend ? (
+                      <div className="inline-flex rounded-xl bg-white/80 p-1">
+                        <button
+                          type="button"
+                          onClick={() => setTrendMetric('weight')}
+                          className={`min-h-[34px] rounded-lg px-3 text-xs font-bold transition-all cursor-pointer ${
+                            isWeight
+                              ? 'bg-[#064E7B] text-white shadow-xs'
+                              : 'text-[#475569] hover:text-[#1F1F1F]'
+                          }`}
+                        >
+                          {language === 'bn' ? 'ওজন (kg)' : 'Weight (kg)'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTrendMetric('height')}
+                          className={`min-h-[34px] rounded-lg px-3 text-xs font-bold transition-all cursor-pointer ${
+                            !isWeight
+                              ? 'bg-[#0E7C7B] text-white shadow-xs'
+                              : 'text-[#475569] hover:text-[#1F1F1F]'
+                          }`}
+                        >
+                          {language === 'bn' ? 'উচ্চতা (cm)' : 'Height (cm)'}
+                        </button>
                       </div>
-                      <div className="space-y-1.5">
-                        {heightSeries.slice(-4).map((m) => (
-                          <div key={m.id} className="space-y-0.5">
-                            <div className="flex justify-between text-[11px] font-medium text-[#52555A] tabular-nums">
-                              <span>{formatDate(m.date, language)}</span>
-                              <span className="font-bold text-[#1F1F1F]">
-                                {formatDigits(m.heightCm!, language)} cm
-                              </span>
-                            </div>
-                            <div className="h-2 w-full rounded-full bg-[#D2EAE5]">
-                              <div
-                                className="h-full rounded-full bg-[#0E7C7B]"
-                                style={{ width: `${Math.max(12, Math.round((m.heightCm! / maxH) * 100))}%` }}
-                              />
-                            </div>
+                    ) : (
+                      <span
+                        className={`text-xs font-extrabold ${
+                          isWeight ? 'text-[#064E7B]' : 'text-[#065E5A]'
+                        }`}
+                      >
+                        {isWeight
+                          ? language === 'bn'
+                            ? 'ওজনের তুলনা (kg)'
+                            : 'Weight trend (kg)'
+                          : language === 'bn'
+                          ? 'উচ্চতার তুলনা (cm)'
+                          : 'Height trend (cm)'}
+                      </span>
+                    )}
+                    <span
+                      className={`text-xs font-extrabold tabular-nums ${
+                        isWeight ? 'text-[#064E7B]' : 'text-[#0B5D5C]'
+                      }`}
+                    >
+                      {deltaLabel}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {series.map((m, idx) => {
+                      const val = isWeight ? m.weightKg! : m.heightCm!;
+                      const isLatest = idx === series.length - 1;
+                      const pct = Math.max(16, Math.round((val / maxVal) * 100));
+                      return (
+                        <div key={m.id} className="space-y-1">
+                          <div className="flex items-baseline justify-between text-xs tabular-nums">
+                            <span className={isLatest ? 'font-bold text-[#1F1F1F]' : 'font-medium text-[#52555A]'}>
+                              {formatDate(m.date, language)}
+                            </span>
+                            <span className="font-extrabold text-[#1F1F1F]">
+                              {formatDigits(val, language)} {unit}
+                            </span>
                           </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-            )}
+                          <div
+                            className={`h-2.5 w-full overflow-hidden rounded-full ${
+                              isWeight ? 'bg-[#DCEAF7]' : 'bg-[#D2ECE6]'
+                            }`}
+                          >
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${
+                                isWeight
+                                  ? isLatest
+                                    ? 'bg-[#064E7B]'
+                                    : 'bg-[#4E8EBC]'
+                                  : isLatest
+                                  ? 'bg-[#0E7C7B]'
+                                  : 'bg-[#4AA89E]'
+                              }`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
 
             {sortedMeasurements.length === 0 ? (
-              <p className="rounded-xl bg-[#F8FAFC] p-3 text-xs text-[#52555A]">
+              <p className="rounded-2xl bg-[#F6F8FB] p-3.5 text-xs text-[#52555A]">
                 {language === 'bn'
                   ? 'এখনও কোনো ওজন বা উচ্চতা যোগ করা হয়নি।'
                   : 'No weight or height entries recorded yet.'}
               </p>
             ) : (
-              <div className="divide-y divide-[#ECEEF2]">
+              <div className="space-y-2">
                 {[...sortedMeasurements].reverse().map((m) => (
                   <div
                     key={m.id}
-                    className="flex items-center justify-between gap-2 py-2.5 text-sm"
+                    className="flex items-center justify-between gap-2 rounded-2xl bg-[#F7F9FC] px-3.5 py-2.5 text-sm"
                   >
                     <div className="min-w-0">
                       <div className="font-bold tabular-nums text-[#1F1F1F]">
                         {m.weightKg !== undefined ? `${formatDigits(m.weightKg, language)} kg` : '—'} ·{' '}
                         {m.heightCm !== undefined ? `${formatDigits(m.heightCm, language)} cm` : '—'}
                       </div>
-                      <div className="text-[11px] text-[#52555A] tabular-nums">
+                      <div className="text-[11.5px] text-[#52555A] tabular-nums">
                         {formatDate(m.date, language)} ·{' '}
                         {m.source === 'report'
                           ? language === 'bn'
@@ -421,7 +582,7 @@ export function ChildHealthTrackerView({
                       type="button"
                       aria-label={language === 'bn' ? 'মাপ মুছুন' : 'Delete measurement'}
                       onClick={() => onDeleteMeasurement(selectedChild.id, m.id)}
-                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E8C2B9] text-[#9B2C27] hover:bg-[#F8EAE6] cursor-pointer"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F0] text-[#9B2C27] transition-colors hover:bg-[#F9E2DE] active:scale-95 cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -438,30 +599,32 @@ export function ChildHealthTrackerView({
           </div>
 
           {/* Child Appointments */}
-          <div className="rounded-2xl bg-white p-4 sm:p-5 space-y-3 shadow-[0_2px_10px_rgba(31,31,31,0.04)]">
+          <div className="rounded-[22px] bg-white p-4 sm:p-5 space-y-3 shadow-[0_2px_12px_rgba(31,31,31,0.045)]">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-[#064E7B]" />
-                <h3 className="text-sm font-bold text-[#1F1F1F]">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#EDF4FC] text-[#064E7B]">
+                  <Calendar className="h-4 w-4" />
+                </span>
+                <h3 className="text-[15px] font-bold text-[#1F1F1F]">
                   {language === 'bn' ? 'পরিকল্পিত চেকআপ' : 'Planned Checkups'}
                 </h3>
               </div>
-              <Button
-                variant="secondary"
-                size="sm"
+              <button
+                type="button"
                 onClick={() => {
                   setApptTitle('');
                   setApptDate('');
                   setApptSheetOpen(true);
                 }}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#EDF4FC] px-3.5 text-xs font-bold text-[#064E7B] transition-colors hover:bg-[#DFECF9] active:scale-95 cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
                 <span>{language === 'bn' ? 'চেকআপ যোগ' : 'Add visit'}</span>
-              </Button>
+              </button>
             </div>
 
             {selectedChild.appointments.length === 0 ? (
-              <p className="rounded-xl bg-[#F8FAFC] p-3 text-xs text-[#52555A]">
+              <p className="rounded-2xl bg-[#F6F8FB] p-3.5 text-xs text-[#52555A]">
                 {language === 'bn'
                   ? 'কোনো আসন্ন চেকআপ যোগ করা হয়নি।'
                   : 'No upcoming checkups scheduled.'}
@@ -471,21 +634,23 @@ export function ChildHealthTrackerView({
                 {selectedChild.appointments.map((ap) => (
                   <div
                     key={ap.id}
-                    className="flex min-h-[48px] items-center justify-between gap-2 rounded-xl border border-[#E2E6EC] px-3 py-2"
+                    className={`flex min-h-[52px] items-center justify-between gap-2 rounded-2xl px-3.5 py-2 transition-colors ${
+                      ap.done ? 'bg-[#EEF8F5]' : 'bg-[#F6F8FB]'
+                    }`}
                   >
                     <button
                       type="button"
                       onClick={() => onToggleAppointment(selectedChild.id, ap.id)}
-                      className="flex min-h-[40px] flex-1 items-center gap-2.5 text-left cursor-pointer"
+                      className="flex min-h-[44px] flex-1 items-center gap-3 text-left cursor-pointer"
                     >
                       <span
-                        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
+                        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
                           ap.done
-                            ? 'border-[#0E7C7B] bg-[#0E7C7B] text-white'
-                            : 'border-[#CBD5E1] bg-white text-transparent'
+                            ? 'bg-[#0E7C7B] text-white'
+                            : 'bg-white text-transparent shadow-[inset_0_0_0_2px_#CBD5E1]'
                         }`}
                       >
-                        <Check className="h-3.5 w-3.5" />
+                        <Check className="h-3.5 w-3.5" strokeWidth={3} />
                       </span>
                       <span className="min-w-0">
                         <span
@@ -495,7 +660,7 @@ export function ChildHealthTrackerView({
                         >
                           {ap.title}
                         </span>
-                        <span className="block text-[11px] text-[#52555A] tabular-nums">
+                        <span className="block text-[11.5px] text-[#52555A] tabular-nums">
                           {formatDate(ap.date, language)}
                         </span>
                       </span>
@@ -504,7 +669,7 @@ export function ChildHealthTrackerView({
                       type="button"
                       aria-label={language === 'bn' ? 'চেকআপ মুছুন' : 'Delete checkup'}
                       onClick={() => onDeleteAppointment(selectedChild.id, ap.id)}
-                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#9B2C27] hover:bg-[#F8EAE6] cursor-pointer"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#9B2C27] hover:bg-[#F9E2DE] cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -514,15 +679,18 @@ export function ChildHealthTrackerView({
             )}
           </div>
 
-          {/* Age-Appropriate Care Guide */}
-          <div className="rounded-2xl bg-white p-4 sm:p-5 space-y-3 shadow-[0_2px_10px_rgba(31,31,31,0.04)]">
+          {/* Age-Appropriate Care Guide with Flat Mini-Illustration */}
+          <div className="rounded-[22px] bg-white p-4 sm:p-5 space-y-3.5 shadow-[0_2px_12px_rgba(31,31,31,0.045)]">
             <div className="flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-[#0E7C7B]" />
-              <h3 className="text-sm font-bold text-[#1F1F1F]">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#E7F5F2] text-[#0E7C7B]">
+                <BookOpen className="h-4 w-4" />
+              </span>
+              <h3 className="text-[15px] font-bold text-[#1F1F1F]">
                 {language === 'bn' ? 'শিশু যত্নের সাধারণ নির্দেশিকা' : 'General Child Care Guide'}
               </h3>
             </div>
-            <div className="grid grid-cols-3 gap-2">
+
+            <div className="grid grid-cols-3 gap-1 rounded-2xl bg-[#F2F5F9] p-1">
               {CARE_GUIDES.map((g) => {
                 const active = guideTab === g.id;
                 return (
@@ -531,10 +699,10 @@ export function ChildHealthTrackerView({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setGuideTab(g.id)}
-                    className={`min-h-[44px] rounded-xl border px-2 text-xs font-bold transition-all cursor-pointer ${
+                    className={`min-h-[42px] rounded-xl px-2 text-xs font-bold transition-all cursor-pointer ${
                       active
-                        ? 'border-[#064E7B] bg-[#064E7B] text-white'
-                        : 'border-[#DCE2E8] bg-[#F8FAFC] text-[#42464D] hover:bg-white'
+                        ? 'bg-white text-[#064E7B] shadow-[0_2px_6px_rgba(31,31,31,0.07)]'
+                        : 'text-[#52555A] hover:text-[#1F1F1F]'
                     }`}
                   >
                     {language === 'bn' ? g.tabBn : g.tabEn}
@@ -542,13 +710,17 @@ export function ChildHealthTrackerView({
                 );
               })}
             </div>
-            <div className="rounded-xl bg-[#F5F9FC] p-3.5 space-y-1">
-              <div className="text-sm font-bold text-[#1F1F1F]">
-                {language === 'bn' ? activeGuide.titleBn : activeGuide.titleEn}
+
+            <div className="flex items-start gap-3.5 rounded-2xl bg-[#F4F9FD] p-3.5">
+              <CareGuideArtwork tabId={activeGuide.id} />
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="text-sm font-bold text-[#1F1F1F]">
+                  {language === 'bn' ? activeGuide.titleBn : activeGuide.titleEn}
+                </div>
+                <p className="text-xs leading-relaxed text-[#52555A]">
+                  {language === 'bn' ? activeGuide.bodyBn : activeGuide.bodyEn}
+                </p>
               </div>
-              <p className="text-xs leading-relaxed text-[#52555A]">
-                {language === 'bn' ? activeGuide.bodyBn : activeGuide.bodyEn}
-              </p>
             </div>
           </div>
         </>
@@ -784,7 +956,7 @@ export function ChildHealthTrackerView({
               { value: 'male', label: language === 'bn' ? 'ছেলে' : 'Male' },
             ]}
           />
-          <label className="flex min-h-[44px] items-start gap-2.5 rounded-xl border border-[#DCE5F0] bg-[#F5F9FC] p-3 text-xs text-[#334155] cursor-pointer">
+          <label className="flex min-h-[44px] items-start gap-2.5 rounded-xl bg-[#F5F9FC] p-3 text-xs text-[#334155] cursor-pointer">
             <input
               type="checkbox"
               checked={childForm.authorized}

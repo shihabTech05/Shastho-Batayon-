@@ -236,7 +236,7 @@ export function FamilyAvatarSwitcher({
                 )}
               </div>
               <span
-                className={`max-w-[66px] truncate text-[11px] leading-tight ${
+                className={`max-w-[66px] truncate py-0.5 text-[11px] leading-normal ${
                   active ? `font-bold ${accentTextClass}` : 'font-medium text-[#52555A]'
                 }`}
               >
@@ -256,7 +256,7 @@ export function FamilyAvatarSwitcher({
             <div className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-[#B7C9DA] bg-white text-[#064E7B] transition-colors group-hover:border-[#064E7B] group-hover:bg-[#E7F1F8]">
               <UserPlus className="h-5 w-5" />
             </div>
-            <span className="max-w-[66px] truncate text-[11px] font-semibold text-[#52555A]">
+            <span className="max-w-[66px] truncate py-0.5 text-[11px] font-semibold leading-normal text-[#52555A]">
               {addLabel}
             </span>
           </button>

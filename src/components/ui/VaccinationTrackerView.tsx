@@ -29,7 +29,7 @@ import {
 import { isValidRealDateIso, localTodayIso } from '../../lib/dates';
 import { formatDate, formatDigits, formatRelationship, pickText, t } from '../../lib/i18n';
 import type { FamilyDependent, Language, UserProfile, VaccinationEntry } from '../../types';
-import { BottomSheet, Button, Card, Input, Modal } from './Primitives';
+import { BottomSheet, Button, Input, Modal } from './Primitives';
 import {
   FamilyAvatarSwitcher,
   relationshipToAvatarVariant,
@@ -105,30 +105,56 @@ const ACCENT_STYLES: Record<
 
 function VaccineShieldArtwork({ allDone }: { allDone: boolean }) {
   return (
-    <div className="relative flex h-24 w-24 shrink-0 items-center justify-center sm:h-28 sm:w-28">
-      <svg viewBox="0 0 112 112" className="h-full w-full" aria-hidden="true">
-        {/* Flat layered concentric protection halo */}
-        <circle cx="56" cy="56" r="48" fill="rgba(255,255,255,0.12)" />
-        <circle cx="56" cy="56" r="38" fill="rgba(255,255,255,0.16)" />
+    <div className="relative flex h-[90px] w-[108px] shrink-0 items-center justify-center sm:h-[100px] sm:w-[120px]">
+      <svg viewBox="0 0 124 104" className="h-full w-full" aria-hidden="true">
+        <defs>
+          <clipPath id="vac-shield-clip">
+            <rect x="6" y="6" width="112" height="92" rx="24" />
+          </clipPath>
+        </defs>
+        {/* Flat rounded backdrop tile */}
+        <rect
+          x="6"
+          y="6"
+          width="112"
+          height="92"
+          rx="24"
+          fill={allDone ? '#D6F3E8' : '#D5E9F8'}
+        />
+        {/* Soft horizon wave */}
+        <g clipPath="url(#vac-shield-clip)">
+          <path
+            d="M6 76 Q62 60, 118 76 L118 100 L6 100 Z"
+            fill={allDone ? '#B7E8D6' : '#BDE0F5'}
+          />
+        </g>
+        {/* Protective botanical leaves peeking behind shield */}
+        <path
+          d="M36 74 C21 68, 19 54, 25 44 C36 48, 41 58, 36 74 Z"
+          fill="#0E7C7B"
+          opacity="0.85"
+        />
+        <path
+          d="M88 74 C103 68, 105 54, 99 44 C88 48, 83 58, 88 74 Z"
+          fill="#279B8C"
+          opacity="0.85"
+        />
         {/* Crisp flat protective shield */}
         <path
-          d="M56 18 L86 29 V54 C86 73 73 87 56 94 C39 87 26 73 26 54 V29 Z"
-          fill={allDone ? '#D1FAE5' : '#E0F5F4'}
-          stroke="#FFFFFF"
-          strokeWidth="2.5"
-          strokeLinejoin="round"
+          d="M62 16 L90 26.5 V52 C90 70 77.5 83.5 62 90 C46.5 83.5 34 70 34 52 V26.5 Z"
+          fill="#FFFFFF"
         />
-        {/* Inner shield facet */}
+        {/* Right facet tint */}
         <path
-          d="M56 24 L80 33 V53.5 C80 69 70 80.5 56 87 V24 Z"
-          fill={allDone ? '#A7F3D0' : '#BFEAE7'}
+          d="M62 21.5 L84.5 30 V51.5 C84.5 66.5 74.5 77.5 62 83.5 V21.5 Z"
+          fill={allDone ? '#E2F8F0' : '#EBF5FC'}
         />
-        {/* Center emblem: checkmark when complete, medical shield cross otherwise */}
+        {/* Center emblem */}
         {allDone ? (
           <g>
-            <circle cx="56" cy="55" r="15" fill="#059669" />
+            <circle cx="62" cy="52" r="15" fill="#0E7C7B" />
             <path
-              d="M49 55.5 L54 60.5 L64 49.5"
+              d="M55 52.5 L60 57.5 L70 46.5"
               fill="none"
               stroke="#FFFFFF"
               strokeWidth="3.6"
@@ -138,15 +164,14 @@ function VaccineShieldArtwork({ allDone }: { allDone: boolean }) {
           </g>
         ) : (
           <g>
-            <circle cx="56" cy="55" r="15" fill="#064E7B" />
-            <rect x="53" y="46.5" width="6" height="17" rx="3" fill="#FFFFFF" />
-            <rect x="47.5" y="52" width="17" height="6" rx="3" fill="#FFFFFF" />
+            <circle cx="62" cy="52" r="15" fill="#064E7B" />
+            <rect x="59" y="43.5" width="6" height="17" rx="3" fill="#FFFFFF" />
+            <rect x="53.5" y="49" width="17" height="6" rx="3" fill="#FFFFFF" />
           </g>
         )}
         {/* Minimal flat vector accent stars */}
-        <circle cx="21" cy="28" r="3.2" fill="#FDE68A" />
-        <circle cx="92" cy="78" r="2.8" fill="#A7F3D0" />
-        <circle cx="89" cy="24" r="2.2" fill="#FFFFFF" opacity="0.8" />
+        <circle cx="22" cy="24" r="3.4" fill="#F2B84B" />
+        <circle cx="102" cy="24" r="2.8" fill="#0E7C7B" opacity="0.6" />
       </svg>
     </div>
   );
@@ -422,17 +447,17 @@ export function VaccinationTrackerView({
       : 'Add vaccines in one tap using quick EPI presets.';
   })();
 
-  const statusPill = (() => {
+  const statusKicker = (() => {
     if (stats.status === 'all_done') {
-      return { cls: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]', label: language === 'bn' ? 'সব সম্পন্ন' : 'All set' };
+      return { cls: 'text-[#0B665D]', label: language === 'bn' ? 'সব সম্পন্ন' : 'All set' };
     }
     if (stats.status === 'missed') {
-      return { cls: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]', label: language === 'bn' ? 'মনোযোগ দিন' : 'Needs attention' };
+      return { cls: 'text-[#B42318]', label: language === 'bn' ? 'মনোযোগ দিন' : 'Needs attention' };
     }
     if (stats.status === 'upcoming') {
-      return { cls: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]', label: language === 'bn' ? 'সঠিক পথে' : 'On track' };
+      return { cls: 'text-[#8A5612]', label: language === 'bn' ? 'সঠিক পথে' : 'On track' };
     }
-    return { cls: 'bg-white/90 text-[#064E7B] border-white', label: language === 'bn' ? 'নতুন তালিকা' : 'Ready to start' };
+    return { cls: 'text-[#064E7B]', label: language === 'bn' ? 'নতুন তালিকা' : 'Ready to start' };
   })();
 
   const nextGuide = stats.nextDue ? getVaccineGuideInfo(stats.nextDue) : null;
@@ -473,38 +498,30 @@ export function VaccinationTrackerView({
         selectLabel={language === 'bn' ? 'কার টিকার তালিকা দেখছেন' : 'Selected person for vaccination'}
       />
 
-      {/* Hero Protection Journey Card */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#064E7B] via-[#0B6A94] to-[#0E7C7B] p-5 text-white shadow-[0_10px_28px_-10px_rgba(6,78,123,0.45)]">
-        {/* Decorative floating orbs */}
-        <div
-          className="pointer-events-none absolute -top-10 -right-10 h-36 w-36 rounded-full bg-white/10"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute -bottom-12 -left-10 h-32 w-32 rounded-full bg-[#38BDF8]/15"
-          aria-hidden="true"
-        />
-
+      {/* Flat-Illustration Protection Journey Hero */}
+      <div
+        className={`relative overflow-hidden rounded-[24px] p-4 sm:p-5 transition-colors ${
+          stats.status === 'all_done' ? 'bg-[#E8F6F1]' : 'bg-[#EAF4FC]'
+        }`}
+      >
         <div className="relative space-y-4">
-          {/* Top row: avatar + info + mascot */}
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <span
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold shadow-xs ${statusPill.cls}`}
-              >
+          {/* Top row: person info + flat protection illustration */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className={`inline-flex items-center gap-1.5 text-xs font-extrabold ${statusKicker.cls}`}>
                 {stats.status === 'all_done' ? (
-                  <CheckCircle2 className="h-3 w-3" />
+                  <CheckCircle2 className="h-3.5 w-3.5" />
                 ) : stats.status === 'missed' ? (
-                  <AlertTriangle className="h-3 w-3" />
+                  <AlertTriangle className="h-3.5 w-3.5" />
                 ) : (
-                  <Sparkles className="h-3 w-3" />
+                  <Sparkles className="h-3.5 w-3.5" />
                 )}
-                <span>{statusPill.label}</span>
-              </span>
-              <h2 className="truncate text-xl font-extrabold leading-tight tracking-tight text-white">
+                <span>{statusKicker.label}</span>
+              </div>
+              <h2 className="truncate text-[21px] font-extrabold leading-tight tracking-tight text-[#1F1F1F]">
                 {selectedPersonName}
               </h2>
-              <p className="text-xs font-medium text-white/85">
+              <p className="text-xs font-medium text-[#4D5D6E]">
                 {ageLabel ? `${ageLabel} · ` : ''}
                 {language === 'bn' ? 'ইপিআই ও ব্যক্তিগত সুরক্ষা তালিকা' : 'EPI & Personal Schedule'}
               </p>
@@ -512,27 +529,35 @@ export function VaccinationTrackerView({
             <VaccineShieldArtwork allDone={stats.status === 'all_done'} />
           </div>
 
-          {/* Encouraging Status Message + Progress */}
-          <div className="space-y-2 rounded-2xl bg-white/12 p-3.5 backdrop-blur-[2px]">
+          {/* Elevated Pure-White Status & Progress Tile */}
+          <div className="space-y-2 rounded-2xl bg-white p-3.5 shadow-[0_2px_10px_rgba(6,78,123,0.06)]">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-sm font-bold text-white">{statusHeadline}</span>
-              <span className="shrink-0 text-xs font-extrabold text-white/95 tabular-nums">
+              <span className="text-sm font-bold text-[#1F1F1F]">{statusHeadline}</span>
+              <span className="shrink-0 text-xs font-extrabold text-[#064E7B] tabular-nums">
                 {formatDigits(stats.completed, language)}/{formatDigits(stats.total, language)}
               </span>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/25">
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#E5EFF7]">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#A7F3D0] via-[#5EEAD4] to-[#FFFFFF] transition-all duration-500 ease-out"
+                className={`h-full rounded-full transition-all duration-500 ease-out ${
+                  stats.status === 'all_done'
+                    ? 'bg-[#0E7C7B]'
+                    : stats.status === 'missed'
+                    ? 'bg-gradient-to-r from-[#064E7B] to-[#0E7C7B]'
+                    : 'bg-gradient-to-r from-[#064E7B] to-[#1D8A88]'
+                }`}
                 style={{ width: `${stats.percent}%` }}
               />
             </div>
-            <div className="flex items-center justify-between gap-2 text-[11.5px] text-white/85">
+            <div className="flex items-center justify-between gap-2 text-[11.5px] font-medium text-[#52555A]">
               <span>{statusSubline}</span>
-              <span className="shrink-0 font-bold tabular-nums">{formatDigits(stats.percent, language)}%</span>
+              <span className="shrink-0 font-extrabold text-[#064E7B] tabular-nums">
+                {formatDigits(stats.percent, language)}%
+              </span>
             </div>
           </div>
 
-          {/* Dual CTA buttons */}
+          {/* Dual Borderless CTA buttons */}
           <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
@@ -543,7 +568,7 @@ export function VaccinationTrackerView({
                   timelineRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
               }}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-[#064E7B] shadow-sm transition-transform hover:bg-[#F0F9FF] active:scale-95 cursor-pointer sm:text-sm"
+              className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-[#064E7B] px-3 text-xs font-bold text-white shadow-[0_4px_12px_rgba(6,78,123,0.22)] transition-all hover:bg-[#043B5E] active:scale-[0.98] cursor-pointer sm:text-sm"
             >
               <span>
                 {stats.nextDue
@@ -559,7 +584,7 @@ export function VaccinationTrackerView({
             <button
               type="button"
               onClick={() => setCardOpen(true)}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/35 bg-white/15 px-3 text-xs font-bold text-white transition-transform hover:bg-white/25 active:scale-95 cursor-pointer sm:text-sm"
+              className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-[#064E7B] shadow-[0_2px_10px_rgba(6,78,123,0.08)] transition-all hover:bg-[#F7FBFF] active:scale-[0.98] cursor-pointer sm:text-sm"
             >
               <Award className="h-4 w-4" />
               <span>{language === 'bn' ? 'টিকা কার্ড' : 'Vaccine card'}</span>
@@ -568,29 +593,32 @@ export function VaccinationTrackerView({
         </div>
       </div>
 
-      {/* Next Milestone Highlight Card */}
+      {/* Borderless Next Milestone Highlight Card */}
       {stats.nextDue && nextGuide && (
         <button
           type="button"
           onClick={() => openDetail(stats.nextDue!)}
-          className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#CBE4E2] bg-gradient-to-r from-[#EFF9F8] to-white p-4 text-left shadow-xs transition-all hover:border-[#0E7C7B] hover:shadow-sm active:scale-[0.99] cursor-pointer"
+          className="group flex w-full items-center justify-between gap-3 rounded-[20px] bg-[#E8F6F3] p-4 text-left transition-all hover:bg-[#DEF2EE] active:scale-[0.99] cursor-pointer"
         >
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E6F4F3] text-[#0B5D5C] border border-[#C6E5E2]">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-[#0B5D5C] shadow-[0_2px_8px_rgba(11,93,92,0.08)]">
               <ShieldCheck className="h-6 w-6" strokeWidth={2.2} />
             </span>
             <div className="min-w-0 space-y-0.5">
-              <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#0B5D5C]">
+              <div className="text-[11px] font-extrabold text-[#0B5D5C]">
                 {language === 'bn' ? 'পরবর্তী মাইলফলক' : 'Next Milestone'}
               </div>
-              <div className="truncate text-sm font-bold text-[#1F1F1F]">
+              <div className="truncate text-[15px] font-bold text-[#1F1F1F]">
                 {pickText(stats.nextDue.vaccineName, language)}
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#52555A]">
-                <Calendar className="h-3.5 w-3.5 text-[#0E7C7B]" />
-                <span>{formatDate(stats.nextDue.dueDate, language)}</span>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-[#47585B] tabular-nums">
+                <span className="inline-flex items-center gap-1">
+                  <Calendar className="h-3.5 w-3.5 text-[#0E7C7B]" />
+                  <span>{formatDate(stats.nextDue.dueDate, language)}</span>
+                </span>
                 {stats.daysUntilNext !== null && stats.daysUntilNext >= 0 && (
-                  <span className="rounded-md bg-[#E6F4F3] px-1.5 py-0.5 text-[10.5px] font-bold text-[#0B5D5C]">
+                  <span className="font-extrabold text-[#0B5D5C]">
+                    ·{' '}
                     {stats.daysUntilNext === 0
                       ? language === 'bn'
                         ? 'আজই'
@@ -603,26 +631,26 @@ export function VaccinationTrackerView({
               </div>
             </div>
           </div>
-          <ArrowRight className="h-4.5 w-4.5 shrink-0 text-[#0B5D5C]" />
+          <ArrowRight className="h-4.5 w-4.5 shrink-0 text-[#0B5D5C] transition-transform group-hover:translate-x-0.5" />
         </button>
       )}
 
-      {/* Search + Status Filter + Add Controls */}
-      <Card className="p-4 space-y-3">
-        <div ref={timelineRef} className="space-y-2.5">
+      {/* Search + Borderless Dotless Status Filter + Visual Milestone Timeline */}
+      <div className="rounded-[22px] bg-white p-4 sm:p-5 space-y-3.5 shadow-[0_2px_12px_rgba(31,31,31,0.045)]">
+        <div ref={timelineRef} className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="text-sm font-bold text-[#1F1F1F]">
+            <h3 className="text-[15px] font-bold text-[#1F1F1F]">
               {language === 'bn' ? 'টিকার টাইমলাইন' : 'Protection Timeline'}
             </h3>
-            <span className="text-[11px] font-semibold text-[#666A70]">
+            <span className="text-[11px] font-semibold text-[#666A70] tabular-nums">
               {language === 'bn' ? 'হালনাগাদ:' : 'Updated:'} {formatDate(lastUpdated, language)}
             </span>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={onFindCentres}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#D4DFE9] bg-[#F5F8FB] px-3 text-xs font-bold text-[#064E7B] hover:bg-[#E4EFF7] active:scale-95 transition-transform cursor-pointer"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#EDF4FA] px-3 text-xs font-bold text-[#064E7B] transition-colors hover:bg-[#DFECF7] active:scale-95 cursor-pointer"
             >
               <Search className="h-3.5 w-3.5" />
               <span>{language === 'bn' ? 'টিকাদান কেন্দ্র' : 'Find centres'}</span>
@@ -634,7 +662,7 @@ export function VaccinationTrackerView({
           </div>
         </div>
 
-        {/* Search input */}
+        {/* Borderless Search input */}
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#666A70]" />
           <input
@@ -646,18 +674,18 @@ export function VaccinationTrackerView({
                 ? 'টিকা বা রোগের নাম খুঁজুন...'
                 : 'Search vaccine or disease...'
             }
-            className="w-full min-h-[44px] rounded-xl border border-[#D8D4DC] bg-[#FAFAFC] pl-10 pr-3.5 text-sm text-[#1F1F1F] placeholder:text-[#666A70] focus:border-[#064E7B] focus:bg-white focus:outline-none"
+            className="w-full min-h-[44px] rounded-xl bg-[#F3F6FA] pl-10 pr-3.5 text-sm text-[#1F1F1F] placeholder:text-[#666A70] transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#064E7B]/20"
           />
         </div>
 
-        {/* Filter tabs */}
+        {/* Clean Borderless Dotless Filter Tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
           {(
             [
-              { id: 'all', bn: 'সব', en: 'All', count: stats.total, dot: 'bg-[#064E7B]' },
-              { id: 'upcoming', bn: 'আসন্ন', en: 'Coming up', count: stats.upcoming, dot: 'bg-[#F59E0B]' },
-              { id: 'missed', bn: 'মিসড', en: 'Needs attention', count: stats.missed, dot: 'bg-[#EF4444]' },
-              { id: 'completed', bn: 'সম্পন্ন', en: 'All set', count: stats.completed, dot: 'bg-[#10B981]' },
+              { id: 'all', bn: 'সব', en: 'All', count: stats.total },
+              { id: 'upcoming', bn: 'আসন্ন', en: 'Coming up', count: stats.upcoming },
+              { id: 'missed', bn: 'মিসড', en: 'Needs attention', count: stats.missed },
+              { id: 'completed', bn: 'সম্পন্ন', en: 'All set', count: stats.completed },
             ] as const
           ).map((tab) => {
             const active = statusFilter === tab.id;
@@ -666,15 +694,18 @@ export function VaccinationTrackerView({
                 key={tab.id}
                 type="button"
                 onClick={() => setStatusFilter(tab.id)}
-                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer active:scale-95 ${
+                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer active:scale-95 ${
                   active
-                    ? 'border-[#064E7B] bg-[#064E7B] text-white shadow-xs'
-                    : 'border-[#E2DEE6] bg-white text-[#42464D] hover:bg-[#F5F8FB]'
+                    ? 'bg-[#064E7B] text-white shadow-[0_3px_10px_rgba(6,78,123,0.2)]'
+                    : 'bg-[#F2F5F8] text-[#42464D] hover:bg-[#E7EEF5]'
                 }`}
               >
-                <span className={`h-2 w-2 rounded-full ${active ? 'bg-white' : tab.dot}`} />
                 <span>{language === 'bn' ? tab.bn : tab.en}</span>
-                <span className={`tabular-nums ${active ? 'text-white/85' : 'text-[#666A70]'}`}>
+                <span
+                  className={`tabular-nums ${
+                    active ? 'text-white/85' : 'text-[#666A70]'
+                  }`}
+                >
                   {formatDigits(tab.count, language)}
                 </span>
               </button>
@@ -684,8 +715,8 @@ export function VaccinationTrackerView({
 
         {/* Visual Vertical Milestone Timeline */}
         {personEntries.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#C7D6E5] bg-[#F8FBFD] px-4 py-7 text-center space-y-3">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E6F4F3] text-[#0B5D5C] border border-[#C6E5E2]">
+          <div className="rounded-2xl bg-[#F5F9FC] px-4 py-7 text-center space-y-3">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E6F4F3] text-[#0B5D5C]">
               <ShieldCheck className="h-7 w-7" strokeWidth={2} />
             </div>
             <div className="space-y-1">
@@ -706,7 +737,7 @@ export function VaccinationTrackerView({
             </Button>
           </div>
         ) : filteredEntries.length === 0 ? (
-          <div className="rounded-2xl bg-[#F8F8FA] px-4 py-6 text-center text-xs font-medium text-[#52555A]">
+          <div className="rounded-2xl bg-[#F6F8FA] px-4 py-6 text-center text-xs font-medium text-[#52555A]">
             {language === 'bn'
               ? 'খোঁজা বা ফিল্টারের সাথে কোনো টিকা মেলেনি।'
               : 'No vaccines match your current search or filter.'}
@@ -731,17 +762,17 @@ export function VaccinationTrackerView({
                   <div
                     className={`absolute top-5 -left-[25px] flex h-5 w-5 items-center justify-center rounded-full border-2 border-white shadow-xs ${
                       isDone
-                        ? 'bg-[#10B981] text-white'
+                        ? 'bg-[#0E7C7B] text-white'
                         : isMissed
-                        ? 'bg-[#EF4444] text-white'
-                        : 'bg-[#F59E0B] text-white'
+                        ? 'bg-[#D93830] text-white'
+                        : 'bg-[#D98B1E] text-white'
                     }`}
                     aria-hidden="true"
                   >
                     {!isDone && (
                       <span
                         className={`absolute inset-0 rounded-full animate-pulse-ring ${
-                          isMissed ? 'bg-[#EF4444]' : 'bg-[#F59E0B]'
+                          isMissed ? 'bg-[#D93830]' : 'bg-[#D98B1E]'
                         }`}
                       />
                     )}
@@ -754,14 +785,14 @@ export function VaccinationTrackerView({
                     )}
                   </div>
 
-                  {/* Dose Card */}
+                  {/* Borderless Tonal Dose Card */}
                   <div
-                    className={`overflow-hidden rounded-2xl border transition-all ${
+                    className={`overflow-hidden rounded-[20px] transition-all ${
                       isDone
-                        ? 'border-[#BFEAD8] bg-[#F6FDF9]'
+                        ? 'bg-[#EEF9F4]'
                         : isMissed
-                        ? 'border-[#F5C6C6] bg-[#FFF8F8]'
-                        : 'border-[#E2E8F0] bg-white hover:border-[#0E7C7B]/60'
+                        ? 'bg-[#FDF2F1]'
+                        : 'bg-[#F4F8FC]'
                     }`}
                   >
                     {/* Tappable Header opens Vaccine Detail Sheet */}
@@ -771,22 +802,22 @@ export function VaccinationTrackerView({
                       className="flex w-full items-start gap-3 p-3.5 text-left cursor-pointer"
                     >
                       <span
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border text-xl ${accent.bg} ${accent.border}`}
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-xl shadow-[0_2px_6px_rgba(31,31,31,0.05)]`}
                       >
                         {guide.emoji}
                       </span>
                       <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-start justify-between gap-1.5">
+                        <div className="flex flex-wrap items-baseline justify-between gap-1.5">
                           <span className="font-bold text-sm leading-snug text-[#1F1F1F]">
                             {pickText(entry.vaccineName, language)}
                           </span>
                           <span
-                            className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
+                            className={`shrink-0 text-[11px] font-extrabold ${
                               isDone
-                                ? 'bg-[#D1FAE5] text-[#065F46]'
+                                ? 'text-[#0B665D]'
                                 : isMissed
-                                ? 'bg-[#FEE2E2] text-[#991B1B]'
-                                : 'bg-[#FEF3C7] text-[#92400E]'
+                                ? 'text-[#B42318]'
+                                : 'text-[#8A5612]'
                             }`}
                           >
                             {isDone
@@ -802,26 +833,23 @@ export function VaccinationTrackerView({
                               : 'Upcoming'}
                           </span>
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#52555A]">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#52555A] tabular-nums">
                           <span>
                             {isDone && entry.completedDate
                               ? `${language === 'bn' ? 'নেওয়া হয়েছে:' : 'Done on'} ${formatDate(entry.completedDate, language)}`
                               : formatDate(entry.dueDate, language)}
                           </span>
-                          <span className="text-[#CBD5E1]">·</span>
+                          <span className="text-[#B8C4D0]">·</span>
                           <span className={`font-semibold ${accent.text}`}>{pickText(guide.shortTag, language)}</span>
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] font-semibold text-[#4B5563]">
                           {guide.protectsAgainst.slice(0, 2).map((d) => (
-                            <span
-                              key={d.id}
-                              className="inline-flex items-center gap-1 rounded-md bg-black/[0.04] px-1.5 py-0.5 text-[10px] font-semibold text-[#42464D]"
-                            >
+                            <span key={d.id} className="inline-flex items-center gap-1">
                               <span>{d.emoji}</span>
                               <span>{pickText(d.name, language).split(' ')[0]}</span>
                             </span>
                           ))}
-                          <span className="inline-flex items-center gap-0.5 text-[10.5px] font-bold text-[#064E7B]">
+                          <span className="inline-flex items-center gap-0.5 font-bold text-[#064E7B]">
                             <Info className="h-3 w-3" />
                             <span>{language === 'bn' ? 'বিস্তারিত' : 'Details'}</span>
                           </span>
@@ -829,15 +857,15 @@ export function VaccinationTrackerView({
                       </div>
                     </button>
 
-                    {/* Action Footer */}
-                    <div className="flex items-center justify-between gap-2 border-t border-black/[0.05] bg-black/[0.015] px-3 py-2">
+                    {/* Borderless Action Footer */}
+                    <div className="flex items-center justify-between gap-2 bg-white/70 px-3 py-2">
                       <button
                         type="button"
                         onClick={() => handleToggleWithCelebration(entry)}
-                        className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-transform active:scale-95 cursor-pointer ${
+                        className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-all active:scale-95 cursor-pointer ${
                           isDone
-                            ? 'border border-[#D5DCE3] bg-white text-[#42464D] hover:bg-[#F1F5F9]'
-                            : 'bg-[#064E7B] text-white hover:bg-[#043B5E]'
+                            ? 'bg-white text-[#42464D] shadow-[0_1px_4px_rgba(31,31,31,0.06)] hover:bg-[#F1F5F9]'
+                            : 'bg-[#064E7B] text-white shadow-[0_3px_10px_rgba(6,78,123,0.18)] hover:bg-[#043B5E]'
                         }`}
                       >
                         {isDone ? <RotateCcw className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}
@@ -855,7 +883,7 @@ export function VaccinationTrackerView({
                         type="button"
                         aria-label={language === 'bn' ? 'সম্পাদনা' : 'Edit'}
                         onClick={() => openEditSheet(entry)}
-                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#D4DFE9] bg-white text-[#064E7B] hover:bg-[#E4EFF7] cursor-pointer"
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#064E7B] shadow-[0_1px_4px_rgba(31,31,31,0.06)] transition-colors hover:bg-[#E4EFF7] active:scale-95 cursor-pointer"
                       >
                         <Edit3 className="h-4 w-4" />
                       </button>
@@ -863,7 +891,7 @@ export function VaccinationTrackerView({
                         type="button"
                         aria-label={language === 'bn' ? 'টিকা রেকর্ড মুছুন' : 'Delete vaccine entry'}
                         onClick={() => onDeleteEntry(entry.id)}
-                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E8C2B9] bg-white text-[#9B2C27] hover:bg-[#F8EAE6] cursor-pointer"
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#9B2C27] shadow-[0_1px_4px_rgba(31,31,31,0.06)] transition-colors hover:bg-[#F8EAE6] active:scale-95 cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -874,11 +902,11 @@ export function VaccinationTrackerView({
             })}
           </div>
         )}
-      </Card>
+      </div>
 
-      {/* Subtle Educational Source Note */}
-      <div className="flex items-start gap-2 rounded-2xl border border-[#DFE8EE] bg-[#F5F9FC] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#52555A]">
-        <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#064E7B]" />
+      {/* Subtle Borderless Educational Source Note */}
+      <div className="flex items-start gap-2.5 rounded-2xl bg-[#EFF5FA] px-3.5 py-3 text-[11.5px] leading-relaxed text-[#4D5D6E]">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#064E7B]" />
         <span>
           {language === 'bn'
             ? 'টিকার সাধারণ তথ্য শিক্ষামূলক উদ্দেশ্যে প্রদর্শিত — ব্যক্তিগত সময়সূচি বা ডোজের জন্য আপনার ইপিআই কার্ড, চিকিৎসক বা ১৬২৬৩-এ যাচাই করুন।'
