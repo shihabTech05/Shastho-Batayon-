@@ -4,6 +4,7 @@ import type {
   FamilyDependent,
   FamilyInvitation,
   FeedItem,
+  Language,
   LocalizedText,
   MedicalReport,
   ModuleId,
@@ -797,6 +798,86 @@ export function createInitialModuleState(sex: UserProfile['sex']): ModuleState {
   };
 }
 
+/**
+ * Clean, zero-contamination module state for newly registered accounts and non-demo users.
+ * Contains no hardcoded vaccines, period logs, pregnancies, deliveries, children, or active reminders.
+ */
+export function createEmptyModuleState(
+  profile: Pick<UserProfile, 'sex' | 'dob'>,
+  language: Language = 'bn'
+): ModuleState {
+  const allOrder: ModuleId[] =
+    profile.sex === 'male'
+      ? ['MOD-01', 'MOD-03', 'MOD-04', 'MOD-05', 'MOD-06', 'MOD-07']
+      : ['MOD-01', 'MOD-02', 'MOD-03', 'MOD-04', 'MOD-05', 'MOD-06', 'MOD-07'];
+
+  const makeInactiveReminder = (discreet = false) => ({
+    enabled: false,
+    frequency: 'event' as const,
+    discreet,
+    language,
+    dismissedIds: [] as string[],
+  });
+
+  return {
+    enabledModules: [],
+    moduleOrder: allOrder,
+    setupDone: {},
+    reminders: {
+      'MOD-01': makeInactiveReminder(false),
+      'MOD-02': makeInactiveReminder(true),
+      'MOD-03': makeInactiveReminder(false),
+      'MOD-04': makeInactiveReminder(true),
+      'MOD-05': makeInactiveReminder(true),
+      'MOD-06': makeInactiveReminder(false),
+      'MOD-07': makeInactiveReminder(false),
+    },
+    personReminders: {},
+    vaccination: {
+      targetPersonId: 'self',
+      dob: profile.dob || '',
+      lastUpdated: '',
+      entries: [],
+    },
+    period: {
+      lastPeriodStart: '',
+      cycleLength: 28,
+      periodLength: 5,
+      logs: [],
+    },
+    periodByPerson: {},
+    tips: {
+      interests: [],
+      ageGroup: 'adult',
+      paused: false,
+    },
+    pregnancy: {
+      edd: '',
+      isClinicianConfirmed: false,
+      notes: '',
+      appointments: [],
+    },
+    pregnancyByPerson: {},
+    delivery: {
+      edd: '',
+      preferredFacility: '',
+      emergencyContact: '16263',
+      reusedFromPregnancy: false,
+      checklist: [
+        { id: 'chk-1', label: { bn: 'টিকা ও চেকআপ কার্ড সাথে রাখা', en: 'Pack vaccine & checkup cards' }, done: false },
+        { id: 'chk-2', label: { bn: 'নিকটস্থ হাসপাতালের নম্বর ও অ্যাম্বুলেন্স তথ্য', en: 'Save hospital & ambulance numbers' }, done: false },
+        { id: 'chk-3', label: { bn: 'পরিষ্কার কাপড় ও শিশুর পোশাক', en: 'Clean cloths & baby garments' }, done: false },
+        { id: 'chk-4', label: { bn: 'রক্তের গ্রুপ ও সহকারীর নাম নিশ্চিত করা', en: 'Confirm blood group & birth companion' }, done: false },
+      ],
+    },
+    deliveryByPerson: {},
+    child: {
+      selectedChildId: '',
+      profiles: [],
+    },
+  };
+}
+
 export const INITIAL_FAMILY_DEPENDENTS: FamilyDependent[] = [
   {
     id: 'dep-child-1',
@@ -820,6 +901,7 @@ export const INITIAL_FAMILY_INVITATIONS: FamilyInvitation[] = [
     mobile: '01800000055',
     name: 'নাসরিন বেগম (নমুনা)',
     relationship: 'parent',
+    sex: 'female',
     status: 'accepted',
     direction: 'outgoing',
     scopes: ['view_basic', 'view_reminders'],
@@ -837,6 +919,7 @@ export const INITIAL_FAMILY_INVITATIONS: FamilyInvitation[] = [
     mobile: '01900000077',
     name: 'সালাম মিয়া (নমুনা)',
     relationship: 'spouse',
+    sex: 'male',
     status: 'pending',
     direction: 'outgoing',
     scopes: ['view_basic'],

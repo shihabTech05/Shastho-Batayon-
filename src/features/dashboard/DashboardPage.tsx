@@ -452,27 +452,27 @@ export function DashboardPage() {
         };
       case 'MOD-04': {
         const prog = computePregnancyProgress(moduleState.pregnancy.edd);
-        const pct = prog ? Math.min(100, Math.round((prog.weeks / 40) * 100)) : 0;
+        const pct = prog ? prog.percentComplete : 0;
         return {
           metric:
             isSetup && prog
               ? language === 'bn'
-                ? `সপ্তাহ ${formatDigits(prog.weeks, language)}`
-                : `Week ${prog.weeks}`
+                ? `সপ্তাহ ${formatDigits(prog.weeks, language)} (+${formatDigits(prog.extraDays, language)} দিন)`
+                : `Week ${prog.weeks} (+${prog.extraDays}d)`
               : language === 'bn'
               ? 'তারিখ দিন'
               : 'Set due date',
           detail:
             isSetup && prog
               ? language === 'bn'
-                ? `ট্রাইমেস্টার ${formatDigits(prog.trimester, language)}`
-                : `Trimester ${prog.trimester}`
+                ? `ট্রাইমেস্টার ${formatDigits(prog.trimester, language)} · ${formatDigits(pct, language)}%`
+                : `Trimester ${prog.trimester} · ${pct}%`
               : language === 'bn'
               ? 'চেকআপ ও যত্ন'
               : 'Checkups & care',
           progress:
             isSetup && prog
-              ? { percent: pct, label: `${formatDigits(prog.weeks, language)}` }
+              ? { percent: pct, label: `${formatDigits(pct, language)}%` }
               : undefined,
         };
       }

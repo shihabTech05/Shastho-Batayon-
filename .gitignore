@@ -4,6 +4,7 @@ dist/
 server.js
 coverage/
 .playwright-cli/
+.aistudio/
 .DS_Store
 *.log
 .env*

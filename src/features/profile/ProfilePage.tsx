@@ -1046,6 +1046,7 @@ export function ProfileSharePage() {
 export function ProfileSyncPage() {
   const {
     language,
+    isOffline,
     browserOnline,
     offlineSimulated,
     setOfflineSimulated,
@@ -1066,6 +1067,17 @@ export function ProfileSyncPage() {
   const conflicts = syncQueue.filter((q) => q.status === 'conflict');
   const storageBytes = estimateStorageUsageBytes();
 
+  const isSimulatedOnly = offlineSimulated && browserOnline;
+  const connectivityLabel = !browserOnline
+    ? language === 'bn'
+      ? 'অফলাইন (নেটওয়ার্ক নেই)'
+      : 'Offline (No network)'
+    : isSimulatedOnly
+    ? language === 'bn'
+      ? 'অফলাইন (সিমুলেটেড)'
+      : 'Simulated Offline'
+    : t('online', language);
+
   return (
     <div className="animate-page-in">
       <ChildPageBar
@@ -1076,13 +1088,29 @@ export function ProfileSyncPage() {
 
       <div className="mx-auto max-w-2xl space-y-4">
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl border border-[#C1CFBF] bg-[#E6ECE5] p-4">
+          <div
+            data-testid="sync-connectivity-card"
+            className={`rounded-2xl border p-4 ${
+              isOffline
+                ? 'border-[#E5D2AE] bg-[#FDF4E2]'
+                : 'border-[#C1CFBF] bg-[#E6ECE5]'
+            }`}
+          >
             <div className="text-xs font-semibold text-[#52555A]">
-              {language === 'bn' ? 'সংযোগ' : 'Connectivity'}
+              {language === 'bn' ? 'অ্যাপের সংযোগ' : 'App Connectivity'}
             </div>
-            <div className="mt-1 text-base font-bold text-[#3F4E37]">
-              {browserOnline ? t('online', language) : t('offline', language)}
+            <div
+              className={`mt-1 text-base font-bold ${
+                isOffline ? 'text-[#92400E]' : 'text-[#3F4E37]'
+              }`}
+            >
+              {connectivityLabel}
             </div>
+            {isSimulatedOnly && (
+              <div className="mt-0.5 text-[11px] font-medium text-[#7A561A]">
+                {language === 'bn' ? 'ডিভাইস নেটওয়ার্ক: অনলাইন' : 'Device network: Online'}
+              </div>
+            )}
           </div>
           <div className="rounded-2xl border border-[#C4D2E8] bg-[#E4ECF7] p-4">
             <div className="text-xs font-semibold text-[#52555A]">

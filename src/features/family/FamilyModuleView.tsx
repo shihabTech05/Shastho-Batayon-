@@ -23,6 +23,10 @@ import {
   Select,
   ToggleSwitch,
 } from '../../components/ui/Primitives';
+import {
+  FamilyAvatarSvg,
+  relationshipToAvatarVariant,
+} from '../../components/ui/FamilyAvatarSwitcher';
 import { useApp } from '../../context/AppContext';
 import { isValidRealDateIso, localTodayIso } from '../../lib/dates';
 import {
@@ -31,6 +35,8 @@ import {
   formatLocalizedSharedSummaryText,
   getAuthorizedSharedSummary,
   getPersonReminderSetting,
+  isChildDependentRelationship,
+  isDependentEligibleForModule,
 } from '../../lib/domainLogic';
 import { formatDate, formatDigits, formatRelationship, pickText, t } from '../../lib/i18n';
 import {
@@ -120,14 +126,16 @@ export function FamilyModuleView() {
         language === 'bn'
           ? 'অভিভাবক কর্তৃক পরিচালিত প্রোফাইল (নমুনা)'
           : 'Caregiver-managed dependent profile (sample)',
-      enabledModules: depForm.relationship === 'child' ? ['MOD-01', 'MOD-06'] : ['MOD-01'],
+      enabledModules: isChildDependentRelationship(depForm.relationship)
+        ? ['MOD-01', 'MOD-06']
+        : ['MOD-01'],
       notes: depForm.notes.trim() || undefined,
       vaccineCount: 0,
       reportCount: 0,
     };
     setDependents((prev) => [...prev, next]);
     // Unify child identity with MOD-06 child profiles
-    if (depForm.relationship === 'child') {
+    if (isChildDependentRelationship(depForm.relationship)) {
       const childId = `child-${Date.now()}`;
       setModuleState((prev) => ({
         ...prev,
@@ -359,28 +367,40 @@ export function FamilyModuleView() {
         ) : (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {dependents.map((dep) => {
-              const depReportCount = reports.filter((r) => r.personId === dep.id).length;
+              const depReportCount = reports.filter((r) => r.personId === dep.id && r.status !== 'deleted').length;
+              const depVacCount = moduleState.vaccination.entries.filter((e) => e.personId === dep.id).length;
               return (
                 <button
                   key={dep.id}
                   type="button"
                   onClick={() => setSelectedDep(dep)}
-                  className="flex flex-col justify-between rounded-2xl border border-[#E0DDE3] bg-white p-4 text-left hover:border-[#064E7B]/60 cursor-pointer"
+                  className="flex flex-col justify-between rounded-2xl border border-[#E0DDE3] bg-white p-4 text-left transition-all hover:border-[#064E7B]/60 hover:shadow-xs active:scale-[0.99] cursor-pointer"
                 >
-                  <div>
-                    <div className="text-xs font-semibold text-[#4D3B6E]">
-                      {formatRelationship(dep.relationship, language)}
+                  <div className="flex items-start gap-3.5">
+                    <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 border-[#E2E8F0] bg-white p-0.5">
+                      <FamilyAvatarSvg
+                        variant={relationshipToAvatarVariant(dep.relationship, false)}
+                        sex={dep.sex}
+                      />
                     </div>
-                    <h3 className="mt-0.5 text-base font-bold text-[#1F1F1F]">{dep.name}</h3>
-                    <p className="mt-0.5 text-xs text-[#52555A]">
-                      {language === 'bn' ? 'জন্ম:' : 'DOB:'} {formatDate(dep.dob, language)} ·{' '}
-                      {formatLocalizedAuthorizedNote(dep.authorizedNote, language)}
-                    </p>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-semibold text-[#4D3B6E]">
+                        {formatRelationship(dep.relationship, language)}
+                      </div>
+                      <h3 className="mt-0.5 truncate text-base font-bold text-[#1F1F1F]">{dep.name}</h3>
+                      <p className="mt-0.5 text-xs text-[#52555A]">
+                        {language === 'bn' ? 'জন্ম:' : 'DOB:'} {formatDate(dep.dob, language)} ·{' '}
+                        {formatLocalizedAuthorizedNote(dep.authorizedNote, language)}
+                      </p>
+                    </div>
                   </div>
-                  <div className="mt-3 border-t border-[#E0DDE3] pt-2.5 text-xs font-semibold text-[#064E7B]">
-                    {language === 'bn'
-                      ? `${formatDigits(depReportCount, language)}টি রিপোর্ট · আলাদা প্রোফাইল দেখুন`
-                      : `${depReportCount} report(s) · Open separate view`}
+                  <div className="mt-3 flex items-center justify-between border-t border-[#E0DDE3] pt-2.5 text-xs font-semibold text-[#064E7B]">
+                    <span>
+                      {language === 'bn'
+                        ? `${formatDigits(depVacCount, language)} টিকা · ${formatDigits(depReportCount, language)} রিপোর্ট`
+                        : `${depVacCount} vaccine(s) · ${depReportCount} report(s)`}
+                    </span>
+                    <span>{language === 'bn' ? 'আলাদা প্রোফাইল →' : 'Open profile →'}</span>
                   </div>
                 </button>
               );
@@ -399,14 +419,31 @@ export function FamilyModuleView() {
             const st = statusText(inv.status);
             return (
               <Card key={inv.id} className="p-4 space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="text-xs text-[#52555A]">
-                      {formatRelationship(inv.relationship, language)} · <span className="tabular-nums">{inv.mobile}</span>
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[#E2E8F0] bg-white p-0.5">
+                      <FamilyAvatarSvg
+                        variant={relationshipToAvatarVariant(inv.relationship, false)}
+                        sex={
+                          inv.sex ||
+                          (inv.relationship === 'spouse'
+                            ? user?.sex === 'female'
+                              ? 'male'
+                              : user?.sex === 'male'
+                              ? 'female'
+                              : undefined
+                            : undefined)
+                        }
+                      />
                     </div>
-                    <h3 className="text-base font-bold text-[#1F1F1F]">{inv.name}</h3>
+                    <div className="min-w-0">
+                      <div className="text-xs text-[#52555A] truncate">
+                        {formatRelationship(inv.relationship, language)} · <span className="tabular-nums">{inv.mobile}</span>
+                      </div>
+                      <h3 className="truncate text-base font-bold text-[#1F1F1F]">{inv.name}</h3>
+                    </div>
                   </div>
-                  <span className={`text-xs font-bold ${st.cls}`}>{pickText({ bn: st.bn, en: st.en }, language)}</span>
+                  <span className={`shrink-0 text-xs font-bold ${st.cls}`}>{pickText({ bn: st.bn, en: st.en }, language)}</span>
                 </div>
 
                 {inv.status === 'accepted' ? (() => {
@@ -692,8 +729,8 @@ export function FamilyModuleView() {
                 </div>
               </div>
 
-              {/* Conditional Maternal & Cycle Trackers for Female Dependents / Spouse */}
-              {selectedDep.sex === 'female' && (
+              {/* Conditional Maternal & Cycle Trackers ONLY for eligible adult female dependents (excludes children) */}
+              {isDependentEligibleForModule(selectedDep, 'MOD-02') && (
                 <div className="space-y-2 rounded-xl border border-[#E6DCEB] bg-[#FAF7FC] p-3.5">
                   <div className="text-xs font-bold text-[#1F1F1F]">
                     {language === 'bn'

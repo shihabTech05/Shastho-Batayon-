@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { HeartHandshake, UserPlus } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { getEligibleCaregiverDependents } from '../../lib/domainLogic';
+import { getEligibleCaregiverDependents, isChildDependentRelationship } from '../../lib/domainLogic';
 import { isValidDobIso } from '../../lib/validation';
 import { formatRelationship, t } from '../../lib/i18n';
 import type { FamilyDependent, ModuleId } from '../../types';
@@ -37,7 +37,8 @@ export function ModulePersonBar({
   const [addOpen, setAddOpen] = useState(false);
   const [name, setName] = useState('');
   const [dob, setDob] = useState('');
-  const [relationship, setRelationship] = useState(defaultRelationship);
+  const safeDefaultRel = requireFemale && defaultRelationship === 'child' ? 'spouse' : defaultRelationship;
+  const [relationship, setRelationship] = useState(safeDefaultRel);
   const [sex, setSex] = useState<'female' | 'male' | 'other'>(requireFemale ? 'female' : 'female');
   const [authorized, setAuthorized] = useState(true);
   const [error, setError] = useState('');
@@ -47,7 +48,7 @@ export function ModulePersonBar({
   const openAddSheet = () => {
     setName('');
     setDob('');
-    setRelationship(defaultRelationship);
+    setRelationship(safeDefaultRel);
     setSex(requireFemale ? 'female' : 'female');
     setAuthorized(true);
     setError('');
@@ -74,12 +75,13 @@ export function ModulePersonBar({
 
     const newId = `dep-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
     const targetSex: 'female' | 'male' | 'other' = requireFemale ? 'female' : sex;
+    const isChild = isChildDependentRelationship(relationship);
     const newDep: FamilyDependent = {
       id: newId,
       kind: 'dependent',
       name: name.trim(),
       relationship,
-      dob: dob || '1998-05-15',
+      dob: dob || '',
       sex: targetSex,
       authorizedNote:
         relationship === 'spouse'
@@ -89,7 +91,11 @@ export function ModulePersonBar({
           : language === 'bn'
           ? 'অনুমোদিত পারিবারিক অভিভাবক'
           : 'Authorized family caregiver',
-      enabledModules: targetSex === 'female' ? ['MOD-01', 'MOD-02', 'MOD-04', 'MOD-05'] : ['MOD-01', 'MOD-06'],
+      enabledModules: isChild
+        ? ['MOD-01', 'MOD-06']
+        : targetSex === 'female'
+        ? ['MOD-01', 'MOD-02', 'MOD-04', 'MOD-05']
+        : ['MOD-01'],
       vaccineCount: 0,
       reportCount: 0,
     };
@@ -113,6 +119,7 @@ export function ModulePersonBar({
             name: user?.name || (language === 'bn' ? 'নিজের' : 'Self'),
             roleLabel: language === 'bn' ? 'নিজের জন্য' : 'Self',
             variant: relationshipToAvatarVariant(undefined, true),
+            sex: user?.sex,
             statusDotClass:
               moduleId === 'MOD-02' ? 'bg-[#D95F5F]' : 'bg-[#0E7C7B]',
           },
@@ -123,6 +130,7 @@ export function ModulePersonBar({
       name: d.name,
       roleLabel: formatRelationship(d.relationship, language),
       variant: relationshipToAvatarVariant(d.relationship, false),
+      sex: d.sex,
       statusDotClass:
         moduleId === 'MOD-02' ? 'bg-[#C46F95]' : 'bg-[#0E7C7B]',
     })),
@@ -247,7 +255,9 @@ export function ModulePersonBar({
             onChange={(val) => setRelationship(val as 'spouse' | 'child' | 'parent' | 'relative')}
             options={[
               { value: 'spouse', label: formatRelationship('spouse', language) },
-              { value: 'child', label: formatRelationship('child', language) },
+              ...(!requireFemale
+                ? [{ value: 'child', label: formatRelationship('child', language) }]
+                : []),
               { value: 'parent', label: formatRelationship('parent', language) },
               { value: 'relative', label: formatRelationship('relative', language) },
             ]}

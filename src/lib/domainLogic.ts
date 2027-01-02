@@ -326,14 +326,34 @@ export function validateShareCodeAttempt(
 export function computePregnancyProgress(
   eddIso: string,
   now = new Date()
-): { weeks: number; daysRemaining: number; trimester: 1 | 2 | 3 } | null {
+): {
+  weeks: number;
+  extraDays: number;
+  elapsedDays: number;
+  daysRemaining: number;
+  weeksRemaining: number;
+  trimester: 1 | 2 | 3;
+  percentComplete: number;
+} | null {
   if (!isValidRealDateIso(eddIso)) return null;
   const diffDays = diffDaysIso(localTodayIso(now), eddIso);
   if (diffDays === null) return null;
   const elapsedDays = Math.max(0, Math.min(280, 280 - diffDays));
   const weeks = Math.floor(elapsedDays / 7);
+  const extraDays = elapsedDays % 7;
   const trimester: 1 | 2 | 3 = weeks < 13 ? 1 : weeks < 27 ? 2 : 3;
-  return { weeks, daysRemaining: Math.max(0, diffDays), trimester };
+  const daysRemaining = Math.max(0, diffDays);
+  const weeksRemaining = Math.max(0, Math.ceil(daysRemaining / 7));
+  const percentComplete = Math.round((elapsedDays / 280) * 100);
+  return {
+    weeks,
+    extraDays,
+    elapsedDays,
+    daysRemaining,
+    weeksRemaining,
+    trimester,
+    percentComplete,
+  };
 }
 
 /**
@@ -1457,14 +1477,57 @@ export function getCycleVisualSummary(
   };
 }
 
+/**
+ * Identifies child/minor dependent relationships that must never be offered
+ * adult reproductive/maternal trackers (MOD-02, MOD-04, MOD-05).
+ */
+export function isChildDependentRelationship(relationship?: string): boolean {
+  const norm = (relationship || '').trim().toLowerCase();
+  if (!norm) return false;
+  return (
+    norm === 'child' ||
+    norm === 'son' ||
+    norm === 'daughter' ||
+    norm === 'baby' ||
+    norm === 'infant' ||
+    norm === 'শিশু' ||
+    norm === 'সন্তান' ||
+    norm === 'ছেলে' ||
+    norm === 'মেয়ে'
+  );
+}
+
+/**
+ * Shared caregiver eligibility and consent rule enforced across Family, Dashboard,
+ * module switchers, reminders, deep links, and sharing.
+ * Excludes children and clearly inapplicable profiles from Period, Pregnancy, and Delivery
+ * without inventing unsupported clinical age thresholds.
+ */
+export function isDependentEligibleForModule(
+  dep: FamilyDependent,
+  moduleId: ModuleId
+): boolean {
+  const hasAuthorization = Boolean((dep.authorizedNote || '').trim());
+  if (!hasAuthorization) return false;
+
+  if (moduleId === 'MOD-02' || moduleId === 'MOD-04' || moduleId === 'MOD-05') {
+    if (dep.sex !== 'female') return false;
+    if (isChildDependentRelationship(dep.relationship)) return false;
+    return true;
+  }
+
+  if (moduleId === 'MOD-06') {
+    return isChildDependentRelationship(dep.relationship);
+  }
+
+  return true;
+}
+
 export function getEligibleCaregiverDependents(
   dependents: FamilyDependent[],
   moduleId: ModuleId
 ): FamilyDependent[] {
-  if (moduleId === 'MOD-02' || moduleId === 'MOD-04' || moduleId === 'MOD-05') {
-    return dependents.filter((d) => d.sex === 'female');
-  }
-  return dependents;
+  return dependents.filter((d) => isDependentEligibleForModule(d, moduleId));
 }
 
 export function canTrackModuleForPerson(

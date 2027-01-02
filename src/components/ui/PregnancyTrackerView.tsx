@@ -998,7 +998,7 @@ export function PregnancyTrackerView({
                       aria-label={language === 'bn' ? 'আগের সপ্তাহ' : 'Previous week'}
                       disabled={browseWeek <= 1}
                       onClick={() => setBrowseWeek((w) => Math.max(1, w - 1))}
-                      className="flex h-9 w-7 shrink-0 items-center justify-center rounded-xl text-[#52555A] hover:bg-white hover:text-[#1F1F1F] disabled:opacity-30 cursor-pointer"
+                      className="flex h-11 w-9 shrink-0 items-center justify-center rounded-xl text-[#52555A] hover:bg-white hover:text-[#1F1F1F] disabled:opacity-30 cursor-pointer"
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>
@@ -1034,7 +1034,7 @@ export function PregnancyTrackerView({
                       aria-label={language === 'bn' ? 'পরের সপ্তাহ' : 'Next week'}
                       disabled={browseWeek >= 42}
                       onClick={() => setBrowseWeek((w) => Math.min(42, w + 1))}
-                      className="flex h-9 w-7 shrink-0 items-center justify-center rounded-xl text-[#52555A] hover:bg-white hover:text-[#1F1F1F] disabled:opacity-30 cursor-pointer"
+                      className="flex h-11 w-9 shrink-0 items-center justify-center rounded-xl text-[#52555A] hover:bg-white hover:text-[#1F1F1F] disabled:opacity-30 cursor-pointer"
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>

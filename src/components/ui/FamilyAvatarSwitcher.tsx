@@ -2,12 +2,14 @@ import { useId } from 'react';
 import { UserPlus } from 'lucide-react';
 
 export type AvatarVariant = 'self' | 'child' | 'spouse' | 'parent' | 'other';
+export type AvatarSex = 'female' | 'male' | 'other';
 
 export interface FamilyAvatarItem {
   id: string;
   name: string;
   roleLabel?: string;
   variant: AvatarVariant;
+  sex?: AvatarSex;
   statusDotClass?: string;
   statusLabel?: string;
 }
@@ -20,19 +22,33 @@ export function relationshipToAvatarVariant(relationship?: string, isSelf = fals
   return 'other';
 }
 
-export function FamilyAvatarSvg({ variant }: { variant: AvatarVariant }) {
+export function FamilyAvatarSvg({
+  variant,
+  sex,
+}: {
+  variant: AvatarVariant;
+  sex?: AvatarSex;
+}) {
   const uid = useId().replace(/:/g, '');
   const gradId = `sb-av-${variant}-${uid}`;
 
+  const isSmall = variant === 'child';
+  const isFemale = sex === 'female' || (!sex && variant === 'spouse');
+  const isMale = sex === 'male';
+
   const palette = {
-    self: { bg1: '#D5EEF0', bg2: '#A9DCE1', shirt: '#064E7B', accent: '#0E7C7B', hair: '#2D2A32' },
-    child: { bg1: '#FDE8D7', bg2: '#F8CAA8', shirt: '#E07A5F', accent: '#F2A65A', hair: '#3B2F2F' },
-    spouse: { bg1: '#EDE5F7', bg2: '#D5C3ED', shirt: '#6B4E9B', accent: '#C46F95', hair: '#2E2336' },
+    self: isFemale
+      ? { bg1: '#D8F1EF', bg2: '#AEE1DD', shirt: '#0D7A78', accent: '#E07A5F', hair: '#2B242B' }
+      : { bg1: '#D5EEF0', bg2: '#A9DCE1', shirt: '#064E7B', accent: '#0E7C7B', hair: '#2D2A32' },
+    child: isMale
+      ? { bg1: '#E3F0FB', bg2: '#C0DDF5', shirt: '#2B6CB0', accent: '#63B3ED', hair: '#322B2B' }
+      : { bg1: '#FDE8D7', bg2: '#F8CAA8', shirt: '#E07A5F', accent: '#F2A65A', hair: '#3B2F2F' },
+    spouse: isMale
+      ? { bg1: '#E5EEF8', bg2: '#C4DAEE', shirt: '#1E5B88', accent: '#4C84BA', hair: '#2A2D34' }
+      : { bg1: '#F2E7F7', bg2: '#DCC6EB', shirt: '#7A4E9B', accent: '#D86B8F', hair: '#2E2336' },
     parent: { bg1: '#E6F1E8', bg2: '#C5DEC9', shirt: '#2F6F5E', accent: '#6A9C89', hair: '#55585F' },
     other: { bg1: '#E8F0FA', bg2: '#C7DCF5', shirt: '#28598A', accent: '#4C84BA', hair: '#2B3038' },
   }[variant];
-
-  const isSmall = variant === 'child';
 
   return (
     <svg viewBox="0 0 64 64" className="h-full w-full" aria-hidden="true">
@@ -43,45 +59,92 @@ export function FamilyAvatarSvg({ variant }: { variant: AvatarVariant }) {
         </linearGradient>
       </defs>
       <circle cx="32" cy="32" r="32" fill={`url(#${gradId})`} />
-      {/* Soft sparkle dot */}
-      <circle cx="51" cy="14" r="3" fill="rgba(255,255,255,0.65)" />
-      {/* Shoulders */}
+      {/* Soft ambient dot */}
+      <circle cx="51" cy="14" r="2.8" fill="rgba(255,255,255,0.65)" />
+
+      {/* Back hair silhouette for female adults or female children */}
+      {isFemale && !isSmall && (
+        <g>
+          {/* Traditional soft hair bun behind head + shoulder-length hair drape */}
+          <circle cx="32" cy="15.5" r="7.2" fill={palette.hair} />
+          <path
+            d="M17.5 31 C17.5 20, 46.5 20, 46.5 31 L48 45 C44 48, 20 48, 16 45 Z"
+            fill={palette.hair}
+          />
+        </g>
+      )}
+      {isFemale && isSmall && (
+        <g>
+          {/* Cute top bun with soft coral hair tie */}
+          <circle cx="32" cy="14.5" r="5.5" fill={palette.hair} />
+          <rect x="27.5" y="17.5" width="9" height="2.6" rx="1.3" fill={palette.accent} />
+        </g>
+      )}
+
+      {/* Shoulders & attire */}
       <path
         d={isSmall ? 'M16 60 C17 45, 47 45, 48 60 Z' : 'M12 62 C13 44, 51 44, 52 62 Z'}
         fill={palette.shirt}
       />
-      <path
-        d={isSmall ? 'M26 48 Q32 54 38 48' : 'M25 47 Q32 53 39 47'}
-        fill="none"
-        stroke="rgba(255,255,255,0.45)"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      />
+      {isFemale && !isSmall ? (
+        /* Soft diagonal saree/orna drape accent */
+        <path
+          d="M20 48 Q32 56 47 52 L49 62 L24 62 Z"
+          fill="rgba(255,255,255,0.22)"
+        />
+      ) : (
+        <path
+          d={isSmall ? 'M26 48 Q32 54 38 48' : 'M25 47 Q32 53 39 47'}
+          fill="none"
+          stroke="rgba(255,255,255,0.45)"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+      )}
+
+      {/* Neck */}
+      <rect x="28.5" y={isSmall ? 41 : 38.5} width="7" height="6" rx="3" fill="#E8BA97" />
+
       {/* Head */}
-      <circle cx="32" cy={isSmall ? 31 : 28} r={isSmall ? 13 : 12.5} fill="#F2C8A8" />
-      {/* Hair cap */}
-      <path
-        d={
-          isSmall
-            ? 'M19 30 C19 16, 45 16, 45 30 C41 24, 23 24, 19 30 Z'
-            : 'M19.5 28 C19.5 13, 44.5 13, 44.5 28 C41 21, 24 21, 19.5 28 Z'
-        }
-        fill={palette.hair}
-      />
-      {/* Little hair tuft or bindi/accent */}
-      {variant === 'spouse' && <circle cx="32" cy={isSmall ? 27 : 24.5} r="1.5" fill={palette.accent} />}
-      {variant === 'child' && (
+      <circle cx="32" cy={isSmall ? 31 : 28.5} r={isSmall ? 12.8 : 12.2} fill="#F3CBA9" />
+
+      {/* Front hair */}
+      {isFemale && !isSmall ? (
+        <path
+          d="M19.8 29 C19.8 16, 44.2 16, 44.2 29 C41 22.5, 35.5 21.5, 32 23 C28.5 21.5, 23 22.5, 19.8 29 Z"
+          fill={palette.hair}
+        />
+      ) : isSmall ? (
+        <path
+          d="M19.2 30.5 C19.2 17, 44.8 17, 44.8 30.5 C40.5 24, 23.5 24, 19.2 30.5 Z"
+          fill={palette.hair}
+        />
+      ) : (
+        <path
+          d="M19.8 27.5 C19.8 14, 44.2 14, 44.2 27.5 C40.5 21, 24.5 20.5, 19.8 27.5 Z"
+          fill={palette.hair}
+        />
+      )}
+
+      {/* Subtle child curl for boys, subtle bindi for adult females */}
+      {isFemale && !isSmall && (
+        <circle cx="32" cy="25.2" r="1.4" fill={palette.accent} />
+      )}
+      {isSmall && isMale && (
         <path d="M29 18 Q32 13 35 18" fill="none" stroke={palette.hair} strokeWidth="2.5" strokeLinecap="round" />
       )}
+
       {/* Cheeks */}
-      <circle cx="25.5" cy={isSmall ? 34 : 31} r="2.2" fill="#E8938F" opacity="0.45" />
-      <circle cx="38.5" cy={isSmall ? 34 : 31} r="2.2" fill="#E8938F" opacity="0.45" />
+      <circle cx="25.5" cy={isSmall ? 34 : 31.5} r="2.2" fill="#E8938F" opacity="0.45" />
+      <circle cx="38.5" cy={isSmall ? 34 : 31.5} r="2.2" fill="#E8938F" opacity="0.45" />
+
       {/* Eyes */}
-      <circle cx="27.2" cy={isSmall ? 31 : 28} r="1.7" fill="#2A2422" />
-      <circle cx="36.8" cy={isSmall ? 31 : 28} r="1.7" fill="#2A2422" />
+      <circle cx="27.2" cy={isSmall ? 31 : 28.5} r="1.65" fill="#2A2422" />
+      <circle cx="36.8" cy={isSmall ? 31 : 28.5} r="1.65" fill="#2A2422" />
+
       {/* Friendly Smile */}
       <path
-        d={isSmall ? 'M28 36 Q32 39.5 36 36' : 'M28.5 33 Q32 36 35.5 33'}
+        d={isSmall ? 'M28 36 Q32 39.5 36 36' : 'M28.5 33.5 Q32 36.5 35.5 33.5'}
         fill="none"
         stroke="#7A3E3E"
         strokeWidth="1.9"
@@ -152,7 +215,7 @@ export function FamilyAvatarSwitcher({
               aria-pressed={active}
               aria-label={item.roleLabel ? `${item.name} (${item.roleLabel})` : item.name}
               onClick={() => onSelect(item.id)}
-              className="flex w-[66px] shrink-0 flex-col items-center gap-2 cursor-pointer group active:scale-95 transition-transform"
+              className="flex min-h-[44px] w-[66px] shrink-0 flex-col items-center gap-2 cursor-pointer group active:scale-95 transition-transform"
             >
               <div className="relative">
                 <div
@@ -162,7 +225,7 @@ export function FamilyAvatarSwitcher({
                       : 'border-[#DCE3EA] opacity-85 group-hover:opacity-100'
                   }`}
                 >
-                  <FamilyAvatarSvg variant={item.variant} />
+                  <FamilyAvatarSvg variant={item.variant} sex={item.sex} />
                 </div>
                 {item.statusDotClass && (
                   <span

@@ -129,35 +129,35 @@ const FIELD_GUIDES: Record<string, FieldGuideEntry> = {
       en: 'Percentage of your blood volume made up of red blood cells.',
     },
     low: {
-      bn: 'প্রদত্ত সীমার নিচে থাকা মান আয়রন ও রক্তস্বল্পতার সাথে সম্পর্কিত হতে পারে — চিকিৎসকের সাথে যাচাই করুন।',
-      en: 'Below the reported interval; discuss iron status and follow-up review with a clinician.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার নিচে রয়েছে — রক্তস্বল্পতা বা আয়রন ঘাটতি যাচাইয়ে নিবন্ধিত চিকিৎসকের সাথে আলোচনা করুন।',
+      en: 'Reading is below the reported reference interval; discuss iron status and follow-up review with a qualified clinician.',
     },
     high: {
-      bn: 'পানিশূন্যতার কারণে সাময়িকভাবে বেশি দেখাতে পারে।',
-      en: 'May rise temporarily with dehydration.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার ওপরে রয়েছে — পানিশূন্যতা বা অন্যান্য কারণ যাচাই করতে নিবন্ধিত চিকিৎসকের সাথে মিলিয়ে দেখুন।',
+      en: 'Reading is above the reported reference interval; review possible causes such as dehydration with a qualified clinician.',
     },
     normal: {
-      bn: 'রক্তের ঘনত্ব ও লোহিত কণিকার অনুপাত স্বাভাবিক।',
-      en: 'Blood cell volume percentage is normal.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে; আপনার লক্ষণের প্রেক্ষাপটে চিকিৎসকের সাথে মিলিয়ে দেখুন।',
+      en: 'Reading falls within the reported reference interval; review alongside your symptoms with a qualified clinician.',
     },
   },
   esr: {
     displayName: { bn: 'ইএসআর (ESR)', en: 'ESR' },
     what: {
       bn: 'শরীরে কোনো সাধারণ প্রদাহ বা সংক্রমণ আছে কিনা তার পরোক্ষ সূচক।',
-      en: 'A general indicator of inflammation in the body.',
+      en: 'A non-specific laboratory measurement sometimes ordered when evaluating inflammation.',
     },
     low: {
-      bn: 'কম মান সাধারণত উদ্বেগের বিষয় নয়।',
-      en: 'Low ESR values are rarely a concern.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার নিচে রয়েছে — নিবন্ধিত চিকিৎসকের সাথে সম্পূর্ণ রিপোর্ট পর্যালোচনা করুন।',
+      en: 'Reading is below the reported reference interval; review the full report with a qualified clinician.',
     },
     high: {
-      bn: 'বেশি মান সাধারণ সংক্রমণ, প্রদাহ বা রক্তস্বল্পতাতেও হতে পারে — এটি এককভাবে কোনো রোগ নির্ণয় নয়।',
-      en: 'Mildly elevated ESR can accompany infections, inflammation, or anemia; interpret with clinical symptoms.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার ওপরে রয়েছে — এটি এককভাবে কোনো রোগ নির্ণয় নয়; লক্ষণের প্রেক্ষাপটে নিবন্ধিত চিকিৎসকের পরামর্শ নিন।',
+      en: 'Reading is above the reported reference interval; ESR alone is not a diagnosis — review alongside clinical symptoms with a qualified clinician.',
     },
     normal: {
-      bn: 'উল্লেখযোগ্য প্রদাহের লক্ষণ দেখা যাচ্ছে না।',
-      en: 'No elevated inflammatory signal noted.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে; প্রয়োজনে লক্ষণসহ নিবন্ধিত চিকিৎসকের সাথে মিলিয়ে দেখুন।',
+      en: 'Reading falls within the reported reference interval; interpret alongside symptoms with a qualified clinician.',
     },
   },
   glucose_fasting: {
@@ -167,35 +167,35 @@ const FIELD_GUIDES: Record<string, FieldGuideEntry> = {
       en: 'Measures blood glucose after 8–12 hours of fasting.',
     },
     low: {
-      bn: 'কম মান (হাইপোগ্লাইসেমিয়া) হলে দুর্বলতা বা ঘাম হতে পারে; প্রয়োজনে চিকিৎসকের পরামর্শ নিন।',
-      en: 'Low fasting sugar can cause shakiness or dizziness; consult a clinician.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার নিচে রয়েছে — দুর্বলতা বা ঘামের লক্ষণ থাকলে এবং ফলাফলটি যাচাই করতে চিকিৎসকের পরামর্শ নিন।',
+      en: 'Reading is below the reported reference interval; consult a qualified clinician, especially if experiencing dizziness or shakiness.',
     },
     high: {
-      bn: 'সীমানার ওপরে থাকা মান প্রি-ডায়াবেটিস ঝুঁকির ইঙ্গিত দিতে পারে। নিয়মিত হাঁটা, চিনি কমানো ও ফলো-আপ জরুরি।',
-      en: 'Above-range fasting glucose may signal impaired glucose control. Follow up with a doctor and review diet & activity.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার ওপরে রয়েছে — গ্লুকোজ মূল্যায়ন ও ফলো-আপের জন্য নিবন্ধিত চিকিৎসকের সাথে আলোচনা করুন।',
+      en: 'Reading is above the reported reference interval; follow up with a qualified clinician to review glucose management and next steps.',
     },
     normal: {
-      bn: 'খালি পেটে শর্করার মাত্রা স্বাভাবিক সীমায় রয়েছে।',
-      en: 'Fasting glucose level is within the normal range.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে; নিয়মিত ফলো-আপে চিকিৎসকের সাথে মিলিয়ে দেখুন।',
+      en: 'Reading falls within the reported reference interval; review routinely with a qualified clinician.',
     },
   },
   glucose_pp: {
     displayName: { bn: 'খাওয়ার ২ ঘণ্টা পরের শর্করা (PP)', en: '2h Post-Meal Glucose' },
     what: {
-      bn: 'খাবার গ্রহণের ২ ঘণ্টা পর শরীর কতটা ভালোভাবে গ্লুকোজ নিয়ন্ত্রণ করছে তা দেখায়।',
-      en: 'Shows how well your body clears sugar two hours after a meal.',
+      bn: 'খাবার গ্রহণের ২ ঘণ্টা পর রক্তে গ্লুকোজের মাত্রা পরিমাপ করে।',
+      en: 'Measures blood glucose two hours after a meal.',
     },
     low: {
-      bn: 'মান স্বাভাবিকের তুলনায় কম — খাবারের সময়সূচি ও ওষুধ চিকিৎসকের সাথে আলোচনা করুন।',
-      en: 'Lower than expected post-meal value; check meal timing and medications with a clinician.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার নিচে রয়েছে — খাবারের সময়সূচি ও ওষুধ সম্পর্কে নিবন্ধিত চিকিৎসকের সাথে আলোচনা করুন।',
+      en: 'Reading is below the reported reference interval; discuss meal timing and medications with a qualified clinician.',
     },
     high: {
-      bn: 'বেশি মান শর্করা নিয়ন্ত্রণে বাড়তি নজর দেওয়ার ইঙ্গিত দেয়।',
-      en: 'Elevated post-meal sugar suggests reviewing carbohydrate intake and follow-up testing.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার ওপরে রয়েছে — পরবর্তী পরীক্ষা ও করণীয় জানতে নিবন্ধিত চিকিৎসকের সাথে আলোচনা করুন।',
+      en: 'Reading is above the reported reference interval; review follow-up testing and guidance with a qualified clinician.',
     },
     normal: {
-      bn: 'খাওয়ার পর শর্করার মাত্রা নিয়ন্ত্রণে রয়েছে।',
-      en: 'Post-meal glucose response is healthy and within range.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে; সম্পূর্ণ ফলাফল চিকিৎসকের সাথে পর্যালোচনা করুন।',
+      en: 'Reading falls within the reported reference interval; review the full results with a qualified clinician.',
     },
   },
   hba1c: {
@@ -205,16 +205,16 @@ const FIELD_GUIDES: Record<string, FieldGuideEntry> = {
       en: 'Reflects your average blood sugar levels over the past 2–3 months.',
     },
     low: {
-      bn: 'কম মান সাধারণত স্বাভাবিক, তবে বারবার শর্করা কমে গেলে চিকিৎসককে জানান।',
-      en: 'Low HbA1c is generally benign unless accompanied by low-sugar symptoms.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার নিচে রয়েছে — লক্ষণ ও সামগ্রিক স্বাস্থ্য অনুযায়ী নিবন্ধিত চিকিৎসকের সাথে যাচাই করুন।',
+      en: 'Reading is below the reported reference interval; review alongside symptoms and health history with a qualified clinician.',
     },
     high: {
-      bn: 'প্রদত্ত সীমার ওপরে থাকা HbA1c মান গ্লাইসেমিক নিয়ন্ত্রণের জন্য চিকিৎসকের সাথে পর্যালোচনা করা প্রয়োজন।',
-      en: 'HbA1c readings above the reported interval should be reviewed with a qualified clinician.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার ওপরে রয়েছে — গ্লাইসেমিক মূল্যায়নের জন্য নিবন্ধিত চিকিৎসকের সাথে পর্যালোচনা করুন।',
+      en: 'Reading is above the reported reference interval; review glycemic follow-up with a qualified clinician.',
     },
     normal: {
-      bn: 'গত ৩ মাসের গড় শর্করা স্বাভাবিক সীমার মধ্যে রয়েছে।',
-      en: 'Three-month average glucose is within the target normal range.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে; আপনার লক্ষ্যমাত্রা সম্পর্কে চিকিৎসকের সাথে আলোচনা করুন।',
+      en: 'Reading falls within the reported reference interval; confirm individual targets with a qualified clinician.',
     },
   },
   total_cholesterol: {
@@ -224,73 +224,73 @@ const FIELD_GUIDES: Record<string, FieldGuideEntry> = {
       en: 'Combined measure of HDL, LDL, and related blood fats.',
     },
     low: {
-      bn: 'কম মান সাধারণত ভালো, তবে খুব কম হলে চিকিৎসকের সাথে আলোচনা করুন।',
-      en: 'Usually desirable unless unusually low.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার নিচে রয়েছে — সম্পূর্ণ লিপিড প্রোফাইল নিবন্ধিত চিকিৎসকের সাথে পর্যালোচনা করুন।',
+      en: 'Reading is below the reported reference interval; review the full lipid profile with a qualified clinician.',
     },
     high: {
-      bn: 'বেশি মান হৃদরোগের ঝুঁকি বাড়াতে পারে; তেল-চর্বিযুক্ত খাবার কমানো ও ব্যায়াম সহায়ক।',
-      en: 'Higher total cholesterol can increase cardiovascular risk over time.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার ওপরে রয়েছে — খাদ্যতালিকা ও হৃদস্বাস্থ্য মূল্যায়নের জন্য চিকিৎসকের পরামর্শ নিন।',
+      en: 'Reading is above the reported reference interval; discuss cardiovascular risk and lifestyle guidance with a qualified clinician.',
     },
     normal: {
-      bn: 'মোট কোলেস্টেরল কাঙ্ক্ষিত সীমার মধ্যে আছে।',
-      en: 'Total cholesterol is in a desirable range.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে; সম্পূর্ণ লিপিড প্যানেল চিকিৎসকের সাথে মিলিয়ে দেখুন।',
+      en: 'Reading falls within the reported reference interval; review the full lipid panel with a qualified clinician.',
     },
   },
   hdl: {
-    displayName: { bn: 'HDL (উপকারী কোলেস্টেরল)', en: 'HDL (Good) Cholesterol' },
+    displayName: { bn: 'HDL কোলেস্টেরল', en: 'HDL Cholesterol' },
     what: {
-      bn: 'ধমনী থেকে অতিরিক্ত চর্বি পরিষ্কার করতে সাহায্য করে, তাই এটি হৃদযন্ত্রের জন্য ভালো।',
-      en: 'Helps clear excess cholesterol from blood vessels and supports heart health.',
+      bn: 'রক্তের লিপিড প্রোফাইলের একটি অংশ, যা রক্তনালি থেকে কোলেস্টেরল পরিবহনে ভূমিকা রাখে।',
+      en: 'A lipid panel component involved in transporting cholesterol through the bloodstream.',
     },
     low: {
-      bn: 'কম HDL মান বাড়াতে নিয়মিত হাঁটা, বাদাম ও স্বাস্থ্যকর তেল উপকারী।',
-      en: 'Regular aerobic activity and healthy fats can help raise low HDL.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার নিচে রয়েছে — খাদ্যাভ্যাস ও ব্যায়াম নিয়ে নিবন্ধিত চিকিৎসকের সাথে আলোচনা করুন।',
+      en: 'Reading is below the reported reference interval; discuss activity and dietary guidance with a qualified clinician.',
     },
     high: {
-      bn: 'ভালো মান হৃদযন্ত্রের সুরক্ষায় সহায়ক।',
-      en: 'Higher HDL is generally protective for heart health.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার ওপরে রয়েছে — সম্পূর্ণ লিপিড প্রোফাইলের সাথে মিলিয়ে নিবন্ধিত চিকিৎসকের সাথে পর্যালোচনা করুন।',
+      en: 'Reading is above the reported reference interval; interpret alongside your full lipid panel with a qualified clinician.',
     },
     normal: {
-      bn: 'উপকারী কোলেস্টেরলের মাত্রা ভালো রয়েছে।',
-      en: 'Protective HDL cholesterol is at a healthy level.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে; সম্পূর্ণ লিপিড রিপোর্ট চিকিৎসকের সাথে পর্যালোচনা করুন।',
+      en: 'Reading falls within the reported reference interval; review the full lipid report with a qualified clinician.',
     },
   },
   ldl: {
-    displayName: { bn: 'LDL (ক্ষতিকর কোলেস্টেরল)', en: 'LDL (Bad) Cholesterol' },
+    displayName: { bn: 'LDL কোলেস্টেরল', en: 'LDL Cholesterol' },
     what: {
-      bn: 'অতিরিক্ত থাকলে রক্তনালির দেয়ালে জমে হৃদরোগের ঝুঁকি বাড়াতে পারে।',
-      en: 'High levels can gradually build up inside artery walls.',
+      bn: 'রক্তের লিপিড প্রোফাইলের একটি অংশ, যা হৃদস্বাস্থ্য মূল্যায়নে বিবেচনা করা হয়।',
+      en: 'A lipid panel component reviewed when assessing cardiovascular risk.',
     },
     low: {
-      bn: 'কম LDL মান সাধারণত হৃদযন্ত্রের জন্য ভালো।',
-      en: 'Lower LDL is typically favorable for cardiovascular health.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার নিচে রয়েছে — ব্যক্তিগত লক্ষ্যমাত্রা অনুযায়ী নিবন্ধিত চিকিৎসকের সাথে মিলিয়ে দেখুন।',
+      en: 'Reading is below the reported reference interval; review against your individual targets with a qualified clinician.',
     },
     high: {
-      bn: 'প্রদত্ত সীমার বাইরে থাকা LDL মান খাদ্যতালিকা ও চিকিৎসকের পরামর্শ অনুযায়ী পর্যালোচনা করা জরুরি।',
-      en: 'Above the reported interval; review dietary steps and clinical targets with a doctor.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার ওপরে রয়েছে — খাদ্যতালিকা ও ক্লিনিক্যাল লক্ষ্যমাত্রা নিয়ে চিকিৎসকের পরামর্শ নিন।',
+      en: 'Reading is above the reported reference interval; review dietary steps and clinical targets with a qualified clinician.',
     },
     normal: {
-      bn: 'LDL কোলেস্টেরল প্রদত্ত সীমার মধ্যে রয়েছে।',
-      en: 'LDL cholesterol falls within the reported interval.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে; ব্যক্তিগত লক্ষ্যমাত্রা চিকিৎসকের সাথে যাচাই করুন।',
+      en: 'Reading falls within the reported reference interval; confirm individual targets with a qualified clinician.',
     },
   },
   triglycerides: {
     displayName: { bn: 'ট্রাইগ্লিসারাইড', en: 'Triglycerides' },
     what: {
-      bn: 'খাবার থেকে প্রাপ্ত অতিরিক্ত শক্তি রক্তে চর্বি হিসেবে জমা থাকে।',
-      en: 'A type of blood fat stored from excess calories and refined carbs.',
+      bn: 'রক্তে পরিমাপ করা এক ধরনের চর্বি (লিপিড)।',
+      en: 'A type of blood fat measured in a lipid panel.',
     },
     low: {
-      bn: 'কম মান সাধারণত স্বাভাবিক।',
-      en: 'Lower triglycerides are usually favorable.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার নিচে রয়েছে — সম্পূর্ণ রিপোর্ট নিবন্ধিত চিকিৎসকের সাথে মিলিয়ে দেখুন।',
+      en: 'Reading is below the reported reference interval; review the full report with a qualified clinician.',
     },
     high: {
-      bn: 'বেশি মান কমাতে মিষ্টি, সাদা ভাত/ময়দা ও অতিরিক্ত তেল সীমিত রাখা সহায়ক।',
-      en: 'Reducing added sugars and refined carbs helps lower elevated triglycerides.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার ওপরে রয়েছে — খাদ্যাভ্যাস ও ফলো-আপ নিয়ে নিবন্ধিত চিকিৎসকের পরামর্শ নিন।',
+      en: 'Reading is above the reported reference interval; discuss dietary adjustments and follow-up with a qualified clinician.',
     },
     normal: {
-      bn: 'ট্রাইগ্লিসারাইড স্বাভাবিক সীমার মধ্যে রয়েছে।',
-      en: 'Triglycerides are within the normal range.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে; সম্পূর্ণ লিপিড প্রোফাইল চিকিৎসকের সাথে পর্যালোচনা করুন।',
+      en: 'Reading falls within the reported reference interval; review the full lipid profile with a qualified clinician.',
     },
   },
   tsh: {
@@ -300,143 +300,159 @@ const FIELD_GUIDES: Record<string, FieldGuideEntry> = {
       en: 'Primary hormone that signals and regulates thyroid gland activity.',
     },
     low: {
-      bn: 'কম TSH অতিরিক্ত সক্রিয় থাইরয়েডের ইঙ্গিত দিতে পারে — FT3/FT4 পরীক্ষার জন্য চিকিৎসকের সাথে কথা বলুন।',
-      en: 'Low TSH may suggest an overactive thyroid; follow up with FT3/FT4 review.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার নিচে রয়েছে — প্রয়োজনে FT3/FT4 ও মূল্যায়নের জন্য নিবন্ধিত চিকিৎসকের পরামর্শ নিন।',
+      en: 'Reading is below the reported reference interval; review thyroid follow-up (such as FT3/FT4) with a qualified clinician.',
     },
     high: {
-      bn: 'বেশি TSH কম সক্রিয় থাইরয়েডের লক্ষণ হতে পারে — চিকিৎসকের পরামর্শে যাচাই করুন।',
-      en: 'High TSH may suggest an underactive thyroid; review with a clinician.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার ওপরে রয়েছে — থাইরয়েড মূল্যায়নের জন্য নিবন্ধিত চিকিৎসকের পরামর্শ নিন।',
+      en: 'Reading is above the reported reference interval; review thyroid evaluation with a qualified clinician.',
     },
     normal: {
-      bn: 'থাইরয়েড হরমোনের মাত্রা স্বাভাবিক অবস্থায় আছে।',
-      en: 'Thyroid-stimulating hormone is well within normal range.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে; লক্ষণ থাকলে নিবন্ধিত চিকিৎসকের সাথে মিলিয়ে দেখুন।',
+      en: 'Reading falls within the reported reference interval; discuss alongside any symptoms with a qualified clinician.',
     },
   },
   ferritin: {
     displayName: { bn: 'সিরাম ফেরিটিন (আয়রন ভাণ্ডার)', en: 'Serum Ferritin' },
     what: {
       bn: 'শরীরে সঞ্চিত আয়রনের পরিমাণ নির্দেশ করে — রক্তস্বল্পতা যাচাইয়ে গুরুত্বপূর্ণ।',
-      en: 'Reflects your body’s stored iron reserves, helping evaluate anemia causes.',
+      en: 'Reflects stored iron reserves, often reviewed alongside hemoglobin.',
     },
     low: {
-      bn: 'কম আয়রন ভাণ্ডার হিমোগ্লোবিন কমে যাওয়া ও ক্লান্তির অন্যতম কারণ হতে পারে। চিকিৎসকের পরামর্শে আয়রন ও পুষ্টি মূল্যায়ন করুন।',
-      en: 'Low iron stores can accompany reduced hemoglobin and fatigue. Discuss iron status and follow-up care with a doctor.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার নিচে রয়েছে — আয়রন ও পুষ্টি মূল্যায়নের জন্য নিবন্ধিত চিকিৎসকের পরামর্শ নিন।',
+      en: 'Reading is below the reported reference interval; discuss iron status and follow-up care with a qualified clinician.',
     },
     high: {
-      bn: 'বেশি মান প্রদাহ বা অতিরিক্ত আয়রন জমার কারণে হতে পারে।',
-      en: 'Elevated ferritin can occur during inflammation or excess iron storage.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার ওপরে রয়েছে — কারণ নির্ণয়ে নিবন্ধিত চিকিৎসকের সাথে পর্যালোচনা করুন।',
+      en: 'Reading is above the reported reference interval; review possible causes with a qualified clinician.',
     },
     normal: {
-      bn: 'শরীরে আয়রন সঞ্চয় স্বাভাবিক রয়েছে।',
-      en: 'Stored iron levels are healthy.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে; সম্পূর্ণ রক্তের রিপোর্টের সাথে চিকিৎসকের কাছে মিলিয়ে দেখুন।',
+      en: 'Reading falls within the reported reference interval; review alongside your full blood work with a qualified clinician.',
     },
   },
   vitamin_d: {
     displayName: { bn: 'ভিটামিন ডি (25-OH)', en: 'Vitamin D (25-OH)' },
     what: {
-      bn: 'হাড়ের শক্তি, পেশির কাজ ও রোগ প্রতিরোধ ক্ষমতার জন্য অত্যন্ত জরুরি।',
-      en: 'Essential for bone strength, muscle function, and immune health.',
+      bn: 'হাড়ের শক্তি, পেশির কাজ ও রোগ প্রতিরোধ ক্ষমতার সাথে সম্পর্কিত ভিটামিন পরিমাপ।',
+      en: 'Laboratory measurement of Vitamin D levels linked to bone and muscle function.',
     },
     low: {
-      bn: 'হালকা ঘাটতি (২০–২৯ ng/mL) খুব সাধারণ। সকালের রোদ, ডিম/দুধ/মাছ ও চিকিৎসকের পরামর্শে সাপ্লিমেন্ট উপকারী হতে পারে।',
-      en: 'Insufficient Vitamin D (20–29 ng/mL) is common. Safe morning sunlight, diet, and clinician-guided supplementation can help.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার নিচে রয়েছে — খাদ্যতালিকা ও চিকিৎসকের পরামর্শে পরবর্তী করণীয় যাচাই করুন।',
+      en: 'Reading is below the reported reference interval; consult a qualified clinician regarding diet and appropriate follow-up.',
     },
     high: {
-      bn: 'খুব বেশি মান অতিরিক্ত সাপ্লিমেন্টের কারণে হতে পারে; চিকিৎসকের সাথে মাত্রা যাচাই করুন।',
-      en: 'Excessively high levels may occur from high-dose supplements; review dosing.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার ওপরে রয়েছে — সাপ্লিমেন্ট মাত্রা যাচাই করতে নিবন্ধিত চিকিৎসকের সাথে আলোচনা করুন।',
+      en: 'Reading is above the reported reference interval; review any supplement dosing with a qualified clinician.',
     },
     normal: {
-      bn: 'ভিটামিন ডি-এর মাত্রা পর্যাপ্ত রয়েছে।',
-      en: 'Vitamin D level is sufficient for bone and immune health.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে; প্রয়োজনে নিবন্ধিত চিকিৎসকের সাথে পর্যালোচনা করুন।',
+      en: 'Reading falls within the reported reference interval; review as needed with a qualified clinician.',
     },
   },
   weight_kg: {
     displayName: { bn: 'নথিভুক্ত ওজন', en: 'Recorded Weight' },
     what: {
-      bn: 'শিশুর বয়স অনুযায়ী শারীরিক বৃদ্ধির ধারাবাহিকতা ট্র্যাক করার জন্য গুরুত্বপূর্ণ।',
-      en: 'Tracks steady physical growth alongside age-appropriate charts.',
+      bn: 'সময়ের সাথে শারীরিক ওজন লিপিবদ্ধ করে রাখার পরিমাপ।',
+      en: 'Recorded body weight measurement for longitudinal reference.',
     },
     low: {
-      bn: 'বৃদ্ধির চার্টের সাথে মিলিয়ে শিশুরোগ বিশেষজ্ঞের পরামর্শ নিন।',
-      en: 'Review against growth charts with a pediatrician.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার নিচে রয়েছে — নিবন্ধিত চিকিৎসক বা শিশুরোগ বিশেষজ্ঞের সাথে মিলিয়ে দেখুন।',
+      en: 'Reading is below the reported reference interval; review with a qualified clinician or pediatrician.',
     },
     high: {
-      bn: 'বৃদ্ধির চার্টের সাথে মিলিয়ে শিশুরোগ বিশেষজ্ঞের পরামর্শ নিন।',
-      en: 'Review against growth charts with a pediatrician.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার ওপরে রয়েছে — নিবন্ধিত চিকিৎসক বা শিশুরোগ বিশেষজ্ঞের সাথে মিলিয়ে দেখুন।',
+      en: 'Reading is above the reported reference interval; review with a qualified clinician or pediatrician.',
     },
     normal: {
-      bn: 'নিয়মিত ওজন লিপিবদ্ধ রাখা শিশুর বৃদ্ধি পর্যবেক্ষণে সহায়ক।',
-      en: 'Logging weight consistently helps track healthy growth trends.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে; নিয়মিত ফলো-আপে চিকিৎসকের সাথে মিলিয়ে দেখুন।',
+      en: 'Reading falls within the reported reference interval; review during routine checkups with a qualified clinician.',
     },
   },
   height_cm: {
     displayName: { bn: 'নথিভুক্ত উচ্চতা', en: 'Recorded Height' },
     what: {
-      bn: 'সময়ের সাথে শিশুর উচ্চতা বৃদ্ধির অগ্রগতি পর্যবেক্ষণ করতে ব্যবহৃত হয়।',
-      en: 'Tracks vertical growth progress across checkups.',
+      bn: 'সময়ের সাথে উচ্চতা লিপিবদ্ধ করে রাখার পরিমাপ।',
+      en: 'Recorded height measurement across checkups.',
     },
     low: {
-      bn: 'পূর্ববর্তী পরিমাপের সাথে তুলনা করে চিকিৎসককে দেখান।',
-      en: 'Compare alongside previous measurements at the next visit.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার নিচে রয়েছে — পূর্ববর্তী পরিমাপসহ চিকিৎসকের সাথে আলোচনা করুন।',
+      en: 'Reading is below the reported reference interval; review alongside previous measurements with a qualified clinician.',
     },
     high: {
-      bn: 'পূর্ববর্তী পরিমাপের সাথে তুলনা করে চিকিৎসককে দেখান।',
-      en: 'Compare alongside previous measurements at the next visit.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার ওপরে রয়েছে — পূর্ববর্তী পরিমাপসহ চিকিৎসকের সাথে আলোচনা করুন।',
+      en: 'Reading is above the reported reference interval; review alongside previous measurements with a qualified clinician.',
     },
     normal: {
-      bn: 'নিয়মিত উচ্চতা মাপা দীর্ঘমেয়াদি বৃদ্ধি বুঝতে সাহায্য করে।',
-      en: 'Consistent height tracking supports routine child checkups.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে; নিয়মিত চেকআপে চিকিৎসকের সাথে পর্যালোচনা করুন।',
+      en: 'Reading falls within the reported reference interval; review during routine checkups with a qualified clinician.',
     },
   },
   temp_f: {
     displayName: { bn: 'শরীরের তাপমাত্রা', en: 'Body Temperature' },
     what: {
-      bn: 'জ্বর বা সংক্রমণের প্রাথমিক সূচক হিসেবে পরিমাপ করা হয়।',
-      en: 'Baseline vital sign used to screen for fever or infection.',
+      bn: 'জ্বর বা তাপমাত্রার পরিবর্তন পর্যবেক্ষণের প্রাথমিক পরিমাপ।',
+      en: 'Baseline vital sign measurement used to track temperature changes.',
     },
     low: {
-      bn: 'সাধারণের তুলনায় কম তাপমাত্রা দেখা যাচ্ছে — পুনরায় মেপে দেখুন।',
-      en: 'Lower than typical reading; consider rechecking calmly.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার নিচে রয়েছে — পুনরায় পরিমাপ করুন এবং লক্ষণ থাকলে চিকিৎসকের পরামর্শ নিন।',
+      en: 'Reading is below the reported reference interval; recheck calmly and consult a qualified clinician if symptoms are present.',
     },
     high: {
-      bn: 'তাপমাত্রা বেশি — জ্বর অব্যাহত থাকলে চিকিৎসকের পরামর্শ নিন।',
-      en: 'Elevated temperature may indicate fever; monitor and consult a clinician if persistent.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার ওপরে রয়েছে — তাপমাত্রা অব্যাহত থাকলে নিবন্ধিত চিকিৎসকের পরামর্শ নিন।',
+      en: 'Reading is above the reported reference interval; monitor closely and consult a qualified clinician if persistent.',
     },
     normal: {
-      bn: 'তাপমাত্রা স্বাভাবিক সীমার মধ্যে রয়েছে।',
-      en: 'Body temperature is completely normal.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে; কোনো অসুস্থতার লক্ষণ থাকলে চিকিৎসকের পরামর্শ নিন।',
+      en: 'Reading falls within the reported reference interval; consult a qualified clinician if any symptoms are present.',
     },
   },
   bp_note: {
     displayName: { bn: 'রক্তচাপ (BP)', en: 'Blood Pressure' },
     what: {
       bn: 'রক্তনালিতে রক্তের চাপের পরিমাপ; হৃদযন্ত্র ও কিডনির স্বাস্থ্যের মূল সূচক।',
-      en: 'Measures pressure in your arteries — key marker for heart and kidney health.',
+      en: 'Measures pressure in your arteries — a routine vital sign reviewed by clinicians.',
     },
     low: {
-      bn: 'মাথা ঘোরা বা দুর্বলতা থাকলে চিকিৎসকের সাথে আলোচনা করুন।',
-      en: 'Consult a doctor if accompanied by dizziness.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার নিচে রয়েছে — মাথা ঘোরা বা দুর্বলতা থাকলে চিকিৎসকের সাথে আলোচনা করুন।',
+      en: 'Reading is below the reported reference interval; consult a qualified clinician, especially if experiencing dizziness.',
     },
     high: {
-      bn: 'উচ্চ রক্তচাপ নিয়ন্ত্রণে লবণ কমানো ও চিকিৎসকের ফলো-আপ জরুরি।',
-      en: 'Monitor regularly and consult a clinician regarding sodium intake and follow-up.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার ওপরে রয়েছে — ফলো-আপ ও পরামর্শের জন্য নিবন্ধিত চিকিৎসকের সাথে যোগাযোগ করুন।',
+      en: 'Reading is above the reported reference interval; consult a qualified clinician for follow-up guidance.',
     },
     normal: {
-      bn: 'রক্তচাপ স্বাভাবিক মাত্রার কাছাকাছি রয়েছে।',
-      en: 'Blood pressure is within a healthy reading.',
+      bn: 'মানটি প্রদত্ত রেফারেন্স সীমার মধ্যে রয়েছে; নিয়মিত চেকআপে চিকিৎসকের সাথে মিলিয়ে দেখুন।',
+      en: 'Reading falls within the reported reference interval; review during routine checkups with a qualified clinician.',
     },
   },
 };
 
-function normalizeNumberStr(raw: string): string {
-  return raw
-    .replace(/[০-৯]/g, (ch) => String('০১২৩৪৫৬৭৮৯'.indexOf(ch)))
-    .replace(/,/g, '')
-    .trim();
+function convertBanglaDigits(raw: string): string {
+  return raw.replace(/[০-৯]/g, (ch) => String('০১২৩৪৫৬৭৮৯'.indexOf(ch)));
+}
+
+/**
+ * Strictly parses a numeric laboratory string.
+ * Accepts plain numbers ("12.4", "-0.5"), valid Western thousands grouping ("6,800", "245,000"),
+ * and valid South Asian lakh/crore grouping ("1,50,000").
+ * Rejects malformed comma patterns such as "1,2", "12,34", or "1,2,3" by returning undefined.
+ */
+export function parseStrictNumericValue(raw: string): number | undefined {
+  const cleaned = convertBanglaDigits(raw).trim();
+  if (!cleaned) return undefined;
+  const isPlain = /^-?\d+(?:\.\d+)?$/.test(cleaned);
+  const isWesternGrouped = /^-?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(cleaned);
+  const isSouthAsianGrouped = /^-?\d{1,2}(?:,\d{2})*,\d{3}(?:\.\d+)?$/.test(cleaned);
+  if (!isPlain && !isWesternGrouped && !isSouthAsianGrouped) {
+    return undefined;
+  }
+  const num = Number(cleaned.replace(/,/g, ''));
+  return Number.isFinite(num) ? num : undefined;
 }
 
 export function parseReferenceRange(rangeStr: string, sampleValue?: number): ParsedRange | null {
-  const cleaned = normalizeNumberStr(rangeStr).replace(/[–—]/g, '-').trim();
+  const cleaned = convertBanglaDigits(rangeStr).replace(/[–—]/g, '-').trim();
   if (!cleaned) return null;
   const lower = cleaned.toLowerCase();
   if (lower === 'n/a' || lower === 'na' || lower === 'none' || cleaned === '-' || cleaned === '—') {
@@ -450,12 +466,12 @@ export function parseReferenceRange(rangeStr: string, sampleValue?: number): Par
     return null;
   }
 
-  // Strictly match a single unambiguous "min-max" interval
-  const betweenMatch = cleaned.match(/^(-?\d+(?:\.\d+)?)\s*-\s*(-?\d+(?:\.\d+)?)$/);
+  // Strictly match a single unambiguous "min-max" interval (using strict comma-validated endpoints)
+  const betweenMatch = cleaned.match(/^(-?[\d,]+(?:\.\d+)?)\s*-\s*(-?[\d,]+(?:\.\d+)?)$/);
   if (betweenMatch) {
-    const min = Number(betweenMatch[1]);
-    const max = Number(betweenMatch[2]);
-    if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) return null;
+    const min = parseStrictNumericValue(betweenMatch[1]);
+    const max = parseStrictNumericValue(betweenMatch[2]);
+    if (min === undefined || max === undefined || max <= min) return null;
     const pad = (max - min) * 0.45;
     let scaleMin = Math.max(0, min - pad);
     let scaleMax = max + pad;
@@ -477,11 +493,11 @@ export function parseReferenceRange(rangeStr: string, sampleValue?: number): Par
   }
 
   // Strictly match a single unambiguous "< max" or "<= max" upper bound
-  const ltMatch = cleaned.match(/^(<=|<|≤)\s*(-?\d+(?:\.\d+)?)$/);
+  const ltMatch = cleaned.match(/^(<=|<|≤)\s*(-?[\d,]+(?:\.\d+)?)$/);
   if (ltMatch) {
     const op = ltMatch[1];
-    const max = Number(ltMatch[2]);
-    if (!Number.isFinite(max) || max <= 0) return null;
+    const max = parseStrictNumericValue(ltMatch[2]);
+    if (max === undefined || max <= 0) return null;
     const scaleMin = 0;
     let scaleMax = max * 1.45;
     if (sampleValue !== undefined && Number.isFinite(sampleValue)) {
@@ -499,11 +515,11 @@ export function parseReferenceRange(rangeStr: string, sampleValue?: number): Par
   }
 
   // Strictly match a single unambiguous "> min" or ">= min" lower bound
-  const gtMatch = cleaned.match(/^(>=|>|≥)\s*(-?\d+(?:\.\d+)?)$/);
+  const gtMatch = cleaned.match(/^(>=|>|≥)\s*(-?[\d,]+(?:\.\d+)?)$/);
   if (gtMatch) {
     const op = gtMatch[1];
-    const min = Number(gtMatch[2]);
-    if (!Number.isFinite(min) || min < 0) return null;
+    const min = parseStrictNumericValue(gtMatch[2]);
+    if (min === undefined || min < 0) return null;
     const scaleMin = 0;
     let scaleMax = Math.max(min * 2, 10);
     if (sampleValue !== undefined && Number.isFinite(sampleValue)) {
@@ -523,13 +539,12 @@ export function parseReferenceRange(rangeStr: string, sampleValue?: number): Par
 }
 
 export function getFieldNumericValue(field: ExtractedField): number | undefined {
+  const raw = (field.value || '').trim();
+  if (raw) {
+    return parseStrictNumericValue(raw);
+  }
   if (typeof field.numericValue === 'number' && Number.isFinite(field.numericValue)) {
     return field.numericValue;
-  }
-  const normalized = normalizeNumberStr(field.value);
-  if (/^-?\d+(?:\.\d+)?$/.test(normalized)) {
-    const num = Number(normalized);
-    if (Number.isFinite(num)) return num;
   }
   return undefined;
 }
@@ -817,6 +832,196 @@ export function buildReportAnalysisSummary(
     analyzedFields,
     categoryKey,
   };
+}
+
+export interface ComparableTrendPoint {
+  id: string;
+  reportId: string;
+  date: string;
+  value: number;
+  rawValue: string;
+  unit: string;
+  referenceRange: string;
+  provider: string;
+  statusLabel: string;
+  status: FieldRangeStatus;
+  isSample: boolean;
+}
+
+export interface ComparableTrendSeries {
+  seriesId: string;
+  key: string;
+  unit: string;
+  contextTag: string;
+  tabLabel: { bn: string; en: string };
+  title: { bn: string; en: string };
+  accent: string;
+  scaleMin: number;
+  scaleMax: number;
+  hasMixedReportedRanges: boolean;
+  hasSamplePoints: boolean;
+  pts: ComparableTrendPoint[];
+}
+
+const TREND_SERIES_META: Record<
+  string,
+  {
+    tabLabel: { bn: string; en: string };
+    title: { bn: string; en: string };
+    accent: string;
+  }
+> = {
+  hemoglobin: {
+    tabLabel: { bn: 'হিমোগ্লোবিন', en: 'Hb' },
+    title: { bn: 'হিমোগ্লোবিন (Hb) তুলনা', en: 'Hemoglobin (Hb) Comparison' },
+    accent: '#A52D26',
+  },
+  glucose_fasting: {
+    tabLabel: { bn: 'খালি পেটে সুগার', en: 'Fasting Sugar' },
+    title: { bn: 'খালি পেটে ব্লাড সুগার তুলনা', en: 'Fasting Blood Sugar Comparison' },
+    accent: '#9A5B06',
+  },
+  glucose_pp: {
+    tabLabel: { bn: 'খাওয়ার পর সুগার', en: '2h Post-Meal' },
+    title: { bn: 'খাওয়ার ২ ঘণ্টা পরের শর্করা তুলনা', en: '2h Post-Meal Glucose Comparison' },
+    accent: '#B45309',
+  },
+  hba1c: {
+    tabLabel: { bn: 'HbA1c', en: 'HbA1c' },
+    title: { bn: 'HbA1c (৩ মাসের গড়) তুলনা', en: 'HbA1c Comparison' },
+    accent: '#0E6A5A',
+  },
+  platelets: {
+    tabLabel: { bn: 'প্লাটিলেট', en: 'Platelets' },
+    title: { bn: 'প্লাটিলেট সংখ্যা তুলনা', en: 'Platelet Count Comparison' },
+    accent: '#064E7B',
+  },
+  wbc: {
+    tabLabel: { bn: 'WBC', en: 'WBC' },
+    title: { bn: 'শ্বেত রক্তকণিকা (WBC) তুলনা', en: 'WBC Count Comparison' },
+    accent: '#1D4ED8',
+  },
+  esr: {
+    tabLabel: { bn: 'ESR', en: 'ESR' },
+    title: { bn: 'ইএসআর (ESR) তুলনা', en: 'ESR Comparison' },
+    accent: '#3F4FA3',
+  },
+  tsh: {
+    tabLabel: { bn: 'TSH', en: 'TSH' },
+    title: { bn: 'টিএসএইচ (TSH) তুলনা', en: 'TSH Comparison' },
+    accent: '#0F766E',
+  },
+  ldl: {
+    tabLabel: { bn: 'LDL', en: 'LDL' },
+    title: { bn: 'LDL কোলেস্টেরল তুলনা', en: 'LDL Cholesterol Comparison' },
+    accent: '#7C3AED',
+  },
+};
+
+function detectMeasurementContext(field: ExtractedField, key: string): string {
+  const text = `${field.testName} ${field.referenceRange}`.toLowerCase();
+  if (key === 'glucose_fasting' || key === 'glucose_pp' || text.includes('glucose') || text.includes('sugar')) {
+    if (text.includes('random') || text.includes('rbs')) return 'random';
+    if (text.includes('post') || text.includes('2h') || text.includes('pp') || key === 'glucose_pp') {
+      return 'post_meal';
+    }
+    if (text.includes('fasting') || text.includes('fbs') || key === 'glucose_fasting') {
+      return 'fasting';
+    }
+    return 'unspecified';
+  }
+  return 'standard';
+}
+
+/**
+ * Builds comparable longitudinal trends strictly per person, comparable analyte key,
+ * exact normalized unit, and compatible measurement condition (REC-04).
+ * Uses ZERO hardcoded universal reference ranges — each point preserves its own
+ * reported reference interval, provider, date, and sample provenance.
+ */
+export function buildComparableReportTrends(
+  reports: MedicalReport[],
+  personId: string,
+  language: Language
+): ComparableTrendSeries[] {
+  const grouped = new Map<
+    string,
+    { key: string; unitDisplay: string; contextTag: string; pts: ComparableTrendPoint[] }
+  >();
+
+  for (const r of reports) {
+    if (r.status === 'deleted' || r.personId !== personId || !r.reportDate) continue;
+    for (const f of r.extractedFields) {
+      const key = inferComparableKey(f);
+      if (!key || !TREND_SERIES_META[key]) continue;
+      const numeric = getFieldNumericValue(f);
+      if (numeric === undefined) continue;
+      const unitTrimmed = (f.unit || '').trim();
+      if (!unitTrimmed) continue;
+      const unitNorm = unitTrimmed.toLowerCase();
+      const contextTag = detectMeasurementContext(f, key);
+      const bucketKey = `${key}::${unitNorm}::${contextTag}`;
+      const analyzed = analyzeField(f, language);
+
+      if (!grouped.has(bucketKey)) {
+        grouped.set(bucketKey, {
+          key,
+          unitDisplay: unitTrimmed,
+          contextTag,
+          pts: [],
+        });
+      }
+      grouped.get(bucketKey)!.pts.push({
+        id: `${r.id}-${f.id}`,
+        reportId: r.id,
+        date: r.reportDate,
+        value: numeric,
+        rawValue: f.value,
+        unit: unitTrimmed,
+        referenceRange: (f.referenceRange || '').trim() || '—',
+        provider: formatLocalizedProvider(r.provider, language),
+        statusLabel: analyzed.statusLabel,
+        status: analyzed.status,
+        isSample: r.extractionSource === 'ai_sample_fixture',
+      });
+    }
+  }
+
+  const series: ComparableTrendSeries[] = [];
+  for (const [bucketKey, bucket] of grouped.entries()) {
+    if (bucket.pts.length < 2) continue;
+    const sorted = [...bucket.pts].sort((a, b) => a.date.localeCompare(b.date));
+    const values = sorted.map((p) => p.value);
+    const minVal = Math.min(...values);
+    const maxVal = Math.max(...values);
+    const span = maxVal - minVal;
+    const pad = span > 0 ? span * 0.35 : Math.max(Math.abs(maxVal) * 0.2, 1);
+    const scaleMin = Math.max(0, minVal - pad);
+    const scaleMax = maxVal + pad;
+    const distinctRanges = new Set(
+      sorted.map((p) => p.referenceRange.replace(/\s+/g, '').toLowerCase())
+    );
+    const meta = TREND_SERIES_META[bucket.key];
+
+    series.push({
+      seriesId: bucketKey,
+      key: bucket.key,
+      unit: bucket.unitDisplay,
+      contextTag: bucket.contextTag,
+      tabLabel: meta.tabLabel,
+      title: meta.title,
+      accent: meta.accent,
+      scaleMin,
+      scaleMax,
+      hasMixedReportedRanges: distinctRanges.size > 1,
+      hasSamplePoints: sorted.some((p) => p.isSample),
+      pts: sorted,
+    });
+  }
+
+  const order = Object.keys(TREND_SERIES_META);
+  series.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+  return series;
 }
 
 function escapeXml(str: string): string {

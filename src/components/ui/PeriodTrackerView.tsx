@@ -722,17 +722,17 @@ export function PeriodTrackerView({
                   <button
                     type="button"
                     onClick={() => openNewLogSheet(previewIso || todayIso)}
-                    className="pointer-events-auto inline-flex min-h-[32px] items-center gap-1 rounded-full bg-[#064E7B] px-3 text-[11px] font-bold text-white shadow-sm hover:bg-[#043B5E] active:scale-95 transition-transform cursor-pointer"
+                    className="pointer-events-auto inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#064E7B] px-3.5 text-xs font-bold text-white shadow-sm hover:bg-[#043B5E] active:scale-95 transition-transform cursor-pointer"
                   >
-                    <Plus className="h-3 w-3" />
+                    <Plus className="h-3.5 w-3.5" />
                     <span>{language === 'bn' ? 'লগ' : 'Log'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={resetToToday}
-                    className="pointer-events-auto inline-flex min-h-[32px] items-center gap-1 rounded-full bg-[#F1F5F9] px-2.5 text-[11px] font-bold text-[#064E7B] hover:bg-[#E2E8F0] active:scale-95 transition-transform cursor-pointer"
+                    className="pointer-events-auto inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#F1F5F9] px-3 text-xs font-bold text-[#064E7B] hover:bg-[#E2E8F0] active:scale-95 transition-transform cursor-pointer"
                   >
-                    <RotateCcw className="h-3 w-3" />
+                    <RotateCcw className="h-3.5 w-3.5" />
                     <span>{language === 'bn' ? 'আজ' : 'Today'}</span>
                   </button>
                 </div>
@@ -762,7 +762,7 @@ export function PeriodTrackerView({
                 <button
                   type="button"
                   onClick={() => openNewLogSheet(todayIso)}
-                  className="pointer-events-auto mt-2 inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[#064E7B] px-3.5 text-[11.5px] font-bold text-white shadow-sm hover:bg-[#043B5E] active:scale-95 transition-transform cursor-pointer"
+                  className="pointer-events-auto mt-2 inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#064E7B] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#043B5E] active:scale-95 transition-transform cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>
@@ -789,7 +789,7 @@ export function PeriodTrackerView({
                 <button
                   type="button"
                   onClick={() => openNewLogSheet(todayIso)}
-                  className="pointer-events-auto mt-2.5 inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[#D95F5F] px-3.5 text-xs font-bold text-white shadow-sm hover:bg-[#B84C4C] cursor-pointer"
+                  className="pointer-events-auto mt-2.5 inline-flex min-h-[42px] items-center gap-1 rounded-full bg-[#D95F5F] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#B84C4C] cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>{language === 'bn' ? 'তারিখ সংশোধন' : 'Fix start date'}</span>
@@ -808,7 +808,7 @@ export function PeriodTrackerView({
                 <button
                   type="button"
                   onClick={() => openNewLogSheet(todayIso)}
-                  className="pointer-events-auto mt-2.5 inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[#D95F5F] px-3.5 text-xs font-bold text-white shadow-sm hover:bg-[#B84C4C] cursor-pointer"
+                  className="pointer-events-auto mt-2.5 inline-flex min-h-[42px] items-center gap-1 rounded-full bg-[#D95F5F] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#B84C4C] cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>{language === 'bn' ? 'তারিখ যোগ করুন' : 'Add date'}</span>
@@ -905,7 +905,7 @@ export function PeriodTrackerView({
         {/* Saved Confirmation Pill */}
         {checkinSavedAt && (
           <div className="flex items-center gap-2 rounded-xl border border-[#BFEAD8] bg-[#ECFDF5] px-3 py-2 text-xs font-bold text-[#065F46] animate-pop-in">
-            <span>✅</span>
+            <Check className="h-4 w-4 shrink-0 text-[#059669]" />
             <span>
               {language === 'bn'
                 ? 'আজকের মুড ও লক্ষণ সফলভাবে সংরক্ষিত হয়েছে!'
@@ -1006,7 +1006,7 @@ export function PeriodTrackerView({
                   key={opt.id}
                   type="button"
                   onClick={() => setSelectedSpotting(opt.id)}
-                  className={`min-h-[38px] rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`min-h-[44px] rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
                     selectedSpotting === opt.id
                       ? 'border-[#D95F5F] bg-[#D95F5F] text-white'
                       : 'border-[#E2DEE6] bg-[#F8F6FA] text-[#42464D] hover:bg-[#F1EDF4]'
@@ -1028,7 +1028,7 @@ export function PeriodTrackerView({
                   key={opt.id}
                   type="button"
                   onClick={() => setSelectedFlow(selectedFlow === opt.id ? undefined : opt.id)}
-                  className={`min-h-[38px] rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`min-h-[44px] rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
                     selectedFlow === opt.id
                       ? 'border-[#8E6DA8] bg-[#8E6DA8] text-white'
                       : 'border-[#E2DEE6] bg-[#F8F6FA] text-[#42464D] hover:bg-[#F1EDF4]'

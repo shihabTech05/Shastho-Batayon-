@@ -6,6 +6,7 @@ import {
   INITIAL_FAMILY_INVITATIONS,
   INITIAL_FEED_ITEMS,
   INITIAL_REPORTS,
+  createEmptyModuleState,
   createInitialModuleState,
 } from '../data/fixtures';
 import {
@@ -142,17 +143,23 @@ const DEFAULT_SEARCH: SearchPersistedState = {
 };
 
 const DEMO_FEMALE_ID = DEMO_REGISTERED_ACCOUNTS['01700000001']?.id || 'user-rahima';
+const DEMO_MALE_ID = DEMO_REGISTERED_ACCOUNTS['01700000004']?.id || 'user-karim';
 
 function isDemoSeededAccount(profile: UserProfile): boolean {
   return profile.id === DEMO_FEMALE_ID;
 }
 
-function buildOwnerInitialSnapshot(profile: UserProfile, isNewRegistration = false): OwnerPrivateSnapshot {
+export function buildOwnerInitialSnapshot(profile: UserProfile, isNewRegistration = false): OwnerPrivateSnapshot {
   const seedDemo = !isNewRegistration && isDemoSeededAccount(profile);
-  const ms = createInitialModuleState(profile.sex);
-  if (isNewRegistration) {
-    ms.enabledModules = [];
-    ms.setupDone = {};
+  let ms: ModuleState;
+  if (seedDemo) {
+    ms = createInitialModuleState(profile.sex);
+  } else {
+    ms = createEmptyModuleState(profile);
+    // Returning demo male account (user-karim) starts with clean opt-in dashboard cards and zero fabricated health records
+    if (!isNewRegistration && profile.id === DEMO_MALE_ID) {
+      ms.enabledModules = ['MOD-01', 'MOD-03', 'MOD-07'];
+    }
   }
 
   return {
@@ -399,7 +406,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     initialSnap?.needsModuleOnboarding ?? false
   );
   const [moduleState, setModuleState] = useState<ModuleState>(
-    () => initialSnap?.moduleState ?? createInitialModuleState('female')
+    () => initialSnap?.moduleState ?? createEmptyModuleState({ sex: 'female', dob: '' })
   );
   const [dependents, setDependents] = useState<FamilyDependent[]>(
     () => initialSnap?.dependents ?? []
@@ -435,16 +442,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   });
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((text: string, tone: ToastMessage['tone'] = 'info') => {
     const id = `t-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
-    setToasts((prev) => [...prev.slice(-2), { id, text, tone }]);
-    window.setTimeout(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToasts([{ id, text, tone }]);
+    toastTimerRef.current = window.setTimeout(() => {
       setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, 3600);
+      toastTimerRef.current = null;
+    }, 3000);
   }, []);
 
   const dismissToast = useCallback((id: string) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
@@ -1318,7 +1335,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setReports([]);
     setShareSessions([]);
     setSyncQueue([]);
-    setModuleState(createInitialModuleState('female'));
+    setModuleState(createEmptyModuleState({ sex: 'female', dob: '' }));
     removeStorage(GLOBAL_KEYS.user);
     hashSyncModeRef.current = 'replace';
     setRouteStack([makeRouteEntry('feed')]);
@@ -1389,7 +1406,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setReports([]);
     setShareSessions([]);
     setSyncQueue([]);
-    setModuleState(createInitialModuleState('female'));
+    setModuleState(createEmptyModuleState({ sex: 'female', dob: '' }));
     removeStorage(GLOBAL_KEYS.user);
     hashSyncModeRef.current = 'replace';
     setRouteStack([makeRouteEntry('feed')]);

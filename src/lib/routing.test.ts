@@ -187,5 +187,29 @@ test('DASH-04: caregiver and dependent personId persists in module hash and reje
   assert.equal(femaleDep.normalized, false);
   assert.equal(femaleDep.entry.personId, 'dep-wife-1');
   assert.equal(routeEntryToHash(femaleDep.entry), '#/module/MOD-02?person=dep-wife-1');
+
+  // Female CHILD dependent MUST be rejected from MOD-02 / MOD-04 / MOD-05 even for female account owners
+  const daughterDep = {
+    id: 'dep-daughter-1',
+    kind: 'dependent' as const,
+    name: 'Aysha',
+    relationship: 'child',
+    dob: '2024-04-10',
+    sex: 'female' as const,
+    authorizedNote: 'Parent',
+    enabledModules: ['MOD-01', 'MOD-06'] as import('../types').ModuleId[],
+    vaccineCount: 0,
+    reportCount: 0,
+  };
+  for (const modHash of [
+    '#/module/MOD-02?person=dep-daughter-1',
+    '#/module/MOD-04?person=dep-daughter-1',
+    '#/module/MOD-05?person=dep-daughter-1',
+  ]) {
+    const res = parseRouteFromHash(modHash, true, 'female', [...deps, daughterDep]);
+    assert.equal(res.normalized, true, `Expected female child ${modHash} to be rejected`);
+    assert.equal(res.entry.route, 'dashboard');
+  }
 });
+
 

@@ -55,6 +55,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     callModalOpen,
     authModalOpen,
     isOffline,
+    browserOnline,
+    offlineSimulated,
     storageWarning,
     toasts,
     dismissToast,
@@ -508,6 +510,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {isOffline && (
         <div
           role="status"
+          data-testid="app-offline-banner"
           className={`border-b border-[#EBD198] bg-[#FDF4E2] px-3 py-1.5 text-[#92400E] ${
             isChatRoute ? 'shrink-0' : ''
           }`}
@@ -515,7 +518,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="mx-auto flex max-w-6xl items-center gap-2 text-xs sm:text-sm">
             <WifiOff className="h-4 w-4 shrink-0" />
             <p className="min-w-0 leading-snug">
-              <strong className="font-bold">{t('offlineBannerTitle', language)}: </strong>
+              <strong className="font-bold">
+                {offlineSimulated && browserOnline
+                  ? language === 'bn'
+                    ? 'অফলাইন মোড (সিমুলেটেড): '
+                    : 'Offline mode (simulated): '
+                  : `${t('offlineBannerTitle', language)}: `}
+              </strong>
               {t('offlineBannerBody', language)}
             </p>
           </div>

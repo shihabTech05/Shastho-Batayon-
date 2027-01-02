@@ -103,61 +103,51 @@ const ACCENT_STYLES: Record<
   },
 };
 
-function ShieldDropMascot({ allDone }: { allDone: boolean }) {
+function VaccineShieldArtwork({ allDone }: { allDone: boolean }) {
   return (
     <div className="relative flex h-24 w-24 shrink-0 items-center justify-center sm:h-28 sm:w-28">
-      <svg viewBox="0 0 110 110" className="h-full w-full animate-float-gentle" aria-hidden="true">
-        <defs>
-          <linearGradient id="sb-drop-body" x1="0.2" y1="0" x2="0.8" y2="1">
-            <stop offset="0%" stopColor={allDone ? '#A7F3D0' : '#E0F7F5'} />
-            <stop offset="55%" stopColor={allDone ? '#34D399' : '#65C9C4'} />
-            <stop offset="100%" stopColor={allDone ? '#059669' : '#0E7C7B'} />
-          </linearGradient>
-          <linearGradient id="sb-drop-shine" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="rgba(255,255,255,0.85)" />
-            <stop offset="100%" stopColor="rgba(255,255,255,0)" />
-          </linearGradient>
-        </defs>
-        {/* Soft aura */}
-        <circle cx="55" cy="58" r="40" fill="rgba(255,255,255,0.16)" />
-        {/* Cute drop silhouette */}
+      <svg viewBox="0 0 112 112" className="h-full w-full" aria-hidden="true">
+        {/* Flat layered concentric protection halo */}
+        <circle cx="56" cy="56" r="48" fill="rgba(255,255,255,0.12)" />
+        <circle cx="56" cy="56" r="38" fill="rgba(255,255,255,0.16)" />
+        {/* Crisp flat protective shield */}
         <path
-          d="M55 12 C55 12 87 48 87 67 C87 86 73 98 55 98 C37 98 23 86 23 67 C23 48 55 12 55 12 Z"
-          fill="url(#sb-drop-body)"
-          stroke="rgba(255,255,255,0.65)"
+          d="M56 18 L86 29 V54 C86 73 73 87 56 94 C39 87 26 73 26 54 V29 Z"
+          fill={allDone ? '#D1FAE5' : '#E0F5F4'}
+          stroke="#FFFFFF"
           strokeWidth="2.5"
+          strokeLinejoin="round"
         />
-        {/* Glossy highlight */}
-        <ellipse cx="42" cy="54" rx="8" ry="16" transform="rotate(-18 42 54)" fill="url(#sb-drop-shine)" opacity="0.6" />
-        {/* Rosy cheeks */}
-        <ellipse cx="38" cy="70" rx="5.5" ry="3.2" fill="#FDA4AF" opacity="0.65" />
-        <ellipse cx="72" cy="70" rx="5.5" ry="3.2" fill="#FDA4AF" opacity="0.65" />
-        {/* Sparkling eyes */}
-        <circle cx="43" cy="62" r="4.2" fill="#0B3954" />
-        <circle cx="44.3" cy="60.5" r="1.5" fill="#FFFFFF" />
-        <circle cx="67" cy="62" r="4.2" fill="#0B3954" />
-        <circle cx="68.3" cy="60.5" r="1.5" fill="#FFFFFF" />
-        {/* Smile */}
+        {/* Inner shield facet */}
         <path
-          d={allDone ? 'M46 72 Q55 82 64 72' : 'M48 72 Q55 79 62 72'}
-          fill="none"
-          stroke="#0B3954"
-          strokeWidth="3.2"
-          strokeLinecap="round"
+          d="M56 24 L80 33 V53.5 C80 69 70 80.5 56 87 V24 Z"
+          fill={allDone ? '#A7F3D0' : '#BFEAE7'}
         />
-        {/* Mini shield badge when all done */}
-        {allDone && (
-          <g transform="translate(69, 26)">
-            <path d="M12 0 L24 4.5 V12 C24 19 18 24 12 26 C6 24 0 19 0 12 V4.5 Z" fill="#FDE047" stroke="#FFFFFF" strokeWidth="2" />
-            <path d="M7 13 L10.5 16.5 L17.5 9.5" fill="none" stroke="#065F46" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        {/* Center emblem: checkmark when complete, medical shield cross otherwise */}
+        {allDone ? (
+          <g>
+            <circle cx="56" cy="55" r="15" fill="#059669" />
+            <path
+              d="M49 55.5 L54 60.5 L64 49.5"
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth="3.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
+        ) : (
+          <g>
+            <circle cx="56" cy="55" r="15" fill="#064E7B" />
+            <rect x="53" y="46.5" width="6" height="17" rx="3" fill="#FFFFFF" />
+            <rect x="47.5" y="52" width="17" height="6" rx="3" fill="#FFFFFF" />
           </g>
         )}
+        {/* Minimal flat vector accent stars */}
+        <circle cx="21" cy="28" r="3.2" fill="#FDE68A" />
+        <circle cx="92" cy="78" r="2.8" fill="#A7F3D0" />
+        <circle cx="89" cy="24" r="2.2" fill="#FFFFFF" opacity="0.8" />
       </svg>
-      {/* Twinkling sparkles */}
-      <span className="pointer-events-none absolute top-1 left-2 text-sm animate-sparkle">✨</span>
-      <span className="pointer-events-none absolute right-1 bottom-2 text-xs animate-sparkle" style={{ animationDelay: '0.7s' }}>
-        ⭐
-      </span>
     </div>
   );
 }
@@ -233,6 +223,7 @@ export function VaccinationTrackerView({
       name: string;
       roleLabel: string;
       variant: 'self' | 'child' | 'spouse' | 'parent' | 'other';
+      sex?: 'female' | 'male' | 'other';
       status: 'empty' | 'all_done' | 'missed' | 'upcoming';
       remaining: number;
     }[] = [
@@ -241,6 +232,7 @@ export function VaccinationTrackerView({
         name: user?.name || (language === 'bn' ? 'নিজের' : 'Self'),
         roleLabel: language === 'bn' ? 'নিজের' : 'Self',
         variant: 'self',
+        sex: user?.sex,
         status: selfStats.status,
         remaining: selfStats.upcoming + selfStats.missed,
       },
@@ -262,12 +254,13 @@ export function VaccinationTrackerView({
         name: d.name,
         roleLabel: formatRelationship(d.relationship, language),
         variant,
+        sex: d.sex,
         status: depStats.status,
         remaining: depStats.upcoming + depStats.missed,
       });
     }
     return list;
-  }, [dependents, entries, language, todayIso, user?.id, user?.name]);
+  }, [dependents, entries, language, todayIso, user?.id, user?.name, user?.sex]);
 
   const filteredEntries = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -380,8 +373,8 @@ export function VaccinationTrackerView({
   const statusHeadline = (() => {
     if (stats.status === 'all_done') {
       return language === 'bn'
-        ? `${selectedPersonName} সম্পূর্ণ সুরক্ষিত! 🎉`
-        : `${selectedPersonName} is all set! 🎉`;
+        ? `${selectedPersonName} সম্পূর্ণ সুরক্ষিত`
+        : `${selectedPersonName} is all set`;
     }
     if (stats.status === 'missed') {
       return language === 'bn'
@@ -462,6 +455,7 @@ export function VaccinationTrackerView({
             name: p.name,
             roleLabel: p.roleLabel,
             variant: p.variant || relationshipToAvatarVariant(undefined, p.id === 'self'),
+            sex: p.sex,
             statusDotClass,
           };
         })}
@@ -515,7 +509,7 @@ export function VaccinationTrackerView({
                 {language === 'bn' ? 'ইপিআই ও ব্যক্তিগত সুরক্ষা তালিকা' : 'EPI & Personal Schedule'}
               </p>
             </div>
-            <ShieldDropMascot allDone={stats.status === 'all_done'} />
+            <VaccineShieldArtwork allDone={stats.status === 'all_done'} />
           </div>
 
           {/* Encouraging Status Message + Progress */}
@@ -582,8 +576,8 @@ export function VaccinationTrackerView({
           className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#CBE4E2] bg-gradient-to-r from-[#EFF9F8] to-white p-4 text-left shadow-xs transition-all hover:border-[#0E7C7B] hover:shadow-sm active:scale-[0.99] cursor-pointer"
         >
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-2xl shadow-xs border border-[#DAEBEA]">
-              {nextGuide.emoji}
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E6F4F3] text-[#0B5D5C] border border-[#C6E5E2]">
+              <ShieldCheck className="h-6 w-6" strokeWidth={2.2} />
             </span>
             <div className="min-w-0 space-y-0.5">
               <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#0B5D5C]">
@@ -672,7 +666,7 @@ export function VaccinationTrackerView({
                 key={tab.id}
                 type="button"
                 onClick={() => setStatusFilter(tab.id)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer active:scale-95 ${
+                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer active:scale-95 ${
                   active
                     ? 'border-[#064E7B] bg-[#064E7B] text-white shadow-xs'
                     : 'border-[#E2DEE6] bg-white text-[#42464D] hover:bg-[#F5F8FB]'
@@ -691,8 +685,8 @@ export function VaccinationTrackerView({
         {/* Visual Vertical Milestone Timeline */}
         {personEntries.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#C7D6E5] bg-[#F8FBFD] px-4 py-7 text-center space-y-3">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E6F4F3] text-3xl animate-pop-in">
-              💉
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E6F4F3] text-[#0B5D5C] border border-[#C6E5E2]">
+              <ShieldCheck className="h-7 w-7" strokeWidth={2} />
             </div>
             <div className="space-y-1">
               <p className="text-sm font-bold text-[#1F1F1F]">
@@ -840,7 +834,7 @@ export function VaccinationTrackerView({
                       <button
                         type="button"
                         onClick={() => handleToggleWithCelebration(entry)}
-                        className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-transform active:scale-95 cursor-pointer ${
+                        className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-transform active:scale-95 cursor-pointer ${
                           isDone
                             ? 'border border-[#D5DCE3] bg-white text-[#42464D] hover:bg-[#F1F5F9]'
                             : 'bg-[#064E7B] text-white hover:bg-[#043B5E]'
@@ -861,17 +855,17 @@ export function VaccinationTrackerView({
                         type="button"
                         aria-label={language === 'bn' ? 'সম্পাদনা' : 'Edit'}
                         onClick={() => openEditSheet(entry)}
-                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#D4DFE9] bg-white text-[#064E7B] hover:bg-[#E4EFF7] cursor-pointer"
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#D4DFE9] bg-white text-[#064E7B] hover:bg-[#E4EFF7] cursor-pointer"
                       >
-                        <Edit3 className="h-3.5 w-3.5" />
+                        <Edit3 className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
                         aria-label={language === 'bn' ? 'টিকা রেকর্ড মুছুন' : 'Delete vaccine entry'}
                         onClick={() => onDeleteEntry(entry.id)}
-                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E8C2B9] bg-white text-[#9B2C27] hover:bg-[#F8EAE6] cursor-pointer"
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E8C2B9] bg-white text-[#9B2C27] hover:bg-[#F8EAE6] cursor-pointer"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </div>

@@ -282,6 +282,7 @@ export interface FamilyInvitation {
   mobile: string;
   name: string;
   relationship: string;
+  sex?: 'female' | 'male' | 'other';
   status: 'pending' | 'accepted' | 'declined' | 'expired' | 'revoked';
   direction: 'outgoing' | 'incoming';
   scopes: FamilyPermissionScope[];

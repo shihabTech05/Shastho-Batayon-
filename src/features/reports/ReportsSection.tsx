@@ -56,9 +56,11 @@ import {
 } from '../../lib/i18n';
 import {
   analyzeField,
+  buildComparableReportTrends,
   buildReportAnalysisSummary,
   createSampleReportSheetDataUrl,
   inferComparableKey,
+  parseStrictNumericValue,
   type FieldRangeStatus,
 } from '../../lib/reportAnalysis';
 import {
@@ -351,112 +353,17 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
     });
   }, [activeReports, filterCategory, filterDocType, filterFromDate, filterPersonId, filterToDate, language, searchQuery]);
 
-  // Comparable trends scoped to selected person (or self by default) with strict unit matching (REC-04)
+  // Comparable trends scoped to selected person (or self by default) with strict unit/context matching (REC-04)
   const trendPersonId = filterPersonId === 'all' ? user?.id || 'self' : filterPersonId;
-  const comparableTrends = useMemo(() => {
-    const defs: {
-      key: string;
-      unit: string;
-      tabLabel: { bn: string; en: string };
-      title: { bn: string; en: string };
-      refText: string;
-      min: number;
-      max: number;
-      accent: string;
-    }[] = [
-      {
-        key: 'hemoglobin',
-        unit: 'g/dL',
-        tabLabel: { bn: 'হিমোগ্লোবিন', en: 'Hb' },
-        title: {
-          bn: 'হিমোগ্লোবিন (Hb) পরিবর্তন',
-          en: 'Hemoglobin (Hb) Trend',
-        },
-        refText: '12.0–15.5 g/dL',
-        min: 8,
-        max: 16,
-        accent: '#A52D26',
-      },
-      {
-        key: 'glucose_fasting',
-        unit: 'mmol/L',
-        tabLabel: { bn: 'ব্লাড সুগার', en: 'FBS' },
-        title: {
-          bn: 'ফাস্টিং ব্লাড সুগার পরিবর্তন',
-          en: 'Fasting Blood Sugar Trend',
-        },
-        refText: '3.9–5.6 mmol/L',
-        min: 3,
-        max: 9,
-        accent: '#9A5B06',
-      },
-      {
-        key: 'hba1c',
-        unit: '%',
-        tabLabel: { bn: 'HbA1c', en: 'HbA1c' },
-        title: {
-          bn: 'HbA1c (৩ মাসের গড় শর্করা)',
-          en: 'HbA1c (3-Month Average)',
-        },
-        refText: '4.0–5.6%',
-        min: 4,
-        max: 8,
-        accent: '#0E6A5A',
-      },
-      {
-        key: 'platelets',
-        unit: '/cmm',
-        tabLabel: { bn: 'প্লাটিলেট', en: 'Platelets' },
-        title: {
-          bn: 'প্লাটিলেট সংখ্যা তুলনা',
-          en: 'Platelet Count Comparison',
-        },
-        refText: '150,000–450,000 /cmm',
-        min: 100000,
-        max: 460000,
-        accent: '#064E7B',
-      },
-      {
-        key: 'esr',
-        unit: 'mm/hr',
-        tabLabel: { bn: 'ESR', en: 'ESR' },
-        title: {
-          bn: 'ইএসআর (ESR) তুলনা',
-          en: 'ESR Comparison',
-        },
-        refText: '0–20 mm/hr',
-        min: 0,
-        max: 40,
-        accent: '#3F4FA3',
-      },
-    ];
-    return defs
-      .map((def) => {
-        const pts: { id: string; date: string; value: number; statusLabel: string; status: FieldRangeStatus }[] = [];
-        for (const r of activeReports) {
-          if (r.personId !== trendPersonId) continue;
-          const match = r.extractedFields.find(
-            (f) => f.comparableKey === def.key && f.unit === def.unit && f.numericValue !== undefined
-          );
-          if (match && match.numericValue !== undefined) {
-            const analyzed = analyzeField(match, language);
-            pts.push({
-              id: `${r.id}-${match.id}`,
-              date: r.reportDate,
-              value: match.numericValue,
-              statusLabel: analyzed.statusLabel,
-              status: analyzed.status,
-            });
-          }
-        }
-        pts.sort((a, b) => a.date.localeCompare(b.date));
-        return { ...def, pts };
-      })
-      .filter((tItem) => tItem.pts.length >= 2);
-  }, [activeReports, language, trendPersonId]);
+  const comparableTrends = useMemo(
+    () => buildComparableReportTrends(activeReports, trendPersonId, language),
+    [activeReports, language, trendPersonId]
+  );
 
   const currentTrend =
-    comparableTrends.find((item) => item.key === activeTrendKey) || comparableTrends[0] || null;
+    comparableTrends.find((item) => item.seriesId === activeTrendKey || item.key === activeTrendKey) ||
+    comparableTrends[0] ||
+    null;
 
   // Load exact original blob from owner-scoped IndexedDB when inspecting report
   useEffect(() => {
@@ -1357,14 +1264,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                         placeholder={language === 'bn' ? 'মান' : 'Value'}
                         onChange={(e) => {
                           const copy = [...editFields];
-                          const cleaned = e.target.value
-                            .replace(/[০-৯]/g, (ch) => String('০১২৩৪৫৬৭৮৯'.indexOf(ch)))
-                            .replace(/,/g, '')
-                            .trim();
-                          const parsedNum =
-                            /^-?\d+(?:\.\d+)?$/.test(cleaned) && Number.isFinite(Number(cleaned))
-                              ? Number(cleaned)
-                              : undefined;
+                          const parsedNum = parseStrictNumericValue(e.target.value);
                           copy[idx] = {
                             ...f,
                             value: e.target.value,
@@ -1599,7 +1499,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                               <span>{item.statusLabel}</span>
                             </span>
                             <span className="whitespace-nowrap text-[#52555A] tabular-nums">
-                              {language === 'bn' ? 'স্বাভাবিক সীমা:' : 'Ref:'}{' '}
+                              {language === 'bn' ? 'প্রদত্ত সীমা:' : 'Reported ref:'}{' '}
                               {item.field.referenceRange}
                             </span>
                           </div>
@@ -1645,7 +1545,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                                 : '0'}
                             </span>
                             <span className="text-[#0B6342]">
-                              {language === 'bn' ? 'সবুজ অংশ: স্বাভাবিক সীমা' : 'Green zone: reference range'}
+                              {language === 'bn' ? 'সবুজ অংশ: প্রদত্ত রেফারেন্স সীমা' : 'Green zone: reported interval'}
                             </span>
                             <span>
                               {item.parsedRange.max !== undefined
@@ -2098,7 +1998,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                   {formatDigits(overviewStats.normalParams, language)}
                 </div>
                 <div className="text-[11px] font-medium text-[#52555A]">
-                  {language === 'bn' ? 'স্বাভাবিক' : 'In range'}
+                  {language === 'bn' ? 'সীমার মধ্যে' : 'In interval'}
                 </div>
               </div>
               <div className="px-1">
@@ -2106,25 +2006,32 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                   {formatDigits(overviewStats.attentionParams, language)}
                 </div>
                 <div className="text-[11px] font-medium text-[#52555A]">
-                  {language === 'bn' ? 'নজর দিন' : 'Watch'}
+                  {language === 'bn' ? 'সীমার বাইরে' : 'Outside'}
                 </div>
               </div>
             </div>
           </Card>
         )}
 
-        {/* Interactive Multi-Diagnosis Trend Board (only when >= 2 same-person, same-unit points exist) */}
+        {/* Interactive Comparable Trend Board (same person, same analyte/context, exact unit — no hardcoded universal range) */}
         {currentTrend && (
           <Card className="space-y-3.5 p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="text-sm font-bold text-[#1F1F1F]">
-                  {pickText(currentTrend.title, language)}
-                </h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm font-bold text-[#1F1F1F]">
+                    {pickText(currentTrend.title, language)}
+                  </h2>
+                  {currentTrend.hasSamplePoints && (
+                    <span className="rounded-md border border-[#E5D2AE] bg-[#FBF4E4] px-1.5 py-0.5 text-[10.5px] font-bold text-[#7A4F0B]">
+                      {language === 'bn' ? 'নমুনা তথ্যসহ' : 'Includes sample data'}
+                    </span>
+                  )}
+                </div>
                 <p className="text-[11.5px] font-medium text-[#52555A]">
                   {language === 'bn'
-                    ? `স্বাভাবিক সীমা: ${currentTrend.refText} · শুধুমাত্র তথ্য তুলনা (রোগ নির্ণয় নয়)`
-                    : `Ref: ${currentTrend.refText} · Value comparison only (not a diagnosis)`}
+                    ? `একক: ${currentTrend.unit} · প্রতিটি প্রতিবেদনের নিজস্ব প্রদত্ত সীমা অনুযায়ী তুলনা (রোগ নির্ণয় নয়)`
+                    : `Unit: ${currentTrend.unit} · Compared per each report's own interval (not a diagnosis)`}
                 </p>
               </div>
               {(() => {
@@ -2149,16 +2056,24 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
               })()}
             </div>
 
+            {currentTrend.hasMixedReportedRanges && (
+              <p className="rounded-xl border border-[#DCE5F0] bg-[#F5F9FD] px-3 py-2 text-[11.5px] font-medium text-[#274978]">
+                {language === 'bn'
+                  ? 'লক্ষ্য করুন: প্রতিটি ল্যাব প্রতিবেদনের প্রদত্ত রেফারেন্স সীমা ভিন্ন হতে পারে — নিচে প্রতিটি তারিখের নিজস্ব সীমা দেখানো হয়েছে।'
+                  : 'Note: Reported reference intervals differ across entries — each date below shows its own reported interval.'}
+              </p>
+            )}
+
             {comparableTrends.length > 1 && (
-              <div className="flex items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
                 {comparableTrends.map((tItem) => {
-                  const active = tItem.key === currentTrend.key;
+                  const active = tItem.seriesId === currentTrend.seriesId;
                   return (
                     <button
-                      key={tItem.key}
+                      key={tItem.seriesId}
                       type="button"
-                      onClick={() => setActiveTrendKey(tItem.key)}
-                      className={`min-h-[34px] shrink-0 rounded-xl px-3 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                      onClick={() => setActiveTrendKey(tItem.seriesId)}
+                      className={`min-h-[44px] shrink-0 rounded-xl px-3.5 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
                         active
                           ? 'bg-[#064E7B] text-white'
                           : 'bg-[#EEF2F7] text-[#3C4654] hover:bg-[#E1E8F2]'
@@ -2171,11 +2086,12 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
               </div>
             )}
 
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {currentTrend.pts.map((pt) => {
+                const span = currentTrend.scaleMax - currentTrend.scaleMin || 1;
                 const pct = Math.min(
                   100,
-                  Math.max(16, ((pt.value - currentTrend.min) / (currentTrend.max - currentTrend.min)) * 100)
+                  Math.max(14, ((pt.value - currentTrend.scaleMin) / span) * 100)
                 );
                 const statusTone =
                   pt.status === 'normal'
@@ -2186,13 +2102,18 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                 return (
                   <div key={pt.id} className="space-y-1">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-[#52555A]">
+                      <span className="min-w-0 font-semibold text-[#52555A]">
                         {formatDate(pt.date, language)}
                         <span className="mx-1.5 text-[#C1C7D0]" aria-hidden="true">·</span>
                         <span className={statusTone}>{pt.statusLabel}</span>
+                        {pt.isSample && (
+                          <span className="ml-1.5 text-[10.5px] font-bold text-[#7A4F0B]">
+                            ({language === 'bn' ? 'নমুনা' : 'Sample'})
+                          </span>
+                        )}
                       </span>
-                      <span className="font-bold tabular-nums text-[#064E7B]">
-                        {formatDigits(pt.value, language)} {currentTrend.unit}
+                      <span className="shrink-0 font-bold tabular-nums text-[#064E7B]">
+                        {formatDigits(pt.value, language)} {pt.unit}
                       </span>
                     </div>
                     <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EAEFF5]">
@@ -2200,6 +2121,12 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                         className="h-full rounded-full transition-all"
                         style={{ width: `${pct}%`, backgroundColor: currentTrend.accent }}
                       />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 text-[11px] font-medium text-[#666A70]">
+                      <span className="truncate">{pt.provider}</span>
+                      <span className="shrink-0 tabular-nums">
+                        {language === 'bn' ? 'প্রদত্ত সীমা:' : 'Reported ref:'} {pt.referenceRange}
+                      </span>
                     </div>
                   </div>
                 );
@@ -2314,8 +2241,8 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                               <span className="mx-1.5 text-[#C1C7D0]" aria-hidden="true">·</span>
                               <span className="font-semibold text-[#0B6342]">
                                 {language === 'bn'
-                                  ? `${formatDigits(summary.normalCount, language)} স্বাভাবিক`
-                                  : `${summary.normalCount} normal`}
+                                  ? `${formatDigits(summary.normalCount, language)} সীমায়`
+                                  : `${summary.normalCount} in interval`}
                               </span>
                             </>
                           )}
@@ -2324,8 +2251,8 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                               <span className="mx-1.5 text-[#C1C7D0]" aria-hidden="true">·</span>
                               <span className="font-semibold text-[#8A5300]">
                                 {language === 'bn'
-                                  ? `${formatDigits(summary.attentionCount, language)} নজর দিন`
-                                  : `${summary.attentionCount} review`}
+                                  ? `${formatDigits(summary.attentionCount, language)} সীমার বাইরে`
+                                  : `${summary.attentionCount} outside`}
                               </span>
                             </>
                           )}

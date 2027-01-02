@@ -28,6 +28,8 @@ import {
   getPregnancyDataForPerson,
   getSyncRevisionKey,
   hydrateSyncRecordState,
+  isChildDependentRelationship,
+  isDependentEligibleForModule,
   isModuleApplicableForUser,
   migrateLegacySyncRevisions,
   normalizeStrandedConversations,
@@ -40,10 +42,19 @@ import {
 } from './domainLogic';
 import {
   analyzeField,
+  buildComparableReportTrends,
   buildReportAnalysisSummary,
   parseReferenceRange,
+  parseStrictNumericValue,
 } from './reportAnalysis';
-import { DIRECTORY_ITEMS, INITIAL_FEED_ITEMS, createInitialModuleState } from '../data/fixtures';
+import {
+  DIRECTORY_ITEMS,
+  INITIAL_FAMILY_DEPENDENTS,
+  INITIAL_FEED_ITEMS,
+  INITIAL_REPORTS,
+  createEmptyModuleState,
+  createInitialModuleState,
+} from '../data/fixtures';
 import { findLocationCoords } from '../data/locations';
 import { isValidRealDateIso, localTodayIso } from './dates';
 import { authAdapter } from './mockServices';
@@ -1951,6 +1962,197 @@ test('DASH-05 & NOT-02: clearModuleHistoryInState scopes module/dependent deleti
   assert.equal(afterChildDelete.syncQueue.some((q) => q.personId === 'dep-child'), false);
   assert.equal(afterChildDelete.moduleState.personReminders?.['MOD-04:dep-wife']?.enabled, true);
 });
+
+test('Checkpoint 6A: createEmptyModuleState gives fresh accounts zero fabricated health records and reminders off', () => {
+  const freshFemale = createEmptyModuleState(
+    {
+      dob: '1997-04-12',
+      sex: 'female',
+    },
+    'bn'
+  );
+  assert.deepEqual(freshFemale.enabledModules, []);
+  assert.deepEqual(freshFemale.setupDone, {});
+  assert.equal(freshFemale.vaccination.entries.length, 0);
+  assert.equal(freshFemale.period.lastPeriodStart, '');
+  assert.equal(freshFemale.period.logs.length, 0);
+  assert.equal(freshFemale.pregnancy.edd, '');
+  assert.equal(freshFemale.pregnancy.appointments.length, 0);
+  assert.equal(freshFemale.delivery.edd, '');
+  assert.equal(freshFemale.delivery.deliveredDate, undefined);
+  assert.equal(freshFemale.child.profiles.length, 0);
+  assert.equal(freshFemale.tips.interests.length, 0);
+  assert.equal(
+    Object.values(freshFemale.reminders).every((r) => r.enabled === false),
+    true
+  );
+
+  const freshMale = createEmptyModuleState(
+    {
+      dob: '1992-08-20',
+      sex: 'male',
+    },
+    'en'
+  );
+  assert.equal(freshMale.moduleOrder.includes('MOD-02'), false);
+  assert.equal(freshMale.vaccination.entries.length, 0);
+  assert.equal(freshMale.child.profiles.length, 0);
+  assert.equal(
+    Object.values(freshMale.reminders).every((r) => r.enabled === false),
+    true
+  );
+});
+
+test('Checkpoint 6B: female child dependent is excluded from MOD-02/04/05 while adult female with consent stays eligible', () => {
+  const aysha = INITIAL_FAMILY_DEPENDENTS[0]; // 2-year-old female child
+  assert.equal(isChildDependentRelationship(aysha.relationship), true);
+  assert.equal(isDependentEligibleForModule(aysha, 'MOD-02'), false);
+  assert.equal(isDependentEligibleForModule(aysha, 'MOD-04'), false);
+  assert.equal(isDependentEligibleForModule(aysha, 'MOD-05'), false);
+  assert.equal(isDependentEligibleForModule(aysha, 'MOD-01'), true);
+  assert.equal(isDependentEligibleForModule(aysha, 'MOD-06'), true);
+
+  assert.equal(canTrackModuleForPerson('female', 'MOD-02', aysha.id, [aysha]), false);
+  assert.equal(canTrackModuleForPerson('female', 'MOD-04', aysha.id, [aysha]), false);
+  assert.equal(canTrackModuleForPerson('female', 'MOD-05', aysha.id, [aysha]), false);
+  assert.deepEqual(getEligibleCaregiverDependents([aysha], 'MOD-02'), []);
+  assert.deepEqual(getEligibleCaregiverDependents([aysha], 'MOD-04'), []);
+  assert.deepEqual(getEligibleCaregiverDependents([aysha], 'MOD-05'), []);
+
+  const unconsentedWife = {
+    ...aysha,
+    id: 'dep-no-consent',
+    relationship: 'spouse',
+    dob: '1995-05-10',
+    authorizedNote: '   ',
+  };
+  assert.equal(isDependentEligibleForModule(unconsentedWife, 'MOD-02'), false);
+
+  const consentedWife = { ...unconsentedWife, id: 'dep-wife-ok', authorizedNote: 'Authorized caregiver' };
+  assert.equal(isDependentEligibleForModule(consentedWife, 'MOD-02'), true);
+  assert.equal(isDependentEligibleForModule(consentedWife, 'MOD-04'), true);
+  assert.equal(isDependentEligibleForModule(consentedWife, 'MOD-05'), true);
+  assert.equal(isDependentEligibleForModule(consentedWife, 'MOD-06'), false);
+});
+
+test('Checkpoint 6C: strict numeric parser rejects malformed commas, report wording stays clinically neutral, and trends enforce unit/context matching', () => {
+  assert.equal(parseStrictNumericValue('1,2'), undefined);
+  assert.equal(parseStrictNumericValue('12,34'), undefined);
+  assert.equal(parseStrictNumericValue('1,2,3'), undefined);
+  assert.equal(parseStrictNumericValue('abc'), undefined);
+  assert.equal(parseStrictNumericValue('11.4'), 11.4);
+  assert.equal(parseStrictNumericValue('6,800'), 6800);
+  assert.equal(parseStrictNumericValue('245,000'), 245000);
+  assert.equal(parseStrictNumericValue('1,50,000'), 150000);
+  assert.equal(parseStrictNumericValue('১,৫০,০০০'), 150000);
+  assert.equal(parseStrictNumericValue('১১.৪'), 11.4);
+
+  // Malformed comma value must NEVER be parsed as 12 or classified as normal/low/high
+  const malformedField = {
+    id: 'mf-1',
+    testName: 'Hemoglobin',
+    value: '1,2',
+    unit: 'g/dL',
+    referenceRange: '12.0–15.5',
+    comparableKey: 'hemoglobin',
+  };
+  const analyzedMalformed = analyzeField(malformedField, 'en');
+  assert.equal(analyzedMalformed.status, 'info');
+  assert.equal(parseStrictNumericValue(malformedField.value), undefined);
+
+  // Audit every analyte in BN & EN for absence of unsupported clinical reassurance/minimizing phrases
+  const forbiddenPhrases = [
+    /no elevated inflammatory/i,
+    /rarely a concern/i,
+    /completely normal/i,
+    /healthy level/i,
+    /generally benign/i,
+    /usually desirable/i,
+    /উল্লেখযোগ্য প্রদাহের লক্ষণ দেখা যাচ্ছে না/,
+    /সাধারণত নিরাপদ/,
+    /হালকা ঘাটতি/,
+  ];
+  const keysToAudit = [
+    'hemoglobin',
+    'wbc',
+    'platelets',
+    'rbc',
+    'hematocrit',
+    'esr',
+    'glucose_fasting',
+    'glucose_pp',
+    'hba1c',
+    'total_cholesterol',
+    'hdl',
+    'ldl',
+    'triglycerides',
+    'tsh',
+    'ferritin',
+    'vitamin_d',
+    'temp_f',
+  ];
+  for (const key of keysToAudit) {
+    for (const val of ['5', '15', '50']) {
+      for (const lang of ['en', 'bn'] as const) {
+        const res = analyzeField(
+          { id: `${key}-${val}`, testName: key, value: val, unit: 'u', referenceRange: '10-20', comparableKey: key },
+          lang
+        );
+        for (const rx of forbiddenPhrases) {
+          assert.equal(rx.test(res.guidance), false, `Forbidden phrase ${rx} in ${key}/${lang}: ${res.guidance}`);
+        }
+      }
+    }
+  }
+
+  // Comparable trends: uses per-point reported range, blocks mismatched units and incompatible contexts
+  const trends = buildComparableReportTrends(INITIAL_REPORTS, 'user-rahima', 'en');
+  assert.ok(trends.length >= 2);
+  const hbTrend = trends.find((t) => t.key === 'hemoglobin');
+  assert.ok(hbTrend);
+  assert.equal(hbTrend.pts.length, 2);
+  assert.equal(hbTrend.hasSamplePoints, true);
+  assert.equal(hbTrend.pts[0].referenceRange, '12.0–15.5');
+
+  // Incompatible unit (mg/dL vs mmol/L) must NOT merge into same trend series
+  const mismatchReports = [
+    {
+      ...INITIAL_REPORTS[0],
+      id: 'r-u1',
+      reportDate: '2026-10-01',
+      extractedFields: [
+        { id: 'u1', testName: 'Fasting Blood Sugar', value: '5.5', unit: 'mmol/L', referenceRange: '3.9-5.6', comparableKey: 'glucose_fasting' },
+      ],
+    },
+    {
+      ...INITIAL_REPORTS[0],
+      id: 'r-u2',
+      reportDate: '2026-11-01',
+      extractedFields: [
+        { id: 'u2', testName: 'Fasting Blood Sugar', value: '99', unit: 'mg/dL', referenceRange: '70-100', comparableKey: 'glucose_fasting' },
+      ],
+    },
+  ];
+  assert.equal(buildComparableReportTrends(mismatchReports, 'user-rahima', 'en').length, 0);
+});
+
+test('Checkpoint 6D: computePregnancyProgress matches getPregnancyWeekDetails day-for-day and percentage', () => {
+  const refNow = new Date('2027-01-02T12:00:00Z');
+  const prog = computePregnancyProgress('2027-06-20', refNow);
+  const details = getPregnancyWeekDetails('2027-06-20', '2027-01-02');
+  assert.ok(prog);
+  assert.ok(details);
+  assert.equal(prog.weeks, details.week);
+  assert.equal(prog.extraDays, details.extraDays);
+  assert.equal(prog.elapsedDays, details.elapsedDays);
+  assert.equal(prog.daysRemaining, details.daysRemaining);
+  assert.equal(prog.trimester, details.trimester);
+  assert.equal(prog.percentComplete, details.percentComplete);
+  assert.equal(prog.weeks, 15);
+  assert.equal(prog.extraDays, 6);
+  assert.equal(prog.percentComplete, 40);
+});
+
 
 
 
