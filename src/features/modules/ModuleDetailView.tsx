@@ -23,6 +23,7 @@ import {
   getPeriodDataForPerson,
   getPersonReminderSetting,
   getPregnancyDataForPerson,
+  markTipReadInList,
 } from '../../lib/domainLogic';
 import { formatDate, pickText, t } from '../../lib/i18n';
 import type { ModuleId, ReminderSetting, SyncQueueItem } from '../../types';
@@ -557,6 +558,24 @@ export function ModuleDetailView() {
                 : 'Daily tips resumed',
               'info'
             );
+          }}
+          onMarkTipRead={(tipId) => {
+            setModuleState((prev) => {
+              const nextRead = markTipReadInList(prev.tips.readTipIds, tipId);
+              if (
+                Array.isArray(prev.tips.readTipIds) &&
+                nextRead.length === prev.tips.readTipIds.length
+              ) {
+                return prev;
+              }
+              return {
+                ...prev,
+                tips: {
+                  ...prev.tips,
+                  readTipIds: nextRead,
+                },
+              };
+            });
           }}
         />
       )}

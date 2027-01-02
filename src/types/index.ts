@@ -248,6 +248,7 @@ export interface ModuleState {
     interests: string[];
     ageGroup: string;
     paused: boolean;
+    readTipIds?: string[];
   };
   pregnancy: PregnancyData;
   delivery: DeliveryData;

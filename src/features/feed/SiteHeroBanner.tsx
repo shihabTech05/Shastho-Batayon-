@@ -122,7 +122,7 @@ export function SiteHeroBanner({
         onTouchStart={(e) => onTouchStart(e.touches[0].clientX)}
         onTouchMove={(e) => onTouchMove(e.touches[0].clientX)}
         onTouchEnd={onTouchEnd}
-        className={`relative flex h-[216px] w-full flex-col justify-end overflow-hidden rounded-[26px] text-left shadow-[0_10px_28px_rgba(31,31,31,0.07)] select-none touch-pan-y cursor-pointer sm:h-[234px] sm:flex-row sm:items-center sm:justify-start md:h-[252px] ${palette.canvasBg}`}
+        className={`relative flex h-[216px] w-full flex-col justify-end overflow-hidden rounded-[26px] text-left card-shadow-prominent select-none touch-pan-y cursor-pointer sm:h-[234px] sm:flex-row sm:items-center sm:justify-start md:h-[252px] ${palette.canvasBg}`}
       >
         {/* Full-bleed bright sunlit Telehealth artwork on mobile; right panoramic canvas on desktop */}
         <div className="pointer-events-none absolute inset-0 sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[68%] md:w-[64%]">

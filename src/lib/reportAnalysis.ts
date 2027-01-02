@@ -549,62 +549,254 @@ export function getFieldNumericValue(field: ExtractedField): number | undefined 
   return undefined;
 }
 
+const ANALYTE_EXACT_ALIASES: Record<string, string> = {
+  // HbA1c
+  hba1c: 'hba1c',
+  a1c: 'hba1c',
+  'hemoglobin a1c': 'hba1c',
+  'haemoglobin a1c': 'hba1c',
+  'glycated hemoglobin': 'hba1c',
+  'glycated haemoglobin': 'hba1c',
+  'glycosylated hemoglobin': 'hba1c',
+  'glycosylated haemoglobin': 'hba1c',
+  // Hemoglobin
+  hemoglobin: 'hemoglobin',
+  haemoglobin: 'hemoglobin',
+  hb: 'hemoglobin',
+  // WBC
+  wbc: 'wbc',
+  'wbc count': 'wbc',
+  'total wbc': 'wbc',
+  'total wbc count': 'wbc',
+  'white blood cell': 'wbc',
+  'white blood cells': 'wbc',
+  'white blood cell count': 'wbc',
+  'total leukocyte count': 'wbc',
+  'total leucocyte count': 'wbc',
+  // Platelets
+  platelet: 'platelets',
+  platelets: 'platelets',
+  'platelet count': 'platelets',
+  'total platelet count': 'platelets',
+  plt: 'platelets',
+  // RBC
+  rbc: 'rbc',
+  'rbc count': 'rbc',
+  'total rbc': 'rbc',
+  'total rbc count': 'rbc',
+  'red blood cell': 'rbc',
+  'red blood cells': 'rbc',
+  'red blood cell count': 'rbc',
+  // Hematocrit
+  hematocrit: 'hematocrit',
+  haematocrit: 'hematocrit',
+  pcv: 'hematocrit',
+  hct: 'hematocrit',
+  // ESR
+  esr: 'esr',
+  'erythrocyte sedimentation rate': 'esr',
+  // Glucose fasting
+  'fasting blood sugar': 'glucose_fasting',
+  'fasting blood glucose': 'glucose_fasting',
+  'fasting glucose': 'glucose_fasting',
+  'fasting sugar': 'glucose_fasting',
+  'glucose fasting': 'glucose_fasting',
+  'blood sugar fasting': 'glucose_fasting',
+  fbs: 'glucose_fasting',
+  fbg: 'glucose_fasting',
+  // Glucose post-meal
+  '2h post-meal glucose': 'glucose_pp',
+  '2h post meal glucose': 'glucose_pp',
+  '2 hour post-meal glucose': 'glucose_pp',
+  '2 hour post meal glucose': 'glucose_pp',
+  '2hr post-meal glucose': 'glucose_pp',
+  '2hr post meal glucose': 'glucose_pp',
+  'post-meal glucose': 'glucose_pp',
+  'post meal glucose': 'glucose_pp',
+  'post-meal blood sugar': 'glucose_pp',
+  'post meal blood sugar': 'glucose_pp',
+  'postprandial glucose': 'glucose_pp',
+  'postprandial blood sugar': 'glucose_pp',
+  'postprandial blood glucose': 'glucose_pp',
+  '2h pp glucose': 'glucose_pp',
+  ppbs: 'glucose_pp',
+  ppbg: 'glucose_pp',
+  // Lipids
+  'total cholesterol': 'total_cholesterol',
+  'serum total cholesterol': 'total_cholesterol',
+  hdl: 'hdl',
+  'hdl cholesterol': 'hdl',
+  'hdl-c': 'hdl',
+  ldl: 'ldl',
+  'ldl cholesterol': 'ldl',
+  'ldl-c': 'ldl',
+  triglyceride: 'triglycerides',
+  triglycerides: 'triglycerides',
+  'serum triglycerides': 'triglycerides',
+  // Thyroid & nutrients
+  tsh: 'tsh',
+  'serum tsh': 'tsh',
+  'thyroid stimulating hormone': 'tsh',
+  ferritin: 'ferritin',
+  'serum ferritin': 'ferritin',
+  'vitamin d': 'vitamin_d',
+  'vitamin d 25-oh': 'vitamin_d',
+  '25-oh vitamin d': 'vitamin_d',
+  '25-hydroxyvitamin d': 'vitamin_d',
+  // Vitals / growth
+  weight: 'weight_kg',
+  'recorded weight': 'weight_kg',
+  'body weight': 'weight_kg',
+  height: 'height_cm',
+  'recorded height': 'height_cm',
+  'body height': 'height_cm',
+  temperature: 'temp_f',
+  'body temperature': 'temp_f',
+  'blood pressure': 'bp_note',
+  bp: 'bp_note',
+};
+
+const BENIGN_ANALYTE_ABBRS = new Set([
+  'hb',
+  'wbc',
+  'rbc',
+  'pcv',
+  'hct',
+  'esr',
+  'fasting',
+  'fbs',
+  'rbs',
+  'pp',
+  'ppbs',
+  'post-meal',
+  '2h',
+  'total',
+  'blood',
+  'tsh',
+  'thyroid',
+  'ldl',
+  'hdl',
+  'good',
+  'bad',
+  'hba1c',
+  '3-mo avg',
+  '25-oh',
+  'bp',
+]);
+
+const PLAIN_METHOD_CLAUSE_PATTERN =
+  /\b(?:method|assay|technique|platform)\s*[:#-]?\s*([^;|,()]+)/gi;
+const KNOWN_LAB_METHOD_PATTERN =
+  /\b(hplc|elisa|clia|eclia|cmia|ria|hexokinase|enzymatic|colorimetric|cyanmethemoglobin|capillary|venous|arterial|westergren|nephelometry|turbidimetry|immunoassay|spectrophotometry|ion[- ]selective|ise|rt-pcr|pcr|lateral[- ]flow|rapid[- ]antigen|microscopy|whole blood|plasma|fingerstick|urine|stool|fecal|faecal|saliva|csf)(?:\s*(?:\/|&|\+|\bor\b|\band\b|\bvs\.?\b)\s*[a-z0-9._-]+)*/gi;
+const AMBIGUOUS_METHOD_WORD_PATTERN =
+  /\b(unknown|unspecified|ambiguous|unclear|unverified|other|none|tbd|n\/a|approx|approximately|estimated|maybe)\b/i;
+const COMPOUND_METHOD_SEPARATOR_PATTERN =
+  /(?:\/|&|\+|;|\||,|\s+or\s+|\s+and\s+|\s+vs\.?\s+|\s+versus\s+)/i;
+
+function normalizeAnalyteBaseName(rawTestName: string): {
+  baseName: string;
+  residualAfterStripping: string;
+  strippedQualifiers: string[];
+  hasAmbiguousResidual: boolean;
+} {
+  const trimmed = (rawTestName || '').trim().replace(/\s+/g, ' ');
+  if (!trimmed) {
+    return {
+      baseName: '',
+      residualAfterStripping: '',
+      strippedQualifiers: [],
+      hasAmbiguousResidual: false,
+    };
+  }
+
+  const strippedQualifiers: string[] = [];
+  const seen = new Set<string>();
+  const recordQualifier = (raw: string) => {
+    const clean = raw.trim().replace(/\s+/g, ' ');
+    if (!clean) return;
+    const norm = clean.toLowerCase();
+    if (BENIGN_ANALYTE_ABBRS.has(norm) || seen.has(norm)) return;
+    seen.add(norm);
+    strippedQualifiers.push(clean);
+  };
+
+  // 1. Strip parenthetical groups and capture any non-benign qualifier
+  const parenMatches = trimmed.match(/\(([^)]*)\)/g) || [];
+  for (const rawMatch of parenMatches) {
+    recordQualifier(rawMatch.slice(1, -1));
+  }
+  let working = trimmed.replace(/\([^)]*\)/g, ' ');
+
+  // 2. Capture and strip full plain-text method/assay/technique/platform clauses
+  //    so phrases like "method A or B" and "method A vs B" are kept intact and flagged ambiguous.
+  PLAIN_METHOD_CLAUSE_PATTERN.lastIndex = 0;
+  let pm: RegExpExecArray | null;
+  const toRemove: string[] = [];
+  while ((pm = PLAIN_METHOD_CLAUSE_PATTERN.exec(working)) !== null) {
+    recordQualifier(pm[0]);
+    toRemove.push(pm[0]);
+  }
+  for (const seg of toRemove) {
+    working = working.replace(seg, ' ');
+  }
+
+  // 3. Capture and strip complete known lab method/specimen tokens
+  KNOWN_LAB_METHOD_PATTERN.lastIndex = 0;
+  let km: RegExpExecArray | null;
+  const methodTokens: string[] = [];
+  while ((km = KNOWN_LAB_METHOD_PATTERN.exec(working)) !== null) {
+    recordQualifier(km[0]);
+    methodTokens.push(km[0]);
+  }
+  for (const tok of methodTokens) {
+    working = working.replace(tok, ' ');
+  }
+
+  const cleanedBase = working
+    .replace(/^[\s:;,\-–—/]+|[\s:;,\-–—/]+$/g, '')
+    .replace(/\s*[-–—:]\s*/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+
+  const isKnownAnalyte = Object.prototype.hasOwnProperty.call(ANALYTE_EXACT_ALIASES, cleanedBase);
+  const hasAmbiguousResidual =
+    !isKnownAnalyte &&
+    (COMPOUND_METHOD_SEPARATOR_PATTERN.test(cleanedBase) ||
+      AMBIGUOUS_METHOD_WORD_PATTERN.test(cleanedBase));
+
+  return {
+    baseName: cleanedBase,
+    residualAfterStripping: working.trim(),
+    strippedQualifiers,
+    hasAmbiguousResidual,
+  };
+}
+
+export function isReportSampleOrigin(
+  report: Pick<MedicalReport, 'extractionSource' | 'sampleFixtureKey'>
+): boolean {
+  if (report.extractionSource === 'ai_sample_fixture') return true;
+  if (report.sampleFixtureKey && report.sampleFixtureKey !== 'unknown') return true;
+  return false;
+}
+
 export function inferComparableKey(field: ExtractedField): string | undefined {
   const rawName = (field.testName || '').trim();
-  const n = rawName.toLowerCase();
-
   // Never trust a stored comparableKey when testName is absent/unverifiable.
-  if (!n) {
+  if (!rawName) {
     return undefined;
   }
 
-  const isGlucoseAnalyte =
-    /\b(glucose|sugar|fbs|rbs|ppbs|blood sugar)\b/.test(n) &&
-    !/\b(insulin|c-peptide|lipid|cholesterol|triglyceride|cortisol|gh|growth hormone)\b/.test(n);
+  const { baseName } = normalizeAnalyteBaseName(rawName);
+  if (!baseName) return undefined;
 
-  // Check HbA1c / glycated hemoglobin strictly BEFORE general hemoglobin.
-  if (
-    /\bhba1c\b/.test(n) ||
-    /\ba1c\b/.test(n) ||
-    /\bh(?:a)?emoglobin\s*a1c\b/.test(n) ||
-    /\bglycated\s*h(?:a)?emoglobin\b/.test(n) ||
-    /\bglycosylated\s*h(?:a)?emoglobin\b/.test(n)
-  ) {
-    return 'hba1c';
+  // Strict exact match against explicit canonical analyte dictionary.
+  // Rejects broad partial substring hits like "Platelet distribution width" or "WBC neutrophil count".
+  if (Object.prototype.hasOwnProperty.call(ANALYTE_EXACT_ALIASES, baseName)) {
+    return ANALYTE_EXACT_ALIASES[baseName];
   }
-  const isDistinctHemoglobinIndex =
-    /\b(mean\s+corpuscular|mch|mchc|mcv|rdw|fetal|hbf|hbs|sickle|carboxy|methemoglobin|methaemoglobin|sulfhemoglobin|sulphaemoglobin|urine|stool|fecal|faecal|free|electrophoresis|variant)\b/.test(
-      n
-    );
-  if (
-    !isDistinctHemoglobinIndex &&
-    (/\bhemoglobin\b/.test(n) || /\bhaemoglobin\b/.test(n) || /\bhb\b/.test(n))
-  ) {
-    return 'hemoglobin';
-  }
-  if (/\bwbc\b/.test(n) || n.includes('white blood')) return 'wbc';
-  if (n.includes('platelet')) return 'platelets';
-  if (/\brbc\b/.test(n) || n.includes('red blood')) return 'rbc';
-  if (n.includes('hematocrit') || n.includes('haematocrit') || /\bpcv\b/.test(n)) return 'hematocrit';
-  if (/\besr\b/.test(n)) return 'esr';
-  if (isGlucoseAnalyte && /\bfasting\b|\bfbs\b/.test(n)) return 'glucose_fasting';
-  if (
-    isGlucoseAnalyte &&
-    (n.includes('post-meal') || n.includes('post meal') || n.includes('postprandial') || /\bpp\b|\bppbs\b/.test(n))
-  ) {
-    return 'glucose_pp';
-  }
-  if (n.includes('total cholesterol')) return 'total_cholesterol';
-  if (/\bhdl\b/.test(n)) return 'hdl';
-  if (/\bldl\b/.test(n)) return 'ldl';
-  if (n.includes('triglyceride')) return 'triglycerides';
-  if (/\btsh\b/.test(n)) return 'tsh';
-  if (n.includes('ferritin')) return 'ferritin';
-  if (n.includes('vitamin d')) return 'vitamin_d';
-  if (/\bweight\b/.test(n)) return 'weight_kg';
-  if (/\bheight\b/.test(n)) return 'height_cm';
-  if (/\btemperature\b/.test(n)) return 'temp_f';
-  if (n.includes('blood pressure') || /\bbp\b/.test(n)) return 'bp_note';
+
   return undefined;
 }
 
@@ -952,88 +1144,20 @@ const TREND_SERIES_META: Record<
   },
 };
 
-const BENIGN_ANALYTE_ABBRS = new Set([
-  'hb',
-  'wbc',
-  'rbc',
-  'pcv',
-  'esr',
-  'fasting',
-  'fbs',
-  'rbs',
-  'pp',
-  'ppbs',
-  'post-meal',
-  '2h',
-  'total',
-  'blood',
-  'tsh',
-  'ldl',
-  'hdl',
-  'hba1c',
-  '3-mo avg',
-]);
-
-const PLAIN_METHOD_PATTERN =
-  /\b(?:method|assay|technique|platform)\s*[:#-]?\s*([a-z0-9][a-z0-9._/-]*(?:\s*(?:\/|&|\+)\s*[a-z0-9._/-]+)*)/gi;
-const KNOWN_LAB_METHOD_PATTERN =
-  /\b(hplc|elisa|clia|eclia|cmia|ria|hexokinase|enzymatic|colorimetric|cyanmethemoglobin|capillary|venous|arterial|westergren|nephelometry|turbidimetry|immunoassay|spectrophotometry|ion[- ]selective|ise|rt-pcr|pcr|lateral[- ]flow|rapid[- ]antigen|microscopy)(?:\s*(?:\/|&|\+)\s*[a-z0-9._-]+)*/gi;
-const AMBIGUOUS_METHOD_WORD_PATTERN =
-  /\b(unknown|unspecified|ambiguous|unclear|unverified|other|none|tbd|n\/a)\b/i;
-const COMPOUND_METHOD_SEPARATOR_PATTERN = /(?:\/|&|\+|\s+or\s+|\s+vs\.?\s+)/i;
-
 function isAmbiguousMethodQualifier(raw: string): boolean {
   const norm = raw.trim().replace(/\s+/g, ' ').toLowerCase();
   if (!norm) return true;
   if (AMBIGUOUS_METHOD_WORD_PATTERN.test(norm)) return true;
-  // Compound method strings like "method A/B", "ELISA/CLIA", "A + B" are ambiguous.
+  // Compound method strings like "method A/B", "method A or B", "method A vs B", "ELISA/CLIA", "A + B" are ambiguous.
   if (COMPOUND_METHOD_SEPARATOR_PATTERN.test(norm)) return true;
   return false;
-}
-
-function extractNameQualifiers(testName: string): string[] {
-  const seen = new Set<string>();
-  const qualifiers: string[] = [];
-  const pushUnique = (raw: string) => {
-    const clean = raw.trim().replace(/\s+/g, ' ');
-    if (!clean) return;
-    const norm = clean.toLowerCase();
-    if (BENIGN_ANALYTE_ABBRS.has(norm) || seen.has(norm)) return;
-    seen.add(norm);
-    qualifiers.push(clean);
-  };
-
-  // 1. Parenthetical qualifiers, e.g. "(method A)", "(HPLC)", "(unknown)"
-  const parenMatches = testName.match(/\(([^)]+)\)/g) || [];
-  for (const rawMatch of parenMatches) {
-    pushUnique(rawMatch.slice(1, -1));
-  }
-
-  // Strip parenthetical groups before scanning plain text to avoid duplicating "method A"
-  const withoutParens = testName.replace(/\([^)]*\)/g, ' ');
-
-  // 2. Plain-text "method A", "method A/B", "method: B", "assay 2", "technique X"
-  PLAIN_METHOD_PATTERN.lastIndex = 0;
-  let pm: RegExpExecArray | null;
-  while ((pm = PLAIN_METHOD_PATTERN.exec(withoutParens)) !== null) {
-    pushUnique(pm[0]);
-  }
-
-  // 3. Plain-text recognized laboratory method/specimen tokens
-  KNOWN_LAB_METHOD_PATTERN.lastIndex = 0;
-  let km: RegExpExecArray | null;
-  while ((km = KNOWN_LAB_METHOD_PATTERN.exec(withoutParens)) !== null) {
-    pushUnique(km[0]);
-  }
-
-  return qualifiers;
 }
 
 /**
  * Extracts explicit, parenthetical, and plain-text measurement method/condition
  * qualifiers using EXACT normalized equality (no substring/prefix matching) so
- * incompatible, unknown, compound ("method A/B"), or conflicting lab methods
- * ("method A" vs "method A1") are never merged into a longitudinal trend series.
+ * incompatible, unknown, compound ("method A/B", "method A or B", "method A vs B"),
+ * or conflicting lab methods ("method A" vs "method A1") are never merged into a trend series.
  */
 export function extractMeasurementMethod(field: ExtractedField): {
   key: string;
@@ -1041,7 +1165,16 @@ export function extractMeasurementMethod(field: ExtractedField): {
   ambiguous?: boolean;
 } {
   const explicit = (field.method || '').trim().replace(/\s+/g, ' ');
-  const nameQualifiers = extractNameQualifiers(field.testName || '');
+  const { strippedQualifiers: nameQualifiers, hasAmbiguousResidual, baseName } =
+    normalizeAnalyteBaseName(field.testName || '');
+
+  if (hasAmbiguousResidual) {
+    return {
+      key: '__ambiguous__',
+      label: explicit || nameQualifiers.join(' / ') || baseName,
+      ambiguous: true,
+    };
+  }
 
   if (explicit) {
     const expNorm = explicit.toLowerCase();
@@ -1123,7 +1256,9 @@ export function buildComparableReportTrends(
 
   for (const r of reports) {
     if (r.status !== 'confirmed' || r.personId !== personId || !r.reportDate) continue;
-    const isSample = r.extractionSource === 'ai_sample_fixture';
+    // Immutable sample provenance: editing/reviewing a sample fixture sets extractionSource: 'manual'
+    // while keeping its trusted sampleFixtureKey intact; never merge sample and non-sample results.
+    const isSample = isReportSampleOrigin(r);
     const provenanceTag = isSample ? 'sample' : 'verified';
 
     for (const f of r.extractedFields) {

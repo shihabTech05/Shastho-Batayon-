@@ -746,6 +746,7 @@ export function createInitialModuleState(sex: UserProfile['sex']): ModuleState {
       interests: ['hygiene', 'seasonal', 'nutrition'],
       ageGroup: 'adult',
       paused: false,
+      readTipIds: [],
     },
     pregnancy: {
       edd: '2027-06-20',
@@ -850,6 +851,7 @@ export function createEmptyModuleState(
       interests: [],
       ageGroup: 'adult',
       paused: false,
+      readTipIds: [],
     },
     pregnancy: {
       edd: '',

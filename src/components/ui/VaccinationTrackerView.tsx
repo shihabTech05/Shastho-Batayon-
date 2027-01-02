@@ -29,7 +29,7 @@ import {
 import { isValidRealDateIso, localTodayIso } from '../../lib/dates';
 import { formatDate, formatDigits, formatRelationship, pickText, t } from '../../lib/i18n';
 import type { FamilyDependent, Language, UserProfile, VaccinationEntry } from '../../types';
-import { BottomSheet, Button, Input, Modal } from './Primitives';
+import { BottomSheet, Button, Card, Input, Modal } from './Primitives';
 import {
   FamilyAvatarSwitcher,
   relationshipToAvatarVariant,
@@ -499,10 +499,11 @@ export function VaccinationTrackerView({
       />
 
       {/* Flat-Illustration Protection Journey Hero */}
-      <div
-        className={`relative overflow-hidden rounded-[24px] p-4 sm:p-5 transition-colors ${
-          stats.status === 'all_done' ? 'bg-[#E8F6F1]' : 'bg-[#EAF4FC]'
-        }`}
+      <Card
+        tone={stats.status === 'all_done' ? 'green' : 'blue'}
+        radius="xl"
+        padding="md"
+        className="relative overflow-hidden transition-colors"
       >
         <div className="relative space-y-4">
           {/* Top row: person info + flat protection illustration */}
@@ -530,7 +531,7 @@ export function VaccinationTrackerView({
           </div>
 
           {/* Elevated Pure-White Status & Progress Tile */}
-          <div className="space-y-2 rounded-2xl bg-white p-3.5 shadow-[0_2px_10px_rgba(6,78,123,0.06)]">
+          <Card elevation="subtle" padding="sm" className="space-y-2">
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-sm font-bold text-[#1F1F1F]">{statusHeadline}</span>
               <span className="shrink-0 text-xs font-extrabold text-[#064E7B] tabular-nums">
@@ -555,7 +556,7 @@ export function VaccinationTrackerView({
                 {formatDigits(stats.percent, language)}%
               </span>
             </div>
-          </div>
+          </Card>
 
           {/* Dual Borderless CTA buttons */}
           <div className="grid grid-cols-2 gap-2.5">
@@ -584,24 +585,27 @@ export function VaccinationTrackerView({
             <button
               type="button"
               onClick={() => setCardOpen(true)}
-              className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-[#064E7B] shadow-[0_2px_10px_rgba(6,78,123,0.08)] transition-all hover:bg-[#F7FBFF] active:scale-[0.98] cursor-pointer sm:text-sm"
+              className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-[#064E7B] card-shadow-subtle transition-all hover:bg-[#F7FBFF] active:scale-[0.98] cursor-pointer sm:text-sm"
             >
               <Award className="h-4 w-4" />
               <span>{language === 'bn' ? 'টিকা কার্ড' : 'Vaccine card'}</span>
             </button>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Borderless Next Milestone Highlight Card */}
       {stats.nextDue && nextGuide && (
-        <button
-          type="button"
+        <Card
+          as="button"
+          tone="teal"
+          radius="lg"
+          interactive
           onClick={() => openDetail(stats.nextDue!)}
-          className="group flex w-full items-center justify-between gap-3 rounded-[20px] bg-[#E8F6F3] p-4 text-left transition-all hover:bg-[#DEF2EE] active:scale-[0.99] cursor-pointer"
+          className="group flex w-full items-center justify-between gap-3 p-4 text-left hover:bg-[#DEF2EE]"
         >
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-[#0B5D5C] shadow-[0_2px_8px_rgba(11,93,92,0.08)]">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-[#0B5D5C] card-shadow-subtle">
               <ShieldCheck className="h-6 w-6" strokeWidth={2.2} />
             </span>
             <div className="min-w-0 space-y-0.5">
@@ -632,11 +636,11 @@ export function VaccinationTrackerView({
             </div>
           </div>
           <ArrowRight className="h-4.5 w-4.5 shrink-0 text-[#0B5D5C] transition-transform group-hover:translate-x-0.5" />
-        </button>
+        </Card>
       )}
 
       {/* Search + Borderless Dotless Status Filter + Visual Milestone Timeline */}
-      <div className="rounded-[22px] bg-white p-4 sm:p-5 space-y-3.5 shadow-[0_2px_12px_rgba(31,31,31,0.045)]">
+      <Card radius="xl" padding="md" className="space-y-3.5">
         <div ref={timelineRef} className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-[15px] font-bold text-[#1F1F1F]">
@@ -786,14 +790,11 @@ export function VaccinationTrackerView({
                   </div>
 
                   {/* Borderless Tonal Dose Card */}
-                  <div
-                    className={`overflow-hidden rounded-[20px] transition-all ${
-                      isDone
-                        ? 'bg-[#EEF9F4]'
-                        : isMissed
-                        ? 'bg-[#FDF2F1]'
-                        : 'bg-[#F4F8FC]'
-                    }`}
+                  <Card
+                    tone={isDone ? 'green' : isMissed ? 'rose' : 'blue'}
+                    elevation="subtle"
+                    radius="lg"
+                    className="overflow-hidden transition-all"
                   >
                     {/* Tappable Header opens Vaccine Detail Sheet */}
                     <button
@@ -896,23 +897,23 @@ export function VaccinationTrackerView({
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
-                  </div>
+                  </Card>
                 </div>
               );
             })}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Subtle Borderless Educational Source Note */}
-      <div className="flex items-start gap-2.5 rounded-2xl bg-[#EFF5FA] px-3.5 py-3 text-[11.5px] leading-relaxed text-[#4D5D6E]">
+      <Card tone="slate" elevation="subtle" className="flex items-start gap-2.5 px-3.5 py-3 text-[11.5px] leading-relaxed text-[#4D5D6E]">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#064E7B]" />
         <span>
           {language === 'bn'
             ? 'টিকার সাধারণ তথ্য শিক্ষামূলক উদ্দেশ্যে প্রদর্শিত — ব্যক্তিগত সময়সূচি বা ডোজের জন্য আপনার ইপিআই কার্ড, চিকিৎসক বা ১৬২৬৩-এ যাচাই করুন।'
             : 'Vaccine details are general educational guides — always confirm personal dosing with your EPI immunization card, clinician, or 16263.'}
         </span>
-      </div>
+      </Card>
 
       {/* Rich Interactive Vaccine Detail BottomSheet */}
       <BottomSheet

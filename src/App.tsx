@@ -109,8 +109,18 @@ class RouteErrorBoundary extends Component<BoundaryProps, BoundaryState> {
 }
 
 function AppRoutes() {
-  const { route, user, language, onboardingComplete, splashOpen, authModalOpen, browserOnline, navigateTab } =
-    useApp();
+  const {
+    route,
+    navDirection,
+    activeModuleId,
+    user,
+    language,
+    onboardingComplete,
+    splashOpen,
+    authModalOpen,
+    browserOnline,
+    navigateTab,
+  } = useApp();
 
   useEffect(() => {
     if (!browserOnline) return;
@@ -181,7 +191,18 @@ function AppRoutes() {
         onGoBack={() => navigateTab(user ? 'dashboard' : 'feed')}
       >
         <Suspense fallback={<LoadingState label={t('loading', language)} />}>
-          {renderScreen()}
+          <div
+            key={`${route}-${activeModuleId ?? ''}`}
+            className={
+              navDirection === 'back'
+                ? 'animate-page-back'
+                : navDirection === 'forward'
+                ? 'animate-page-forward'
+                : 'animate-page-tab'
+            }
+          >
+            {renderScreen()}
+          </div>
         </Suspense>
       </RouteErrorBoundary>
       <AuthModal />

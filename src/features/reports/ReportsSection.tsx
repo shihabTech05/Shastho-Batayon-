@@ -35,6 +35,7 @@ import {
   Card,
   EditorPageShell,
   EmptyState,
+  getLoneRowCardSpanClass,
   Input,
   Modal,
   Select,
@@ -706,7 +707,13 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
       extractionSource: result.extractionSource,
       extractedFields: result.fields,
       uncertaintyNote: result.uncertaintyNote,
-      sampleFixtureKey: verifiedKey || 'unknown',
+      // When an actual attachment blob exists, verified byte detection is authoritative.
+      // For seeded blobless demo fixtures, preserve the original trusted sample provenance key.
+      sampleFixtureKey: report.hasOriginalBlob
+        ? verifiedKey || 'unknown'
+        : report.sampleFixtureKey && report.sampleFixtureKey !== 'unknown'
+        ? report.sampleFixtureKey
+        : verifiedKey || 'unknown',
       offlinePending: false,
       storageError: false,
     };
@@ -819,6 +826,8 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
     const needsFurtherReview = hasMissingValues || hasAmbiguousMethod;
     const updated: MedicalReport = {
       ...selectedReport,
+      // Preserve immutable sample-report provenance independently of manual edit extractionSource.
+      sampleFixtureKey: selectedReport.sampleFixtureKey,
       documentType: editDocType.trim() || selectedReport.documentType,
       extractedFields: cleanedFields,
       extractionSource: 'manual',
@@ -2291,12 +2300,13 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
           />
         ) : (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {visibleReports.map((rep) => {
+            {visibleReports.map((rep, idx) => {
               const st = statusMeta(rep.status);
               const visual = getReportVisualMeta(rep);
               const VisualIcon = visual.Icon;
               const summary = buildReportAnalysisSummary(rep, language);
               const displayType = formatLocalizedDocumentType(rep.documentType, language);
+              const loneSpanCls = getLoneRowCardSpanClass(idx, visibleReports.length, 'md-2');
               const statusTextCls =
                 rep.status === 'confirmed'
                   ? 'text-[#0B6342]'
@@ -2317,7 +2327,7 @@ export function ReportsSection({ onBack }: { onBack?: () => void }) {
                     setAttachmentModalOpen(false);
                     setViewMode('detail');
                   }}
-                  className="group flex flex-col justify-between rounded-2xl border border-[#DDD8DF] bg-white p-4 text-left shadow-[0_1px_2px_rgba(31,31,31,0.04)] transition-colors hover:border-[#064E7B] hover:bg-[#FAFBFD] cursor-pointer"
+                  className={`group flex flex-col justify-between rounded-2xl border border-[#DDD8DF] bg-white p-4 text-left card-shadow card-shadow-interactive hover:border-[#064E7B] hover:bg-[#FAFBFD] cursor-pointer ${loneSpanCls}`}
                 >
                   <div className="flex items-start gap-3">
                     <span

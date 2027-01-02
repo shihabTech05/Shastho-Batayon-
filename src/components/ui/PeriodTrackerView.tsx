@@ -34,6 +34,7 @@ import type {
   PeriodSymptom,
 } from '../../types';
 import { BottomSheet, Button, Card, Input } from './Primitives';
+import { ThemedStripPicker, type StripItem } from './ThemedStripPicker';
 
 interface PeriodTrackerViewProps {
   language: Language;
@@ -463,92 +464,53 @@ export function PeriodTrackerView({
     <div className="space-y-3.5">
       {/* Main Graphical Cycle Overview Card */}
       <Card className="overflow-hidden border-[#E5D5DE] bg-gradient-to-b from-[#FFF8F6] via-white to-[#FCF6FA] p-3.5 sm:p-5 space-y-3.5">
-        {/* Clickable Date Header + Interactive 7-Day Strip */}
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <button
-                type="button"
-                onClick={openDatePicker}
-                aria-label={language === 'bn' ? 'তারিখ পরিবর্তন বা বেছে নিন' : 'Pick or jump to date'}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#EAD4DC] bg-white px-2.5 py-1.5 font-bold text-[#1F1F1F] shadow-2xs transition-all hover:border-[#D95F5F] active:scale-95 cursor-pointer"
-              >
-                <Calendar className="h-3.5 w-3.5 text-[#D95F5F] shrink-0" />
-                <span className="truncate tabular-nums">{formatDate(selectedDateIso, language)}</span>
-                <ChevronDown className="h-3.5 w-3.5 text-[#666A70] shrink-0" />
-              </button>
-              {selectedDateIso !== todayIso && (
-                <button
-                  type="button"
-                  onClick={resetToToday}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#EDF5FA] px-2.5 py-1 text-[11px] font-bold text-[#064E7B] transition-transform hover:bg-[#DDECF5] active:scale-95 cursor-pointer"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  <span>{language === 'bn' ? 'আজ' : 'Today'}</span>
-                </button>
-              )}
-            </div>
-            {hasStartDate ? (
-              <span className="shrink-0 text-[11px] font-bold text-[#52555A] tabular-nums">
-                {language === 'bn'
-                  ? `দিন ${formatDigits(previewDot ? previewDot.day : summary.cycleDay, language)}`
-                  : `Day ${previewDot ? previewDot.day : summary.cycleDay}`}
-              </span>
+        {/* Clickable Date Header + Unified Interactive 7-Day Strip */}
+        <ThemedStripPicker
+          theme="period"
+          items={summary.weekStrip.map((day): StripItem => {
+            const weekday = language === 'bn' ? WEEKDAY_BN[day.weekdayIndex] : WEEKDAY_EN[day.weekdayIndex];
+            const isSelected = selectedDateIso === day.iso;
+            return {
+              key: day.iso,
+              topLabel: weekday,
+              valueLabel: formatDigits(day.dayNum, language),
+              ariaLabel: `${weekday} ${formatDate(day.iso, language)}`,
+              selected: isSelected,
+              tone: day.isToday || day.isPeriod ? 'soft' : day.isFertile ? 'secondary' : 'default',
+              dot: isSelected
+                ? 'white'
+                : day.isPeriod || day.isToday
+                ? 'primary'
+                : day.isFertile
+                ? 'secondary'
+                : 'none',
+            };
+          })}
+          onSelect={(key) => selectDateAndPreview(String(key))}
+          headerAction={{
+            label: formatDate(selectedDateIso, language),
+            ariaLabel: language === 'bn' ? 'তারিখ পরিবর্তন বা বেছে নিন' : 'Pick or jump to date',
+            onClick: openDatePicker,
+            icon: <Calendar className="h-3.5 w-3.5" />,
+          }}
+          resetAction={
+            selectedDateIso !== todayIso
+              ? {
+                  label: language === 'bn' ? 'আজ' : 'Today',
+                  onClick: resetToToday,
+                }
+              : undefined
+          }
+          rightMeta={
+            hasStartDate ? (
+              language === 'bn'
+                ? `দিন ${formatDigits(previewDot ? previewDot.day : summary.cycleDay, language)}`
+                : `Day ${previewDot ? previewDot.day : summary.cycleDay}`
             ) : personLabel ? (
               <span className="truncate font-semibold text-[#064E7B]">{personLabel}</span>
-            ) : null}
-          </div>
-          <div className="grid grid-cols-7 gap-1.5">
-            {summary.weekStrip.map((day) => {
-              const weekday = language === 'bn' ? WEEKDAY_BN[day.weekdayIndex] : WEEKDAY_EN[day.weekdayIndex];
-              const isSelected = selectedDateIso === day.iso;
-              return (
-                <button
-                  key={day.iso}
-                  type="button"
-                  aria-pressed={isSelected}
-                  aria-label={`${weekday} ${formatDate(day.iso, language)}`}
-                  onClick={() => selectDateAndPreview(day.iso)}
-                  className={`flex flex-col items-center justify-center rounded-2xl border py-2 transition-all active:scale-95 cursor-pointer ${
-                    isSelected && day.isToday
-                      ? 'border-[#D95F5F] bg-[#D95F5F] text-white shadow-sm ring-2 ring-[#D95F5F]/25'
-                      : isSelected
-                      ? 'border-[#064E7B] bg-[#064E7B] text-white shadow-sm ring-2 ring-[#064E7B]/20'
-                      : day.isToday
-                      ? 'border-[#D95F5F] bg-[#FFF0F0] text-[#A23B3B] font-extrabold'
-                      : day.isPeriod
-                      ? 'border-[#F0CACA] bg-[#FDEEEE] text-[#8E3535] hover:border-[#D95F5F]'
-                      : day.isFertile
-                      ? 'border-[#BBDEDB] bg-[#E6F4F3] text-[#0B5D5C] hover:border-[#0E7C7B]'
-                      : 'border-[#EAE6EC] bg-white/90 text-[#42464D] hover:border-[#064E7B]/40'
-                  }`}
-                >
-                  <span
-                    className={`text-[10px] font-semibold ${
-                      isSelected ? 'text-white/90' : day.isToday ? 'text-[#A23B3B]' : 'text-[#666A70]'
-                    }`}
-                  >
-                    {weekday}
-                  </span>
-                  <span className="mt-0.5 text-sm font-bold leading-none tabular-nums">
-                    {formatDigits(day.dayNum, language)}
-                  </span>
-                  <span
-                    className={`mt-1 h-1.5 w-1.5 rounded-full ${
-                      isSelected
-                        ? 'bg-white'
-                        : day.isPeriod || day.isToday
-                        ? 'bg-[#D95F5F]'
-                        : day.isFertile
-                        ? 'bg-[#0E7C7B]'
-                        : 'bg-transparent'
-                    }`}
-                  />
-                </button>
-              );
-            })}
-          </div>
-        </div>
+            ) : undefined
+          }
+        />
 
         {/* Phase Indicator (clickable to open Phase Guide) */}
         {hasReliableCycle && (
@@ -556,7 +518,7 @@ export function PeriodTrackerView({
             <button
               type="button"
               onClick={() => openPhaseGuide(previewDot ? previewDot.phase : summary.phase)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-xs transition-transform active:scale-95 cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-xs transition-colors duration-200 ease-in-out cursor-pointer ${
                 PHASE_COLOR[previewDot ? previewDot.phase : summary.phase].softBg
               } ${PHASE_COLOR[previewDot ? previewDot.phase : summary.phase].text}`}
             >

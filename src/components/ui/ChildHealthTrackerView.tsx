@@ -16,7 +16,7 @@ import { formatDate, formatDigits, formatRelationship, t } from '../../lib/i18n'
 import { isValidDobIso, isValidMeasurementValue } from '../../lib/validation';
 import type { ChildProfile, Language } from '../../types';
 import { FamilyAvatarSwitcher, type FamilyAvatarItem } from './FamilyAvatarSwitcher';
-import { BottomSheet, Button, EmptyState, Input, Select } from './Primitives';
+import { BottomSheet, Button, Card, EmptyState, Input, Select } from './Primitives';
 
 /**
  * Playful flat-vector child growth scene:
@@ -235,7 +235,7 @@ export function ChildHealthTrackerView({
     dob: '',
     sex: 'female' as 'female' | 'male',
     relationship: 'child',
-    authorized: true,
+    authorized: false,
   });
   const [childError, setChildError] = useState('');
 
@@ -287,7 +287,7 @@ export function ChildHealthTrackerView({
   const activeGuide = CARE_GUIDES.find((g) => g.id === guideTab) || CARE_GUIDES[0];
 
   const openAddChild = () => {
-    setChildForm({ name: '', dob: '', sex: 'female', relationship: 'child', authorized: true });
+    setChildForm({ name: '', dob: '', sex: 'female', relationship: 'child', authorized: false });
     setChildError('');
     setChildSheetOpen(true);
   };
@@ -324,7 +324,7 @@ export function ChildHealthTrackerView({
       ) : (
         <>
           {/* Flat-Illustration Child Growth Hero */}
-          <div className="rounded-[24px] bg-[#EBF5FD] p-4 sm:p-5 space-y-3.5">
+          <Card tone="blue" radius="xl" padding="md" className="space-y-3.5">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1 space-y-1">
                 {/* Clean unboxed age kicker */}
@@ -346,7 +346,7 @@ export function ChildHealthTrackerView({
 
             {/* Latest Weight & Height Stat Tiles */}
             <div className="grid grid-cols-2 gap-2.5">
-              <div className="rounded-2xl bg-white p-3.5 shadow-[0_2px_10px_rgba(6,78,123,0.05)]">
+              <Card elevation="subtle" padding="sm">
                 <div className="flex items-center gap-2">
                   <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#EBF4FC] text-[#064E7B]">
                     <Scale className="h-4 w-4" />
@@ -360,8 +360,8 @@ export function ChildHealthTrackerView({
                     ? `${formatDigits(latestMeasurement.weightKg, language)} kg`
                     : '—'}
                 </div>
-              </div>
-              <div className="rounded-2xl bg-white p-3.5 shadow-[0_2px_10px_rgba(6,78,123,0.05)]">
+              </Card>
+              <Card elevation="subtle" padding="sm">
                 <div className="flex items-center gap-2">
                   <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#E7F5F2] text-[#0E7C7B]">
                     <Ruler className="h-4 w-4" />
@@ -375,7 +375,7 @@ export function ChildHealthTrackerView({
                     ? `${formatDigits(latestMeasurement.heightCm, language)} cm`
                     : '—'}
                 </div>
-              </div>
+              </Card>
             </div>
 
             {/* Borderless Quick Links: Vaccinations & Reports */}
@@ -394,7 +394,7 @@ export function ChildHealthTrackerView({
               <button
                 type="button"
                 onClick={onOpenReports}
-                className="flex min-h-[46px] items-center justify-between gap-2 rounded-xl bg-white px-3.5 text-xs font-bold text-[#064E7B] shadow-[0_2px_10px_rgba(6,78,123,0.07)] transition-all hover:bg-[#F7FBFF] active:scale-[0.98] cursor-pointer"
+                className="flex min-h-[46px] items-center justify-between gap-2 rounded-xl bg-white px-3.5 text-xs font-bold text-[#064E7B] card-shadow-subtle transition-all hover:bg-[#F7FBFF] active:scale-[0.98] cursor-pointer"
               >
                 <span className="inline-flex items-center gap-2 truncate">
                   <FileText className="h-4 w-4 shrink-0" />
@@ -403,10 +403,10 @@ export function ChildHealthTrackerView({
                 <ArrowRight className="h-3.5 w-3.5 shrink-0" />
               </button>
             </div>
-          </div>
+          </Card>
 
           {/* Growth History & Interactive Comparable Trend Card */}
-          <div className="rounded-[22px] bg-white p-4 sm:p-5 space-y-4 shadow-[0_2px_12px_rgba(31,31,31,0.045)]">
+          <Card radius="xl" padding="md" className="space-y-4">
             <div className="flex items-center justify-between gap-2.5">
               <div className="min-w-0">
                 <h3 className="text-[15px] font-bold text-[#1F1F1F]">
@@ -596,10 +596,10 @@ export function ChildHealthTrackerView({
                 ? 'কোনো স্বয়ংক্রিয় রোগ নির্ণয়, বিকাশগত সিদ্ধান্ত বা চিকিৎসা পূর্বাভাস দেখানো হয় না।'
                 : 'No automatic diagnosis, developmental conclusions, or medical predictions are generated.'}
             </p>
-          </div>
+          </Card>
 
           {/* Child Appointments */}
-          <div className="rounded-[22px] bg-white p-4 sm:p-5 space-y-3 shadow-[0_2px_12px_rgba(31,31,31,0.045)]">
+          <Card radius="xl" padding="md" className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#EDF4FC] text-[#064E7B]">
@@ -677,10 +677,10 @@ export function ChildHealthTrackerView({
                 ))}
               </div>
             )}
-          </div>
+          </Card>
 
           {/* Age-Appropriate Care Guide with Flat Mini-Illustration */}
-          <div className="rounded-[22px] bg-white p-4 sm:p-5 space-y-3.5 shadow-[0_2px_12px_rgba(31,31,31,0.045)]">
+          <Card radius="xl" padding="md" className="space-y-3.5">
             <div className="flex items-center gap-2">
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#E7F5F2] text-[#0E7C7B]">
                 <BookOpen className="h-4 w-4" />
@@ -722,7 +722,7 @@ export function ChildHealthTrackerView({
                 </p>
               </div>
             </div>
-          </div>
+          </Card>
         </>
       )}
 
@@ -887,6 +887,7 @@ export function ChildHealthTrackerView({
         open={childSheetOpen}
         onClose={() => {
           setChildSheetOpen(false);
+          setChildForm((f) => ({ ...f, authorized: false }));
           setChildError('');
         }}
         title={language === 'bn' ? 'নতুন শিশুর প্রোফাইল যোগ করুন' : 'Add Child Profile'}
@@ -897,6 +898,7 @@ export function ChildHealthTrackerView({
               fullWidth
               onClick={() => {
                 setChildSheetOpen(false);
+                setChildForm((f) => ({ ...f, authorized: false }));
                 setChildError('');
               }}
             >
@@ -907,7 +909,7 @@ export function ChildHealthTrackerView({
               disabled={!childForm.name.trim() || !isValidDobIso(childForm.dob) || !childForm.authorized}
               onClick={() => {
                 setChildError('');
-                if (!childForm.name.trim() || !childForm.dob) return;
+                if (!childForm.name.trim() || !childForm.dob || !childForm.authorized) return;
                 if (!isValidDobIso(childForm.dob)) {
                   setChildError(
                     language === 'bn'

@@ -14,7 +14,7 @@ import {
 import { DAILY_HEALTH_TIPS } from '../../data/fixtures';
 import { formatDigits, pickText } from '../../lib/i18n';
 import type { Language, ModuleState } from '../../types';
-import { BottomSheet, Button } from './Primitives';
+import { BottomSheet, Button, Card, getLoneRowCardSpanClass } from './Primitives';
 
 /**
  * Editorial flat-vector morning wellness scene:
@@ -255,6 +255,7 @@ interface DailyTipsViewProps {
   onToggleTopic: (topic: string) => void;
   onChangeAgeGroup: (ageGroup: string) => void;
   onTogglePaused: (paused: boolean) => void;
+  onMarkTipRead?: (tipId: string) => void;
 }
 
 export function DailyTipsView({
@@ -265,10 +266,11 @@ export function DailyTipsView({
   onToggleTopic,
   onChangeAgeGroup,
   onTogglePaused,
+  onMarkTipRead,
 }: DailyTipsViewProps) {
   const [selectedTipId, setSelectedTipId] = useState<string | null>(null);
-  const [readIds, setReadIds] = useState<string[]>([]);
 
+  const readIds = Array.isArray(tipsState.readTipIds) ? tipsState.readTipIds : [];
   const visibleTips = DAILY_HEALTH_TIPS.filter(
     (tip) =>
       tipsState.interests.length === 0 || tipsState.interests.includes(tip.category)
@@ -279,16 +281,17 @@ export function DailyTipsView({
 
   const openTip = (id: string) => {
     setSelectedTipId(id);
-    setReadIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    if (onMarkTipRead) onMarkTipRead(id);
   };
 
   return (
     <div className="space-y-4">
       {/* Flat-Illustration Morning Wellness Hero */}
-      <div
-        className={`relative overflow-hidden rounded-[24px] p-4 sm:p-5 transition-colors ${
-          tipsState.paused ? 'bg-[#FBF3E4]' : 'bg-[#EAF6F2]'
-        }`}
+      <Card
+        tone={tipsState.paused ? 'amber' : 'teal'}
+        radius="xl"
+        padding="md"
+        className="relative overflow-hidden transition-colors"
       >
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-2">
@@ -349,7 +352,7 @@ export function DailyTipsView({
                 className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-xs font-bold transition-all active:scale-95 cursor-pointer ${
                   tipsState.paused
                     ? 'bg-[#064E7B] text-white shadow-[0_4px_12px_rgba(6,78,123,0.22)] hover:bg-[#043B5E]'
-                    : 'bg-white text-[#064E7B] shadow-[0_2px_10px_rgba(6,78,123,0.08)] hover:bg-[#F7FCFB]'
+                    : 'bg-white text-[#064E7B] card-shadow-subtle hover:bg-[#F7FCFB]'
                 }`}
               >
                 {tipsState.paused ? (
@@ -369,10 +372,10 @@ export function DailyTipsView({
 
           <WellnessMeadowArtwork paused={tipsState.paused} />
         </div>
-      </div>
+      </Card>
 
       {/* Compact Borderless Preferences Panel */}
-      <div className="rounded-[22px] bg-white p-4 space-y-3.5 shadow-[0_2px_12px_rgba(31,31,31,0.04)]">
+      <Card radius="xl" className="p-4 space-y-3.5">
         <div className="flex items-baseline justify-between gap-2">
           <h3 className="text-sm font-bold text-[#1F1F1F]">
             {language === 'bn' ? 'পছন্দের বিষয়' : 'Your topics'}
@@ -428,7 +431,7 @@ export function DailyTipsView({
             })}
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Interactive Flat-Illustrated Tips Feed */}
       <div className="space-y-2.5">
@@ -444,33 +447,36 @@ export function DailyTipsView({
         </div>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {visibleTips.map((tip) => {
+          {visibleTips.map((tip, idx) => {
             const topicMeta = TOPICS.find((t) => t.id === tip.category) || TOPICS[0];
             const isRead = readIds.includes(tip.id);
+            const loneSpanCls = getLoneRowCardSpanClass(idx, visibleTips.length, 'md-2');
             return (
-              <button
+              <Card
                 key={tip.id}
-                type="button"
+                as="button"
+                radius="xl"
+                interactive
                 onClick={() => openTip(tip.id)}
-                className="group flex h-full flex-col justify-between rounded-[22px] bg-white p-4 text-left shadow-[0_2px_12px_rgba(31,31,31,0.045)] transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(6,78,123,0.09)] active:scale-[0.99] cursor-pointer"
+                className={`group flex h-full flex-col justify-between p-4 text-left ${loneSpanCls}`}
               >
                 <div className="flex items-start gap-3.5">
                   <TipCategoryArtwork category={tip.category} />
                   <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                       <span className={`text-[11.5px] font-extrabold ${topicMeta.kickerCls}`}>
                         {language === 'bn' ? topicMeta.bn : topicMeta.en}
                       </span>
-                      {isRead ? (
+                      {isRead && (
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0E7C7B]">
                           <Check className="h-3.5 w-3.5" />
                           <span>{language === 'bn' ? 'পড়া হয়েছে' : 'Read'}</span>
                         </span>
-                      ) : (
-                        <span className="truncate text-[11px] font-medium text-[#666A70]">
-                          {pickText(tip.source, language)}
-                        </span>
                       )}
+                    </div>
+
+                    <div className="text-[11px] font-medium text-[#666A70]">
+                      {pickText(tip.source, language)}
                     </div>
 
                     <h4 className="text-[15.5px] font-bold leading-snug text-[#1F1F1F] group-hover:text-[#064E7B]">
@@ -489,7 +495,7 @@ export function DailyTipsView({
                   </span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                 </div>
-              </button>
+              </Card>
             );
           })}
         </div>
@@ -511,8 +517,16 @@ export function DailyTipsView({
             <div className="flex items-center gap-3 rounded-2xl bg-[#F3F8F7] p-3.5">
               <TipCategoryArtwork category={selectedTip.category} />
               <div className="min-w-0">
-                <div className="text-xs font-extrabold text-[#065E5A]">
-                  {pickText(selectedTip.source, language)}
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <div className="text-xs font-extrabold text-[#065E5A]">
+                    {pickText(selectedTip.source, language)}
+                  </div>
+                  {readIds.includes(selectedTip.id) && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0E7C7B]">
+                      <Check className="h-3.5 w-3.5" />
+                      <span>{language === 'bn' ? 'পড়া হয়েছে' : 'Read'}</span>
+                    </span>
+                  )}
                 </div>
                 <div className="text-[11.5px] font-medium text-[#52555A]">
                   {language === 'bn'

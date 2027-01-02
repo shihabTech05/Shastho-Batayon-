@@ -1,4 +1,5 @@
 import { getFeedItemVisual } from '../../components/ui/PastelArtwork';
+import { Card } from '../../components/ui/Primitives';
 import { formatDate, isExpiredDate, pickText, t } from '../../lib/i18n';
 import type { FeedItem, Language } from '../../types';
 
@@ -7,6 +8,7 @@ interface FeedNewsCardProps {
   language: Language;
   categoryLabel: string;
   onSelect: (item: FeedItem) => void;
+  className?: string;
 }
 
 /**
@@ -19,20 +21,21 @@ export function FeedNewsCard({
   language,
   categoryLabel,
   onSelect,
+  className = '',
 }: FeedNewsCardProps) {
   const expired = isExpiredDate(item.expiresAt);
   const visual = getFeedItemVisual(item);
 
   return (
-    <button
-      type="button"
+    <Card
+      as="button"
+      radius="xl"
+      interactive
       data-testid={`feed-card-${item.id}`}
       onClick={() => onSelect(item)}
-      className={`group flex flex-col overflow-hidden rounded-[22px] bg-white text-left shadow-[0_2px_10px_rgba(31,31,31,0.04)] transition-all active:scale-[0.99] cursor-pointer ${
-        expired
-          ? 'opacity-75'
-          : 'hover:shadow-[0_6px_20px_rgba(6,78,123,0.08)]'
-      }`}
+      className={`group flex flex-col overflow-hidden text-left ${
+        expired ? 'opacity-75' : ''
+      } ${className}`}
     >
       {/* Seamlessly Blended 16:9 Illustration directly on white surface — zero inner border frame */}
       <div className="relative aspect-video w-full overflow-hidden bg-white">
@@ -77,6 +80,6 @@ export function FeedNewsCard({
           {pickText(item.summary, language)}
         </p>
       </div>
-    </button>
+    </Card>
   );
 }

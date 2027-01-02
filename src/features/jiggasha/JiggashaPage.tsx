@@ -743,7 +743,7 @@ export function JiggashaPage() {
                     }
                     void sendMessage(prompt);
                   }}
-                  className="min-h-[42px] rounded-2xl bg-white px-3.5 py-2 text-left text-[13px] font-medium text-[#1F1F1F] shadow-[0_2px_8px_rgba(31,31,31,0.04)] transition-colors hover:bg-[#F4EAE5] cursor-pointer"
+                  className="min-h-[42px] rounded-2xl bg-white px-3.5 py-2 text-left text-[13px] font-medium text-[#1F1F1F] card-shadow-subtle card-shadow-interactive hover:bg-[#F4EAE5] cursor-pointer"
                 >
                   {prompt}
                 </button>
@@ -815,7 +815,7 @@ export function JiggashaPage() {
                   )}
 
                   <div
-                    className={`max-w-[84%] sm:max-w-[74%] rounded-2xl px-3.5 py-2.5 text-[14.5px] leading-relaxed shadow-[0_2px_8px_rgba(31,31,31,0.04)] ${
+                    className={`max-w-[84%] sm:max-w-[74%] rounded-2xl px-3.5 py-2.5 text-[14.5px] leading-relaxed card-shadow-subtle ${
                       isUser
                         ? 'rounded-br-sm bg-[#064E7B] text-white'
                         : msg.isEmergency

@@ -433,11 +433,14 @@ export function ProfilePage() {
           {healthTiles.map(({ id, title, value, bg, iconColor, Icon, onClick }, idx) => {
             const isFullWidthMobile = idx === 2;
             return (
-              <button
+              <Card
                 key={id}
-                type="button"
+                as="button"
+                tone="none"
+                radius="lg"
+                interactive
                 onClick={onClick}
-                className={`group flex text-left rounded-[20px] transition-colors active:scale-[0.98] cursor-pointer ${bg} ${
+                className={`group flex text-left ${bg} ${
                   isFullWidthMobile
                     ? 'col-span-2 min-h-[68px] flex-row items-center justify-between gap-3 px-4 py-3 sm:col-span-1 sm:min-h-[96px] sm:flex-col sm:items-stretch sm:justify-between sm:p-3.5'
                     : 'min-h-[96px] flex-col justify-between p-3.5'
@@ -448,7 +451,7 @@ export function ProfilePage() {
                     <div className="flex min-w-0 items-center gap-3 sm:flex-col sm:items-stretch sm:gap-2">
                       <div className="flex items-start justify-between gap-2">
                         <span
-                          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white shadow-2xs ${iconColor}`}
+                          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white card-shadow-subtle ${iconColor}`}
                         >
                           <Icon className="h-4.5 w-4.5" strokeWidth={2.2} />
                         </span>
@@ -469,7 +472,7 @@ export function ProfilePage() {
                   <>
                     <div className="flex items-start justify-between gap-2">
                       <span
-                        className={`inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white shadow-2xs ${iconColor}`}
+                        className={`inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white card-shadow-subtle ${iconColor}`}
                       >
                         <Icon className="h-4.5 w-4.5" strokeWidth={2.2} />
                       </span>
@@ -485,7 +488,7 @@ export function ProfilePage() {
                     </div>
                   </>
                 )}
-              </button>
+              </Card>
             );
           })}
         </div>
@@ -501,11 +504,13 @@ export function ProfilePage() {
 
         <div className="grid grid-cols-2 gap-2.5">
           {settingTiles.map(({ id, title, value, iconBg, iconColor, Icon, onClick }) => (
-            <button
+            <Card
               key={id}
-              type="button"
+              as="button"
+              radius="lg"
+              interactive
               onClick={onClick}
-              className="group flex min-h-[88px] flex-col justify-between gap-2.5 rounded-[20px] bg-white p-3.5 text-left shadow-[0_2px_10px_rgba(31,31,31,0.04)] transition-colors hover:bg-[#FAFBFD] active:scale-[0.98] cursor-pointer sm:min-h-[76px] sm:flex-row sm:items-center sm:justify-between sm:px-4"
+              className="group flex min-h-[88px] flex-col justify-between gap-2.5 p-3.5 text-left hover:bg-[#FAFBFD] sm:min-h-[76px] sm:flex-row sm:items-center sm:justify-between sm:px-4"
             >
               <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-start sm:gap-3">
                 <span
@@ -536,7 +541,7 @@ export function ProfilePage() {
                 </div>
               </div>
               <ChevronRight className="hidden h-4 w-4 shrink-0 text-[#52555A]/70 transition-transform group-hover:translate-x-0.5 sm:block" />
-            </button>
+            </Card>
           ))}
         </div>
       </section>
@@ -549,7 +554,7 @@ export function ProfilePage() {
           </h2>
         </div>
 
-        <div className="divide-y divide-[#EFEDF2] overflow-hidden rounded-[20px] bg-white shadow-[0_2px_10px_rgba(31,31,31,0.04)]">
+        <Card radius="lg" className="divide-y divide-[#EFEDF2] overflow-hidden">
           {helpAndAdditionalItems.map(({ id, title, subtitle, iconBg, iconColor, Icon, onClick }) => (
             <button
               key={id}
@@ -575,18 +580,22 @@ export function ProfilePage() {
               <ChevronRight className="h-4 w-4 shrink-0 text-[#52555A]/70 transition-transform group-hover:translate-x-0.5" />
             </button>
           ))}
-        </div>
+        </Card>
       </section>
 
       {/* Separated Destructive Session Action — Completely distinct from settings & help */}
       <div className="border-t border-[#E4E1E8] pt-4">
-        <button
-          type="button"
+        <Card
+          as="button"
+          tone="rose"
+          elevation="subtle"
+          radius="lg"
+          interactive
           onClick={() => setConfirmLogout(true)}
-          className="flex min-h-[54px] w-full items-center justify-between gap-3 rounded-[20px] bg-[#F8EAE6] px-4 py-2.5 text-left transition-colors hover:bg-[#F3DCD6] active:scale-[0.99] cursor-pointer"
+          className="flex min-h-[54px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-[#F3DCD6]"
         >
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#9B2C27] shadow-2xs">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#9B2C27] card-shadow-subtle">
               <LogOut className="h-4.5 w-4.5" strokeWidth={2.2} />
             </span>
             <div>
@@ -597,7 +606,7 @@ export function ProfilePage() {
             </div>
           </div>
           <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#9B2C27]" />
-        </button>
+        </Card>
       </div>
 
       {/* Profile Picture Editor Sheet — staged selection with dirty-gated Save */}

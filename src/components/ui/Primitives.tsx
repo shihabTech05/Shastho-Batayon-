@@ -20,7 +20,7 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    'inline-flex items-center justify-center gap-2 font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap cursor-pointer';
+    'inline-flex items-center justify-center gap-2 font-semibold rounded-xl transition-all duration-200 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap cursor-pointer';
   const sizes = {
     sm: 'min-h-[44px] px-3.5 text-sm',
     md: 'min-h-[48px] px-4.5 text-[15px]',
@@ -43,17 +43,121 @@ export function Button({
   );
 }
 
+export type CardTone =
+  | 'surface'
+  | 'blue'
+  | 'green'
+  | 'amber'
+  | 'purple'
+  | 'peach'
+  | 'rose'
+  | 'teal'
+  | 'slate'
+  | 'none';
+
+export type CardElevation = 'default' | 'subtle' | 'prominent' | 'none';
+export type CardRadius = 'md' | 'lg' | 'xl';
+export type CardPadding = 'none' | 'sm' | 'md' | 'lg';
+
+const CARD_TONE_CLASSES: Record<CardTone, string> = {
+  surface: 'bg-white',
+  blue: 'bg-[#EDF5FC]',
+  green: 'bg-[#ECF7F2]',
+  amber: 'bg-[#FDF4E7]',
+  purple: 'bg-[#F3EFF9]',
+  peach: 'bg-[#FAF0EC]',
+  rose: 'bg-[#FDF0EF]',
+  teal: 'bg-[#ECF6F5]',
+  slate: 'bg-[#F3F6FA]',
+  none: '',
+};
+
+const CARD_ELEVATION_CLASSES: Record<CardElevation, string> = {
+  default: 'card-shadow',
+  subtle: 'card-shadow-subtle',
+  prominent: 'card-shadow-prominent',
+  none: '',
+};
+
+const CARD_RADIUS_CLASSES: Record<CardRadius, string> = {
+  md: 'rounded-2xl',
+  lg: 'rounded-[20px]',
+  xl: 'rounded-[22px]',
+};
+
+const CARD_PADDING_CLASSES: Record<CardPadding, string> = {
+  none: '',
+  sm: 'p-3.5',
+  md: 'p-4 sm:p-5',
+  lg: 'p-5 sm:p-6',
+};
+
+export interface CardProps extends React.HTMLAttributes<HTMLElement> {
+  as?: 'div' | 'section' | 'article' | 'button';
+  tone?: CardTone;
+  elevation?: CardElevation;
+  radius?: CardRadius;
+  padding?: CardPadding;
+  interactive?: boolean;
+  type?: 'button' | 'submit' | 'reset';
+  disabled?: boolean;
+  children?: React.ReactNode;
+}
+
+/**
+ * Returns responsive col-span classes so the last card takes full row width
+ * whenever it would otherwise sit alone as an orphan item on a row.
+ */
+export function getLoneRowCardSpanClass(
+  index: number,
+  total: number,
+  layout: '2' | 'md-2' | '2-lg-3'
+): string {
+  if (index !== total - 1 || total === 0) return '';
+  if (layout === '2') {
+    return total % 2 === 1 ? 'col-span-2' : '';
+  }
+  if (layout === 'md-2') {
+    return total % 2 === 1 ? 'md:col-span-2' : '';
+  }
+  // 2 columns on mobile/tablet, 3 columns on lg desktop
+  const mobileSpan = total % 2 === 1 ? 'col-span-2' : 'col-span-1';
+  const desktopSpan = total % 3 === 1 ? 'lg:col-span-3' : 'lg:col-span-1';
+  return `${mobileSpan} ${desktopSpan}`;
+}
+
 export function Card({
-  children,
+  as = 'div',
+  tone = 'surface',
+  elevation = 'default',
+  radius = 'md',
+  padding = 'none',
+  interactive = false,
   className = '',
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
+  children,
+  type,
+  ...props
+}: CardProps) {
+  const Tag = as as React.ElementType;
+  const classes = [
+    CARD_RADIUS_CLASSES[radius],
+    CARD_TONE_CLASSES[tone],
+    CARD_ELEVATION_CLASSES[elevation],
+    CARD_PADDING_CLASSES[padding],
+    interactive ? 'card-shadow-interactive cursor-pointer' : '',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <div className={`rounded-2xl bg-white shadow-[0_2px_10px_rgba(31,31,31,0.04)] ${className}`}>
+    <Tag
+      {...(as === 'button' ? { type: type ?? 'button' } : {})}
+      className={classes}
+      {...props}
+    >
       {children}
-    </div>
+    </Tag>
   );
 }
 
@@ -684,7 +788,7 @@ export function EmptyState({
   illustration?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl bg-white px-6 py-9 text-center shadow-[0_2px_10px_rgba(31,31,31,0.04)]">
+    <Card className="flex flex-col items-center justify-center px-6 py-9 text-center">
       {illustration ? (
         <div className="mb-3">{illustration}</div>
       ) : (
@@ -695,7 +799,7 @@ export function EmptyState({
       <h3 className="text-base font-bold text-[#1F1F1F]">{title}</h3>
       <p className="mt-1 max-w-sm text-sm text-[#52555A]">{description}</p>
       {action && <div className="mt-4">{action}</div>}
-    </div>
+    </Card>
   );
 }
 
@@ -711,7 +815,7 @@ export function ErrorState({
   retryLabel?: string;
 }) {
   return (
-    <div role="alert" className="rounded-2xl bg-red-50/85 p-5 text-center">
+    <Card role="alert" tone="rose" className="p-5 text-center">
       <span className="mx-auto mb-2 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-red-100 text-red-700">
         <AlertCircle className="h-5.5 w-5.5" />
       </span>
@@ -723,15 +827,15 @@ export function ErrorState({
           {retryLabel}
         </Button>
       )}
-    </div>
+    </Card>
   );
 }
 
 export function LoadingState({ label }: { label: string }) {
   return (
-    <div className="flex items-center justify-center gap-2.5 rounded-2xl bg-white p-8 text-sm font-medium text-[#52555A] shadow-[0_2px_10px_rgba(31,31,31,0.04)]">
+    <Card className="flex items-center justify-center gap-2.5 p-8 text-sm font-medium text-[#52555A]">
       <Loader2 className="h-5 w-5 animate-spin text-[#064E7B]" />
       <span>{label}</span>
-    </div>
+    </Card>
   );
 }

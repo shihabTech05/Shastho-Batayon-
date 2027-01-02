@@ -17,7 +17,9 @@ import { SearchCareIllustration } from '../../components/ui/Illustrations';
 import {
   BottomSheet,
   Button,
+  Card,
   EmptyState,
+  getLoneRowCardSpanClass,
   PageHeader,
   SegmentedControl,
   Select,
@@ -217,7 +219,7 @@ export function SearchPage() {
               className={`flex flex-col items-start gap-2.5 rounded-2xl p-3.5 sm:p-4 text-left transition-all cursor-pointer ${
                 active
                   ? `${card.bg} ring-2 ring-[#064E7B]`
-                  : 'bg-white shadow-[0_2px_10px_rgba(31,31,31,0.04)] hover:bg-[#FAF9FB]'
+                  : 'bg-white card-shadow-subtle hover:bg-[#FAF9FB]'
               }`}
             >
               <ServiceIcon category={card.id} size="md" />
@@ -404,12 +406,13 @@ export function SearchPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-          {results.map((item) => (
-            <button
+          {results.map((item, idx) => (
+            <Card
               key={item.id}
-              type="button"
+              as="button"
+              interactive
               onClick={() => setSearchState((prev) => ({ ...prev, selectedId: item.id }))}
-              className="flex h-full flex-col justify-between rounded-2xl bg-white p-4 text-left shadow-[0_2px_10px_rgba(31,31,31,0.04)] transition-all hover:shadow-[0_6px_18px_rgba(6,78,123,0.08)] cursor-pointer"
+              className={`flex h-full flex-col justify-between p-4 text-left ${getLoneRowCardSpanClass(idx, results.length, 'md-2')}`}
             >
               <div className="flex items-start gap-3">
                 <ServiceIcon category={item.category} size="md" />
@@ -454,7 +457,7 @@ export function SearchPage() {
                   {language === 'bn' ? 'হালনাগাদ:' : 'Updated:'} {formatDate(item.updatedAt, language)}
                 </span>
               </div>
-            </button>
+            </Card>
           ))}
         </div>
       )}
@@ -468,12 +471,12 @@ export function SearchPage() {
               : `Related Health Notices & Guides (${matchedFeedItems.length})`}
           </h2>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {matchedFeedItems.map((item) => (
+            {matchedFeedItems.map((item, idx) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setSelectedFeedResult(item)}
-                className="flex flex-col gap-1 rounded-2xl border border-[#E0DDE3] bg-white p-4 text-left hover:border-[#064E7B]/60 cursor-pointer"
+                className={`flex flex-col gap-1 rounded-2xl border border-[#E0DDE3] bg-white p-4 text-left transition-colors duration-200 ease-in-out hover:border-[#064E7B]/60 cursor-pointer ${getLoneRowCardSpanClass(idx, matchedFeedItems.length, 'md-2')}`}
               >
                 <span className="text-xs font-semibold text-[#064E7B]">
                   {pickText(item.source, language)} · {formatDate(item.date, language)}

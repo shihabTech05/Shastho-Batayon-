@@ -43,6 +43,7 @@ import type {
   PregnancySymptom,
 } from '../../types';
 import { BottomSheet, Button, Card, Input, ToggleSwitch } from './Primitives';
+import { ThemedStripPicker, type StripItem } from './ThemedStripPicker';
 
 interface PregnancyTrackerViewProps {
   language: Language;
@@ -987,57 +988,51 @@ export function PregnancyTrackerView({
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center">
             {/* Left / Top: Interactive 7-Week Bar (mobile first) + Centered Editorial Wheel */}
             <div className="lg:col-span-5 flex flex-col items-center space-y-4">
-              {/* Mobile-visible 7-Week Circular Calendar Strip */}
+              {/* Mobile-visible unified 7-Week Strip */}
               {(() => {
                 const windowStart = Math.max(1, Math.min(36, browseWeek - 3));
-                const weekRange = Array.from({ length: 7 }, (_, i) => windowStart + i);
+                const weekItems: StripItem[] = Array.from({ length: 7 }, (_, i) => {
+                  const wNum = windowStart + i;
+                  const isSelected = wNum === browseWeek;
+                  const isActualCurrent = wNum === weekDetails.week;
+                  return {
+                    key: wNum,
+                    topLabel: language === 'bn' ? 'স' : 'W',
+                    valueLabel: formatDigits(wNum, language),
+                    ariaLabel: language === 'bn' ? `সপ্তাহ ${wNum}` : `Week ${wNum}`,
+                    selected: isSelected,
+                    tone: isActualCurrent ? 'soft' : 'default',
+                    dot: isSelected ? 'white' : isActualCurrent ? 'primary' : 'none',
+                  };
+                });
                 return (
-                  <div className="mx-auto flex w-full max-w-md items-center gap-1 sm:gap-2 lg:hidden">
-                    <button
-                      type="button"
-                      aria-label={language === 'bn' ? 'আগের সপ্তাহ' : 'Previous week'}
-                      disabled={browseWeek <= 1}
-                      onClick={() => setBrowseWeek((w) => Math.max(1, w - 1))}
-                      className="flex h-11 w-9 shrink-0 items-center justify-center rounded-xl text-[#52555A] hover:bg-white hover:text-[#1F1F1F] disabled:opacity-30 cursor-pointer"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-                    <div className="grid flex-1 grid-cols-7 items-center justify-items-center gap-1 sm:gap-1.5">
-                      {weekRange.map((wNum) => {
-                        const isSelected = wNum === browseWeek;
-                        const isActualCurrent = wNum === weekDetails.week;
-                        return (
-                          <button
-                            key={wNum}
-                            type="button"
-                            aria-pressed={isSelected}
-                            aria-label={language === 'bn' ? `সপ্তাহ ${wNum}` : `Week ${wNum}`}
-                            onClick={() => setBrowseWeek(wNum)}
-                            className={`relative flex aspect-square w-full max-w-[40px] sm:max-w-[44px] flex-col items-center justify-center rounded-full border text-xs font-bold tabular-nums transition cursor-pointer ${
-                              isSelected
-                                ? 'border-[#1F1F1F] bg-[#1F1F1F] text-white shadow-xs'
-                                : isActualCurrent
-                                ? 'border-[#945342] bg-[#F2E5DF] text-[#733F32] hover:bg-[#EAD8CF]'
-                                : 'border-[#EBE2DD] bg-white text-[#42464D] hover:border-[#C7B3AB]'
-                            }`}
-                          >
-                            <span className="text-[9px] font-medium opacity-75 leading-none">
-                              {language === 'bn' ? 'স' : 'W'}
-                            </span>
-                            <span className="leading-tight">{formatDigits(wNum, language)}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <button
-                      type="button"
-                      aria-label={language === 'bn' ? 'পরের সপ্তাহ' : 'Next week'}
-                      disabled={browseWeek >= 42}
-                      onClick={() => setBrowseWeek((w) => Math.min(42, w + 1))}
-                      className="flex h-11 w-9 shrink-0 items-center justify-center rounded-xl text-[#52555A] hover:bg-white hover:text-[#1F1F1F] disabled:opacity-30 cursor-pointer"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
+                  <div className="mx-auto w-full max-w-md lg:hidden">
+                    <ThemedStripPicker
+                      theme="pregnancy"
+                      items={weekItems}
+                      onSelect={(k) => setBrowseWeek(Number(k))}
+                      onPrev={() => setBrowseWeek((w) => Math.max(1, w - 1))}
+                      onNext={() => setBrowseWeek((w) => Math.min(42, w + 1))}
+                      prevDisabled={browseWeek <= 1}
+                      nextDisabled={browseWeek >= 42}
+                      prevLabel={language === 'bn' ? 'আগের সপ্তাহ' : 'Previous week'}
+                      nextLabel={language === 'bn' ? 'পরের সপ্তাহ' : 'Next week'}
+                      resetAction={
+                        isPreviewingDifferentWeek
+                          ? {
+                              label: language === 'bn' ? 'বর্তমান সপ্তাহ' : 'Current',
+                              onClick: () => setBrowseWeek(weekDetails.week),
+                            }
+                          : undefined
+                      }
+                      rightMeta={
+                        isPreviewingDifferentWeek
+                          ? language === 'bn'
+                            ? `সপ্তাহ ${formatDigits(browseWeek, language)}`
+                            : `Week ${browseWeek}`
+                          : undefined
+                      }
+                    />
                   </div>
                 );
               })()}
@@ -1054,57 +1049,51 @@ export function PregnancyTrackerView({
 
             {/* Right / Bottom: Synchronized Headline, Week Browser, Baby Size Showcase & Actions */}
             <div className="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left space-y-4">
-              {/* Desktop 7-Week Circular Calendar Strip */}
+              {/* Desktop unified 7-Week Strip */}
               {(() => {
                 const windowStart = Math.max(1, Math.min(36, browseWeek - 3));
-                const weekRange = Array.from({ length: 7 }, (_, i) => windowStart + i);
+                const weekItems: StripItem[] = Array.from({ length: 7 }, (_, i) => {
+                  const wNum = windowStart + i;
+                  const isSelected = wNum === browseWeek;
+                  const isActualCurrent = wNum === weekDetails.week;
+                  return {
+                    key: wNum,
+                    topLabel: language === 'bn' ? 'স' : 'W',
+                    valueLabel: formatDigits(wNum, language),
+                    ariaLabel: language === 'bn' ? `সপ্তাহ ${wNum}` : `Week ${wNum}`,
+                    selected: isSelected,
+                    tone: isActualCurrent ? 'soft' : 'default',
+                    dot: isSelected ? 'white' : isActualCurrent ? 'primary' : 'none',
+                  };
+                });
                 return (
-                  <div className="hidden lg:flex w-full max-w-md items-center gap-1.5">
-                    <button
-                      type="button"
-                      aria-label={language === 'bn' ? 'আগের সপ্তাহ' : 'Previous week'}
-                      disabled={browseWeek <= 1}
-                      onClick={() => setBrowseWeek((w) => Math.max(1, w - 1))}
-                      className="flex h-9 w-8 shrink-0 items-center justify-center rounded-xl text-[#52555A] hover:bg-white hover:text-[#1F1F1F] disabled:opacity-30 cursor-pointer"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-                    <div className="grid flex-1 grid-cols-7 items-center justify-items-center gap-1.5">
-                      {weekRange.map((wNum) => {
-                        const isSelected = wNum === browseWeek;
-                        const isActualCurrent = wNum === weekDetails.week;
-                        return (
-                          <button
-                            key={wNum}
-                            type="button"
-                            aria-pressed={isSelected}
-                            aria-label={language === 'bn' ? `সপ্তাহ ${wNum}` : `Week ${wNum}`}
-                            onClick={() => setBrowseWeek(wNum)}
-                            className={`relative flex aspect-square w-full max-w-[44px] flex-col items-center justify-center rounded-full border text-xs font-bold tabular-nums transition cursor-pointer ${
-                              isSelected
-                                ? 'border-[#1F1F1F] bg-[#1F1F1F] text-white shadow-xs'
-                                : isActualCurrent
-                                ? 'border-[#945342] bg-[#F2E5DF] text-[#733F32] hover:bg-[#EAD8CF]'
-                                : 'border-[#EBE2DD] bg-white text-[#42464D] hover:border-[#C7B3AB]'
-                            }`}
-                          >
-                            <span className="text-[9px] font-medium opacity-75 leading-none">
-                              {language === 'bn' ? 'স' : 'W'}
-                            </span>
-                            <span className="leading-tight">{formatDigits(wNum, language)}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <button
-                      type="button"
-                      aria-label={language === 'bn' ? 'পরের সপ্তাহ' : 'Next week'}
-                      disabled={browseWeek >= 42}
-                      onClick={() => setBrowseWeek((w) => Math.min(42, w + 1))}
-                      className="flex h-9 w-8 shrink-0 items-center justify-center rounded-xl text-[#52555A] hover:bg-white hover:text-[#1F1F1F] disabled:opacity-30 cursor-pointer"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
+                  <div className="hidden w-full max-w-md lg:block">
+                    <ThemedStripPicker
+                      theme="pregnancy"
+                      items={weekItems}
+                      onSelect={(k) => setBrowseWeek(Number(k))}
+                      onPrev={() => setBrowseWeek((w) => Math.max(1, w - 1))}
+                      onNext={() => setBrowseWeek((w) => Math.min(42, w + 1))}
+                      prevDisabled={browseWeek <= 1}
+                      nextDisabled={browseWeek >= 42}
+                      prevLabel={language === 'bn' ? 'আগের সপ্তাহ' : 'Previous week'}
+                      nextLabel={language === 'bn' ? 'পরের সপ্তাহ' : 'Next week'}
+                      resetAction={
+                        isPreviewingDifferentWeek
+                          ? {
+                              label: language === 'bn' ? 'বর্তমান সপ্তাহ' : 'Current',
+                              onClick: () => setBrowseWeek(weekDetails.week),
+                            }
+                          : undefined
+                      }
+                      rightMeta={
+                        isPreviewingDifferentWeek
+                          ? language === 'bn'
+                            ? `সপ্তাহ ${formatDigits(browseWeek, language)}`
+                            : `Week ${browseWeek}`
+                          : undefined
+                      }
+                    />
                   </div>
                 );
               })()}

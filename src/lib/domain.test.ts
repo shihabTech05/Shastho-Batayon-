@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   MAX_SHARE_CODE_ATTEMPTS,
   applyConflictResolution,
+  buildPendingModuleDeleteSnapshot,
   canTrackModuleForPerson,
   clearModuleHistoryInState,
   computePregnancyProgress,
@@ -35,7 +36,9 @@ import {
   isDependentEligibleForModule,
   isExplicitAdultRelationship,
   isModuleApplicableForUser,
+  markTipReadInList,
   migrateLegacySyncRevisions,
+  normalizeReadTipIds,
   normalizeStrandedConversations,
   normalizeStrandedSyncQueue,
   readSyncRevisionForItem,
@@ -52,6 +55,7 @@ import {
   buildReportAnalysisSummary,
   extractMeasurementMethod,
   inferComparableKey,
+  isReportSampleOrigin,
   parseReferenceRange,
   parseStrictNumericValue,
 } from './reportAnalysis';
@@ -2309,7 +2313,7 @@ test('Checkpoint 7B: report comparability isolates insulin from glucose, separat
   // Sample fixture records and verified manual records must NOT merge into the same series
   const mixedProvReports = [
     { ...sameMethodReports[0], extractionSource: 'ai_sample_fixture' as const },
-    { ...sameMethodReports[1], extractionSource: 'manual' as const },
+    { ...sameMethodReports[1], extractionSource: 'manual' as const, sampleFixtureKey: 'unknown' as const },
   ];
   assert.equal(buildComparableReportTrends(mixedProvReports, 'user-rahima', 'en').length, 0);
 });
@@ -2689,6 +2693,7 @@ test('Checkpoint 9A: distinct Hb indices, blank testName stale keys, unknown/com
     reportDate: date,
     status: 'confirmed' as const,
     extractionSource: 'manual' as const,
+    sampleFixtureKey: 'unknown' as const,
     extractedFields: [fld],
   });
 
@@ -2840,6 +2845,300 @@ test('Checkpoint 9B: staged PendingModuleDeleteJournal never wipes on prepared r
   assert.equal(rDone.nextState.dependents.length, 0);
   assert.equal(rDone.nextState.reports.some((r) => r.id === childRep.id), false);
   assert.equal(rDone.nextState.reports.some((r) => r.id === newerReport.id), true);
+});
+
+test('Checkpoint 12 (REC-03/04): strict analyte identity rejects partial substrings and compound methods ("or", "vs", "and")', () => {
+  assert.equal(
+    inferComparableKey({ id: 'ps-1', testName: 'Platelet distribution width', value: '12.5', unit: '%', referenceRange: '9-17' }),
+    undefined
+  );
+  assert.equal(
+    inferComparableKey({ id: 'ps-2', testName: 'WBC neutrophil count', value: '4500', unit: '/cmm', referenceRange: '2000-7500' }),
+    undefined
+  );
+  assert.equal(
+    inferComparableKey({ id: 'ps-3', testName: 'Mean platelet volume', value: '9.8', unit: 'fL', referenceRange: '7-12' }),
+    undefined
+  );
+  assert.equal(
+    inferComparableKey({ id: 'ps-4', testName: 'Total cholesterol / HDL ratio', value: '3.9', unit: '', referenceRange: '< 5' }),
+    undefined
+  );
+  assert.equal(
+    inferComparableKey({ id: 'ps-5', testName: 'Hemoglobin A or B', value: '12.1', unit: 'g/dL', referenceRange: '12-15' }),
+    undefined
+  );
+
+  for (const label of [
+    'Hemoglobin method A or B',
+    'Hemoglobin method A vs B',
+    'Hemoglobin method A vs. B',
+    'Hemoglobin method A and B',
+    'Hemoglobin (HPLC or ELISA)',
+  ]) {
+    const info = extractMeasurementMethod({
+      id: `cm-${label}`,
+      testName: label,
+      value: '12.1',
+      unit: 'g/dL',
+      referenceRange: '12-15',
+    });
+    assert.equal(info.ambiguous, true, `Expected ambiguous=true for "${label}"`);
+  }
+
+  const mkConfirmed = (id: string, date: string, testName: string, value: string) => ({
+    ...INITIAL_REPORTS[0],
+    id,
+    reportDate: date,
+    status: 'confirmed' as const,
+    extractionSource: 'manual' as const,
+    sampleFixtureKey: 'unknown' as const,
+    extractedFields: [{ id: `f-${id}`, testName, value, unit: 'g/dL', referenceRange: '12-15' }],
+  });
+
+  assert.equal(
+    buildComparableReportTrends(
+      [
+        mkConfirmed('or-1', '2026-10-01', 'Hemoglobin method A or B', '11.4'),
+        mkConfirmed('or-2', '2026-11-01', 'Hemoglobin method A', '12.2'),
+      ],
+      'user-rahima',
+      'en'
+    ).length,
+    0
+  );
+  assert.equal(
+    buildComparableReportTrends(
+      [
+        mkConfirmed('vs-1', '2026-10-01', 'Hemoglobin method A vs B', '11.4'),
+        mkConfirmed('vs-2', '2026-11-01', 'Hemoglobin method A', '12.2'),
+      ],
+      'user-rahima',
+      'en'
+    ).length,
+    0
+  );
+});
+
+test('Checkpoint 12 (REC-03/04): sample-report provenance stays immutable across manual edits and never merges with non-sample manual results', () => {
+  const editedSample = {
+    ...INITIAL_REPORTS[0],
+    id: 'rep-edited-sample',
+    reportDate: '2026-10-10',
+    sampleFixtureKey: 'cbc' as const,
+    extractionSource: 'manual' as const,
+    extractedFields: [
+      { id: 'es-1', testName: 'Hemoglobin', method: 'HPLC', value: '11.2', unit: 'g/dL', referenceRange: '12-15' },
+    ],
+  };
+  const manualRealUnknown = {
+    ...INITIAL_REPORTS[0],
+    id: 'rep-manual-unknown',
+    reportDate: '2026-11-10',
+    sampleFixtureKey: 'unknown' as const,
+    extractionSource: 'manual' as const,
+    extractedFields: [
+      { id: 'mu-1', testName: 'Hemoglobin', method: 'HPLC', value: '12.4', unit: 'g/dL', referenceRange: '12-15' },
+    ],
+  };
+  assert.equal(isReportSampleOrigin(editedSample), true);
+  assert.equal(isReportSampleOrigin(manualRealUnknown), false);
+
+  assert.equal(
+    buildComparableReportTrends([editedSample, manualRealUnknown], 'user-rahima', 'en').length,
+    0
+  );
+
+  const secondSample = {
+    ...editedSample,
+    id: 'rep-edited-sample-2',
+    reportDate: '2026-12-10',
+    extractedFields: [
+      { id: 'es-2', testName: 'Hemoglobin', method: 'HPLC', value: '11.9', unit: 'g/dL', referenceRange: '12-15' },
+    ],
+  };
+  const sampleSeries = buildComparableReportTrends([editedSample, secondSample], 'user-rahima', 'en');
+  assert.equal(sampleSeries.length, 1);
+  assert.equal(sampleSeries[0].hasSamplePoints, true);
+  assert.equal(sampleSeries[0].pts.every((p) => p.isSample), true);
+});
+
+test('Checkpoint 12 (DASH-05/REC-06/OFF-04): onAfterBlobDeleted throw/false triggers compensation instead of returning ok:true', async () => {
+  const store = new Map<string, string>([
+    ['u::r1', 'bytes-r1'],
+    ['u::r2', 'bytes-r2'],
+  ]);
+  const resThrow = await deleteBlobsAtomicallyWithCompensation<string>(['u::r1', 'u::r2'], {
+    readBlob: async (k) => (store.has(k) ? { status: 'found', blob: store.get(k)! } : { status: 'missing' }),
+    deleteBlob: async (k) => {
+      store.delete(k);
+      return true;
+    },
+    restoreBlob: async (k, b) => {
+      store.set(k, b);
+      return true;
+    },
+    shouldAbort: () => false,
+    onAfterBlobDeleted: () => {
+      throw new Error('quota_exceeded_journal_write');
+    },
+  });
+  assert.equal(resThrow.ok, false);
+  assert.equal(resThrow.progressWriteFailedKey, 'u::r1');
+  assert.deepEqual(resThrow.restoredKeys, ['u::r1']);
+  assert.equal(store.get('u::r1'), 'bytes-r1');
+  assert.equal(store.get('u::r2'), 'bytes-r2');
+
+  const resFalse = await deleteBlobsAtomicallyWithCompensation<string>(['u::r1', 'u::r2'], {
+    readBlob: async (k) => (store.has(k) ? { status: 'found', blob: store.get(k)! } : { status: 'missing' }),
+    deleteBlob: async (k) => {
+      store.delete(k);
+      return true;
+    },
+    restoreBlob: async (k, b) => {
+      store.set(k, b);
+      return true;
+    },
+    shouldAbort: () => false,
+    onAfterBlobDeleted: () => false,
+  });
+  assert.equal(resFalse.ok, false);
+  assert.equal(resFalse.progressWriteFailedKey, 'u::r1');
+  assert.equal(store.get('u::r1'), 'bytes-r1');
+});
+
+test('Checkpoint 12 (DASH-05/FAM): committed journal replay preserves newer dependent, invitation, report, queue, and share added after confirmation', () => {
+  const depOld = INITIAL_FAMILY_DEPENDENTS[0];
+  const repOld = INITIAL_REPORTS.find((r) => r.personId === depOld.id)!;
+  const beforeSlice = {
+    moduleState: createInitialModuleState('female'),
+    dependents: [depOld],
+    invitations: [{
+      id: 'inv-old',
+      kind: 'member' as const,
+      mobile: '01800000099',
+      name: 'Old Invite',
+      relationship: 'spouse',
+      status: 'pending' as const,
+      direction: 'outgoing' as const,
+      scopes: ['view_basic' as const],
+      sentAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+    }],
+    reports: [repOld, INITIAL_REPORTS[0]],
+    shareSessions: [],
+    syncQueue: [],
+    entityRevisions: { 'module:MOD-07:self': 1 },
+  };
+  const cleared = clearModuleHistoryInState(beforeSlice, {
+    moduleId: 'MOD-07',
+    personId: 'self',
+    selfUserId: 'user-rahima',
+  });
+  const commitSnapshot = buildPendingModuleDeleteSnapshot(beforeSlice, cleared, {
+    moduleId: 'MOD-07',
+    personId: 'self',
+    selfUserId: 'user-rahima',
+  });
+
+  const depNew = { ...depOld, id: 'dep-newer-after-confirm', name: 'নতুন সদস্য' };
+  const repNew = { ...INITIAL_REPORTS[0], id: 'rep-newer-after-confirm', personId: depNew.id };
+  const invNew = { ...beforeSlice.invitations[0], id: 'inv-newer-after-confirm', name: 'New Invite' };
+  const queueNew = {
+    id: 'q-newer',
+    entityType: 'family' as const,
+    entityId: 'MOD-07',
+    personId: depNew.id,
+    summary: { bn: 'নতুন অপেক্ষমাণ কাজ', en: 'New pending item' },
+    createdAt: '2027-01-02T01:00:00Z',
+    status: 'pending' as const,
+    retryCount: 0,
+  };
+  const stateWithNewer = {
+    ...beforeSlice,
+    dependents: [depOld, depNew],
+    invitations: [beforeSlice.invitations[0], invNew],
+    reports: [repOld, INITIAL_REPORTS[0], repNew],
+    syncQueue: [queueNew],
+  };
+
+  const journal: PendingModuleDeleteJournal = {
+    id: 'j-exact-snap',
+    phase: 'committed',
+    moduleId: 'MOD-07',
+    personId: 'self',
+    selfUserId: 'user-rahima',
+    reportIds: [{ id: repOld.id, personId: repOld.personId }],
+    blobKeys: [`user_rahima::${repOld.id}`],
+    deletedBlobKeys: [`user_rahima::${repOld.id}`],
+    commitSnapshot,
+    createdAt: '2027-01-02T00:00:00Z',
+  };
+
+  const result = reconcilePendingModuleDeletionJournal(stateWithNewer, journal);
+  assert.equal(result.action, 'apply_committed_and_clear');
+  assert.equal(result.nextState.dependents.some((d) => d.id === depOld.id), false);
+  assert.equal(result.nextState.dependents.some((d) => d.id === depNew.id), true);
+  assert.equal(result.nextState.reports.some((r) => r.id === repOld.id), false);
+  assert.equal(result.nextState.reports.some((r) => r.id === repNew.id), true);
+  assert.equal(result.nextState.invitations.some((i) => i.id === 'inv-old'), false);
+  assert.equal(result.nextState.invitations.some((i) => i.id === invNew.id), true);
+  assert.equal(result.nextState.syncQueue.some((q) => q.id === queueNew.id), true);
+
+  const committingNoUnrec: PendingModuleDeleteJournal = {
+    ...journal,
+    phase: 'committing',
+    unrecoverableBlobKeys: [],
+    commitSnapshot: undefined,
+  };
+  const commRepaired = reconcilePendingModuleDeletionJournal(
+    stateWithNewer,
+    committingNoUnrec,
+    '2027-01-02T02:00:00Z',
+    [`user_rahima::${repOld.id}`]
+  );
+  assert.equal(commRepaired.applied, true);
+  assert.equal(commRepaired.nextState.reports.some((r) => r.id === repOld.id), false);
+  assert.equal(commRepaired.nextState.reports.some((r) => r.id === repNew.id), true);
+  assert.equal(commRepaired.nextState.dependents.length, 2);
+});
+
+test('Checkpoint 12 (MOD-03): Daily Health Tips readTipIds normalizes, dedupes, persists independently, and clears only on MOD-03 deletion', () => {
+  assert.deepEqual(normalizeReadTipIds(undefined), []);
+  assert.deepEqual(normalizeReadTipIds(['tip-1', ' tip-1 ', '', null, 'tip-2', 123]), ['tip-1', 'tip-2']);
+  assert.deepEqual(markTipReadInList(['tip-1'], 'tip-1'), ['tip-1']);
+  assert.deepEqual(markTipReadInList(['tip-1'], 'tip-2'), ['tip-1', 'tip-2']);
+
+  const ms = createInitialModuleState('female');
+  ms.tips.readTipIds = ['tip-1', 'tip-2'];
+  const clearedOther = clearModuleHistoryInState(
+    {
+      moduleState: ms,
+      dependents: [],
+      invitations: [],
+      reports: [],
+      shareSessions: [],
+      syncQueue: [],
+      entityRevisions: {},
+    },
+    { moduleId: 'MOD-01', personId: 'self', selfUserId: 'user-rahima' }
+  );
+  assert.deepEqual(clearedOther.moduleState.tips.readTipIds, ['tip-1', 'tip-2']);
+
+  const clearedTips = clearModuleHistoryInState(
+    {
+      moduleState: ms,
+      dependents: [],
+      invitations: [],
+      reports: [],
+      shareSessions: [],
+      syncQueue: [],
+      entityRevisions: {},
+    },
+    { moduleId: 'MOD-03', personId: 'self', selfUserId: 'user-rahima' }
+  );
+  assert.deepEqual(clearedTips.moduleState.tips.readTipIds, []);
+  assert.deepEqual(clearedTips.moduleState.tips.interests, []);
 });
 
 

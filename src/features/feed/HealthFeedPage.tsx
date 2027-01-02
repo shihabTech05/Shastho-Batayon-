@@ -26,6 +26,7 @@ import { ART_ASSETS, getFeedItemVisual } from '../../components/ui/PastelArtwork
 import {
   BottomSheet,
   Button,
+  Card,
   EmptyState,
   Select,
 } from '../../components/ui/Primitives';
@@ -361,11 +362,12 @@ export function HealthFeedPage() {
       <section aria-label={language === 'bn' ? 'দ্রুত সেবা' : 'Quick services'}>
         <div className="grid grid-cols-4 gap-2 sm:gap-3">
           {quickServices.map(({ id, label, Icon, bg, iconColor }) => (
-            <button
+            <Card
               key={id}
-              type="button"
+              as="button"
+              interactive
               onClick={() => openSearchWith(id, '')}
-              className="group flex flex-col items-center gap-1.5 rounded-2xl bg-white p-2.5 text-center shadow-[0_2px_10px_rgba(31,31,31,0.04)] transition-all hover:bg-[#FAFBFD] active:scale-[0.98] cursor-pointer sm:flex-row sm:gap-3 sm:p-3.5 sm:text-left"
+              className="group flex flex-col items-center gap-1.5 p-2.5 text-center hover:bg-[#FAFBFD] sm:flex-row sm:gap-3 sm:p-3.5 sm:text-left"
             >
               <span className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${bg} ${iconColor} transition-transform group-hover:scale-105`}>
                 <Icon className="h-5.5 w-5.5" strokeWidth={2.2} />
@@ -373,17 +375,20 @@ export function HealthFeedPage() {
               <span className="text-[11px] font-bold leading-tight text-[#1F1F1F] sm:text-sm">
                 {label}
               </span>
-            </button>
+            </Card>
           ))}
         </div>
       </section>
 
       {/* Compact Urgent Notice Strip */}
       {urgentItem && (
-        <button
-          type="button"
+        <Card
+          as="button"
+          tone="rose"
+          elevation="subtle"
+          interactive
           onClick={() => setSelectedItem(urgentItem)}
-          className="flex w-full items-center gap-3 rounded-2xl bg-[#F8EAE6] px-3.5 py-3 text-left transition-colors hover:bg-[#F3DDD7] cursor-pointer"
+          className="flex w-full items-center gap-3 px-3.5 py-3 text-left hover:bg-[#F3DDD7]"
         >
           <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#B43232] text-white">
             <AlertTriangle className="h-4.5 w-4.5" />
@@ -397,7 +402,7 @@ export function HealthFeedPage() {
             </h2>
           </div>
           <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#9B2C27]" />
-        </button>
+        </Card>
       )}
 
       {/* Reusable Generic News & Updates Section */}
@@ -442,13 +447,14 @@ export function HealthFeedPage() {
           />
         ) : (
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:gap-4">
-            {listItems.map((item) => (
+            {listItems.map((item, idx) => (
               <FeedNewsCard
                 key={item.id}
                 item={item}
                 language={language}
                 categoryLabel={categoryLabel(item.category)}
                 onSelect={setSelectedItem}
+                className={listItems.length % 2 === 1 && idx === listItems.length - 1 ? 'sm:col-span-2' : ''}
               />
             ))}
           </div>

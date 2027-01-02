@@ -18,7 +18,9 @@ import {
 import {
   BottomSheet,
   Button,
+  Card,
   EmptyState,
+  getLoneRowCardSpanClass,
   Input,
   PageHeader,
   Select,
@@ -402,7 +404,7 @@ export function FamilyModuleView() {
       />
 
       {/* Flat-Illustration Family Care Hero + Side-by-Side Actions */}
-      <div className="rounded-[24px] bg-[#EDF4FC] p-4 sm:p-5 space-y-4">
+      <Card tone="blue" radius="xl" padding="md" className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="text-xs font-extrabold text-[#064E7B]">
@@ -439,7 +441,7 @@ export function FamilyModuleView() {
           <button
             type="button"
             onClick={() => setInviteOpen(true)}
-            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-white px-3 text-xs font-bold text-[#064E7B] shadow-[0_2px_10px_rgba(6,78,123,0.08)] transition-all hover:bg-[#F7FBFF] active:scale-[0.98] cursor-pointer sm:text-sm"
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-white px-3 text-xs font-bold text-[#064E7B] card-shadow-subtle transition-all hover:bg-[#F7FBFF] active:scale-[0.98] cursor-pointer sm:text-sm"
           >
             <UserPlus className="h-4 w-4 shrink-0" />
             <span className="truncate">
@@ -447,7 +449,7 @@ export function FamilyModuleView() {
             </span>
           </button>
         </div>
-      </div>
+      </Card>
 
       {/* Managed Dependents (FAM-01) */}
       <section className="space-y-3">
@@ -472,15 +474,18 @@ export function FamilyModuleView() {
           />
         ) : (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {dependents.map((dep) => {
+            {dependents.map((dep, idx) => {
               const depReportCount = reports.filter((r) => r.personId === dep.id && r.status !== 'deleted').length;
               const depVacCount = moduleState.vaccination.entries.filter((e) => e.personId === dep.id).length;
+              const loneSpanCls = getLoneRowCardSpanClass(idx, dependents.length, 'md-2');
               return (
-                <button
+                <Card
                   key={dep.id}
-                  type="button"
+                  as="button"
+                  radius="xl"
+                  interactive
                   onClick={() => setSelectedDep(dep)}
-                  className="group flex flex-col justify-between rounded-[22px] bg-white p-4 text-left shadow-[0_2px_12px_rgba(31,31,31,0.045)] transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(6,78,123,0.09)] active:scale-[0.99] cursor-pointer"
+                  className={`group flex flex-col justify-between p-4 text-left ${loneSpanCls}`}
                 >
                   <div className="flex items-start gap-3.5">
                     <div className="h-13 w-13 shrink-0 overflow-hidden rounded-full bg-[#FDF0E6] p-1">
@@ -526,7 +531,7 @@ export function FamilyModuleView() {
                       <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                     </span>
                   </div>
-                </button>
+                </Card>
               );
             })}
           </div>
@@ -546,12 +551,14 @@ export function FamilyModuleView() {
         </div>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {invitations.map((inv) => {
+          {invitations.map((inv, idx) => {
             const st = statusText(inv.status);
+            const loneSpanCls = getLoneRowCardSpanClass(idx, invitations.length, 'md-2');
             return (
-              <div
+              <Card
                 key={inv.id}
-                className="rounded-[22px] bg-white p-4 space-y-3 shadow-[0_2px_12px_rgba(31,31,31,0.045)]"
+                radius="xl"
+                className={`p-4 space-y-3 ${loneSpanCls}`}
               >
                 <div className="flex items-start justify-between gap-2.5">
                   <div className="flex min-w-0 items-center gap-3">
@@ -686,7 +693,7 @@ export function FamilyModuleView() {
                     </button>
                   )}
                 </div>
-              </div>
+              </Card>
             );
           })}
         </div>

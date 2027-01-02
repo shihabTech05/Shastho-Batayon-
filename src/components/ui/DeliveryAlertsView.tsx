@@ -14,7 +14,7 @@ import { isValidRealDateIso, localTodayIso } from '../../lib/dates';
 import { computePregnancyProgress } from '../../lib/domainLogic';
 import { formatDate, formatDigits, pickText, t } from '../../lib/i18n';
 import type { DeliveryData, Language } from '../../types';
-import { BottomSheet, Button, Input } from './Primitives';
+import { BottomSheet, Button, Card, Input } from './Primitives';
 
 /**
  * Serene flat-vector countdown badge framed with subtle warm botanical & crescent motifs.
@@ -191,7 +191,7 @@ export function DeliveryAlertsView({
   return (
     <div className="space-y-4">
       {/* Warm Flat-Illustration Countdown Hero */}
-      <div className="relative overflow-hidden rounded-[24px] bg-[#FBF2E2] p-4 sm:p-5">
+      <Card tone="amber" radius="xl" padding="md" className="relative overflow-hidden">
         {/* Flat warm geometric backdrop curves */}
         <svg
           viewBox="0 0 360 180"
@@ -265,7 +265,7 @@ export function DeliveryAlertsView({
               <button
                 type="button"
                 onClick={openPlanEditor}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-4 text-xs font-bold text-[#7A4A10] shadow-[0_2px_10px_rgba(122,74,16,0.1)] transition-all hover:bg-[#FFFDF8] active:scale-95 cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-4 text-xs font-bold text-[#7A4A10] card-shadow-subtle transition-all hover:bg-[#FFFDF8] active:scale-95 cursor-pointer"
               >
                 <Edit3 className="h-3.5 w-3.5" />
                 <span>
@@ -288,16 +288,19 @@ export function DeliveryAlertsView({
             language={language}
           />
         </div>
-      </div>
+      </Card>
 
       {/* Quick Action Tiles: Hospital & Ambulance */}
       <div className="grid grid-cols-2 gap-2.5">
-        <button
-          type="button"
+        <Card
+          as="button"
+          tone="blue"
+          radius="lg"
+          interactive
           onClick={onFindHospital}
-          className="flex min-h-[68px] items-center gap-2.5 rounded-[20px] bg-[#EAF3FC] p-3 text-left transition-all hover:bg-[#DFECFA] active:scale-[0.98] cursor-pointer"
+          className="flex min-h-[68px] items-center gap-2.5 p-3 text-left hover:bg-[#DFECFA]"
         >
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#1E4F7E] shadow-[0_2px_6px_rgba(30,79,126,0.08)]">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#1E4F7E] card-shadow-subtle">
             <Building2 className="h-5 w-5" />
           </span>
           <span className="min-w-0 leading-snug">
@@ -308,14 +311,17 @@ export function DeliveryAlertsView({
               {language === 'bn' ? 'কাছাকাছি খুঁজুন' : 'Find hospitals'}
             </span>
           </span>
-        </button>
+        </Card>
 
-        <button
-          type="button"
+        <Card
+          as="button"
+          tone="peach"
+          radius="lg"
+          interactive
           onClick={onFindAmbulance}
-          className="flex min-h-[68px] items-center gap-2.5 rounded-[20px] bg-[#FCEEEA] p-3 text-left transition-all hover:bg-[#F8E3DC] active:scale-[0.98] cursor-pointer"
+          className="flex min-h-[68px] items-center gap-2.5 p-3 text-left hover:bg-[#F8E3DC]"
         >
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#A2302A] shadow-[0_2px_6px_rgba(162,48,42,0.08)]">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#A2302A] card-shadow-subtle">
             <Ambulance className="h-5 w-5" />
           </span>
           <span className="min-w-0 leading-snug">
@@ -326,11 +332,11 @@ export function DeliveryAlertsView({
               {language === 'bn' ? 'জরুরি যোগাযোগ' : 'Nearby contact'}
             </span>
           </span>
-        </button>
+        </Card>
       </div>
 
       {/* Tactile Interactive Preparation Checklist */}
-      <div className="rounded-[22px] bg-white p-4 sm:p-5 space-y-3.5 shadow-[0_2px_12px_rgba(31,31,31,0.045)]">
+      <Card radius="xl" padding="md" className="space-y-3.5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <HospitalBagArtwork />
@@ -445,10 +451,10 @@ export function DeliveryAlertsView({
             <span>{language === 'bn' ? 'যোগ' : 'Add'}</span>
           </button>
         </form>
-      </div>
+      </Card>
 
       {/* Record Delivery Completion */}
-      <div className="rounded-[22px] bg-white p-4 sm:p-5 space-y-3 shadow-[0_2px_12px_rgba(31,31,31,0.045)]">
+      <Card radius="xl" padding="md" className="space-y-3">
         <div className="flex items-center gap-2.5">
           <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#EDF4FC] text-[#064E7B]">
             <Calendar className="h-4 w-4" />
@@ -513,7 +519,7 @@ export function DeliveryAlertsView({
             </Button>
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Edit Delivery Plan BottomSheet */}
       <BottomSheet

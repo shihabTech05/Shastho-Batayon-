@@ -30,7 +30,9 @@ import {
 import {
   BottomSheet,
   Button,
+  Card,
   EmptyState,
+  getLoneRowCardSpanClass,
   Modal,
   Select,
 } from '../../components/ui/Primitives';
@@ -593,7 +595,7 @@ export function DashboardPage() {
   ];
 
   return (
-    <div className="space-y-4 sm:space-y-5 animate-page-in">
+    <div className="space-y-4 sm:space-y-5">
       {/* Personal Greeting Row */}
       <div className="flex items-center justify-between gap-3">
         <button
@@ -634,11 +636,13 @@ export function DashboardPage() {
       </div>
 
       {/* Compact Horizontal Telehealth Care Snapshot Banner */}
-      <button
-        type="button"
+      <Card
+        as="button"
+        radius="xl"
+        interactive
         onClick={() => setManageOpen(true)}
         data-testid="dashboard-wellness-banner"
-        className="group relative block w-full overflow-hidden rounded-[24px] bg-white px-4 py-4 text-left shadow-[0_8px_26px_rgba(6,78,123,0.09),0_2px_6px_rgba(31,31,31,0.04)] transition-shadow hover:shadow-[0_10px_30px_rgba(6,78,123,0.13),0_3px_8px_rgba(31,31,31,0.05)] sm:px-6 sm:py-5 cursor-pointer"
+        className="group relative block w-full overflow-hidden px-4 py-4 text-left sm:px-6 sm:py-5"
       >
         <div className="flex items-center justify-between gap-3 sm:gap-6">
           <div className="min-w-0 flex-1 space-y-1">
@@ -682,11 +686,11 @@ export function DashboardPage() {
             />
           </div>
         </div>
-      </button>
+      </Card>
 
       {/* First-time registration module picker banner (DASH-01) */}
       {needsModuleOnboarding && (
-        <div className="rounded-3xl bg-[#E6ECE5] p-4 sm:p-5">
+        <Card tone="green" radius="xl" className="p-4 sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-base font-bold text-[#064E7B]">
@@ -709,7 +713,7 @@ export function DashboardPage() {
               </Button>
             </div>
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Pastel Bento Module Grid (2 columns mobile, 3 columns desktop) */}
@@ -738,18 +742,22 @@ export function DashboardPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-            {visibleEnabled.map((id) => {
+            {visibleEnabled.map((id, idx) => {
               const meta = MODULE_META[id];
               const style = MODULE_BENTO_STYLES[id];
               const data = getModuleCardData(id);
               const reminderOn = getPersonReminderSetting(moduleState, id, 'self', language).enabled;
+              const loneSpanCls = getLoneRowCardSpanClass(idx, visibleEnabled.length, '2-lg-3');
 
               return (
-                <button
+                <Card
                   key={id}
-                  type="button"
+                  as="button"
+                  tone="none"
+                  radius="xl"
+                  interactive
                   onClick={() => openModule(id)}
-                  className={`group flex h-full flex-col justify-between rounded-[24px] p-4 text-left transition-all active:scale-[0.99] sm:p-5 cursor-pointer ${style.bg} ${style.hoverBg}`}
+                  className={`group flex h-full flex-col justify-between p-4 text-left sm:p-5 ${style.bg} ${style.hoverBg} ${loneSpanCls}`}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
@@ -809,7 +817,7 @@ export function DashboardPage() {
                     </span>
                     <ChevronRight className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${style.accentText}`} />
                   </div>
-                </button>
+                </Card>
               );
             })}
           </div>
@@ -841,12 +849,14 @@ export function DashboardPage() {
 
             {primaryWife ? (
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                <button
-                  type="button"
+                <Card
+                  as="button"
+                  tone="purple"
+                  interactive
                   onClick={() => openModule('MOD-02', primaryWife.id)}
-                  className="flex min-h-[68px] items-center gap-3 rounded-2xl bg-[#F5F1F8] p-3.5 text-left transition-colors hover:bg-[#ECE5F1] cursor-pointer"
+                  className="flex min-h-[68px] items-center gap-3 p-3.5 text-left hover:bg-[#ECE5F1]"
                 >
-                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#7A3F93] shadow-xs">
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#7A3F93] card-shadow-subtle">
                     <Droplets className="h-5 w-5" strokeWidth={2.2} />
                   </span>
                   <span className="min-w-0">
@@ -857,14 +867,16 @@ export function DashboardPage() {
                       {language === 'bn' ? `${primaryWife.name}-এর জন্য` : `For ${primaryWife.name}`}
                     </span>
                   </span>
-                </button>
+                </Card>
 
-                <button
-                  type="button"
+                <Card
+                  as="button"
+                  tone="peach"
+                  interactive
                   onClick={() => openModule('MOD-04', primaryWife.id)}
-                  className="flex min-h-[68px] items-center gap-3 rounded-2xl bg-[#F9EFEC] p-3.5 text-left transition-colors hover:bg-[#F3E2DD] cursor-pointer"
+                  className="flex min-h-[68px] items-center gap-3 p-3.5 text-left hover:bg-[#F3E2DD]"
                 >
-                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#A63A32] shadow-xs">
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#A63A32] card-shadow-subtle">
                     <HeartPulse className="h-5 w-5" strokeWidth={2.2} />
                   </span>
                   <span className="min-w-0">
@@ -875,14 +887,16 @@ export function DashboardPage() {
                       {language === 'bn' ? `${primaryWife.name}-এর জন্য` : `For ${primaryWife.name}`}
                     </span>
                   </span>
-                </button>
+                </Card>
 
-                <button
-                  type="button"
+                <Card
+                  as="button"
+                  tone="amber"
+                  interactive
                   onClick={() => openModule('MOD-05', primaryWife.id)}
-                  className="flex min-h-[68px] items-center gap-3 rounded-2xl bg-[#F8F1E1] p-3.5 text-left transition-colors hover:bg-[#F0E5CC] cursor-pointer"
+                  className="flex min-h-[68px] items-center gap-3 p-3.5 text-left hover:bg-[#F0E5CC]"
                 >
-                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#7A561A] shadow-xs">
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#7A561A] card-shadow-subtle">
                     <Baby className="h-5 w-5" strokeWidth={2.2} />
                   </span>
                   <span className="min-w-0">
@@ -893,10 +907,10 @@ export function DashboardPage() {
                       {language === 'bn' ? `${primaryWife.name}-এর জন্য` : `For ${primaryWife.name}`}
                     </span>
                   </span>
-                </button>
+                </Card>
               </div>
             ) : (
-              <div className="flex flex-col gap-3 rounded-2xl bg-[#EDF4FA] p-4 sm:flex-row sm:items-center sm:justify-between">
+              <Card tone="blue" className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-0.5">
                   <div className="text-sm font-bold text-[#1F1F1F]">
                     {language === 'bn'
@@ -917,7 +931,7 @@ export function DashboardPage() {
                   <UserPlus className="h-4 w-4" />
                   <span>{language === 'bn' ? 'স্ত্রী যুক্ত করুন' : 'Add wife'}</span>
                 </Button>
-              </div>
+              </Card>
             )}
           </section>
         );
@@ -930,17 +944,19 @@ export function DashboardPage() {
         </h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {quickCareItems.map(({ category, label, bg, iconColor, Icon }) => (
-            <button
+            <Card
               key={category}
-              type="button"
+              as="button"
+              tone="none"
+              interactive
               onClick={() => openSearchWith(category)}
-              className={`flex min-h-[68px] items-center gap-3 rounded-2xl p-3.5 text-left transition-colors cursor-pointer ${bg}`}
+              className={`flex min-h-[68px] items-center gap-3 p-3.5 text-left ${bg}`}
             >
-              <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-xs ${iconColor}`}>
+              <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white card-shadow-subtle ${iconColor}`}>
                 <Icon className="h-5 w-5" strokeWidth={2.2} />
               </span>
               <span className="min-w-0 truncate text-sm font-bold text-[#1F1F1F]">{label}</span>
-            </button>
+            </Card>
           ))}
         </div>
       </section>

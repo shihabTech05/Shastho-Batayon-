@@ -1799,7 +1799,12 @@ export function clearModuleHistoryInState(
     clearPersonReminder('MOD-02', personId);
     purgeModulePersonQueue('MOD-02', personId, ['period.']);
   } else if (moduleId === 'MOD-03') {
-    nextMs.tips = { interests: [], ageGroup: state.moduleState.tips.ageGroup || 'adult', paused: false };
+    nextMs.tips = {
+      interests: [],
+      ageGroup: state.moduleState.tips.ageGroup || 'adult',
+      paused: false,
+      readTipIds: [],
+    };
     nextMs.setupDone['MOD-03'] = false;
     clearPersonReminder('MOD-03', 'self');
     purgeModulePersonQueue('MOD-03', 'self');
@@ -1949,6 +1954,27 @@ export function getDailyTipsSummary(
   };
 }
 
+export function normalizeReadTipIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'string') continue;
+    const clean = item.trim();
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    out.push(clean);
+  }
+  return out;
+}
+
+export function markTipReadInList(raw: unknown, tipId: string): string[] {
+  const clean = typeof tipId === 'string' ? tipId.trim() : '';
+  const current = normalizeReadTipIds(raw);
+  if (!clean || current.includes(clean)) return current;
+  return [...current, clean];
+}
+
 export type AtomicBlobReadOutcome<TBlob> =
   | TBlob
   | null
@@ -1963,6 +1989,7 @@ export interface AtomicBlobDeleteResult {
   unrecoverableDeletedKeys: string[];
   failedKey: string | null;
   readFailedKey?: string | null;
+  progressWriteFailedKey?: string | null;
 }
 
 /**
@@ -1970,6 +1997,8 @@ export interface AtomicBlobDeleteResult {
  * backup and rollback compensation. Distinguishes truly missing blobs from
  * unreadable/throwing reads — if ANY read throws or returns `{ status: 'error' }`
  * during Phase 1, it aborts BEFORE any destructive delete occurs.
+ * If `onAfterBlobDeleted` throws or returns `false`, treats it as a durable
+ * journal failure, immediately compensates (restores deleted blobs), and returns `ok: false`.
  */
 export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
   keys: string[],
@@ -1979,7 +2008,7 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
     restoreBlob: (key: string, blob: TBlob) => Promise<boolean>;
     shouldAbort: () => boolean;
     onBeforeFirstDelete?: () => boolean;
-    onAfterBlobDeleted?: (deletedKey: string, allDeletedKeys: string[]) => void;
+    onAfterBlobDeleted?: (deletedKey: string, allDeletedKeys: string[]) => boolean | void;
   }
 ): Promise<AtomicBlobDeleteResult> {
   if (keys.length === 0) {
@@ -1990,6 +2019,7 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
       unrecoverableDeletedKeys: [],
       failedKey: null,
       readFailedKey: null,
+      progressWriteFailedKey: null,
     };
   }
 
@@ -2005,6 +2035,7 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
         unrecoverableDeletedKeys: [],
         failedKey: null,
         readFailedKey: null,
+        progressWriteFailedKey: null,
       };
     }
     try {
@@ -2023,6 +2054,7 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
             unrecoverableDeletedKeys: [],
             failedKey: key,
             readFailedKey: key,
+            progressWriteFailedKey: null,
           };
         }
         backups.set(key, outcome.status === 'found' ? outcome.blob : null);
@@ -2037,6 +2069,7 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
         unrecoverableDeletedKeys: [],
         failedKey: key,
         readFailedKey: key,
+        progressWriteFailedKey: null,
       };
     }
   }
@@ -2081,11 +2114,12 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
         unrecoverableDeletedKeys: [],
         failedKey: null,
         readFailedKey: null,
+        progressWriteFailedKey: null,
       };
     }
   }
 
-  // Delete sequentially with immediate rollback on failure or abort.
+  // Delete sequentially with immediate rollback on delete failure, progress-write failure, or abort.
   for (const key of keys) {
     if (adapters.shouldAbort()) {
       const comp = await compensate();
@@ -2096,6 +2130,7 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
         unrecoverableDeletedKeys: comp.unrecoverableDeletedKeys,
         failedKey: null,
         readFailedKey: null,
+        progressWriteFailedKey: null,
       };
     }
 
@@ -2109,10 +2144,24 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
     if (ok) {
       deletedKeys.push(key);
       if (adapters.onAfterBlobDeleted) {
+        let progressOk = true;
         try {
-          adapters.onAfterBlobDeleted(key, [...deletedKeys]);
+          const res = adapters.onAfterBlobDeleted(key, [...deletedKeys]);
+          if (res === false) progressOk = false;
         } catch {
-          // Best-effort progress update; final phase transition commits durably.
+          progressOk = false;
+        }
+        if (!progressOk) {
+          const comp = await compensate();
+          return {
+            ok: false,
+            aborted: false,
+            restoredKeys: comp.restoredKeys,
+            unrecoverableDeletedKeys: comp.unrecoverableDeletedKeys,
+            failedKey: key,
+            readFailedKey: null,
+            progressWriteFailedKey: key,
+          };
         }
       }
     }
@@ -2126,6 +2175,7 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
         unrecoverableDeletedKeys: comp.unrecoverableDeletedKeys,
         failedKey: key,
         readFailedKey: null,
+        progressWriteFailedKey: null,
       };
     }
 
@@ -2138,6 +2188,7 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
         unrecoverableDeletedKeys: comp.unrecoverableDeletedKeys,
         failedKey: null,
         readFailedKey: null,
+        progressWriteFailedKey: null,
       };
     }
   }
@@ -2149,10 +2200,35 @@ export async function deleteBlobsAtomicallyWithCompensation<TBlob>(
     unrecoverableDeletedKeys: [],
     failedKey: null,
     readFailedKey: null,
+    progressWriteFailedKey: null,
   };
 }
 
 export type PendingModuleDeletePhase = 'prepared' | 'committing' | 'committed';
+
+export interface PendingModuleDeleteSnapshot {
+  removedDependentIds: string[];
+  removedInvitationIds: string[];
+  removedChildProfileIds: string[];
+  removedVaccinationEntryIds: string[];
+  clearedSelfVaccinationDob?: boolean;
+  resetSelfVaccinationTarget?: boolean;
+  clearedPeriodSelf?: boolean;
+  removedPeriodPersonIds: string[];
+  clearedTips?: boolean;
+  clearedPregnancySelf?: boolean;
+  removedPregnancyPersonIds: string[];
+  clearedDeliverySelf?: boolean;
+  removedDeliveryPersonIds: string[];
+  clearedChildSelf?: boolean;
+  removedPersonReminderKeys: string[];
+  clearedSelfReminderModuleIds: ModuleId[];
+  clearedSetupDoneModuleIds: ModuleId[];
+  removedSyncQueueIds: string[];
+  removedEntityRevisionKeys: string[];
+  revokedShareSessionIds: string[];
+  removedReportIds: { id: string; personId: string }[];
+}
 
 export interface PendingModuleDeleteJournal {
   id: string;
@@ -2164,6 +2240,7 @@ export interface PendingModuleDeleteJournal {
   blobKeys: string[];
   deletedBlobKeys: string[];
   unrecoverableBlobKeys?: string[];
+  commitSnapshot?: PendingModuleDeleteSnapshot;
   createdAt: string;
 }
 
@@ -2184,18 +2261,99 @@ export interface ReconcileJournalResult {
 }
 
 /**
+ * Computes the EXACT immutable delta of entity IDs/keys affected by a confirmed
+ * module history deletion so crash replay NEVER recomputes a broad clear against
+ * newer state added after confirmation.
+ */
+export function buildPendingModuleDeleteSnapshot(
+  before: ModuleHistoryStateSlice,
+  after: ReturnType<typeof clearModuleHistoryInState>,
+  target: ModuleHistoryClearTarget
+): PendingModuleDeleteSnapshot {
+  const afterDepIds = new Set(after.dependents.map((d) => d.id));
+  const afterInvIds = new Set(after.invitations.map((i) => i.id));
+  const afterChildIds = new Set(after.moduleState.child.profiles.map((c) => c.id));
+  const afterVacIds = new Set(after.moduleState.vaccination.entries.map((v) => v.id));
+  const afterQueueIds = new Set(after.syncQueue.map((q) => q.id));
+  const afterRevKeys = new Set(Object.keys(after.entityRevisions));
+  const afterPersonRem = after.moduleState.personReminders || {};
+  const beforePersonRem = before.moduleState.personReminders || {};
+  const afterShareMap = new Map(after.shareSessions.map((s) => [s.id, s]));
+
+  const removedPeriodPersonIds = Object.keys(before.moduleState.periodByPerson || {}).filter(
+    (k) => !(k in (after.moduleState.periodByPerson || {}))
+  );
+  const removedPregnancyPersonIds = Object.keys(before.moduleState.pregnancyByPerson || {}).filter(
+    (k) => !(k in (after.moduleState.pregnancyByPerson || {}))
+  );
+  const removedDeliveryPersonIds = Object.keys(before.moduleState.deliveryByPerson || {}).filter(
+    (k) => !(k in (after.moduleState.deliveryByPerson || {}))
+  );
+  const removedPersonReminderKeys = Object.keys(beforePersonRem).filter((k) => !(k in afterPersonRem));
+  const clearedSelfReminderModuleIds = (Object.keys(before.moduleState.reminders) as ModuleId[]).filter(
+    (mId) =>
+      before.moduleState.reminders[mId]?.enabled !== after.moduleState.reminders[mId]?.enabled &&
+      after.moduleState.reminders[mId]?.enabled === false
+  );
+  const clearedSetupDoneModuleIds = (Object.keys(before.moduleState.setupDone) as ModuleId[]).filter(
+    (mId) => Boolean(before.moduleState.setupDone[mId]) && after.moduleState.setupDone[mId] === false
+  );
+  const revokedShareSessionIds = before.shareSessions
+    .filter((s) => s.status === 'active' && afterShareMap.get(s.id)?.status === 'revoked')
+    .map((s) => s.id);
+
+  return {
+    removedDependentIds: before.dependents.filter((d) => !afterDepIds.has(d.id)).map((d) => d.id),
+    removedInvitationIds: before.invitations.filter((i) => !afterInvIds.has(i.id)).map((i) => i.id),
+    removedChildProfileIds: before.moduleState.child.profiles
+      .filter((c) => !afterChildIds.has(c.id))
+      .map((c) => c.id),
+    removedVaccinationEntryIds: before.moduleState.vaccination.entries
+      .filter((v) => !afterVacIds.has(v.id))
+      .map((v) => v.id),
+    clearedSelfVaccinationDob:
+      target.moduleId === 'MOD-01' &&
+      target.personId === 'self' &&
+      Boolean(before.moduleState.vaccination.dob) &&
+      !after.moduleState.vaccination.dob,
+    resetSelfVaccinationTarget:
+      target.moduleId === 'MOD-07' &&
+      before.moduleState.vaccination.targetPersonId !== 'self' &&
+      after.moduleState.vaccination.targetPersonId === 'self',
+    clearedPeriodSelf: target.moduleId === 'MOD-02' && target.personId === 'self',
+    removedPeriodPersonIds,
+    clearedTips: target.moduleId === 'MOD-03',
+    clearedPregnancySelf: target.moduleId === 'MOD-04' && target.personId === 'self',
+    removedPregnancyPersonIds,
+    clearedDeliverySelf: target.moduleId === 'MOD-05' && target.personId === 'self',
+    removedDeliveryPersonIds,
+    clearedChildSelf: target.moduleId === 'MOD-06' && target.personId === 'self',
+    removedPersonReminderKeys,
+    clearedSelfReminderModuleIds,
+    clearedSetupDoneModuleIds,
+    removedSyncQueueIds: before.syncQueue.filter((q) => !afterQueueIds.has(q.id)).map((q) => q.id),
+    removedEntityRevisionKeys: Object.keys(before.entityRevisions).filter((k) => !afterRevKeys.has(k)),
+    revokedShareSessionIds,
+    removedReportIds: after.removedReportIds,
+  };
+}
+
+/**
  * DASH-05 / REC-06 / OFF-04: Pure crash-recovery reconciler for staged module deletions.
  * - `prepared`: NEVER clears metadata or dependents (no original bytes were deleted). Clears marker.
  * - `committing`: NEVER blanket-replays module deletion. Only removes exact confirmed
- *   `unrecoverableBlobKeys` report pointers if present; preserves all other reports/dependents
- *   and retains the marker until inspected/recovered.
- * - `committed`: All target blobs were deleted before crash; reconciles the committed target
- *   while preserving any newer unrelated reports NOT listed in `journal.reportIds`.
+ *   `unrecoverableBlobKeys` (or async-verified `verifiedAbsentBlobKeys`) report pointers;
+ *   preserves all other reports/dependents and retains marker until verified complete.
+ * - `committed`: Replays ONLY the exact immutable `commitSnapshot` IDs/revisions captured
+ *   at confirmation time (never broad `clearModuleHistoryInState` against newer state!).
+ *   If a legacy committed journal lacks `commitSnapshot`, removes ONLY `journal.reportIds`
+ *   and revokes active shares referencing those exact report IDs.
  */
 export function reconcilePendingModuleDeletionJournal(
   currentState: ModuleHistoryStateSlice,
   journal: PendingModuleDeleteJournal | null | undefined,
-  nowIso = new Date().toISOString()
+  nowIso = new Date().toISOString(),
+  verifiedAbsentBlobKeys?: string[]
 ): ReconcileJournalResult {
   if (!journal || !journal.moduleId) {
     return { nextState: currentState, action: 'noop_clear_marker', applied: false };
@@ -2209,8 +2367,11 @@ export function reconcilePendingModuleDeletionJournal(
   }
 
   if (phase === 'committing') {
-    const unrecSet = new Set(journal.unrecoverableBlobKeys || []);
-    if (unrecSet.size === 0) {
+    const absentSet = new Set([
+      ...(journal.unrecoverableBlobKeys || []),
+      ...(verifiedAbsentBlobKeys || []),
+    ]);
+    if (absentSet.size === 0) {
       return {
         nextState: currentState,
         action: 'retain_interrupted_marker',
@@ -2218,22 +2379,27 @@ export function reconcilePendingModuleDeletionJournal(
       };
     }
     const targetReportIds = new Map<string, string>();
-    journal.reportIds.forEach((r) => targetReportIds.set(r.id, r.personId));
+    (journal.reportIds || []).forEach((r) => targetReportIds.set(r.id, r.personId));
     let reports = currentState.reports;
     let syncQueue = currentState.syncQueue;
     let shareSessions = currentState.shareSessions;
     let changed = false;
     for (let i = 0; i < journal.blobKeys.length; i++) {
       const bk = journal.blobKeys[i];
-      if (!unrecSet.has(bk)) continue;
+      if (!absentSet.has(bk)) continue;
       const meta = journal.reportIds[i];
       if (!meta || !targetReportIds.has(meta.id)) continue;
       const rec = reconcileDeletedReportInSnapshot(
         { reports, syncQueue, shareSessions },
         meta.id,
-        meta.personId
+        meta.personId,
+        nowIso
       );
-      if (rec.reports.length !== reports.length || rec.syncQueue.length !== syncQueue.length) {
+      if (
+        rec.reports.length !== reports.length ||
+        rec.syncQueue.length !== syncQueue.length ||
+        rec.shareSessions.some((s, idx) => s.status !== shareSessions[idx]?.status)
+      ) {
         changed = true;
       }
       reports = rec.reports;
@@ -2253,36 +2419,246 @@ export function reconcilePendingModuleDeletionJournal(
   }
 
   // phase === 'committed'
-  const committedReportIds = new Set((journal.reportIds || []).map((r) => r.id));
-  const cleared = clearModuleHistoryInState(
-    currentState,
-    {
-      moduleId: journal.moduleId,
-      personId: journal.personId,
-      selfUserId: journal.selfUserId,
-    },
-    nowIso
+  const snap = journal.commitSnapshot;
+  const committedReportIds = new Set(
+    (snap?.removedReportIds ?? journal.reportIds ?? []).map((r) => r.id)
   );
 
-  // Preserve any newer unrelated reports that were NOT part of the committed journal snapshot.
-  const preservedReports = currentState.reports.filter((r) => !committedReportIds.has(r.id));
+  if (!snap) {
+    // Legacy committed journal without immutable commitSnapshot:
+    // ONLY remove exact committed report IDs (and, for a single-dependent MOD-07 target,
+    // ONLY that single confirmed dependent ID — never wiping newer or unrelated members).
+    let reports = currentState.reports;
+    let syncQueue = currentState.syncQueue;
+    let shareSessions = currentState.shareSessions;
+    for (const meta of journal.reportIds || []) {
+      const rec = reconcileDeletedReportInSnapshot(
+        { reports, syncQueue, shareSessions },
+        meta.id,
+        meta.personId,
+        nowIso
+      );
+      reports = rec.reports;
+      syncQueue = rec.syncQueue;
+      shareSessions = rec.shareSessions;
+    }
 
-  // Keep share sessions invalidated for any removed report IDs, plus what clearModuleHistoryInState revoked.
-  const clearedShareMap = new Map(cleared.shareSessions.map((s) => [s.id, s]));
-  const finalShares = currentState.shareSessions.map((s) => {
-    const updated = clearedShareMap.get(s.id);
-    return updated ? updated : s;
+    let dependents = currentState.dependents;
+    let moduleState = currentState.moduleState;
+    if (journal.moduleId === 'MOD-07' && journal.personId && journal.personId !== 'self') {
+      const targetDepId = journal.personId;
+      dependents = dependents.filter((d) => d.id !== targetDepId);
+      const remainingChildren = moduleState.child.profiles.filter(
+        (c) => c.linkedDependentId !== targetDepId
+      );
+      const nextPeriodByPerson = { ...(moduleState.periodByPerson || {}) };
+      const nextPregnancyByPerson = { ...(moduleState.pregnancyByPerson || {}) };
+      const nextDeliveryByPerson = { ...(moduleState.deliveryByPerson || {}) };
+      delete nextPeriodByPerson[targetDepId];
+      delete nextPregnancyByPerson[targetDepId];
+      delete nextDeliveryByPerson[targetDepId];
+      const nextPersonReminders = { ...(moduleState.personReminders || {}) };
+      (['MOD-01', 'MOD-02', 'MOD-03', 'MOD-04', 'MOD-05', 'MOD-06', 'MOD-07'] as ModuleId[]).forEach(
+        (mId) => {
+          delete nextPersonReminders[`${mId}:${targetDepId}`];
+        }
+      );
+      moduleState = {
+        ...moduleState,
+        personReminders: nextPersonReminders,
+        periodByPerson: nextPeriodByPerson,
+        pregnancyByPerson: nextPregnancyByPerson,
+        deliveryByPerson: nextDeliveryByPerson,
+        vaccination: {
+          ...moduleState.vaccination,
+          targetPersonId:
+            moduleState.vaccination.targetPersonId === targetDepId
+              ? 'self'
+              : moduleState.vaccination.targetPersonId,
+          entries: moduleState.vaccination.entries.filter((e) => (e.personId || 'self') !== targetDepId),
+        },
+        child: {
+          profiles: remainingChildren,
+          selectedChildId: remainingChildren.some((c) => c.id === moduleState.child.selectedChildId)
+            ? moduleState.child.selectedChildId
+            : remainingChildren[0]?.id || '',
+        },
+      };
+      const removedReportSet = new Set((journal.reportIds || []).map((r) => r.id));
+      syncQueue = removeSyncQueueItemsForPerson(syncQueue, targetDepId).filter(
+        (q) => !removedReportSet.has(q.entityId) && !removedReportSet.has(String(q.localPayload?.reportId || ''))
+      );
+      shareSessions = shareSessions.map((s) => {
+        const remainingReportIds = s.reportIds.filter((rid) => !removedReportSet.has(rid));
+        if (s.status === 'active' && (s.personId === targetDepId || s.reportIds.some((rid) => removedReportSet.has(rid)))) {
+          return {
+            ...s,
+            status: 'revoked' as const,
+            reportIds: remainingReportIds,
+            audit: [
+              ...s.audit,
+              {
+                id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+                sessionId: s.id,
+                timestamp: nowIso,
+                action: 'revoked' as const,
+                detail: {
+                  bn: 'সংশ্লিষ্ট মডিউল বা সদস্যের ইতিহাস মুছে ফেলায় শেয়ার সেশন বাতিল হয়েছে',
+                  en: 'Share session revoked after clearing associated person/module history',
+                },
+              },
+            ],
+          };
+        }
+        return remainingReportIds.length !== s.reportIds.length ? { ...s, reportIds: remainingReportIds } : s;
+      });
+    }
+
+    return {
+      nextState: {
+        ...currentState,
+        moduleState,
+        dependents,
+        reports,
+        syncQueue,
+        shareSessions,
+      },
+      action: 'apply_committed_and_clear',
+      applied: true,
+    };
+  }
+
+  const removedDepIds = new Set(snap.removedDependentIds);
+  const removedInvIds = new Set(snap.removedInvitationIds);
+  const removedChildIds = new Set(snap.removedChildProfileIds);
+  const removedVacIds = new Set(snap.removedVaccinationEntryIds);
+  const removedQueueIds = new Set(snap.removedSyncQueueIds);
+  const revokedShareIds = new Set(snap.revokedShareSessionIds);
+
+  const nextDependents = currentState.dependents.filter((d) => !removedDepIds.has(d.id));
+  const nextInvitations = currentState.invitations.filter((i) => !removedInvIds.has(i.id));
+  const nextReports = currentState.reports.filter((r) => !committedReportIds.has(r.id));
+  const nextQueue = currentState.syncQueue.filter(
+    (q) =>
+      !removedQueueIds.has(q.id) &&
+      !committedReportIds.has(q.entityId) &&
+      !committedReportIds.has(String(q.localPayload?.reportId || ''))
+  );
+  const nextRevisions = { ...currentState.entityRevisions };
+  for (const revKey of snap.removedEntityRevisionKeys) {
+    delete nextRevisions[revKey];
+  }
+
+  const nextPersonReminders = { ...(currentState.moduleState.personReminders || {}) };
+  for (const rk of snap.removedPersonReminderKeys) {
+    delete nextPersonReminders[rk];
+  }
+
+  const nextReminders = { ...currentState.moduleState.reminders };
+  for (const mId of snap.clearedSelfReminderModuleIds) {
+    if (nextReminders[mId]) {
+      nextReminders[mId] = { ...nextReminders[mId], enabled: false, dismissedIds: [] };
+    }
+  }
+
+  const nextSetupDone = { ...currentState.moduleState.setupDone };
+  for (const mId of snap.clearedSetupDoneModuleIds) {
+    nextSetupDone[mId] = false;
+  }
+
+  const nextPeriodByPerson = { ...(currentState.moduleState.periodByPerson || {}) };
+  for (const pid of snap.removedPeriodPersonIds) delete nextPeriodByPerson[pid];
+  const nextPregnancyByPerson = { ...(currentState.moduleState.pregnancyByPerson || {}) };
+  for (const pid of snap.removedPregnancyPersonIds) delete nextPregnancyByPerson[pid];
+  const nextDeliveryByPerson = { ...(currentState.moduleState.deliveryByPerson || {}) };
+  for (const pid of snap.removedDeliveryPersonIds) delete nextDeliveryByPerson[pid];
+
+  const remainingChildren = snap.clearedChildSelf
+    ? currentState.moduleState.child.profiles.filter((c) => !removedChildIds.has(c.id))
+    : currentState.moduleState.child.profiles.filter((c) => !removedChildIds.has(c.id));
+
+  const nextMs: ModuleState = {
+    ...currentState.moduleState,
+    setupDone: nextSetupDone,
+    reminders: nextReminders,
+    personReminders: nextPersonReminders,
+    vaccination: {
+      ...currentState.moduleState.vaccination,
+      dob: snap.clearedSelfVaccinationDob ? '' : currentState.moduleState.vaccination.dob,
+      targetPersonId:
+        snap.resetSelfVaccinationTarget &&
+        removedDepIds.has(currentState.moduleState.vaccination.targetPersonId)
+          ? 'self'
+          : currentState.moduleState.vaccination.targetPersonId,
+      entries: currentState.moduleState.vaccination.entries.filter((e) => !removedVacIds.has(e.id)),
+    },
+    period: snap.clearedPeriodSelf ? createEmptyPeriodData() : currentState.moduleState.period,
+    periodByPerson: nextPeriodByPerson,
+    tips: snap.clearedTips
+      ? {
+          interests: [],
+          ageGroup: currentState.moduleState.tips.ageGroup || 'adult',
+          paused: false,
+          readTipIds: [],
+        }
+      : currentState.moduleState.tips,
+    pregnancy: snap.clearedPregnancySelf
+      ? createEmptyPregnancyData()
+      : currentState.moduleState.pregnancy,
+    pregnancyByPerson: nextPregnancyByPerson,
+    delivery: snap.clearedDeliverySelf
+      ? createEmptyDeliveryData()
+      : currentState.moduleState.delivery,
+    deliveryByPerson: nextDeliveryByPerson,
+    child: {
+      profiles: remainingChildren,
+      selectedChildId: remainingChildren.some(
+        (c) => c.id === currentState.moduleState.child.selectedChildId
+      )
+        ? currentState.moduleState.child.selectedChildId
+        : remainingChildren[0]?.id || '',
+    },
+  };
+
+  const nextShares = currentState.shareSessions.map((s) => {
+    const remainingReportIds = s.reportIds.filter((rid) => !committedReportIds.has(rid));
+    const shouldRevoke =
+      s.status === 'active' &&
+      (revokedShareIds.has(s.id) || s.reportIds.some((rid) => committedReportIds.has(rid)));
+    if (shouldRevoke) {
+      return {
+        ...s,
+        status: 'revoked' as const,
+        reportIds: remainingReportIds,
+        audit: [
+          ...s.audit,
+          {
+            id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            sessionId: s.id,
+            timestamp: nowIso,
+            action: 'revoked' as const,
+            detail: {
+              bn: 'সংশ্লিষ্ট মডিউল বা সদস্যের ইতিহাস মুছে ফেলায় শেয়ার সেশন বাতিল হয়েছে',
+              en: 'Share session revoked after clearing associated person/module history',
+            },
+          },
+        ],
+      };
+    }
+    return remainingReportIds.length !== s.reportIds.length
+      ? { ...s, reportIds: remainingReportIds }
+      : s;
   });
 
   return {
     nextState: {
-      moduleState: cleared.moduleState,
-      dependents: cleared.dependents,
-      invitations: cleared.invitations,
-      reports: preservedReports,
-      shareSessions: finalShares,
-      syncQueue: cleared.syncQueue,
-      entityRevisions: cleared.entityRevisions,
+      moduleState: nextMs,
+      dependents: nextDependents,
+      invitations: nextInvitations,
+      reports: nextReports,
+      shareSessions: nextShares,
+      syncQueue: nextQueue,
+      entityRevisions: nextRevisions,
     },
     action: 'apply_committed_and_clear',
     applied: true,

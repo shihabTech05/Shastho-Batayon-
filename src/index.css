@@ -106,13 +106,62 @@
   .pb-footer-safe {
     padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
   }
+
+  /* Unified bottom-only card elevation system (2–3px drop, 4–5px feather, tucked sides/top) */
+  .card-shadow {
+    box-shadow:
+      0 3px 5px -2px rgba(15, 23, 42, 0.14),
+      0 2px 4px -2px rgba(6, 78, 123, 0.10);
+  }
+
+  .card-shadow-subtle {
+    box-shadow:
+      0 2px 4px -2px rgba(15, 23, 42, 0.12),
+      0 2px 3px -2px rgba(6, 78, 123, 0.08);
+  }
+
+  .card-shadow-prominent {
+    box-shadow:
+      0 4px 6px -2px rgba(15, 23, 42, 0.16),
+      0 2px 4px -2px rgba(6, 78, 123, 0.12);
+  }
+
+  .card-shadow-interactive {
+    transition:
+      box-shadow 240ms ease-in-out,
+      background-color 240ms ease-in-out,
+      border-color 240ms ease-in-out;
+  }
+
+  .card-shadow-interactive:hover {
+    box-shadow:
+      0 4px 7px -2px rgba(15, 23, 42, 0.18),
+      0 3px 5px -2px rgba(6, 78, 123, 0.14);
+  }
+
+  .card-shadow-interactive:active {
+    box-shadow:
+      0 2px 3px -2px rgba(15, 23, 42, 0.15),
+      0 1px 2px -1px rgba(6, 78, 123, 0.11);
+  }
 }
 
-/* Smooth reduced-motion compliant transitions */
+/* Smooth reduced-motion compliant ease-in-out transitions */
 @keyframes sheet-up {
   from {
-    transform: translateY(36px);
-    opacity: 0.65;
+    transform: translateY(100%);
+    opacity: 0.85;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes sheet-up-desktop {
+  from {
+    transform: translateY(42px);
+    opacity: 0;
   }
   to {
     transform: translateY(0);
@@ -132,6 +181,39 @@
 @keyframes page-in {
   from {
     transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes page-forward {
+  from {
+    transform: translateX(22px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes page-back {
+  from {
+    transform: translateX(-22px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes page-tab {
+  from {
+    transform: translateY(8px);
     opacity: 0;
   }
   to {
@@ -191,15 +273,33 @@
 }
 
 .animate-sheet-up {
-  animation: sheet-up 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: sheet-up 0.3s ease-in-out;
+}
+
+@media (min-width: 640px) {
+  .animate-sheet-up {
+    animation: sheet-up-desktop 0.28s ease-in-out;
+  }
 }
 
 .animate-fade-in {
-  animation: fade-in 0.16s ease-out;
+  animation: fade-in 0.22s ease-in-out;
 }
 
 .animate-page-in {
-  animation: page-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: page-in 0.26s ease-in-out;
+}
+
+.animate-page-forward {
+  animation: page-forward 0.26s ease-in-out;
+}
+
+.animate-page-back {
+  animation: page-back 0.26s ease-in-out;
+}
+
+.animate-page-tab {
+  animation: page-tab 0.22s ease-in-out;
 }
 
 .animate-pop-in {
@@ -222,6 +322,9 @@
   .animate-sheet-up,
   .animate-fade-in,
   .animate-page-in,
+  .animate-page-forward,
+  .animate-page-back,
+  .animate-page-tab,
   .animate-pop-in,
   .animate-float-gentle,
   .animate-pulse-ring,
