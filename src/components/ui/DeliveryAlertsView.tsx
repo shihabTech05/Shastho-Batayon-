@@ -148,11 +148,11 @@ export function DeliveryAlertsView({
   return (
     <div className="space-y-4">
       {/* Warm Pastel Countdown Hero */}
-      <div className="rounded-[24px] border border-[#E7D4B1] bg-gradient-to-br from-[#FCF7EC] via-[#FDF9F1] to-[#F6E9D0] p-4 sm:p-5">
+      <div className="rounded-[24px] bg-gradient-to-br from-[#FCF7EC] via-[#FDF9F1] to-[#F6E9D0] p-4 sm:p-5">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-[#7A561A] border border-[#E7D4B1]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-[#7A561A]">
                 <Sparkles className="h-3 w-3" />
                 <span>
                   {deliveryData.deliveredDate
@@ -232,7 +232,7 @@ export function DeliveryAlertsView({
         <button
           type="button"
           onClick={onFindHospital}
-          className="flex min-h-[64px] items-center gap-2.5 rounded-2xl border border-[#D4E1F2] bg-[#EDF4FC] p-3 text-left transition-colors hover:bg-[#E1ECFA] active:scale-[0.98] cursor-pointer"
+          className="flex min-h-[64px] items-center gap-2.5 rounded-2xl bg-[#EDF4FC] p-3 text-left transition-colors hover:bg-[#E1ECFA] active:scale-[0.98] cursor-pointer"
         >
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#274978] shadow-xs">
             <Building2 className="h-5 w-5" />
@@ -250,7 +250,7 @@ export function DeliveryAlertsView({
         <button
           type="button"
           onClick={onFindAmbulance}
-          className="flex min-h-[64px] items-center gap-2.5 rounded-2xl border border-[#F0D1CA] bg-[#FCF0ED] p-3 text-left transition-colors hover:bg-[#F8E4DF] active:scale-[0.98] cursor-pointer"
+          className="flex min-h-[64px] items-center gap-2.5 rounded-2xl bg-[#FCF0ED] p-3 text-left transition-colors hover:bg-[#F8E4DF] active:scale-[0.98] cursor-pointer"
         >
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#A2302A] shadow-xs">
             <Ambulance className="h-5 w-5" />
@@ -267,7 +267,7 @@ export function DeliveryAlertsView({
       </div>
 
       {/* Preparation Checklist with Progress Bar & Custom Item Add */}
-      <div className="rounded-2xl border border-[#E2E6EC] bg-white p-4 sm:p-5 space-y-3.5">
+      <div className="rounded-2xl bg-white p-4 sm:p-5 space-y-3.5 shadow-[0_2px_10px_rgba(31,31,31,0.04)]">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-bold text-[#1F1F1F]">
@@ -295,10 +295,10 @@ export function DeliveryAlertsView({
           {deliveryData.checklist.map((item) => (
             <div
               key={item.id}
-              className={`flex min-h-[48px] items-center justify-between gap-2 rounded-xl border px-3.5 py-2 transition-colors ${
+              className={`flex min-h-[48px] items-center justify-between gap-2 rounded-xl px-3.5 py-2 transition-colors ${
                 item.done
-                  ? 'border-[#D5E6DF] bg-[#F3FAF7]'
-                  : 'border-[#E2E6EC] bg-white'
+                  ? 'bg-[#EEF7F3]'
+                  : 'bg-[#F5F7FB]'
               }`}
             >
               <label className="flex min-h-[40px] flex-1 items-center gap-3 cursor-pointer">
@@ -360,7 +360,7 @@ export function DeliveryAlertsView({
       </div>
 
       {/* Record Delivery Completion */}
-      <div className="rounded-2xl border border-[#E2E6EC] bg-white p-4 sm:p-5 space-y-3">
+      <div className="rounded-2xl bg-white p-4 sm:p-5 space-y-3 shadow-[0_2px_10px_rgba(31,31,31,0.04)]">
         <div className="flex items-center gap-2">
           <Calendar className="h-4 w-4 text-[#064E7B]" />
           <h3 className="text-sm font-bold text-[#1F1F1F]">

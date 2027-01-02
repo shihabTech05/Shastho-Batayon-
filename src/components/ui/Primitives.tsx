@@ -51,7 +51,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <div className={`rounded-2xl border border-[#E0DDE3] bg-white shadow-[0_1px_2px_rgba(31,31,31,0.04)] ${className}`}>
+    <div className={`rounded-2xl bg-white shadow-[0_2px_10px_rgba(31,31,31,0.04)] ${className}`}>
       {children}
     </div>
   );
@@ -684,7 +684,7 @@ export function EmptyState({
   illustration?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#D8D4DC] bg-white px-6 py-9 text-center">
+    <div className="flex flex-col items-center justify-center rounded-2xl bg-white px-6 py-9 text-center shadow-[0_2px_10px_rgba(31,31,31,0.04)]">
       {illustration ? (
         <div className="mb-3">{illustration}</div>
       ) : (
@@ -711,7 +711,7 @@ export function ErrorState({
   retryLabel?: string;
 }) {
   return (
-    <div role="alert" className="rounded-2xl border border-red-200 bg-red-50/70 p-5 text-center">
+    <div role="alert" className="rounded-2xl bg-red-50/85 p-5 text-center">
       <span className="mx-auto mb-2 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-red-100 text-red-700">
         <AlertCircle className="h-5.5 w-5.5" />
       </span>
@@ -729,7 +729,7 @@ export function ErrorState({
 
 export function LoadingState({ label }: { label: string }) {
   return (
-    <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-[#E0DDE3] bg-white p-8 text-sm font-medium text-[#52555A]">
+    <div className="flex items-center justify-center gap-2.5 rounded-2xl bg-white p-8 text-sm font-medium text-[#52555A] shadow-[0_2px_10px_rgba(31,31,31,0.04)]">
       <Loader2 className="h-5 w-5 animate-spin text-[#064E7B]" />
       <span>{label}</span>
     </div>

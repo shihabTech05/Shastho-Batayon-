@@ -231,10 +231,10 @@ export function ChildHealthTrackerView({
       ) : (
         <>
           {/* Pastel Child Hero Card */}
-          <div className="rounded-[24px] border border-[#CFE0F2] bg-gradient-to-br from-[#F2F8FE] via-[#F8FBFF] to-[#E6F1FC] p-4 sm:p-5 space-y-3.5">
+          <div className="rounded-[24px] bg-gradient-to-br from-[#F2F8FE] via-[#F8FBFF] to-[#E6F1FC] p-4 sm:p-5 space-y-3.5">
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0 flex-1 space-y-1">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold text-[#1E4E79] border border-[#CFE0F2]">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold text-[#1E4E79]">
                   <span>{formatRelationship(selectedChild.relationship, language)}</span>
                   {formatChildAge(selectedChild.dob, language) && (
                     <>
@@ -255,7 +255,7 @@ export function ChildHealthTrackerView({
 
             {/* Latest Weight & Height Stat Tiles */}
             <div className="grid grid-cols-2 gap-2.5">
-              <div className="rounded-2xl border border-[#DCE7F4] bg-white/95 p-3">
+              <div className="rounded-2xl bg-white/95 p-3 shadow-[0_2px_8px_rgba(31,31,31,0.03)]">
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#52555A]">
                   <Scale className="h-3.5 w-3.5 text-[#064E7B]" />
                   <span>{language === 'bn' ? 'সর্বশেষ ওজন' : 'Latest weight'}</span>
@@ -266,7 +266,7 @@ export function ChildHealthTrackerView({
                     : '—'}
                 </div>
               </div>
-              <div className="rounded-2xl border border-[#DCE7F4] bg-white/95 p-3">
+              <div className="rounded-2xl bg-white/95 p-3 shadow-[0_2px_8px_rgba(31,31,31,0.03)]">
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#52555A]">
                   <Ruler className="h-3.5 w-3.5 text-[#0E7C7B]" />
                   <span>{language === 'bn' ? 'সর্বশেষ উচ্চতা' : 'Latest height'}</span>
@@ -298,7 +298,7 @@ export function ChildHealthTrackerView({
           </div>
 
           {/* Growth History & Comparable Trend Bars */}
-          <div className="rounded-2xl border border-[#E2E6EC] bg-white p-4 sm:p-5 space-y-3.5">
+          <div className="rounded-2xl bg-white p-4 sm:p-5 space-y-3.5 shadow-[0_2px_10px_rgba(31,31,31,0.04)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-[#1F1F1F]">
@@ -331,7 +331,7 @@ export function ChildHealthTrackerView({
                 {weightSeries.length >= 2 && (() => {
                   const maxW = Math.max(...weightSeries.map((m) => m.weightKg || 0), 1);
                   return (
-                    <div className="rounded-xl border border-[#E2EBF4] bg-[#F7FAFE] p-3 space-y-2">
+                    <div className="rounded-xl bg-[#F2F7FD] p-3 space-y-2">
                       <div className="text-xs font-bold text-[#064E7B]">
                         {language === 'bn' ? 'ওজনের তুলনা (kg)' : 'Weight trend (kg)'}
                       </div>
@@ -360,7 +360,7 @@ export function ChildHealthTrackerView({
                 {heightSeries.length >= 2 && (() => {
                   const maxH = Math.max(...heightSeries.map((m) => m.heightCm || 0), 1);
                   return (
-                    <div className="rounded-xl border border-[#D8ECE8] bg-[#F4FAF8] p-3 space-y-2">
+                    <div className="rounded-xl bg-[#EEF8F6] p-3 space-y-2">
                       <div className="text-xs font-bold text-[#065E5A]">
                         {language === 'bn' ? 'উচ্চতার তুলনা (cm)' : 'Height trend (cm)'}
                       </div>
@@ -438,7 +438,7 @@ export function ChildHealthTrackerView({
           </div>
 
           {/* Child Appointments */}
-          <div className="rounded-2xl border border-[#E2E6EC] bg-white p-4 sm:p-5 space-y-3">
+          <div className="rounded-2xl bg-white p-4 sm:p-5 space-y-3 shadow-[0_2px_10px_rgba(31,31,31,0.04)]">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Calendar className="h-4 w-4 text-[#064E7B]" />
@@ -515,7 +515,7 @@ export function ChildHealthTrackerView({
           </div>
 
           {/* Age-Appropriate Care Guide */}
-          <div className="rounded-2xl border border-[#E2E6EC] bg-white p-4 sm:p-5 space-y-3">
+          <div className="rounded-2xl bg-white p-4 sm:p-5 space-y-3 shadow-[0_2px_10px_rgba(31,31,31,0.04)]">
             <div className="flex items-center gap-2">
               <BookOpen className="h-4 w-4 text-[#0E7C7B]" />
               <h3 className="text-sm font-bold text-[#1F1F1F]">

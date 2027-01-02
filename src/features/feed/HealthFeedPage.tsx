@@ -331,7 +331,7 @@ export function HealthFeedPage() {
         <button
           type="button"
           onClick={() => setLocationOpen(true)}
-          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#DDD8DF] bg-white px-3 text-xs font-bold text-[#1F1F1F] shadow-2xs transition-colors hover:bg-[#E4EFF7] cursor-pointer"
+          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-white px-3 text-xs font-bold text-[#1F1F1F] shadow-[0_2px_8px_rgba(31,31,31,0.05)] transition-colors hover:bg-[#E4EFF7] cursor-pointer"
         >
           <MapPin className="h-3.5 w-3.5 shrink-0 text-[#064E7B]" />
           <span className="max-w-[200px] truncate">{locationText}</span>
@@ -365,7 +365,7 @@ export function HealthFeedPage() {
               key={id}
               type="button"
               onClick={() => openSearchWith(id, '')}
-              className="group flex flex-col items-center gap-1.5 rounded-2xl bg-white p-2.5 text-center shadow-[0_1px_3px_rgba(31,31,31,0.05)] ring-1 ring-[#E0DDE3] transition-all hover:ring-[#064E7B]/40 active:scale-[0.98] cursor-pointer sm:flex-row sm:gap-3 sm:p-3.5 sm:text-left"
+              className="group flex flex-col items-center gap-1.5 rounded-2xl bg-white p-2.5 text-center shadow-[0_2px_10px_rgba(31,31,31,0.04)] transition-all hover:bg-[#FAFBFD] active:scale-[0.98] cursor-pointer sm:flex-row sm:gap-3 sm:p-3.5 sm:text-left"
             >
               <span className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${bg} ${iconColor} transition-transform group-hover:scale-105`}>
                 <Icon className="h-5.5 w-5.5" strokeWidth={2.2} />
@@ -383,7 +383,7 @@ export function HealthFeedPage() {
         <button
           type="button"
           onClick={() => setSelectedItem(urgentItem)}
-          className="flex w-full items-center gap-3 rounded-2xl border border-[#E8C2B9] bg-[#F8EAE6]/90 px-3.5 py-3 text-left transition-colors hover:bg-[#F5E0DA] cursor-pointer"
+          className="flex w-full items-center gap-3 rounded-2xl bg-[#F8EAE6] px-3.5 py-3 text-left transition-colors hover:bg-[#F3DDD7] cursor-pointer"
         >
           <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#B43232] text-white">
             <AlertTriangle className="h-4.5 w-4.5" />
@@ -637,20 +637,20 @@ export function HealthFeedPage() {
               <h2 className="text-[19px] font-extrabold leading-snug tracking-tight text-[#1F1F1F] sm:text-xl">
                 {pickText(selectedItem.title, language)}
               </h2>
-              <p className="rounded-2xl border border-[#E0DDE3] bg-[#F5F7FB] px-3.5 py-2.5 text-[13.5px] font-semibold leading-relaxed text-[#1F1F1F]">
+              <p className="rounded-2xl bg-[#F5F7FB] px-3.5 py-2.5 text-[13.5px] font-semibold leading-relaxed text-[#1F1F1F]">
                 {pickText(selectedItem.summary, language)}
               </p>
             </div>
 
             {selectedItem.translationPending && language === 'en' && (
-              <div className="flex items-start gap-2 rounded-2xl border border-[#E5D2AE] bg-[#F6EBD4] p-3 text-xs text-[#5E4111]">
+              <div className="flex items-start gap-2 rounded-2xl bg-[#F6EBD4] p-3 text-xs text-[#5E4111]">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#7A561A]" />
                 <span>{t('translationUnavailable', language)}</span>
               </div>
             )}
 
             {isExpiredDate(selectedItem.expiresAt) && (
-              <div className="flex items-start gap-2 rounded-2xl border border-[#E8C2B9] bg-[#F8EAE6] p-3 text-xs font-medium text-[#7A201B]">
+              <div className="flex items-start gap-2 rounded-2xl bg-[#F8EAE6] p-3 text-xs font-medium text-[#7A201B]">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#9B2C27]" />
                 <span>
                   {language === 'bn'
@@ -661,7 +661,7 @@ export function HealthFeedPage() {
             )}
 
             {/* Full Content */}
-            <div className="rounded-2xl bg-white p-4 ring-1 ring-[#E0DDE3]">
+            <div className="rounded-2xl bg-[#F5F7FB] p-4">
               <p className="text-[14.5px] leading-relaxed text-[#1F1F1F]">
                 {pickText(selectedItem.body, language)}
               </p>
@@ -670,7 +670,7 @@ export function HealthFeedPage() {
             {/* Scannable Bento Details for Vaccination */}
             {selectedItem.vaccinationMeta && (
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="rounded-2xl border border-[#C4D2E8] bg-[#E4ECF7] p-3">
+                <div className="rounded-2xl bg-[#E4ECF7] p-3">
                   <div className="text-[11px] font-bold text-[#274978]">
                     {language === 'bn' ? 'যাদের জন্য' : 'Group'}
                   </div>
@@ -678,7 +678,7 @@ export function HealthFeedPage() {
                     {pickText(selectedItem.vaccinationMeta.applicableGroup, language)}
                   </div>
                 </div>
-                <div className="rounded-2xl border border-[#C1CFBF] bg-[#E6ECE5] p-3">
+                <div className="rounded-2xl bg-[#E6ECE5] p-3">
                   <div className="text-[11px] font-bold text-[#3F4E37]">
                     {language === 'bn' ? 'সময়সূচি' : 'Schedule'}
                   </div>
@@ -686,7 +686,7 @@ export function HealthFeedPage() {
                     {pickText(selectedItem.vaccinationMeta.scheduleWindow, language)}
                   </div>
                 </div>
-                <div className="rounded-2xl border border-[#D7D1DE] bg-[#EDEAEF] p-3">
+                <div className="rounded-2xl bg-[#EDEAEF] p-3">
                   <div className="text-[11px] font-bold text-[#4D3B6E]">
                     {language === 'bn' ? 'কেন্দ্র' : 'Venue'}
                   </div>
@@ -696,7 +696,7 @@ export function HealthFeedPage() {
                 </div>
                 <a
                   href={`tel:${selectedItem.vaccinationMeta.contact}`}
-                  className="flex flex-col justify-between rounded-2xl border border-[#DECDB3] bg-[#F3EDE2] p-3 transition-colors hover:bg-[#EAE1D2]"
+                  className="flex flex-col justify-between rounded-2xl bg-[#F3EDE2] p-3 transition-colors hover:bg-[#EAE1D2]"
                 >
                   <div className="flex items-center gap-1 text-[11px] font-bold text-[#6B5435]">
                     <Phone className="h-3 w-3" />
@@ -723,7 +723,7 @@ export function HealthFeedPage() {
                         key={rel.id}
                         type="button"
                         onClick={() => setSelectedItem(rel)}
-                        className="flex w-full items-center gap-3 rounded-2xl border border-[#E0DDE3] bg-white p-2.5 text-left transition-colors hover:bg-[#F5F7FB] cursor-pointer"
+                        className="flex w-full items-center gap-3 rounded-2xl bg-[#F5F7FB] p-2.5 text-left transition-colors hover:bg-[#EBF2F8] cursor-pointer"
                       >
                         <img
                           src={relVisual.image}
@@ -803,7 +803,7 @@ export function HealthFeedPage() {
             />
           </div>
 
-          <div className="flex items-center gap-3 rounded-2xl border border-[#DCE6EF] bg-[#E4EFF7]/65 p-3.5">
+          <div className="flex items-center gap-3 rounded-2xl bg-[#E4EFF7]/75 p-3.5">
             <BrandSymbol className="h-12 w-12 shrink-0" />
             <div>
               <div className="text-sm font-extrabold text-[#064E7B]">
@@ -824,7 +824,7 @@ export function HealthFeedPage() {
                 setPortalDetailOpen(false);
                 openSearchWith('hospital', '');
               }}
-              className="rounded-2xl border border-[#C1CFBF] bg-[#E6ECE5] p-3.5 text-left transition-colors hover:bg-[#DAE3D9] cursor-pointer"
+              className="rounded-2xl bg-[#E6ECE5] p-3.5 text-left transition-colors hover:bg-[#DAE3D9] cursor-pointer"
             >
               <div className="text-xs font-extrabold text-[#3F4E37]">
                 {language === 'bn' ? 'সরকারি সেবা খুঁজুন' : 'Find Public Care'}
@@ -835,7 +835,7 @@ export function HealthFeedPage() {
             </button>
             <a
               href="tel:16263"
-              className="rounded-2xl border border-[#DECDB3] bg-[#F3EDE2] p-3.5 text-left transition-colors hover:bg-[#EAE1D2]"
+              className="rounded-2xl bg-[#F3EDE2] p-3.5 text-left transition-colors hover:bg-[#EAE1D2]"
             >
               <div className="text-xs font-extrabold text-[#6B5435] tabular-nums">
                 {language === 'bn' ? 'সরাসরি কল: ১৬২৬৩' : 'Direct Call: 16263'}

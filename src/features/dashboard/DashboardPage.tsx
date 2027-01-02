@@ -635,7 +635,7 @@ export function DashboardPage() {
         type="button"
         onClick={() => setManageOpen(true)}
         data-testid="dashboard-wellness-banner"
-        className="group relative block w-full overflow-hidden rounded-[24px] border border-[#D8E5F0] bg-gradient-to-br from-white via-[#F6FAFD] to-[#EBF4F0] px-4 py-3.5 text-left shadow-[0_2px_10px_rgba(6,78,123,0.05)] transition-colors hover:border-[#B9CFE2] sm:px-6 sm:py-4 cursor-pointer"
+        className="group relative block w-full overflow-hidden rounded-[24px] bg-white px-4 py-4 text-left shadow-[0_8px_26px_rgba(6,78,123,0.09),0_2px_6px_rgba(31,31,31,0.04)] transition-shadow hover:shadow-[0_10px_30px_rgba(6,78,123,0.13),0_3px_8px_rgba(31,31,31,0.05)] sm:px-6 sm:py-5 cursor-pointer"
       >
         <div className="flex items-center justify-between gap-3 sm:gap-6">
           <div className="min-w-0 flex-1 space-y-1">
@@ -655,7 +655,7 @@ export function DashboardPage() {
 
             <div className="flex items-center gap-3 pt-1.5">
               <div
-                className="h-1.5 flex-1 max-w-[128px] sm:max-w-[200px] overflow-hidden rounded-full bg-[#DCE6F0]"
+                className="h-2 flex-1 max-w-[128px] sm:max-w-[200px] overflow-hidden rounded-full bg-[#E4ECF4]"
                 aria-hidden="true"
               >
                 <div
@@ -683,7 +683,7 @@ export function DashboardPage() {
 
       {/* First-time registration module picker banner (DASH-01) */}
       {needsModuleOnboarding && (
-        <div className="rounded-3xl border border-[#C1CFBF] bg-[#E6ECE5] p-4 sm:p-5">
+        <div className="rounded-3xl bg-[#E6ECE5] p-4 sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-base font-bold text-[#064E7B]">
@@ -746,7 +746,7 @@ export function DashboardPage() {
                   key={id}
                   type="button"
                   onClick={() => openModule(id)}
-                  className={`group flex h-full flex-col justify-between rounded-[24px] border p-4 text-left transition-all active:scale-[0.99] sm:p-5 cursor-pointer ${style.bg} ${style.hoverBg} ${style.border}`}
+                  className={`group flex h-full flex-col justify-between rounded-[24px] p-4 text-left transition-all active:scale-[0.99] sm:p-5 cursor-pointer ${style.bg} ${style.hoverBg}`}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
@@ -765,7 +765,7 @@ export function DashboardPage() {
                         />
                       ) : (
                         <span
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/80 bg-white/90 text-[#52555A]"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#52555A]"
                           title={
                             reminderOn
                               ? language === 'bn'
@@ -841,7 +841,7 @@ export function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => openModule('MOD-02', primaryWife.id)}
-                  className="flex min-h-[68px] items-center gap-3 rounded-2xl border border-[#E6DCEB] bg-[#F5F1F8] p-3.5 text-left transition-colors hover:bg-[#ECE5F1] cursor-pointer"
+                  className="flex min-h-[68px] items-center gap-3 rounded-2xl bg-[#F5F1F8] p-3.5 text-left transition-colors hover:bg-[#ECE5F1] cursor-pointer"
                 >
                   <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#7A3F93] shadow-xs">
                     <Droplets className="h-5 w-5" strokeWidth={2.2} />
@@ -859,7 +859,7 @@ export function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => openModule('MOD-04', primaryWife.id)}
-                  className="flex min-h-[68px] items-center gap-3 rounded-2xl border border-[#EBD2CC] bg-[#F9EFEC] p-3.5 text-left transition-colors hover:bg-[#F3E2DD] cursor-pointer"
+                  className="flex min-h-[68px] items-center gap-3 rounded-2xl bg-[#F9EFEC] p-3.5 text-left transition-colors hover:bg-[#F3E2DD] cursor-pointer"
                 >
                   <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#A63A32] shadow-xs">
                     <HeartPulse className="h-5 w-5" strokeWidth={2.2} />
@@ -877,7 +877,7 @@ export function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => openModule('MOD-05', primaryWife.id)}
-                  className="flex min-h-[68px] items-center gap-3 rounded-2xl border border-[#E5D2AE] bg-[#F8F1E1] p-3.5 text-left transition-colors hover:bg-[#F0E5CC] cursor-pointer"
+                  className="flex min-h-[68px] items-center gap-3 rounded-2xl bg-[#F8F1E1] p-3.5 text-left transition-colors hover:bg-[#F0E5CC] cursor-pointer"
                 >
                   <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#7A561A] shadow-xs">
                     <Baby className="h-5 w-5" strokeWidth={2.2} />
@@ -893,7 +893,7 @@ export function DashboardPage() {
                 </button>
               </div>
             ) : (
-              <div className="flex flex-col gap-3 rounded-2xl border border-[#DCE5F0] bg-[#F4F8FC] p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-3 rounded-2xl bg-[#EDF4FA] p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-0.5">
                   <div className="text-sm font-bold text-[#1F1F1F]">
                     {language === 'bn'
@@ -931,7 +931,7 @@ export function DashboardPage() {
               key={category}
               type="button"
               onClick={() => openSearchWith(category)}
-              className={`flex min-h-[68px] items-center gap-3 rounded-2xl border border-[#E0DDE3] p-3.5 text-left transition-colors cursor-pointer ${bg}`}
+              className={`flex min-h-[68px] items-center gap-3 rounded-2xl p-3.5 text-left transition-colors cursor-pointer ${bg}`}
             >
               <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-xs ${iconColor}`}>
                 <Icon className="h-5 w-5" strokeWidth={2.2} />
@@ -992,7 +992,7 @@ export function DashboardPage() {
           {closedModuleNotice && (
             <div
               role="status"
-              className="flex items-start gap-2.5 rounded-2xl border border-[#C4D6E4] bg-[#EBF4FA] px-3.5 py-2.5 text-xs font-semibold leading-relaxed text-[#064E7B] animate-fade-in"
+              className="flex items-start gap-2.5 rounded-2xl bg-[#EBF4FA] px-3.5 py-2.5 text-xs font-semibold leading-relaxed text-[#064E7B] animate-fade-in"
             >
               <Info className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
@@ -1004,7 +1004,7 @@ export function DashboardPage() {
           )}
 
           {user?.sex === 'male' && (
-            <div className="rounded-2xl border border-[#C4D2E8] bg-[#E4ECF7] px-3.5 py-2.5 text-xs font-medium text-[#274978]">
+            <div className="rounded-2xl bg-[#E4ECF7] px-3.5 py-2.5 text-xs font-medium text-[#274978]">
               {language === 'bn'
                 ? 'প্রোফাইল তথ্য অনুযায়ী ব্যক্তিগত পিরিয়ড ট্র্যাকার প্রদর্শন করা হয়নি।'
                 : 'Based on profile applicability, personal Period Tracker is not shown.'}
@@ -1018,10 +1018,10 @@ export function DashboardPage() {
               return (
                 <div
                   key={id}
-                  className={`rounded-2xl border p-3 transition-colors ${
+                  className={`rounded-2xl p-3 transition-colors ${
                     enabled
-                      ? 'border-[#B9CFE2] bg-[#F4F8FC]'
-                      : 'border-[#E4E1E9] bg-white'
+                      ? 'bg-[#EDF4FA]'
+                      : 'bg-[#F5F7FB]'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -1112,7 +1112,7 @@ export function DashboardPage() {
           {/* Separate Confirmed Module History Deletion Lifecycle (DASH-05) */}
           <div
             data-testid="module-history-delete-section"
-            className="mt-4 space-y-3 rounded-2xl border border-[#EFC6C3] bg-[#FBF2F1] p-3.5"
+            className="mt-4 space-y-3 rounded-2xl bg-[#FBF2F1] p-3.5"
           >
             <div className="flex items-start gap-2.5">
               <Trash2 className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#9B2C27]" />
@@ -1213,7 +1213,7 @@ export function DashboardPage() {
         }
       >
         <div className="space-y-3 text-sm text-[#1F1F1F]">
-          <div className="flex items-start gap-2.5 rounded-2xl border border-[#EFC6C3] bg-[#FBF2F1] p-3 text-xs font-semibold leading-relaxed text-[#9B2C27]">
+          <div className="flex items-start gap-2.5 rounded-2xl bg-[#FBF2F1] p-3 text-xs font-semibold leading-relaxed text-[#9B2C27]">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
               {language === 'bn'
@@ -1221,7 +1221,7 @@ export function DashboardPage() {
                 : 'This action cannot be undone. Unrelated family members and other modules remain untouched.'}
             </span>
           </div>
-          <div className="space-y-1 rounded-2xl border border-[#E6E3EA] bg-[#F8FAFC] p-3 text-xs">
+          <div className="space-y-1 rounded-2xl bg-[#F5F7FB] p-3 text-xs">
             <div>
               <span className="font-bold text-[#064E7B]">
                 {language === 'bn' ? 'মডিউল: ' : 'Module: '}

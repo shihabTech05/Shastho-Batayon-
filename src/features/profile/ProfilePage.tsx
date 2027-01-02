@@ -430,14 +430,14 @@ export function ProfilePage() {
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          {healthTiles.map(({ id, title, value, bg, border, iconColor, Icon, onClick }, idx) => {
+          {healthTiles.map(({ id, title, value, bg, iconColor, Icon, onClick }, idx) => {
             const isFullWidthMobile = idx === 2;
             return (
               <button
                 key={id}
                 type="button"
                 onClick={onClick}
-                className={`group flex text-left rounded-[20px] border transition-colors active:scale-[0.98] cursor-pointer ${bg} ${border} ${
+                className={`group flex text-left rounded-[20px] transition-colors active:scale-[0.98] cursor-pointer ${bg} ${
                   isFullWidthMobile
                     ? 'col-span-2 min-h-[68px] flex-row items-center justify-between gap-3 px-4 py-3 sm:col-span-1 sm:min-h-[96px] sm:flex-col sm:items-stretch sm:justify-between sm:p-3.5'
                     : 'min-h-[96px] flex-col justify-between p-3.5'
@@ -505,7 +505,7 @@ export function ProfilePage() {
               key={id}
               type="button"
               onClick={onClick}
-              className="group flex min-h-[88px] flex-col justify-between gap-2.5 rounded-[20px] border border-[#E2DFE6] bg-white p-3.5 text-left shadow-[0_1px_2px_rgba(31,31,31,0.03)] transition-colors hover:border-[#C5D4E4] hover:bg-[#FAFBFD] active:scale-[0.98] cursor-pointer sm:min-h-[76px] sm:flex-row sm:items-center sm:justify-between sm:px-4"
+              className="group flex min-h-[88px] flex-col justify-between gap-2.5 rounded-[20px] bg-white p-3.5 text-left shadow-[0_2px_10px_rgba(31,31,31,0.04)] transition-colors hover:bg-[#FAFBFD] active:scale-[0.98] cursor-pointer sm:min-h-[76px] sm:flex-row sm:items-center sm:justify-between sm:px-4"
             >
               <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-start sm:gap-3">
                 <span
@@ -545,7 +545,7 @@ export function ProfilePage() {
           </h2>
         </div>
 
-        <div className="divide-y divide-[#EFEDF2] overflow-hidden rounded-[20px] border border-[#E2DFE6] bg-white shadow-[0_1px_2px_rgba(31,31,31,0.03)]">
+        <div className="divide-y divide-[#EFEDF2] overflow-hidden rounded-[20px] bg-white shadow-[0_2px_10px_rgba(31,31,31,0.04)]">
           {helpAndAdditionalItems.map(({ id, title, subtitle, iconBg, iconColor, Icon, onClick }) => (
             <button
               key={id}
@@ -579,7 +579,7 @@ export function ProfilePage() {
         <button
           type="button"
           onClick={() => setConfirmLogout(true)}
-          className="flex min-h-[54px] w-full items-center justify-between gap-3 rounded-[20px] border border-[#E8C2B9] bg-[#F8EAE6] px-4 py-2.5 text-left transition-colors hover:bg-[#F3DCD6] active:scale-[0.99] cursor-pointer"
+          className="flex min-h-[54px] w-full items-center justify-between gap-3 rounded-[20px] bg-[#F8EAE6] px-4 py-2.5 text-left transition-colors hover:bg-[#F3DCD6] active:scale-[0.99] cursor-pointer"
         >
           <div className="flex items-center gap-3">
             <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#9B2C27] shadow-2xs">

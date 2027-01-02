@@ -28,10 +28,10 @@ export function FeedNewsCard({
       type="button"
       data-testid={`feed-card-${item.id}`}
       onClick={() => onSelect(item)}
-      className={`group flex flex-col overflow-hidden rounded-[22px] bg-white text-left ring-1 transition-all active:scale-[0.99] cursor-pointer ${
+      className={`group flex flex-col overflow-hidden rounded-[22px] bg-white text-left shadow-[0_2px_10px_rgba(31,31,31,0.04)] transition-all active:scale-[0.99] cursor-pointer ${
         expired
-          ? 'ring-[#E5E2EA] opacity-75'
-          : 'ring-[#E5E2EA] hover:ring-[#064E7B]/45 hover:shadow-[0_6px_20px_rgba(6,78,123,0.08)]'
+          ? 'opacity-75'
+          : 'hover:shadow-[0_6px_20px_rgba(6,78,123,0.08)]'
       }`}
     >
       {/* Seamlessly Blended 16:9 Illustration directly on white surface — zero inner border frame */}

@@ -604,7 +604,7 @@ export function JiggashaPage() {
           <div
             role="alert"
             data-testid="jiggasha-urgent-alert"
-            className="rounded-2xl border border-[#E8C2B9] bg-[#F8EAE6] p-3.5 text-[#5C1A17] shadow-sm space-y-2.5"
+            className="rounded-2xl bg-[#F8EAE6] p-3.5 text-[#5C1A17] space-y-2.5"
           >
             <div className="flex items-start gap-2.5">
               <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#B43232] text-white">
@@ -643,7 +643,7 @@ export function JiggashaPage() {
 
         {/* Active Conversation Status Row */}
         {activeConv && activeConv.messages.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/90 px-3 py-1.5 text-[11px] text-[#52555A] ring-1 ring-[#E0DDE3]">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/95 px-3 py-1.5 text-[11px] text-[#52555A] shadow-[0_1px_4px_rgba(31,31,31,0.04)]">
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#064E7B]">
               {activeConv.lifecycle === 'queued' || activeConv.lifecycle === 'ai_responding' ? (
                 <Clock className="h-3.5 w-3.5 animate-pulse" />
@@ -743,7 +743,7 @@ export function JiggashaPage() {
                     }
                     void sendMessage(prompt);
                   }}
-                  className="min-h-[42px] rounded-2xl bg-white px-3.5 py-2 text-left text-[13px] font-medium text-[#1F1F1F] shadow-[0_1px_2px_rgba(31,31,31,0.04)] ring-1 ring-[#E0DDE3] transition-colors hover:bg-[#F4EAE5] hover:ring-[#D5BEB2] cursor-pointer"
+                  className="min-h-[42px] rounded-2xl bg-white px-3.5 py-2 text-left text-[13px] font-medium text-[#1F1F1F] shadow-[0_2px_8px_rgba(31,31,31,0.04)] transition-colors hover:bg-[#F4EAE5] cursor-pointer"
                 >
                   {prompt}
                 </button>
@@ -815,14 +815,14 @@ export function JiggashaPage() {
                   )}
 
                   <div
-                    className={`max-w-[84%] sm:max-w-[74%] rounded-2xl px-3.5 py-2.5 text-[14.5px] leading-relaxed shadow-[0_1px_2px_rgba(31,31,31,0.05)] ${
+                    className={`max-w-[84%] sm:max-w-[74%] rounded-2xl px-3.5 py-2.5 text-[14.5px] leading-relaxed shadow-[0_2px_8px_rgba(31,31,31,0.04)] ${
                       isUser
                         ? 'rounded-br-sm bg-[#064E7B] text-white'
                         : msg.isEmergency
-                        ? 'rounded-bl-sm border border-[#E8C2B9] bg-[#F8EAE6] text-[#5C1A17]'
+                        ? 'rounded-bl-sm bg-[#F8EAE6] text-[#5C1A17]'
                         : msg.sender === 'human'
-                        ? 'rounded-bl-sm border border-[#C4D2E8] bg-[#E4ECF7] text-[#1F1F1F]'
-                        : 'rounded-bl-sm bg-white text-[#1F1F1F] ring-1 ring-[#E0DDE3]'
+                        ? 'rounded-bl-sm bg-[#E4ECF7] text-[#1F1F1F]'
+                        : 'rounded-bl-sm bg-white text-[#1F1F1F]'
                     }`}
                   >
                     {!isUser && (

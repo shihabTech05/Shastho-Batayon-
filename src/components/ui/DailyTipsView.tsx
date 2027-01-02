@@ -136,7 +136,7 @@ export function DailyTipsView({
   return (
     <div className="space-y-4">
       {/* Pastel Hero Card */}
-      <div className="relative overflow-hidden rounded-[24px] border border-[#CFE4DF] bg-gradient-to-br from-[#F1FAF8] via-[#F7FCFB] to-[#E6F3F0] p-4 sm:p-5">
+      <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#F1FAF8] via-[#F7FCFB] to-[#E6F3F0] p-4 sm:p-5">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -219,7 +219,7 @@ export function DailyTipsView({
       </div>
 
       {/* Topic Preference Chips */}
-      <div className="rounded-2xl border border-[#E2E6EC] bg-white p-4 space-y-3">
+      <div className="rounded-2xl bg-white p-4 space-y-3 shadow-[0_2px_10px_rgba(31,31,31,0.04)]">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-[#1F1F1F]">
             {language === 'bn' ? 'পছন্দের বিষয় নির্বাচন করুন' : 'Choose your topics'}
@@ -301,7 +301,7 @@ export function DailyTipsView({
                 key={tip.id}
                 type="button"
                 onClick={() => setSelectedTipId(tip.id)}
-                className="group flex h-full flex-col justify-between rounded-2xl border border-[#E2E6EC] bg-white p-4 text-left transition-all hover:border-[#064E7B]/50 hover:shadow-xs active:scale-[0.99] cursor-pointer"
+                className="group flex h-full flex-col justify-between rounded-2xl bg-white p-4 text-left shadow-[0_2px_10px_rgba(31,31,31,0.04)] transition-all hover:shadow-[0_6px_18px_rgba(6,78,123,0.08)] active:scale-[0.99] cursor-pointer"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">

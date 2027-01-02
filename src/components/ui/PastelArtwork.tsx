@@ -35,7 +35,7 @@ export function getFeedItemVisual(item: Pick<FeedItem, 'id' | 'category' | 'urge
     return {
       image: ART_ASSETS.urgentAlert,
       imageClass: 'object-center',
-      cardTint: 'bg-[#F8EAE6] border-[#E7C6BE]',
+      cardTint: 'bg-[#F8EAE6]',
       badgeClass: 'text-[#A2302A]',
       seamlessWhiteBg: false,
     };
@@ -44,7 +44,7 @@ export function getFeedItemVisual(item: Pick<FeedItem, 'id' | 'category' | 'urge
     return {
       image: ART_ASSETS.feedClinicCare,
       imageClass: 'object-center',
-      cardTint: 'bg-[#E4EFF7] border-[#C4D5E6]',
+      cardTint: 'bg-[#E4EFF7]',
       badgeClass: 'text-[#064E7B]',
       seamlessWhiteBg: true,
     };
@@ -54,7 +54,7 @@ export function getFeedItemVisual(item: Pick<FeedItem, 'id' | 'category' | 'urge
       return {
         image: ART_ASSETS.vaccinationDrive,
         imageClass: 'object-center',
-        cardTint: 'bg-[#DCE6F5] border-[#B9C7E0]',
+        cardTint: 'bg-[#DCE6F5]',
         badgeClass: 'text-[#254573]',
         seamlessWhiteBg: false,
       };
@@ -62,7 +62,7 @@ export function getFeedItemVisual(item: Pick<FeedItem, 'id' | 'category' | 'urge
       return {
         image: ART_ASSETS.healthTips,
         imageClass: 'object-center',
-        cardTint: 'bg-[#E6ECE4] border-[#C8D2C5]',
+        cardTint: 'bg-[#E6ECE4]',
         badgeClass: 'text-[#424E3B]',
         seamlessWhiteBg: false,
       };
@@ -70,7 +70,7 @@ export function getFeedItemVisual(item: Pick<FeedItem, 'id' | 'category' | 'urge
       return {
         image: ART_ASSETS.feedClinicCare,
         imageClass: 'object-center',
-        cardTint: 'bg-[#E6ECE5] border-[#C8D2C5]',
+        cardTint: 'bg-[#E6ECE5]',
         badgeClass: 'text-[#3F4E37]',
         seamlessWhiteBg: true,
       };
@@ -78,7 +78,7 @@ export function getFeedItemVisual(item: Pick<FeedItem, 'id' | 'category' | 'urge
       return {
         image: ART_ASSETS.urgentAlert,
         imageClass: 'object-center',
-        cardTint: 'bg-[#F5E9D6] border-[#DFC9A6]',
+        cardTint: 'bg-[#F5E9D6]',
         badgeClass: 'text-[#744F1E]',
         seamlessWhiteBg: false,
       };
@@ -87,7 +87,7 @@ export function getFeedItemVisual(item: Pick<FeedItem, 'id' | 'category' | 'urge
       return {
         image: ART_ASSETS.breakingNews,
         imageClass: 'object-center',
-        cardTint: 'bg-[#EBDBD3] border-[#D8C1B6]',
+        cardTint: 'bg-[#EBDBD3]',
         badgeClass: 'text-[#743F2B]',
         seamlessWhiteBg: false,
       };
@@ -108,7 +108,7 @@ export const MODULE_BENTO_STYLES: Record<
   'MOD-01': {
     bg: 'bg-[#E4ECF7]',
     hoverBg: 'hover:bg-[#D7E3F4]',
-    border: 'border-[#B9C7E0]',
+    border: '',
     accentText: 'text-[#274978]',
     ringColor: '#365E94',
     ringTrack: '#C5D3EB',
@@ -116,7 +116,7 @@ export const MODULE_BENTO_STYLES: Record<
   'MOD-02': {
     bg: 'bg-[#EDEAEF]',
     hoverBg: 'hover:bg-[#E2DCE7]',
-    border: 'border-[#D1CAD9]',
+    border: '',
     accentText: 'text-[#4D3B6E]',
     ringColor: '#66518E',
     ringTrack: '#D8D1E2',
@@ -124,7 +124,7 @@ export const MODULE_BENTO_STYLES: Record<
   'MOD-03': {
     bg: 'bg-[#E6ECE5]',
     hoverBg: 'hover:bg-[#DAE4D8]',
-    border: 'border-[#C5CFC1]',
+    border: '',
     accentText: 'text-[#3F4E37]',
     ringColor: '#5B6950',
     ringTrack: '#CBD5C8',
@@ -132,7 +132,7 @@ export const MODULE_BENTO_STYLES: Record<
   'MOD-04': {
     bg: 'bg-[#F2E5DF]',
     hoverBg: 'hover:bg-[#EAD8CF]',
-    border: 'border-[#DFC4B8]',
+    border: '',
     accentText: 'text-[#733F32]',
     ringColor: '#945342',
     ringTrack: '#E3CBC0',
@@ -140,7 +140,7 @@ export const MODULE_BENTO_STYLES: Record<
   'MOD-05': {
     bg: 'bg-[#EFE9DC]',
     hoverBg: 'hover:bg-[#E6DEC9]',
-    border: 'border-[#D0BEA3]',
+    border: '',
     accentText: 'text-[#5C492B]',
     ringColor: '#8B6D3F',
     ringTrack: '#DED1BA',
@@ -148,7 +148,7 @@ export const MODULE_BENTO_STYLES: Record<
   'MOD-06': {
     bg: 'bg-[#F6EBD4]',
     hoverBg: 'hover:bg-[#EFE0BE]',
-    border: 'border-[#E2CE9F]',
+    border: '',
     accentText: 'text-[#6D501B]',
     ringColor: '#A17728',
     ringTrack: '#EBD9B2',
@@ -156,7 +156,7 @@ export const MODULE_BENTO_STYLES: Record<
   'MOD-07': {
     bg: 'bg-[#E4EFF7]',
     hoverBg: 'hover:bg-[#D6E7F5]',
-    border: 'border-[#C0D6CC]',
+    border: '',
     accentText: 'text-[#064E7B]',
     ringColor: '#064E7B',
     ringTrack: '#C2DBD2',

@@ -214,10 +214,10 @@ export function SearchPage() {
               type="button"
               aria-pressed={active}
               onClick={() => handleToggleCard(card.id)}
-              className={`flex flex-col items-start gap-2.5 rounded-2xl border p-3.5 sm:p-4 text-left transition-all cursor-pointer ${
+              className={`flex flex-col items-start gap-2.5 rounded-2xl p-3.5 sm:p-4 text-left transition-all cursor-pointer ${
                 active
-                  ? `${card.bg} ${card.border} ring-2 ring-[#064E7B] ring-offset-1`
-                  : 'border-[#E0DDE3] bg-white hover:bg-[#FAF9FB]'
+                  ? `${card.bg} ring-2 ring-[#064E7B]`
+                  : 'bg-white shadow-[0_2px_10px_rgba(31,31,31,0.04)] hover:bg-[#FAF9FB]'
               }`}
             >
               <ServiceIcon category={card.id} size="md" />
@@ -380,10 +380,10 @@ export function SearchPage() {
                 key={item.id}
                 type="button"
                 onClick={() => setSearchState((prev) => ({ ...prev, selectedId: item.id }))}
-                className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-colors cursor-pointer ${
+                className={`flex items-center gap-3 rounded-xl p-3 text-left transition-colors cursor-pointer ${
                   searchState.selectedId === item.id
-                    ? 'border-[#064E7B] bg-[#E4EFF7]/70'
-                    : 'border-[#E0DDE3] bg-white hover:bg-[#FAF9FB]'
+                    ? 'bg-[#E4EFF7] ring-2 ring-[#064E7B]'
+                    : 'bg-white shadow-[0_2px_8px_rgba(31,31,31,0.04)] hover:bg-[#FAF9FB]'
                 }`}
               >
                 <ServiceIcon category={item.category} size="sm" />
@@ -409,7 +409,7 @@ export function SearchPage() {
               key={item.id}
               type="button"
               onClick={() => setSearchState((prev) => ({ ...prev, selectedId: item.id }))}
-              className="flex h-full flex-col justify-between rounded-2xl border border-[#E0DDE3] bg-white p-4 text-left transition-colors hover:border-[#064E7B]/60 hover:bg-[#FAF9FB] cursor-pointer"
+              className="flex h-full flex-col justify-between rounded-2xl bg-white p-4 text-left shadow-[0_2px_10px_rgba(31,31,31,0.04)] transition-all hover:shadow-[0_6px_18px_rgba(6,78,123,0.08)] cursor-pointer"
             >
               <div className="flex items-start gap-3">
                 <ServiceIcon category={item.category} size="md" />
