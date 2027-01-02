@@ -190,8 +190,8 @@ export function OnboardingSplash() {
           </h1>
           <p className="mt-2 text-sm font-medium text-[#52555A] sm:text-[15px]">
             {language === 'bn'
-              ? 'ডাক্তারের পরামর্শ, টিকা ও রিপোর্ট — হাতের মুঠোয়'
-              : '24/7 doctor care, vaccines & health records'}
+              ? 'প্রিয়জনের সুস্থতায়, পাশে আছি সবসময়'
+              : 'Trusted care, always by your family’s side'}
           </p>
         </div>
 
