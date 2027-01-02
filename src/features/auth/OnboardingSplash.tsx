@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Globe } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { BrandSymbol } from '../../components/ui/Icons';
+import { LanguageIcon, LanguageSwitchButton } from '../../components/ui/LanguageSwitch';
 import { ART_ASSETS } from '../../components/ui/PastelArtwork';
 import { useApp } from '../../context/AppContext';
 import { t } from '../../lib/i18n';
@@ -69,9 +70,12 @@ export function OnboardingSplash() {
                       : 'border-[#E0DDE3] bg-white hover:border-[#B9CFE2]'
                   }`}
                 >
-                  <div>
-                    <div className="text-base font-bold text-[#1F1F1F] sm:text-lg">বাংলা</div>
-                    <div className="text-xs text-[#52555A]">সহজ বাংলায় স্বাস্থ্যসেবা ব্যবহার করুন</div>
+                  <div className="flex items-center gap-3">
+                    <LanguageIcon language="bn" className="h-9 w-9" />
+                    <div>
+                      <div className="text-base font-bold text-[#1F1F1F] sm:text-lg">বাংলা</div>
+                      <div className="text-xs text-[#52555A]">সহজ বাংলায় স্বাস্থ্যসেবা ব্যবহার করুন</div>
+                    </div>
                   </div>
                   <span
                     className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors sm:h-7 sm:w-7 ${
@@ -95,9 +99,12 @@ export function OnboardingSplash() {
                       : 'border-[#E0DDE3] bg-white hover:border-[#B9CFE2]'
                   }`}
                 >
-                  <div>
-                    <div className="text-base font-bold text-[#1F1F1F] sm:text-lg">English</div>
-                    <div className="text-xs text-[#52555A]">Use the app in English</div>
+                  <div className="flex items-center gap-3">
+                    <LanguageIcon language="en" className="h-9 w-9" />
+                    <div>
+                      <div className="text-base font-bold text-[#1F1F1F] sm:text-lg">English</div>
+                      <div className="text-xs text-[#52555A]">Use the app in English</div>
+                    </div>
                   </div>
                   <span
                     className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors sm:h-7 sm:w-7 ${
@@ -158,15 +165,7 @@ export function OnboardingSplash() {
             className="h-[67px] w-[67px] object-contain sm:h-[77px] sm:w-[77px]"
           />
           <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={toggleLanguage}
-              aria-label={language === 'bn' ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন'}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] px-3 text-xs font-bold text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] cursor-pointer"
-            >
-              <Globe className="h-3.5 w-3.5 text-[#064E7B]" />
-              <span>{language === 'bn' ? 'EN' : 'বাংলা'}</span>
-            </button>
+            <LanguageSwitchButton language={language} onToggle={toggleLanguage} />
           </div>
         </div>
 

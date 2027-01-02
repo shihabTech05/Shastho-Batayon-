@@ -8,13 +8,13 @@ import {
   CheckCircle2,
   ChevronDown,
   FileText,
-  Globe,
   Phone,
   ShieldCheck,
   Users,
   WifiOff,
 } from 'lucide-react';
 import { BrandSymbol, ModuleIcon } from '../../components/ui/Icons';
+import { LanguageSwitchButton } from '../../components/ui/LanguageSwitch';
 import { ART_ASSETS } from '../../components/ui/PastelArtwork';
 import { Button, Input, Select, useBodyScrollLock } from '../../components/ui/Primitives';
 import { useApp } from '../../context/AppContext';
@@ -668,14 +668,7 @@ export function AuthFlowPage() {
                   {mode === 'login' ? t('login', language) : language === 'bn' ? 'অ্যাকাউন্ট তৈরি' : 'Create account'}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={toggleLanguage}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] px-3 text-xs font-bold text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] cursor-pointer"
-              >
-                <Globe className="h-3.5 w-3.5 text-[#064E7B]" />
-                <span>{language === 'bn' ? 'EN' : 'বাংলা'}</span>
-              </button>
+              <LanguageSwitchButton language={language} onToggle={toggleLanguage} />
             </div>
 
             {mode === 'register' && (
@@ -727,14 +720,7 @@ export function AuthFlowPage() {
                     {language === 'bn' ? 'টেলিহেলথ লগইন' : 'Telehealth Login'}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={toggleLanguage}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#DDD8DF] bg-[#F5F7FB] px-3 text-xs font-bold text-[#1F1F1F] transition-colors hover:bg-[#E4EFF7] cursor-pointer"
-                >
-                  <Globe className="h-3.5 w-3.5 text-[#064E7B]" />
-                  <span>{language === 'bn' ? 'EN' : 'বাংলা'}</span>
-                </button>
+                <LanguageSwitchButton language={language} onToggle={toggleLanguage} />
               </div>
 
               {/* Seamlessly Blended 16:9 Telehealth Login Illustration */}

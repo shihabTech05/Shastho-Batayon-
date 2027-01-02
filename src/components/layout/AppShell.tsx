@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Copy,
   FileText,
-  Globe,
   Info,
   LayoutDashboard,
   LogIn,
@@ -28,6 +27,7 @@ import { computePregnancyProgress, estimateNextPeriodDate, getPersonReminderSett
 import { formatDate, formatDigits, pickText, t } from '../../lib/i18n';
 import type { MainTab } from '../../types';
 import { BrandSymbol } from '../ui/Icons';
+import { LanguageSwitchButton } from '../ui/LanguageSwitch';
 import { BottomSheet, Button, Modal } from '../ui/Primitives';
 
 interface AppNotificationItem {
@@ -481,16 +481,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </>
             ) : (
               <>
-                <button
-                  type="button"
-                  onClick={toggleLanguage}
-                  data-testid="header-lang-switch"
-                  aria-label={language === 'bn' ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন'}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#E0DDE3] bg-[#F5F7FB] px-3 text-xs font-bold text-[#1F1F1F] hover:bg-[#EBDBD3]/60 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Globe className="h-4 w-4 text-[#064E7B]" strokeWidth={2.2} />
-                  <span>{language === 'bn' ? 'EN' : 'বাংলা'}</span>
-                </button>
+                <LanguageSwitchButton
+                  language={language}
+                  onToggle={toggleLanguage}
+                  testId="header-lang-switch"
+                />
 
                 <button
                   type="button"

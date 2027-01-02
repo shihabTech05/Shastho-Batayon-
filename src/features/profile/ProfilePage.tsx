@@ -8,7 +8,6 @@ import {
   Copy,
   Download,
   FileText,
-  Globe,
   Headphones,
   Lock,
   LogOut,
@@ -24,6 +23,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { BrandSymbol } from '../../components/ui/Icons';
+import { LanguageIcon } from '../../components/ui/LanguageSwitch';
 import {
   BottomSheet,
   Button,
@@ -285,10 +285,10 @@ export function ProfilePage() {
     {
       id: 'language',
       title: language === 'bn' ? 'ভাষা' : 'Language',
-      value: language === 'bn' ? 'বাংলা → EN' : 'EN → বাংলা',
-      iconBg: 'bg-[#E4ECF7]',
+      value: language === 'bn' ? 'বাংলা (EN-এ বদলান)' : 'English (Switch to বাং)',
+      iconBg: language === 'bn' ? 'bg-[#E5F2EC]' : 'bg-[#E4ECF7]',
       iconColor: 'text-[#274978]',
-      Icon: Globe,
+      Icon: Type,
       onClick: toggleLanguage,
     },
     {
@@ -511,7 +511,11 @@ export function ProfilePage() {
                 <span
                   className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconBg} ${iconColor}`}
                 >
-                  <Icon className="h-4.5 w-4.5" strokeWidth={2.2} />
+                  {id === 'language' ? (
+                    <LanguageIcon language={language} className="h-5.5 w-5.5" />
+                  ) : (
+                    <Icon className="h-4.5 w-4.5" strokeWidth={2.2} />
+                  )}
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-[#52555A]/70 transition-transform group-hover:translate-x-0.5 sm:hidden" />
                 <div className="hidden min-w-0 sm:block">
